@@ -388,3 +388,13 @@ html.ui-modern .tile .qty{top:10px;right:10px}
   .tabbar button svg{width:24px;height:24px}
   .navbar,.navbar *{border-color:transparent}
 }
+
+/* phone: white header, grey middle (straight join, no line, no curve) */
+@media (max-width:899px){
+  .navbar{background:#fafafa!important}
+  .main{background:var(--bg)!important}
+  .navbar .brandpill{background:#efeff1}
+}
+:root[data-theme=dark] .navbar{background:#1b1b1d!important}
+:root[data-theme=dark] .navbar .brandpill{background:rgba(255,255,255,.1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .navbar{background:#1b1b1d!important}}
