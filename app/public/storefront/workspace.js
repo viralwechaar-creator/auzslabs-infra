@@ -1684,10 +1684,25 @@ function contentPage(id) {
 function fileForm(f) { return editForm('file-record', f?.id, input('Name', 'name', f?.name || '', 'text', 'required maxlength="120"') + select('Type', 'type', ['Image', 'Document', 'Video', 'Other'], f?.type || 'Image') + input('Link (https://...)', 'url', f?.url || '', 'url', 'required')); }
 function fieldForm(f) { return editForm('field-record', f?.id, input('Field name', 'name', f?.name || '', 'text', 'required maxlength="80"') + select('Applies to', 'appliesTo', ['Products', 'Customers', 'Orders', 'Collections'], f?.appliesTo || 'Products') + select('Value type', 'valueType', ['Text', 'Number', 'Yes or no', 'Date', 'List'], f?.valueType || 'Text'), 'Save field'); }
 function marketForm(m) { return editForm('market-record', m?.id, input('Market name', 'name', m?.name || '', 'text', 'required maxlength="80"') + input('Region (country or area)', 'region', m?.region || 'India', 'text', 'maxlength="80"') + select('Currency', 'currency', ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD'], m?.currency || 'INR') + select('Language', 'language', ['English', 'Hindi'], m?.language || 'English') + select('Status', 'status', ['Active', 'Draft'], m?.status || 'Draft'), 'Save market'); }
+
+const LANG_NAMES = { hi: 'हिंदी (Hindi)', es: 'Español (Spanish)', fr: 'Français (French)', de: 'Deutsch (German)', pt: 'Português (Portuguese)', ar: 'العربية (Arabic, right to left)' };
+function languagesPanel() {
+  const L = state.languages || {}; const en = L.enabled || (L.hindi ? ['hi'] : []); const all = L.available || Object.keys(LANG_NAMES);
+  const choose = '<p class="compact-copy">Your store labels (bag, checkout, buttons) switch to the language a visitor picks. Your own product and collection names and descriptions stay as you wrote them until you translate them below. The built-in wording should be checked by a native speaker.</p>' +
+    (canWrite() ? '<form data-form="edit" data-key="languages-settings" data-id=""><div class="field-grid">' + all.map((c) => select(LANG_NAMES[c] || c, 'l_' + c, [['no', 'Off'], ['yes', 'On']], en.includes(c) ? 'yes' : 'no')).join('') + '</div><div class="actions"><button class="btn primary">Save languages</button></div></form>' : '<p class="compact-copy">Languages on: ' + (en.map((c) => esc(LANG_NAMES[c] || c)).join(', ') || 'none') + '.</p>');
+  let tr = '';
+  if (en.length) {
+    const d = state.trData; const lang = state.trLang || '';
+    tr = '<div class="stack"><h3>Translate your products and collections</h3><p class="compact-copy">Pick a language, then type the name and description as visitors should see it. Leave a box empty to keep your original text.</p><div class="actions">' + en.map((c) => button(LANG_NAMES[c] || c, 'tr-load:' + c, lang === c ? 'primary' : '')).join('') + '</div>' +
+      (d && d.lang === lang ? [['products', 'product', 'Products'], ['collections', 'collection', 'Collections']].map(([k, kind, title]) => (d[k] || []).length ? '<h4>' + title + '</h4>' + d[k].map((x) =>
+        '<form data-form="edit" data-key="tr-save" data-id="' + kind + ':' + esc(x.id) + '" class="stack"><p class="compact-copy"><b>' + esc(x.name) + '</b></p><div class="field-grid">' + input('Name in this language', 'name', (x.tr || {}).name || '', 'text', 'maxlength="200"' + (canWrite() ? '' : ' disabled')) + area('Description in this language', 'description', (x.tr || {}).description || '', 'rows="2" maxlength="5000"' + (canWrite() ? '' : ' disabled')) + '</div>' + (canWrite() ? '<div class="actions"><button class="btn primary">Save</button></div>' : '') + '</form>').join('') : '').join('') : (lang ? '<p class="compact-copy">Loading…</p>' : '')) + '</div>';
+  }
+  return panel('Store languages', body(choose + tr));
+}
 function marketsPage() {
   const ms = cfgList('markets'); const hi = !!(state.languages || {}).hindi;
   return head('Markets', 'Plan where your store sells and which currency and language each market shows. Checkout currently charges in your store currency.', canWrite() ? button('Add market', 'market-new', 'primary') : '') +
-    panel('Store languages', body('<p class="compact-copy">Your product names, descriptions and pages stay exactly as you wrote them. Turning Hindi on adds a हिंदी / English button on your store that translates the shop\'s own labels (bag, checkout, buttons). The Hindi wording should be checked by a Hindi speaker.</p>' + (canWrite() ? editForm('languages-settings', '', select('Hindi on your store', 'hindi', ['Off', 'On'], hi ? 'On' : 'Off'), 'Save language') : '<p class="compact-copy">Hindi is ' + (hi ? 'on' : 'off') + '.</p>'))) +
+    languagesPanel() +
     panel('Countries you ship to', body('<p class="compact-copy">Customers can only order from these countries. Checkout asks for the right address details for each one. Shipping uses your normal rate for every country for now, and GST is not adjusted for exports yet, so start with the countries you can really deliver to and check tax with your accountant.</p>' + (canWrite() && (state.countryInfo || {}).countries ? editForm('countries-save', '', '<div class="check-grid">' + state.countryInfo.countries.map((c) => '<label class="check"><input type="checkbox" name="c_' + esc(c.code) + '"' + (state.countryInfo.ship.includes(c.code) ? ' checked' : '') + '> ' + esc(c.name) + '</label>').join('') + '</div>', 'Save countries') : '<p class="compact-copy">' + esc(((state.countryInfo || {}).ship || ['IN']).join(', ')) + '</p>')) ) +
     panel('Markets', table(['Market', 'Region', 'Currency', 'Language', 'Status', ''], ms.map((m) => [esc(m.name), esc(m.region), esc(m.currency), esc(m.language), status(m.status), rowActions('market', m.id)])));
 }
@@ -2139,7 +2154,10 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
       } else if (key === 'countries-save') {
         const codes = Object.keys(data).filter((k) => k.startsWith('c_')).map((k) => k.slice(2)); await api('sfx_ship_countries_save', { p_codes: codes }); await refreshCountries(); save('Countries saved.'); rerender(true);
       } else if (key === 'languages-settings') {
-        await api('sfx_languages_save', { p: { hindi: data.hindi === 'On' } }); await refreshLanguages(); save('Language saved.'); rerender(true);
+        await api('sfx_languages_save', { p: { enabled: Object.keys(data).filter((k) => k.startsWith('l_') && data[k] === 'yes').map((k) => k.slice(2)) } }); await refreshLanguages(); state.trData = null; save('Languages saved.'); rerender(true);
+      } else if (key === 'tr-save') {
+        const [kind, ref] = String(rid).split(':'); await api('sfx_translation_save', { p: { kind, ref, lang: state.trLang, fields: { name: data.name || '', description: data.description || '' } } });
+        const list = (state.trData || {})[kind === 'product' ? 'products' : 'collections'] || []; const row = list.find((x) => x.id === ref); if (row) row.tr = { name: data.name || undefined, description: data.description || undefined }; save('Translation saved.');
       } else if (key === 'tax-settings') {
         await api('sfx_tax_settings_save', { p: { rate: data.rate, label: data.label, gstin: data.gstin, sellerState: data.sellerState || '', inclusive: !/^Do not/.test(data.inclusive || '') } });
         await refreshCheckout(); save('Tax settings saved.'); rerender(true);
@@ -2347,6 +2365,7 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'variant-remove') { const f = target.closest('form'); const list = collectVariants(f); list.splice(Number(key), 1); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); return; }
   if (a === 'variant-fill') { const f = target.closest('form'); const bp = f.querySelector('[name=bulkPrice]').value, bs = f.querySelector('[name=bulkStock]').value; const list = collectVariants(f).map((v) => ({ ...v, price: bp !== '' ? Number(bp) : v.price, stock: bs !== '' ? Number(bs) : v.stock })); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); flash('Applied. Save variants to keep it.'); return; }
   if (a === 'theme-use') return withBusy(async () => { await api('sfx_store_save', { p: { theme: key } }); const ctx = await api('sfx_context'); applyContext(ctx); save('Theme updated.'); rerender(); });
+  if (a === 'tr-load') return withBusy(async () => { state.trLang = key; state.trData = await api('sfx_translations_list', { p_lang: key }); rerender(true); });
   if (a === 'gw-test') return withBusy(async () => { const r = await apiPost('/payments/sfx/gw/test', { provider: key }); save('The gateway accepted your keys (' + r.mode + ' mode).'); });
   if (a === 'gw-remove') return withBusy(async () => { await api('sfx_gateway_remove', { p_provider: key }); await refreshCountries(); save('Disconnected.'); rerender(true); });
   if (a === 'razorpay-test') return withBusy(async () => { const r = await apiPost('/payments/sfx/razorpay/test', {}); save('Razorpay accepted your keys (' + r.mode + ' mode).'); });

@@ -2099,9 +2099,15 @@ const heroEnd = () => {
 };
 const navState = () => { document.body.classList.toggle('atop', window.scrollY < 40); document.body.classList.toggle('pasthero', window.scrollY > heroEnd()); const dp = Math.max(0, Math.min(1, (window.scrollY - (heroEnd() - 260)) / 220)); document.documentElement.style.setProperty('--dp', dp.toFixed(3)); document.body.classList.toggle('dockon', dp > 0.6); };
 window.addEventListener('scroll', navState, { passive: true }); window.addEventListener('hashchange', () => setTimeout(navState, 50));
+// The owner's own translations of product and collection names/descriptions, laid over the data for the chosen language.
+function translateData(d, lang) {
+  const t = d.config && d.config.translations && d.config.translations[lang]; if (!t || lang === 'en') return;
+  (d.styles || []).forEach((x) => { const f = t['product:' + x.id]; if (f) { if (f.name) x.name = f.name; if (f.description) x.description = f.description; } });
+  (d.collections || []).forEach((x) => { const f = t['collection:' + x.id]; if (f) { if (f.name) x.name = f.name; if (f.description) x.description = f.description; } });
+}
 function ingest(d) {
   shopIcon(d);
-  D = d; try { if (d.config && d.config.languages && d.config.languages.hindi && window.stHindi) window.stHindi.enable(); } catch {} STY = (D.styles || []).filter((x) => x.variants && x.variants.length); BYID = {}; VAR = {};
+  D = d; try { const L = d.config && d.config.languages; if (L && window.stLang) { window.stLang.enable(L.enabled || (L.hindi ? ['hi'] : [])); translateData(d, window.stLang.current()); } } catch {} STY = (D.styles || []).filter((x) => x.variants && x.variants.length); BYID = {}; VAR = {};
   STY.forEach((x) => { BYID[x.id] = x; x.variants.forEach((y) => { VAR[y.id] = { ...y, sid: x.id }; }); });
   bag = LS.get('bag', []).filter((b) => VAR[b.v]); wish = LS.get('wish', []).filter((id) => BYID[id]);
   applyDesign(PREVIEW && PREVIEW_DESIGN ? PREVIEW_DESIGN : (d.config || {}).themeDesign);

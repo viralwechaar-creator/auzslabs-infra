@@ -155,9 +155,9 @@ export default async function run({ browser, stack }) {
     const sv = await rpc(stack, 'sfx_languages_save', { p: { hindi: true } }, owner); assert(sv.data?.data?.hindi === true || sv.data?.hindi === true, JSON.stringify(sv.data).slice(0, 120));
     pub = (await rpc(stack, 'public_sfx_store', { p_slug: 'testcafe' })).data.data; assert(pub.config.languages?.hindi === true, 'public config missing languages');
     const sp = await ctx.newPage(); await sp.goto(stack.url('testcafe', '/store.html?design=minimal#/bag'), { waitUntil: 'domcontentloaded' }); await sp.waitForTimeout(3000);
-    assert(await sp.locator('#st-lang').count() === 1, 'no language button'); await sp.click('#st-lang'); await sp.waitForTimeout(800);
+    assert(await sp.locator('#st-lang').count() === 1, 'no language button'); await sp.selectOption('#st-lang', 'hi'); await sp.waitForTimeout(3500);
     const t = await sp.locator('body').innerText(); assert(/बैग/.test(t), 'labels not swapped: ' + t.slice(0, 160));
-    await sp.click('#st-lang'); await sp.waitForTimeout(500); assert(!/बैग/.test(await sp.locator('body').innerText()), 'did not switch back to English');
+    await sp.selectOption('#st-lang', 'en'); await sp.waitForTimeout(3500); assert(!/बैग/.test(await sp.locator('body').innerText()), 'did not switch back to English');
     await open('#/markets'); const m = await page.locator('main').innerText(); assert(/Store languages/.test(m), 'dashboard languages panel missing');
     await rpc(stack, 'sfx_languages_save', { p: { hindi: false } }, owner);
   }, 'critical');

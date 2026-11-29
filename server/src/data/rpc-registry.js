@@ -905,6 +905,8 @@ export const RPC = {
   sfx_stores_save: { params: ['p'], jsonb: ['p'], auth: true },
   sfx_languages_get: { params: [], auth: true },
   sfx_languages_save: { params: ['p'], jsonb: ['p'], auth: true },
+  sfx_translation_save: { params: ['p'], jsonb: ['p'], auth: true },
+  sfx_translations_list: { params: ['p_lang'], auth: true },
   public_sfx_cart_save: { params: ['p_slug', 'p'], jsonb: ['p'], auth: false },
   sfx_abandoned_list: { params: [], auth: true },
   sfx_abandoned_delete: { params: ['p_id'], auth: true },
