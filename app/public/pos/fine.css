@@ -555,3 +555,17 @@ body{font-weight:500;-webkit-font-smoothing:antialiased}
 .hint,.sub{font-weight:500}
 .tstat span,.tbl-tile .tchip,.tbl-tile .ts{font-weight:600}
 .navbar .status,#net{font-weight:600}
+
+/* unselected category buttons and tab buttons are white (selected stay black) */
+html.ui-modern .chip,html.ui-modern .chipf,html.ui-modern .cats button:not(.on),html.ui-modern .cat-chips .chip{background:#fff!important;color:var(--label);box-shadow:0 0 0 .5px var(--sep),0 1px 3px rgba(20,20,30,.08)!important;border:0}
+html.ui-modern .chip.on,html.ui-modern .chip[aria-pressed=true],html.ui-modern .chipf.on,html.ui-modern .chipf[aria-pressed=true],html.ui-modern .cat-chips .chip.on{background:var(--label)!important;color:var(--bg)!important;box-shadow:none!important}
+html.ui-modern .chip .n,html.ui-modern .chipf .n{background:var(--fill)}
+html.ui-modern .seg{background:#fff!important;box-shadow:0 0 0 .5px var(--sep),0 1px 3px rgba(20,20,30,.08)!important;border:0!important}
+html.ui-modern .seg button{background:transparent;color:var(--label)}
+html.ui-modern .seg button[aria-selected=true]{background:var(--label)!important;color:var(--bg)!important}
+html.ui-modern .page .seg{background:none!important;box-shadow:none!important;gap:6px}
+html.ui-modern .page .seg button{background:#fff!important;box-shadow:0 0 0 .5px var(--sep),0 1px 3px rgba(20,20,30,.08)!important;color:var(--label)}
+html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!important;color:var(--bg)!important;box-shadow:none!important}
+:root[data-theme=dark] .chip,:root[data-theme=dark] .chipf,:root[data-theme=dark] .seg,:root[data-theme=dark] .page .seg button{background:#2a2a2e!important}
+:root[data-theme=dark] .seg button[aria-selected=true],:root[data-theme=dark] .page .seg button[aria-selected=true]{background:#f5f5f5!important}
+.tk-act .btn:not(.pay):not(:first-child){background:#fff!important}:root[data-theme=dark] .tk-act .btn:not(.pay):not(:first-child){background:#2a2a2e!important}
