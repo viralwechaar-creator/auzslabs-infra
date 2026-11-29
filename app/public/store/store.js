@@ -1667,7 +1667,12 @@ V.checkout = (v) => {
     E('div', { class: 'card stick sum' }, E('h2', { style: { marginBottom: '6px' } }, 'Order summary'), ls.map((l) => E('div', { class: 't checkout-line' }, isMin() ? E('div', { class: 'checkout-line-thumb' }, pickPic(l.s) ? E('img', { src: pickPic(l.s), alt: '' }) : placeholder(l.s.name)) : null, E('span', null, l.s.name + ' × ' + l.q + (l.vr.size ? ' · ' + l.vr.size : '')), E('span', null, inr(l.vr.price * l.q)))),
       E('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px' } }, E('label', { class: 'fld', style: { flex: 1 } }, cin), capplyBtn), cmsg, credBox, sumBox, err, btn,
       E('div', { class: 'mut tiny' }, 'By placing the order you agree to the ', E('a', { href: link('policy/terms'), style: { textDecoration: 'underline' } }, 'terms'), ' and the ', E('a', { href: link('policy/returns'), style: { textDecoration: 'underline' } }, 'returns policy'), '.'))));
-  const reship = () => { const stv = F.state && F.state.value; sh = shipFee(t, stv); shipNote.textContent = shipLine(t, stv); paintSum(); }; if (stateSel) stateSel.addEventListener('change', reship); txtEl.addEventListener('change', reship); F.country.addEventListener('change', onCtry); reship(); onCtry();
+  let quoteSeq = 0;
+  const reship = () => {
+    if (multi && !isIndia) { const my = ++quoteSeq; shipNote.textContent = 'Working out shipping...';
+      rpc(`public_${PFX}_shipping_quote`, { p_slug: SLUG, p: { country: F.country.value, amount: t, lines: bagLines().map((l) => ({ variantId: l.v, qty: l.q })) } }).then((r) => { if (my !== quoteSeq) return; sh = r && r.ok ? +r.fee || 0 : 0; shipNote.textContent = r && r.ok ? (r.label + ' · ' + (sh ? inr(sh) : 'free')) : ((r && r.label) || 'Shipping is not available to this country'); paintSum(); }).catch(() => { shipNote.textContent = 'Could not work out shipping. Please try again.'; });
+      return; }
+    const stv = F.state && F.state.value; sh = shipFee(t, stv); shipNote.textContent = shipLine(t, stv); paintSum(); }; if (stateSel) stateSel.addEventListener('change', reship); txtEl.addEventListener('change', reship); F.country.addEventListener('change', onCtry); reship(); onCtry();
   F.pin.addEventListener('input', pinAuto); F.pin.addEventListener('change', pinAuto); F.phone.addEventListener('blur', saveCart); F.phone.addEventListener('change', saveCart);
 };
 // card / UPI / net banking with the shop's own Razorpay account; the server checks the signature before anything is marked paid
