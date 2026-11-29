@@ -203,3 +203,16 @@ h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
 .side .shopname{display:grid;min-width:0;line-height:1.15}
 .side .shopname b{font-size:14.5px;font-weight:700}
 .side .shopname small{font-size:10.5px;color:var(--label3);letter-spacing:.05em;text-transform:uppercase}
+/* ===== type scale matched to AUZsStyle ===== */
+body{font-size:15px}
+.btn{font-size:14.5px;min-height:38px;padding:0 14px}
+.input,select,textarea{font-size:15px;min-height:38px}
+.li .t,.list .li .t{font-size:14.5px}
+.li .s,.list .li .s{font-size:12.5px}
+.chip{font-size:14px;min-height:32px;padding:0 12px}
+.seg button{font-size:14px}
+.page-head h1,.page-head .t{font-size:20px}
+.sheet-h h2,.md h2{font-size:16px}
+.sec-h,.sec-h h3{font-size:12px}
+.tabbar button{font-size:11px}
+.badge,.pill{font-size:11.5px}
