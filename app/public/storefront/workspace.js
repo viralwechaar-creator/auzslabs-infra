@@ -1111,12 +1111,30 @@ async function saveDraft(installId, mutate) {
   const r = await api('sfx_theme_customize_save', { p_install_id: installId, p_content: content });
   if (r && r.revision != null) { i.revision = r.revision; if (ed && ed.id === installId) ed.rev = r.revision; }
 }
+function gatewaysPanel() {
+  const list = (state.countryInfo || {}).gateways || [];
+  const names = { razorpay: 'Razorpay', stripe: 'Stripe', paypal: 'PayPal' };
+  const help = { razorpay: 'Cards, UPI and net banking. Connect your Razorpay keys in the section above. For payments in a currency other than INR, international payments must be switched on in your Razorpay account.', stripe: 'Cards and wallets in many countries. You need a Stripe account that can accept payments from your business location. Paste your secret key (starts with sk_live_ or sk_test_).', paypal: 'Customers pay with PayPal or a card on PayPal. Create a REST app in your PayPal business account and paste its client ID and secret.' };
+  const rows = list.map((g) => {
+    const nm = names[g.provider] || g.provider, conn = g.connected;
+    const keys = g.provider === 'stripe' ? input('Secret key' + (conn ? ' (saved ending ' + esc(g.hint || '') + ', leave empty to keep)' : ''), 'secretKey', '', 'password', 'autocomplete="off" placeholder="sk_live_..."')
+      : g.provider === 'paypal' ? input('Client ID' + (conn ? ' (saved ending ' + esc(g.hint || '') + ', leave empty to keep)' : ''), 'clientId', '', 'text', 'autocomplete="off"') + input('Client secret', 'secret', '', 'password', 'autocomplete="off"') + select('Account type', 'sandbox', [['no', 'Live'], ['yes', 'Sandbox (testing)']], g.mode === 'test' ? 'yes' : 'no') : '';
+    const settings = input('Currencies it can take (comma separated, empty = all)', 'currencies', (g.currencies || []).join(', '), 'text') + input('Countries it is offered in (comma separated, empty = all)', 'countries', (g.countries || []).join(', '), 'text')
+      + input('Name shown at checkout (optional)', 'label', g.label || '', 'text', 'maxlength="40"') + select('Offer this at checkout', 'enabled', [['yes', 'Yes'], ['no', 'No']], g.enabled === false ? 'no' : 'yes');
+    const canSave = g.provider !== 'razorpay' || conn;
+    return '<div class="stack"><h3>' + nm + ' ' + (conn ? badge(g.enabled === false ? 'Paused' : (g.mode === 'test' ? 'Connected (test)' : 'Connected')) : badge('Not connected', 'neutral')) + '</h3><p class="compact-copy">' + help[g.provider] + '</p>' +
+      (canWrite() && canSave ? editForm('gateway-save', g.provider, keys + settings, conn ? 'Save ' + nm : 'Connect ' + nm) : '') +
+      (canWrite() && conn && g.provider !== 'razorpay' ? button('Check connection', 'gw-test:' + g.provider) + button('Disconnect', 'gw-remove:' + g.provider, 'danger') : '') + '</div>';
+  }).join('<hr>');
+  return panel('Payment gateways', body('<p class="compact-copy">Connect your own verified gateways. Customers see the ones that fit their country and your store currency. The money goes straight to your own account, AUZslab does not hold it. Cash on delivery stays available unless you turn it off.</p>' + (rows || '<p class="compact-copy">Loading...</p>')));
+}
 function checkoutPage() {
   const connected = state.store.razorpayConnected;
   return head('Payments', 'Connect your own Razorpay account so customers can pay by card, UPI, or netbanking at checkout.', '') + tabs('checkout', websiteTabs) +
     panel('Razorpay', body(connected ?
       '<p class="compact-copy">Online payments are connected. Customers can also always pay cash on delivery.</p>' + (canWrite() ? button('Check connection', 'razorpay-test') + button('Disconnect', 'razorpay-clear') : '') :
       '<p class="compact-copy">Not connected yet. Customers can still check out and pay cash on delivery.</p>' + (canWrite() ? editForm('razorpay', null, input('Key ID', 'keyId', '', 'text', 'required placeholder="rzp_live_..."') + input('Key Secret', 'secret', '', 'password', 'required'), 'Connect Razorpay') : ''))) +
+    gatewaysPanel() +
     panel('Checkout rules', body(canWrite() ? editForm('checkout-rules', '', (() => { const r = state.checkout.rules || { fields: {}, payments: {}, limits: {} };
       return select('Email at checkout', 'email', [['optional', 'Optional'], ['required', 'Required']], r.fields.email || 'optional') + select('Second address line', 'address2', [['optional', 'Show'], ['hidden', 'Hide']], r.fields.address2 || 'optional') + select('Order note', 'note', [['optional', 'Show'], ['hidden', 'Hide']], r.fields.note || 'optional') +
         select('Cash on delivery', 'cod', [['yes', 'Allowed'], ['no', 'Not allowed']], r.payments.cod === false ? 'no' : 'yes') + select('Online payment', 'online', [['yes', 'Allowed'], ['no', 'Not allowed']], r.payments.online === false ? 'no' : 'yes') +
@@ -2102,6 +2120,10 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         const rec = { id: rid || undefined, name: data.name, address: data.address, city: data.city, phone: data.phone, hours: data.hours, map: data.map, photo, featured: data.featured === '1' };
         const cur = state.storeDir || []; const list = rid ? cur.map((x) => x.id === rid ? rec : x) : (rec.featured ? [rec, ...cur] : [...cur, rec]);
         await api('sfx_stores_save', { p: list }); await refreshStoreDir(); save('Store saved.'); close(); rerender(true);
+      } else if (key === 'gateway-save') {
+        const csv = (v) => String(v || '').split(/[ ,]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+        await api('sfx_gateway_save', { p: { provider: rid, secretKey: data.secretKey || '', clientId: data.clientId || '', secret: data.secret || '', sandbox: data.sandbox === 'yes', currencies: csv(data.currencies), countries: csv(data.countries), label: data.label || '', enabled: data.enabled !== 'no' } });
+        await refreshCountries(); save('Saved.'); rerender(true);
       } else if (key === 'exporter-save') {
         await api('sfx_exporter_save', { p: { iec: data.iec, lut: data.lut, address: data.exaddress } }); await refreshCountries(); save('Exporter details saved.'); rerender(true);
       } else if (key === 'intl-tax') {
@@ -2325,6 +2347,8 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'variant-remove') { const f = target.closest('form'); const list = collectVariants(f); list.splice(Number(key), 1); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); return; }
   if (a === 'variant-fill') { const f = target.closest('form'); const bp = f.querySelector('[name=bulkPrice]').value, bs = f.querySelector('[name=bulkStock]').value; const list = collectVariants(f).map((v) => ({ ...v, price: bp !== '' ? Number(bp) : v.price, stock: bs !== '' ? Number(bs) : v.stock })); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); flash('Applied. Save variants to keep it.'); return; }
   if (a === 'theme-use') return withBusy(async () => { await api('sfx_store_save', { p: { theme: key } }); const ctx = await api('sfx_context'); applyContext(ctx); save('Theme updated.'); rerender(); });
+  if (a === 'gw-test') return withBusy(async () => { const r = await apiPost('/payments/sfx/gw/test', { provider: key }); save('The gateway accepted your keys (' + r.mode + ' mode).'); });
+  if (a === 'gw-remove') return withBusy(async () => { await api('sfx_gateway_remove', { p_provider: key }); await refreshCountries(); save('Disconnected.'); rerender(true); });
   if (a === 'razorpay-test') return withBusy(async () => { const r = await apiPost('/payments/sfx/razorpay/test', {}); save('Razorpay accepted your keys (' + r.mode + ' mode).'); });
   if (a === 'razorpay-clear') return withBusy(async () => { await api('sfx_store_set_razorpay', { p: { clear: true } }); const ctx = await api('sfx_context'); applyContext(ctx); save('Razorpay disconnected.'); rerender(); });
   if (a === 'export-invoice') return withBusy(async () => { const inv = await api('sfx_export_invoice', { p_order: key }); dialog('Export invoice ' + inv.invoiceNo, exportInvoiceHtml(inv) + '<div class="actions"><button type="button" class="btn primary" data-action="export-print">Print or save as PDF</button></div>', { wide: true }); });

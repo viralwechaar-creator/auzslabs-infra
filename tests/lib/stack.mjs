@@ -59,7 +59,28 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
     });
   });
   await new Promise((ok) => rzpSrv.listen(0, '127.0.0.1', ok));
-  const env = { WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
+  // A stand-in for Stripe and PayPal: remembers what it was asked and says "paid" only for ids the test approves (gw.paid).
+  const gw = { stripe: [], paypal: [], paid: new Set(), amounts: {} };
+  const gwSrv = http.createServer((rq, rs) => {
+    let b = ''; rq.on('data', (d) => (b += d)); rq.on('end', () => {
+      const send = (o, code = 200) => { rs.writeHead(code, { 'content-type': 'application/json' }); rs.end(JSON.stringify(o)); }; const rnd = Math.random().toString(36).slice(2, 8);
+      if (rq.url === '/v1/balance') return send({ livemode: false });
+      if (rq.url === '/v1/checkout/sessions' && rq.method === 'POST') { const f = Object.fromEntries(new URLSearchParams(b)); const id = 'cs_test_' + rnd; gw.stripe.push({ id, auth: rq.headers.authorization, ...f });
+        gw.amounts[id] = { amount: Number(f['line_items[0][price_data][unit_amount]']), currency: f['line_items[0][price_data][currency]'] }; return send({ id, url: 'https://checkout.stripe.test/' + id }); }
+      let m = rq.url.match(/^\/v1\/checkout\/sessions\/([^/]+)$/);
+      if (m) { const a = gw.amounts[m[1]]; if (!a) return send({ error: { message: 'No such session' } }, 404); return send({ id: m[1], payment_status: gw.paid.has(m[1]) ? 'paid' : 'unpaid', amount_total: a.amount, currency: a.currency, payment_intent: 'pi_' + m[1] }); }
+      if (rq.url === '/v1/oauth2/token') return send({ access_token: 'AT_' + rnd });
+      if (rq.url === '/v2/checkout/orders' && rq.method === 'POST') { const body = JSON.parse(b || '{}'); const id = 'PP' + rnd; gw.paypal.push({ id, ...body }); const u = body.purchase_units[0].amount; gw.amounts[id] = u;
+        return send({ id, status: 'CREATED', links: [{ rel: 'payer-action', href: 'https://paypal.test/approve/' + id }] }); }
+      m = rq.url.match(/^\/v2\/checkout\/orders\/([^/]+)(\/capture)?$/);
+      if (m) { const u = gw.amounts[m[1]]; if (!u) return send({ message: 'not found' }, 404);
+        if (m[2]) return send({ status: 'COMPLETED', purchase_units: [{ payments: { captures: [{ id: 'CAP' + m[1], status: 'COMPLETED', amount: u }] } }] });
+        return send({ id: m[1], status: gw.paid.has(m[1]) ? 'APPROVED' : 'CREATED' }); }
+      send({ error: 'unknown' }, 404);
+    });
+  });
+  await new Promise((ok) => gwSrv.listen(0, '127.0.0.1', ok));
+  const env = { WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', STRIPE_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, PAYPAL_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
     JWT_SECRET: 'test-secret-test-secret-test-secret-123', DOMAIN: 'localhost', APP_ROOT: path.join(root, 'app/public'), DISABLE_RATE_LIMIT: '1', UPLOAD_ROOT: uploads, DOC_UPLOAD_ROOT: uploads + '-private' };
   const api = spawn('node', ['src/index.js'], { cwd: path.join(root, 'server'), env, stdio: ['ignore', 'pipe', 'pipe'] });
   process.on('exit', () => { try { api.kill('SIGKILL'); } catch {} });
@@ -113,7 +134,7 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
   return {
     apiPort, webPort, apiBase,
     url: (sub, p = '/') => `http://${sub ? sub + '.' : ''}localhost:${webPort}${p}`,
-    attach, getLog: () => apiLog, wa, rzp,
-    async stop() { api.kill('SIGTERM'); waSrv.close(); rzpSrv.close(); await new Promise((ok) => web.close(ok)); fs.rmSync(uploads, { recursive: true, force: true }); },
+    attach, getLog: () => apiLog, wa, rzp, gw,
+    async stop() { api.kill('SIGTERM'); waSrv.close(); rzpSrv.close(); gwSrv.close(); await new Promise((ok) => web.close(ok)); fs.rmSync(uploads, { recursive: true, force: true }); },
   };
 }
