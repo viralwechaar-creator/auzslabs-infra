@@ -16,16 +16,24 @@
     'Visit us': 'हमसे मिलें', 'We are hiring': 'हम भर्ती कर रहे हैं', 'Stores across India': 'पूरे भारत में दुकानें', 'Popular searches': 'लोकप्रिय खोज', 'Nothing matches': 'कुछ नहीं मिला',
     'Coupon code': 'कूपन कोड', 'Free shipping': 'मुफ़्त शिपिंग', 'Place another order': 'एक और ऑर्डर करें', 'Order placed': 'ऑर्डर हो गया',
   };
-  const KEY = 'st.lang'; const get = () => { try { return localStorage.getItem(KEY) || 'en'; } catch { return 'en'; } };
-  const orig = new WeakMap(); let busy = false, on = false;
+  const DICT = Object.assign({ hi: HI }, window.ST_DICT || {});
+  const KEY = 'st.lang'; const NAMES = { en: 'English', hi: 'हिंदी', es: 'Español', fr: 'Français', de: 'Deutsch', pt: 'Português', ar: 'العربية' };
+  let enabled = []; const get = () => { try { return localStorage.getItem(KEY) || 'en'; } catch { return 'en'; } };
+  const orig = new WeakMap(); let busy = false, lang = 'en';
   const walk = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const out = []; while (w.nextNode()) out.push(w.currentNode); return out; };
-  const swap = (root) => { if (busy) return; busy = true; try {
+  const swap = (root) => { if (busy) return; busy = true; const D = DICT[lang] || {}; try {
     for (const n of walk(root)) { const t = n.nodeValue.trim(); if (!t) continue; const o = orig.get(n); const base = o !== undefined ? o : t;
-      if (on && HI[base]) { if (o === undefined) orig.set(n, t); const v = n.nodeValue.replace(t, HI[base]); if (v !== n.nodeValue) n.nodeValue = v; }
-      else if (!on && o !== undefined && n.nodeValue.trim() !== o) n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), o); }
-    root.querySelectorAll && root.querySelectorAll('[placeholder],[aria-label]').forEach((el) => { for (const a of ['placeholder', 'aria-label']) { const v = el.getAttribute(a); if (v && on && HI[v]) { el.setAttribute('data-en-' + a, v); el.setAttribute(a, HI[v]); } else if (!on && el.hasAttribute('data-en-' + a)) el.setAttribute(a, el.getAttribute('data-en-' + a)); } });
+      if (lang !== 'en' && D[base]) { if (o === undefined) orig.set(n, t); const v = n.nodeValue.replace(n.nodeValue.trim(), D[base]); if (v !== n.nodeValue) n.nodeValue = v; }
+      else if (o !== undefined && n.nodeValue.trim() !== o) n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), o); }
+    root.querySelectorAll && root.querySelectorAll('[placeholder],[aria-label]').forEach((el) => { for (const a of ['placeholder', 'aria-label']) { const k = 'data-en-' + a; const v = el.hasAttribute(k) ? el.getAttribute(k) : el.getAttribute(a); if (v && lang !== 'en' && D[v]) { if (!el.hasAttribute(k)) el.setAttribute(k, v); el.setAttribute(a, D[v]); } else if (el.hasAttribute(k)) { el.setAttribute(a, el.getAttribute(k)); el.removeAttribute(k); } } });
   } finally { busy = false; } };
-  const button = () => { let b = document.getElementById('st-lang'); if (!b) { b = document.createElement('button'); b.id = 'st-lang'; b.type = 'button'; b.style.cssText = 'position:fixed;left:12px;bottom:76px;z-index:60;padding:6px 12px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;font:600 12px system-ui,sans-serif;cursor:pointer'; b.addEventListener('click', () => { try { localStorage.setItem(KEY, on ? 'en' : 'hi'); } catch {} on = !on; document.documentElement.lang = on ? 'hi' : 'en'; b.textContent = on ? 'English' : 'हिंदी'; swap(document.body); }); document.body.append(b); } b.textContent = on ? 'English' : 'हिंदी'; };
+  const apply = () => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; };
+  const picker = () => { let b = document.getElementById('st-lang'); if (b) b.remove(); if (enabled.length < 1) return; b = document.createElement('select'); b.id = 'st-lang'; b.setAttribute('aria-label', 'Language'); b.style.cssText = 'position:fixed;left:12px;bottom:76px;z-index:60;padding:6px 10px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;font:600 12px system-ui,sans-serif;cursor:pointer';
+    ['en', ...enabled].forEach((c) => { const o = document.createElement('option'); o.value = c; o.textContent = NAMES[c] || c; if (c === lang) o.selected = true; b.append(o); });
+    b.addEventListener('change', () => { try { localStorage.setItem(KEY, b.value); } catch {} location.reload(); }); document.body.append(b); };
   let started = false;
-  window.stHindi = { enable() { if (started) return; started = true; on = get() === 'hi'; document.documentElement.lang = on ? 'hi' : 'en'; button(); swap(document.body); new MutationObserver(() => { if (on) swap(document.body); }).observe(document.body, { childList: true, subtree: true }); } };
+  window.stLang = { enable(list) { enabled = (list || []).filter((c) => DICT[c] || c === 'en').filter((c) => c !== 'en'); const want = new URLSearchParams(location.search).get('lang'); if (want && (want === 'en' || enabled.includes(want))) { try { localStorage.setItem(KEY, want); } catch {} try { const u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch {} } const g = get(); lang = enabled.includes(g) ? g : 'en';
+      apply(); picker(); swap(document.body); if (started) return; started = true; new MutationObserver(() => { if (lang !== 'en') swap(document.body); }).observe(document.body, { childList: true, subtree: true }); },
+    current() { return lang; } };
+  window.stHindi = { enable() { window.stLang.enable(['hi']); } };
 })();
