@@ -379,3 +379,12 @@ html.ui-modern .tile .qty{top:10px;right:10px}
   .shell,.main,body,html{background:var(--bg)}
   .main>.body{padding-bottom:0}
 }
+
+/* nav identical to AUZsStyle: the selected tab is a wider black pill, the others share the rest */
+@media (max-width:899px){
+  .tabbar{display:flex!important;grid-auto-flow:unset}
+  .tabbar button{flex:1 1 0;justify-content:center;transition:flex-grow .25s ease}
+  .tabbar button.on,.tabbar button[aria-current=page]{flex:1.9 1 0}
+  .tabbar button svg{width:24px;height:24px}
+  .navbar,.navbar *{border-color:transparent}
+}
