@@ -525,3 +525,17 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--fill)!impo
   .side .themesw .seg{display:flex!important;width:100%!important;max-width:none!important;padding:3px;box-sizing:border-box}
   .side .themesw .seg button{flex:1 1 0!important;min-height:36px!important;font-size:14px!important;justify-content:center}
 }
+
+/* ===== desktop order ticket divided into separate cards: details, items, totals, actions ===== */
+@media (min-width:900px){
+  .sell .ticket-pane{background:transparent!important;box-shadow:none!important;border-radius:0;overflow:visible;padding:0 0 0 2px}
+  .sell .ticket-pane .ticket{background:transparent;gap:10px;display:flex;flex-direction:column;height:100%}
+  .sell .ticket-pane .tk-h,.sell .ticket-pane .tk-lines,.sell .ticket-pane .tk-sum,.sell .ticket-pane .tk-act{background:var(--card);border-radius:var(--r4);box-shadow:var(--sh-card);border:0}
+  .sell .ticket-pane .tk-h{padding:12px 14px;gap:8px}
+  .sell .ticket-pane .tk-lines{flex:1 1 auto;min-height:120px;overflow-y:auto;padding:4px 4px}
+  .sell .ticket-pane .tk-sum{padding:12px 14px;background:var(--card)}
+  .sell .ticket-pane .tk-act{padding:10px 12px;gap:8px}
+  .sell .ticket-pane .tk-empty{padding:20px 12px}
+}
+@media (min-width:900px) and (max-width:1199px){.side:not(.full) .themesw{display:none!important}}
+.side.min .themesw{display:none!important}
