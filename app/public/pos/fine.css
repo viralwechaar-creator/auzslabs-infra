@@ -196,3 +196,10 @@ h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
   .tbl-tile{min-height:0}
 }
 @media (max-width:899px){.page{padding:8px 14px 20px}.navbar{min-height:42px}}
+
+/* shop's own logo in the sidebar, like AUZsStyle: round-cornered picture + name */
+.side .brand-logo.shop{display:flex;align-items:center;gap:10px;min-width:0}
+.side .shoplogo,.side .brand-mark[src]:not([src$='icon-pos.svg']){width:36px;height:36px;border-radius:10px;object-fit:cover;background:var(--card);box-shadow:0 0 0 .5px var(--sep);flex:none}
+.side .shopname{display:grid;min-width:0;line-height:1.15}
+.side .shopname b{font-size:14.5px;font-weight:700}
+.side .shopname small{font-size:10.5px;color:var(--label3);letter-spacing:.05em;text-transform:uppercase}

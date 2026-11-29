@@ -34,12 +34,14 @@ function toggleSide() {
   try { localStorage['pos.side'] = mini ? 'full' : 'min'; } catch {}
   render();
 }
+// the business's own logo (Admin console -> Configuration -> Logo); the default AUZslab file means none was uploaded
+const shopLogo = () => { const l = cfg().logo; return l && !/^\/logo\.png/.test(l) ? l : ''; };
 function sideNav(navs) {
   const main = navs.filter((n) => !n.grp), more = navs.filter((n) => n.grp && n.k !== 'more');
   const btn = (n) => h('button', { class: S.tab === n.k ? 'on' : '', 'data-nav': n.k, title: n.label, 'aria-current': S.tab === n.k ? 'page' : null, onclick: () => go(n.k) }, icon(n.ic, 20), h('span', { class: 'grow ellip lbl-t' }, n.label), navBadge(n.k) ? h('span', { class: 'badge' }, String(navBadge(n.k))) : null);
   const pref = sidePref();
   return h('aside', { class: 'side' + (pref ? ' ' + pref : ''), 'aria-label': 'Sections' },
-    h('div', { class: 'brand' }, h('span', { class: 'brand-logo' }, posLogo()), h('img', { class: 'brand-mark', src: '/icon-pos.svg', alt: 'AUZslab POS' }),
+    h('div', { class: 'brand' }, shopLogo() ? h('span', { class: 'brand-logo shop' }, h('img', { class: 'shoplogo', src: shopLogo(), alt: '' }), h('span', { class: 'shopname' }, h('b', { class: 'ellip' }, cfg().name || 'My Restaurant'), h('small', null, 'AUZsPOS'))) : h('span', { class: 'brand-logo' }, posLogo()), h('img', { class: 'brand-mark', src: shopLogo() || '/icon-pos.svg', alt: '' }),
       h('button', { class: 'side-tg', title: 'Collapse or expand the sidebar', 'aria-label': 'Collapse or expand the sidebar', onclick: toggleSide }, icon('sidebar', 20))),
     h('nav', { class: 'nav', 'aria-label': 'Main' }, h('div', { class: 'grp' }, h('span', { class: 'lbl-t' }, 'Service')), main.map(btn),
       h('div', { class: 'grp' }, h('span', { class: 'lbl-t' }, 'More')), more.map(btn), btn({ k: 'more', label: 'Staff & settings', ic: 'gear' })),
