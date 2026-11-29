@@ -7,6 +7,7 @@ V.more = () => {
   const ps = S.pinStatus, rq = (S.recipeQ || '').toLowerCase(), recipes = L('item').filter((i) => i.recipeText && (!rq || i.name.toLowerCase().includes(rq)));
   const links = [];
   if (S.role === 'owner' || S.role === 'manager') {
+    if (S.role === 'owner') links.push(liRow({ ic: 'gear', tone: 'gray', title: 'Shop logo', sub: cfg().logo && !/^\/logo\.png/.test(cfg().logo) ? 'Shown in the sidebar and on bills. Tap to change.' : 'Add your own logo for the sidebar and bills', chev: true, onclick: () => (location.href = '/dashboard.html#mgmt/config') }));
     links.push(liRow({ ic: 'home', tone: 'purple', title: 'Admin console', sub: 'Reports, menu, stock, customers, team, settings', chev: true, onclick: () => (location.href = '/dashboard.html') }));
     if (featureOn('self_order') && S.features && S.features.self_order) links.push(liRow({ ic: 'qr', tone: 'teal', title: 'QR Ordering', sub: 'Customize what customers see when they scan a table', chev: true, onclick: () => (location.href = '/dashboard.html#qr/ordering') }));
     if (featureOn('payroll') && S.features && S.features.payroll) links.push(liRow({ ic: 'payroll', tone: 'orange', title: 'Payroll', chev: true, onclick: () => (location.href = '/payroll.html') }));

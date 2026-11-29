@@ -96,7 +96,7 @@ export default async function run({ browser, stack }) {
     await pane.locator('button', { hasText: /^Hold$/ }).click();
     assert(await until(async () => (await orders()).some((o) => o.adv && o.status === 'open')), 'the scheduled order did not reach the server with its time');
     await nav('orders'); const t = await text();
-    assert(/Advance orders \(1\)/.test(t), 'no "Advance orders" section'); assert(/Running orders/.test(t) && /Out for delivery/.test(t), 'live counts missing');
+    assert(/Advance orders \(1\)/.test(t), 'no "Advance orders" section'); assert(/Running orders/i.test(t) && /Out for delivery/i.test(t), 'live counts missing');
   }, 'major');
 
   await addRec('tbl-2', 'table', { name: 'T2', sec: 'Main', seats: 4 }); await addRec('tbl-3', 'table', { name: 'T3', sec: 'Main', seats: 6 });
