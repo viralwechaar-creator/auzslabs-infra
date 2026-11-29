@@ -619,3 +619,9 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!imp
 :root,:root[data-theme=light],:root:not([data-theme=dark]){--bg:#f2f2f4;--bg2:#e9e9ec}
 .card:has(.tbl-tile),.sec:has(.tbl-tile)>.list{background:#e9e9ed}
 .navbar #net{margin-left:auto!important}
+
+/* Compact pass: lighter page, no orphan stat boxes, plain floor card */
+:root,:root[data-theme=light],:root:not([data-theme=dark]){--bg:#f7f7f8;--bg2:#efeff1}
+.kpis[data-kg] .kpi{flex:1 1 112px;padding:8px 12px}
+.page:has(>.tbl-wrap) .tbl-main,.page:has(>.tbl-wrap) .tbl-main.card{background:var(--card)!important}
+.page{gap:10px}
