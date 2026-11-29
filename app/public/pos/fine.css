@@ -503,3 +503,12 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--fill)!impo
 .card:has(.tbl-tile),.sec:has(.tbl-tile)>.list{background:color-mix(in srgb,var(--bg) 78%,#fff)}
 .tbl-tile{background:var(--card)!important;box-shadow:0 0 0 1px var(--sep2),var(--sh-card)!important}
 .tbl-tile.st-dirty{background:var(--card2)!important}
+
+@media (min-width:900px){
+  .navbar .navchips{display:flex;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;gap:6px;margin:0 8px 0 0}
+  .navbar .navchips .chipf,.navbar .navchips .chip{flex:none;min-height:34px}
+  .navbar .navsec{flex:none;max-width:none!important;margin-right:8px}
+  .navbar .navsec .seg{margin:0}
+  .navbar .navact{margin-left:auto}
+  .navbar .navchips~.navact{margin-left:auto}
+}
