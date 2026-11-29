@@ -625,3 +625,18 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!imp
 .kpis[data-kg] .kpi{flex:1 1 112px;padding:8px 12px}
 .page:has(>.tbl-wrap) .tbl-main,.page:has(>.tbl-wrap) .tbl-main.card{background:var(--card)!important}
 .page{gap:10px}
+
+/* Order and record rows: separate compact cards in a grid, not one long strip each (desktop and tablet) */
+@media (min-width:700px){
+  .page .list:has(>.li>.pill){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;background:none!important;box-shadow:none!important;border-radius:0;overflow:visible}
+  .page .list:has(>.li>.pill)>.li{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh-card);border:0;padding:10px 12px;min-height:0}
+  .page .list:has(>.li>.pill)>.li::before,.page .list:has(>.li>.pill)>.li::after{display:none}
+}
+/* sidebar bottom shortcuts: smaller and tighter (desktop sidebar only) */
+@media (min-width:900px){
+  .side .foot{padding-top:4px;gap:0}
+  .side .foot button{font-size:13px!important;min-height:30px!important;padding-top:0;padding-bottom:0}
+  .side .foot .who{font-size:12px;margin-top:2px}
+  .side .themesw{margin:2px 0 0!important}
+  .side .themesw .seg button{min-height:26px!important;font-size:12px!important}
+}
