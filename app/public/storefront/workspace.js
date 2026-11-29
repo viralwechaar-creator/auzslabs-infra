@@ -241,6 +241,7 @@ function orderDetail(id) {
   const closed = ['Cancelled', 'Returned'].includes(o.status);
   const actions = canWrite() && !closed ? (left > 0 && o.status !== 'Fulfilled' ? button('Fulfil items', 'order-fulfill:' + o.id, 'primary') : '') + (o.fulfilment === 'unfulfilled' && o.status !== 'Fulfilled' ? button('Cancel order', 'order-cancel:' + o.id) : button('Start a return', 'return-new:' + o.id)) : '';
   const editBtn = canWrite() && !closed && o.fulfilment === 'unfulfilled' && !(o.shipments || []).some((x) => x.status !== 'cancelled') ? button('Edit items', 'order-edit:' + o.id) : '';
+  const exportBtn = (o.contact && o.contact.countryCode && o.contact.countryCode !== 'IN') ? button('Export invoice', 'export-invoice:' + o.id) : '';
   const archiveBtn = canWrite() && (closed || o.status === 'Fulfilled' || o.archived) ? button(o.archived ? 'Restore from archive' : 'Archive', 'order-archive:' + o.id + ':' + (o.archived ? 'off' : 'on')) : '';
   const dlabel = { none: 'Not shipped', in_transit: 'In transit', partly_delivered: 'Partly delivered', delivered: 'Delivered', failed: 'Delivery failed' }[o.delivery] || 'Not shipped';
   const ships = (o.shipments || []).filter((x) => x.status !== 'cancelled').map((x) => {
@@ -256,7 +257,7 @@ function orderDetail(id) {
     (canRefund ? button('Record a refund', 'refund-new:' + o.id) : '') + (canWrite() ? button(o.isTest ? 'Unmark test order' : 'Mark as test order', 'order-test:' + o.id + ':' + (o.isTest ? 'off' : 'on')) : '') + '</div>'));
   const shipPanel = panel('Fulfilment', body('<div class="stack">' + (ships || '<p class="empty">Nothing shipped yet.</p>') + (left > 0 && (o.shipments || []).length ? '<p class="compact-copy">' + left + ' item(s) still to ship.</p>' : '') + '</div>'));
   const banner = o.isTest ? '<div class="note-banner" role="note"><strong>Test order</strong><span>Your payment gateway was in test mode when this order was created. It is left out of your reports.</span></div>' : '';
-  return head('Order #' + esc(o.number), '<span class="head-chips">' + status(o.payment) + status(o.archived ? 'Archived' : o.status) + '</span> ' + dateValue(o.date) + ' · ' + esc(o.channel || 'Online store'), actions + editBtn + archiveBtn, ['orders', 'Orders']) + banner +
+  return head('Order #' + esc(o.number), '<span class="head-chips">' + status(o.payment) + status(o.archived ? 'Archived' : o.status) + '</span> ' + dateValue(o.date) + ' · ' + esc(o.channel || 'Online store'), actions + editBtn + exportBtn + archiveBtn, ['orders', 'Orders']) + banner +
     '<div class="record-layout"><div>' + panel('Items', lines) + shipPanel + refundPanel + payPanel(o, dlabel) + ((state.returns || []).filter((r) => r.orderId === o.id).length ? panel('Returns', body('<div class="stack">' + (state.returns || []).filter((r) => r.orderId === o.id).map((r) => '<div class="launch"><div class="info">' + (r.lines || []).map((l) => l.qty + ' × ' + esc(l.name)).join(', ') + '<small>' + esc(r.reason || '') + '</small></div>' + badge({ requested: 'Requested', approved: 'Approved', rejected: 'Rejected', received: 'Received', refunded: 'Refunded' }[r.status] || esc(r.status)) + '</div>').join('') + '<a href="' + pathFor('returns') + '">All returns</a></div>')) : '') +
     panel('Timeline', body((canWrite() ? editForm('order-comment', o.id, area('Leave a comment (only your team sees this)', 'text', '', 'maxlength="1000" required'), 'Post') : '') + '<div class="stack">' + (timeline || '<p class="empty">No activity yet.</p>') + '</div>')) +
     '</div><aside>' + customerCard(o) + panel('Tags', body('<div class="stack">' + ((o.tags || []).length ? '<p>' + o.tags.map((t) => badge(esc(t), 'neutral')).join(' ') + '</p>' : '<p class="empty">No tags.</p>') + (canWrite() ? button('Edit tags', 'order-tags:' + o.id) : '') + '</div>')) + panel('Internal note', body(canWrite() ? editForm('order-note', o.id, area('Note', 'note', o.note), 'Save note') : '<p class="compact-copy">' + esc(o.note || 'No note.') + '</p>')) + '</aside></div>';
@@ -422,7 +423,7 @@ function productDetail(id) {
     view = '<form data-form="edit" data-key="product-record" data-id="' + esc(p?.id || '') + '" class="product-record"><div class="record-layout"><div>' +
       panel('Product information', body('<div class="field-grid">' + input('Title', 'name', r.name, 'text', 'required maxlength="160" ' + dis) + richArea('Description', 'description', r.description, dis) + '</div>')) +
       panel('Pricing', body('<div class="field-grid">' + input('Price in ₹', 'price', r.price ?? 0, 'number', 'min="0" step="0.01" required ' + dis) + input('Compare-at price in ₹', 'compareAt', r.compare, 'number', 'min="0" step="0.01" ' + dis) + '</div>')) +
-      panel('Pricing details', body('<div class="field-grid">' + input('Cost per unit in ₹', 'cost', ex.cost ?? '', 'number', 'min="0" step="0.01" ' + dis) + input('HSN or tax code', 'hsn', ex.hsn || '', 'text', 'maxlength="20" ' + dis) + '</div>')) +
+      panel('Pricing details', body('<div class="field-grid">' + input('Cost per unit in ₹', 'cost', ex.cost ?? '', 'number', 'min="0" step="0.01" ' + dis) + input('HSN or HS code (also used on export invoices)', 'hsn', ex.hsn || '', 'text', 'maxlength="20" ' + dis) + '</div>')) +
       panel('Organization', body('<div class="field-grid">' + '<label>Category<input name="category2" list="cat-list" value="' + esc(r.category) + '" ' + dis + '></label><datalist id="cat-list">' + ((state.categories?.categories) || []).map((c) => '<option value="' + esc(c.name) + '">').join('') + '</datalist>' + input('Product type', 'type', ex.type || '', 'text', 'maxlength="80" ' + dis) + input('Vendor or maker', 'vendor', ex.vendor || '', 'text', 'maxlength="80" ' + dis) + input('Weight in grams', 'weight', ex.weight ?? '', 'number', 'min="0" step="0.01" ' + dis) + input('Country of origin', 'origin', ex.origin || '', 'text', 'maxlength="60" ' + dis) + '</div>')) +
       tagsCollectionsPanel(p, dis) + customFieldInputs(ex.custom) +
       panel('Search listing', body('<div class="field-grid">' + input('Page title', 'seoTitle', ex.seoTitle || '', 'text', 'maxlength="70" ' + dis) + input('URL handle', 'handle', p ? r.handle : '', 'text', 'pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="made-from-title" ' + dis) + area('Search description', 'seoDescription', ex.seoDescription || '', 'maxlength="160" ' + dis) + '</div><div data-seo-preview>' + seoPreview(ex.seoTitle || r.name, p ? r.handle : '', ex.seoDescription || r.description) + '</div>')) +
@@ -1466,7 +1467,28 @@ function taxesPage() {
       select('Your prices', 'inclusive', ['Include tax', 'Do not include tax (tax is added at checkout)'], t.inclusive === false ? 'Do not include tax (tax is added at checkout)' : 'Include tax') + input('Your GST number (optional, 15 characters)', 'gstin', t.gstin || '', 'text', 'maxlength="15" placeholder="08ABCDE1234F1Z5"') + input('Your state (splits tax into CGST + SGST inside your state, IGST outside)', 'sellerState', t.sellerState || '', 'text', 'maxlength="60" placeholder="Rajasthan"') +
       '<p class="compact-copy">' + (on ? 'On an order of ₹1,000 the ' + esc(t.label || 'GST') + ' is about ₹' + tx.toFixed(2) + (t.inclusive === false ? ', added to the total.' : ', already inside the price.') : 'Tax is off. Orders show no tax line.') + ' Tax applies to the goods after any discount, not to shipping. The same rate is used for every product.</p>', 'Save tax settings') :
       '<p class="compact-copy">' + (on ? esc(t.label || 'GST') + ' ' + Number(t.rate) + '% ' + (t.inclusive === false ? 'added at checkout' : 'included in prices') : 'Tax is off.') + '</p>')) +
-    intlTaxPanel();
+    intlTaxPanel() + exporterPanel();
+}
+function exportInvoiceHtml(inv) {
+  const cur = inv.currency || 'INR', fmt = (n) => { try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: cur, minimumFractionDigits: 2 }).format(Number(n) || 0); } catch (e) { return cur + ' ' + (Number(n) || 0).toFixed(2); } };
+  const se = inv.seller || {}, by = inv.buyer || {}, t = inv.totals || {};
+  const warn = (inv.missing || []).length ? '<div class="note-banner" role="note"><strong>Customs details missing</strong><span>' + inv.missing.map((m) => esc(m.name) + ': ' + m.missing.map(esc).join(', ')).join('. ') + '. Fill these on the product page before you ship.</span></div>' : '';
+  const miss = (!se.iec ? ['IEC'] : []).concat(!se.address ? ['exporter address'] : []);
+  const warn2 = miss.length ? '<div class="note-banner" role="note"><strong>Exporter details missing</strong><span>' + miss.join(', ') + '. Add them under Taxes, Orders to other countries.</span></div>' : '';
+  const addr = [by.address, by.address2, [by.city, by.state, by.pin].filter(Boolean).join(', '), by.country].filter(Boolean).map(esc).join('<br>');
+  const rows = (inv.lines || []).map((l, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(l.name) + (l.label && l.label !== 'Default' ? ' · ' + esc(l.label) : '') + '</td><td>' + esc(l.hsCode || '-') + '</td><td>' + esc(l.origin || '-') + '</td><td>' + l.qty + '</td><td>' + fmt(l.unitPrice) + '</td><td>' + fmt(l.amount) + '</td></tr>').join('');
+  const taxNote = inv.taxScheme === 'EXPORT_ZERO' ? 'Supply of goods for export. GST not charged' + (se.lut ? ' (under LUT ' + esc(se.lut) + ')' : '') + '. Exporter to confirm the treatment.' : inv.taxScheme === 'GST' ? 'GST charged as per the store settings.' : inv.taxScheme && inv.taxScheme.startsWith('DEST:') ? 'Destination tax charged as per the store settings.' : '';
+  return warn + warn2 + '<div class="exp-inv"><h2>Commercial invoice</h2><div class="exp-grid"><div><strong>Invoice no.</strong> ' + esc(inv.invoiceNo) + '<br><strong>Date</strong> ' + new Date(inv.date).toLocaleDateString('en-IN') + '<br><strong>Order</strong> ' + esc(inv.orderNumber) + '<br><strong>Currency</strong> ' + esc(cur) + '<br><strong>Terms of delivery</strong> ' + esc(inv.incoterm) + (inv.incoterm === 'DDP' ? ' (seller pays duty)' : ' (buyer pays duty)') + '</div>' +
+    '<div><strong>Exporter</strong><br>' + esc(se.name || '') + '<br>' + esc(se.address || '') + '<br>' + (se.gstin ? 'GSTIN ' + esc(se.gstin) + '<br>' : '') + (se.iec ? 'IEC ' + esc(se.iec) + '<br>' : '') + esc(se.email || '') + ' ' + esc(se.phone || '') + '</div>' +
+    '<div><strong>Consignee</strong><br>' + esc(by.name || '') + '<br>' + addr + '<br>' + esc(by.phone || '') + ' ' + esc(by.email || '') + '</div></div>' +
+    '<table><thead><tr><th>#</th><th>Description of goods</th><th>HS code</th><th>Origin</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="exp-tot"><div>Goods ' + fmt(t.goods) + '</div>' + (Number(t.discount) ? '<div>Discount -' + fmt(t.discount) + '</div>' : '') + '<div>Shipping ' + fmt(t.shipping) + '</div>' + (Number(t.tax) ? '<div>Tax ' + fmt(t.tax) + '</div>' : '') + (Number(t.duty) ? '<div>Estimated duty ' + fmt(t.duty) + '</div>' : '') + '<div><strong>Total ' + fmt(t.total) + '</strong></div><div>Total weight ' + (Number(t.weightG) || 0) + ' g</div></div>' +
+    (taxNote ? '<p class="exp-note">' + taxNote + '</p>' : '') + '<p class="exp-note">I/We declare that the details above are true and correct.</p></div>';
+}
+function exporterPanel() {
+  const ci = state.countryInfo || {}, ex = ci.exporter || {}, g = ci.customsGaps || {};
+  const gap = (g.noHs || g.noOrigin || g.noWeight) ? '<p class="compact-copy"><b>Customs data missing on active products:</b> ' + [g.noHs ? g.noHs + ' without an HS code' : '', g.noOrigin ? g.noOrigin + ' without a country of origin' : '', g.noWeight ? g.noWeight + ' without a weight' : ''].filter(Boolean).join(', ') + '. Fill these on each product page.</p>' : '';
+  return panel('Exporter details for export invoices', body('<p class="compact-copy">Printed on the commercial invoice of every order to another country. HS code, country of origin and weight are taken from each product.</p>' + gap + (canWrite() ? editForm('exporter-save', '', input('IEC (Importer Exporter Code, 10 characters)', 'iec', ex.iec || '', 'text', 'maxlength="10"') + input('LUT or bond number (optional)', 'lut', ex.lut || '', 'text', 'maxlength="60"') + area('Exporter address', 'exaddress', ex.address || '', 'rows="3" maxlength="300"'), 'Save exporter details') : '')));
 }
 function intlTaxPanel() {
   const ci = state.countryInfo || {}, it = ci.intlTax || { exportGst: 'zero', countries: {} }, du = ci.duty || { mode: 'DAP', note: '', rates: {} };
@@ -2080,6 +2102,8 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         const rec = { id: rid || undefined, name: data.name, address: data.address, city: data.city, phone: data.phone, hours: data.hours, map: data.map, photo, featured: data.featured === '1' };
         const cur = state.storeDir || []; const list = rid ? cur.map((x) => x.id === rid ? rec : x) : (rec.featured ? [rec, ...cur] : [...cur, rec]);
         await api('sfx_stores_save', { p: list }); await refreshStoreDir(); save('Store saved.'); close(); rerender(true);
+      } else if (key === 'exporter-save') {
+        await api('sfx_exporter_save', { p: { iec: data.iec, lut: data.lut, address: data.exaddress } }); await refreshCountries(); save('Exporter details saved.'); rerender(true);
       } else if (key === 'intl-tax') {
         const lines = (v) => String(v || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim()));
         const countries = {}; lines(data.intltaxes).forEach(([c, label, rate, mode]) => { countries[(c || '').toUpperCase()] = { label, rate, inclusive: /^incl/i.test(mode || '') }; });
@@ -2303,6 +2327,13 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'theme-use') return withBusy(async () => { await api('sfx_store_save', { p: { theme: key } }); const ctx = await api('sfx_context'); applyContext(ctx); save('Theme updated.'); rerender(); });
   if (a === 'razorpay-test') return withBusy(async () => { const r = await apiPost('/payments/sfx/razorpay/test', {}); save('Razorpay accepted your keys (' + r.mode + ' mode).'); });
   if (a === 'razorpay-clear') return withBusy(async () => { await api('sfx_store_set_razorpay', { p: { clear: true } }); const ctx = await api('sfx_context'); applyContext(ctx); save('Razorpay disconnected.'); rerender(); });
+  if (a === 'export-invoice') return withBusy(async () => { const inv = await api('sfx_export_invoice', { p_order: key }); dialog('Export invoice ' + inv.invoiceNo, exportInvoiceHtml(inv) + '<div class="actions"><button type="button" class="btn primary" data-action="export-print">Print or save as PDF</button></div>', { wide: true }); });
+  if (a === 'export-print') {
+    const src = document.querySelector('#dialog .exp-inv'); if (!src) return;
+    const old = document.getElementById('inv-print'); if (old) old.remove();
+    const host = document.createElement('div'); host.id = 'inv-print'; host.innerHTML = src.outerHTML; document.body.append(host); document.body.classList.add('print-inv');
+    const done = () => { document.body.classList.remove('print-inv'); host.remove(); window.removeEventListener('afterprint', done); }; window.addEventListener('afterprint', done); window.print(); return;
+  }
   if (a === 'order-fulfill') {
     const o = state.orders.find((x) => x.id === key);
     const qty = (o?.remaining || []).filter((r) => r.qty > 0).map((r) => input(esc(r.name) + (r.label && r.label !== 'Default' ? ' · ' + esc(r.label) : '') + ' (' + r.qty + ' left)', 'q_' + r.variantId, String(r.qty), 'number', 'min="0" max="' + r.qty + '"')).join('');
