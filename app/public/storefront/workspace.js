@@ -1465,7 +1465,19 @@ function taxesPage() {
     panel('GST', body(canWrite() ? editForm('tax-settings', '', input('GST rate in % (0 = do not charge or show tax)', 'rate', t.rate ?? 0, 'number', 'min="0" max="28" step="0.1"') + input('Label shown to customers', 'label', t.label || 'GST', 'text', 'maxlength="20"') +
       select('Your prices', 'inclusive', ['Include tax', 'Do not include tax (tax is added at checkout)'], t.inclusive === false ? 'Do not include tax (tax is added at checkout)' : 'Include tax') + input('Your GST number (optional, 15 characters)', 'gstin', t.gstin || '', 'text', 'maxlength="15" placeholder="08ABCDE1234F1Z5"') + input('Your state (splits tax into CGST + SGST inside your state, IGST outside)', 'sellerState', t.sellerState || '', 'text', 'maxlength="60" placeholder="Rajasthan"') +
       '<p class="compact-copy">' + (on ? 'On an order of ₹1,000 the ' + esc(t.label || 'GST') + ' is about ₹' + tx.toFixed(2) + (t.inclusive === false ? ', added to the total.' : ', already inside the price.') : 'Tax is off. Orders show no tax line.') + ' Tax applies to the goods after any discount, not to shipping. The same rate is used for every product.</p>', 'Save tax settings') :
-      '<p class="compact-copy">' + (on ? esc(t.label || 'GST') + ' ' + Number(t.rate) + '% ' + (t.inclusive === false ? 'added at checkout' : 'included in prices') : 'Tax is off.') + '</p>'));
+      '<p class="compact-copy">' + (on ? esc(t.label || 'GST') + ' ' + Number(t.rate) + '% ' + (t.inclusive === false ? 'added at checkout' : 'included in prices') : 'Tax is off.') + '</p>')) +
+    intlTaxPanel();
+}
+function intlTaxPanel() {
+  const ci = state.countryInfo || {}, it = ci.intlTax || { exportGst: 'zero', countries: {} }, du = ci.duty || { mode: 'DAP', note: '', rates: {} };
+  const ctxt = Object.entries(it.countries || {}).map(([k, v]) => k + ' | ' + (v.label || 'Tax') + ' | ' + v.rate + ' | ' + (v.inclusive ? 'included' : 'added')).join('\n');
+  const rtxt = Object.entries(du.rates || {}).map(([k, v]) => k + ' | ' + v).join('\n');
+  return panel('Orders to other countries', body('<p class="compact-copy">Indian GST is normally not charged on exports of goods, but this depends on your registration (for example a Letter of Undertaking). Check with your accountant before you sell abroad. Duty: with DAP the buyer pays import duty and taxes to the carrier or customs on delivery, and checkout says so. With DDP the store pays; you may collect an estimate (percent of goods value) at checkout, but that does not pay customs for you, and the real charge can differ.</p>' + (canWrite() ? editForm('intl-tax', '',
+    select('GST on orders to other countries', 'exportGst', ['No GST on exports (zero-rated)', 'Charge GST as usual'], it.exportGst === 'charge' ? 'Charge GST as usual' : 'No GST on exports (zero-rated)') +
+    area('Tax in a destination country (only where you are registered). One per line: country | label | rate % | included or added', 'intltaxes', ctxt, 'rows="3" placeholder="GB | VAT | 20 | added"') +
+    select('Who pays import duty', 'dutymode', ['DAP: the buyer pays duty on delivery', 'DDP: the store pays duty'], du.mode === 'DDP' ? 'DDP: the store pays duty' : 'DAP: the buyer pays duty on delivery') +
+    area('Duty estimate collected from the buyer (DDP only). One per line: country | percent of goods value', 'dutyrates', rtxt, 'rows="3" placeholder="US | 5"') +
+    input('Note shown at checkout (optional)', 'dutynote', du.note || '', 'text', 'maxlength="300"'), 'Save') : '<p class="compact-copy">Only an owner or manager can edit this.</p>')));
 }
 function parseZones(t) {
   return String(t || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => { const [name, states, fee, freeOver] = l.split('|').map((x) => x.trim());
@@ -2068,6 +2080,12 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         const rec = { id: rid || undefined, name: data.name, address: data.address, city: data.city, phone: data.phone, hours: data.hours, map: data.map, photo, featured: data.featured === '1' };
         const cur = state.storeDir || []; const list = rid ? cur.map((x) => x.id === rid ? rec : x) : (rec.featured ? [rec, ...cur] : [...cur, rec]);
         await api('sfx_stores_save', { p: list }); await refreshStoreDir(); save('Store saved.'); close(); rerender(true);
+      } else if (key === 'intl-tax') {
+        const lines = (v) => String(v || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim()));
+        const countries = {}; lines(data.intltaxes).forEach(([c, label, rate, mode]) => { countries[(c || '').toUpperCase()] = { label, rate, inclusive: /^incl/i.test(mode || '') }; });
+        const rates = {}; lines(data.dutyrates).forEach(([c, r]) => { rates[(c || '').toUpperCase()] = r; });
+        await api('sfx_intl_tax_save', { p: { exportGst: /^Charge/.test(data.exportGst || '') ? 'charge' : 'zero', countries, mode: /^DDP/.test(data.dutymode || '') ? 'DDP' : 'DAP', rates, note: data.dutynote || '' } });
+        await refreshCountries(); save('Saved.'); rerender(true);
       } else if (key === 'intl-shipping') {
         const zones = String(data.intlzones || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const [name, cs, fo, tr] = l.split('|').map((x) => (x || '').trim());
           return { name, countries: (cs || '').split(/[ ,]+/).filter(Boolean), freeOver: fo || 0, tiers: (tr || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const [g, f] = x.split(':').map((y) => (y || '').trim()); return { upToG: g === '' ? null : g, fee: f }; }) }; });
