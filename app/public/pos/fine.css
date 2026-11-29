@@ -153,17 +153,34 @@ h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
 .side .brand .brand-mark{filter:none;background:#fff;border-radius:9px;padding:2px}
 .side .foot,.side .foot *{color:#9a9aa1}.side .foot button{color:#c9c9ce}
 /* ===== round 1c: compact stat bar (one slim card, hairline-divided cells) instead of big tiles; slim empty states and tabs ===== */
-.kpis[data-kg]{display:flex;flex-wrap:wrap;gap:0;padding:0;background:var(--card);border-radius:var(--r3);box-shadow:0 0 0 .5px var(--sep);overflow:hidden}
-.kpis[data-kg] .kpi{flex:1 1 120px;min-width:0;border:0;border-radius:0;box-shadow:none;background:none;padding:10px 14px;display:grid;grid-template-columns:auto;gap:1px;border-right:.5px solid var(--sep);border-bottom:.5px solid var(--sep);margin:0 -.5px -.5px 0}
-.kpis[data-kg] .kpi b{order:2;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
-.kpis[data-kg] .kpi span{order:1;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--label2)}
-.kpis[data-kg] .kpi:first-child b{color:var(--label)}
-/* meaning colours on the figures that need attention */
+/* stat cards: same as AUZsLedger - small separate cards, name left and figure right (one column on phones) */
+.kpis[data-kg]{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;padding:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
+.kpis[data-kg] .kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:10px 14px;min-height:46px;border:0;border-radius:var(--r3);background:var(--card);box-shadow:0 0 0 .5px var(--sep);margin:0}
+.kpis[data-kg] .kpi span{grid-column:1;grid-row:1;order:0;font-size:14.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--label)}
+.kpis[data-kg] .kpi b{grid-column:2;grid-row:1;order:0;font-size:21px;font-weight:700;text-align:right;white-space:nowrap}
+.kpis[data-kg] .kpi:first-child{background:var(--label);color:var(--bg)}
+.kpis[data-kg] .kpi:first-child span,.kpis[data-kg] .kpi:first-child b{color:var(--bg)}
 .kpis[data-kg] .kpi:nth-child(3) b{color:var(--orange)}
 .kpis[data-kg] .kpi:nth-child(4) b{color:var(--green)}
+@media (max-width:899px){.kpis[data-kg]{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis[data-kg] .kpi{padding:9px 12px;column-gap:6px}.kpis[data-kg] .kpi span{font-size:13px}.kpis[data-kg] .kpi b{font-size:18px}.kpis[data-kg] .kpi:first-child,.kpis[data-kg] .kpi:last-child:nth-child(even){grid-column:1/-1}}
 .empty{padding:22px 16px;gap:3px}
 .empty svg{width:26px;height:26px;margin-bottom:2px}
 .empty b{font-size:14px}
 .card:has(>.empty){border-radius:var(--r3)}
 .seg{width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .seg button{padding:0 14px;min-height:32px;flex:none}
+
+/* phone tab bar: light glass pill like AUZsLedger, selected = ink pill */
+@media (max-width:899px){
+  .tabbar{background:var(--glass,rgba(255,255,255,.8));-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border:.5px solid var(--sep);box-shadow:0 10px 32px rgba(0,0,0,.2)}
+  .tabbar button{color:var(--label)}
+  .tabbar button.on,.tabbar button[aria-current=page]{background:var(--label);color:var(--bg);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+  .tabbar button.on svg,.tabbar button[aria-current=page] svg{color:var(--bg)}
+}
+:root{--glass:rgba(250,250,251,.82)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--glass:rgba(38,38,42,.84)}}
+:root[data-theme=dark]{--glass:rgba(38,38,42,.84)}
+.list .li{min-height:44px;padding:8px 12px}
+.list .li .t{font-size:14.5px;font-weight:500}.list .li .s{font-size:12.5px}
+.sec{gap:8px}.sec-h{border-bottom:0;margin-bottom:0}
+.card{padding:12px 14px;border-radius:16px}
