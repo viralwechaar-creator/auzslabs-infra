@@ -124,6 +124,8 @@ function render() {
     h('div', { class: 'main' }, navbar(navs), banners.length ? h('div', { class: 'banners' }, banners) : null,
       h('main', { class: 'body' + (view.fixed ? ' fixed' : ''), id: 'body' }, view()), tabBar(navs))));
   for (const sel in keep) { const e = $('#app ' + sel); if (e) e.scrollTop = keep[sel]; }
+  // desktop: the page's main action buttons live in the white top bar (like the storefront dashboard)
+  if (matchMedia('(min-width:900px)').matches) { const nb = $('#app .navbar'), ph = $('#app .body .page-head'), act = ph && ph.querySelector(':scope > .row, :scope > .actions'); if (nb && act && act.querySelector('button')) { act.classList.add('navact'); nb.insertBefore(act, nb.querySelector('#net')); } }
   setNote(); updateNotifBadge(); refreshNotifCount(); refreshTicketSheet();
 }
 

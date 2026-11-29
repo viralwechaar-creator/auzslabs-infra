@@ -102,7 +102,7 @@ export default async function run({ browser, stack }) {
   await addRec('tbl-2', 'table', { name: 'T2', sec: 'Main', seats: 4 }); await addRec('tbl-3', 'table', { name: 'T3', sec: 'Main', seats: 6 });
   await s.check('Charges set in the console are billed: service charge on dine-in, packing on takeaway, with GST on them', async () => {
     await q("update records set data = data || '{\"serviceChargePct\":10,\"packingCharge\":20}' where tenant_id=$1 and id='settings'", [tid]); await syncClient();
-    await freshOrder({ type: 'Dine-in', table: 'tbl-2' }); await page.locator('.cats [data-cat="cat-start"]').click(); await tile('Paneer Tikka').click();
+    await freshOrder({ type: 'Dine-in', table: 'tbl-2' }); await page.locator('[data-cat="cat-start"]:visible').click(); await tile('Paneer Tikka').click();
     const t = await page.evaluate(() => tot(S.cur));
     assert(t.svc === 28 && t.tax === 15.4 && t.total === 323, 'dine-in total ' + JSON.stringify(t));
     assert(/Service charge 10%/.test(await pane.innerText()), 'service charge row not on the ticket');
@@ -155,7 +155,7 @@ export default async function run({ browser, stack }) {
   await s.check('Register: open with a float, a cash sale, a cash out, and the close records the shortfall', async () => {
     await nav('register'); await page.fill('input[aria-label="Opening float"]', '1000'); await page.locator('button', { hasText: 'Open register' }).click();
     assert(await until(async () => (await q("select count(*)::int n from records where tenant_id=$1 and kind='register'", [tid]))[0].n === 1), 'register not opened');
-    await freshOrder({ type: 'Takeaway' }); await page.locator('.cats [data-cat="cat-drink"]').click(); await tile('Masala Tea').click(); await page.waitForTimeout(300);
+    await freshOrder({ type: 'Takeaway' }); await page.locator('[data-cat="cat-drink"]:visible').click(); await tile('Masala Tea').click(); await page.waitForTimeout(300);
     await page.locator('.md .li', { hasText: 'Full' }).click(); await sheetBtn(/^Add/).click(); await custFill('Tea Guest', '9866677788'); await payCashExact();
     await nav('register'); await page.locator('button', { hasText: 'Cash out' }).click(); await page.fill('.md input[aria-label="Amount"]', '100'); await sheetBtn(/^Record$/).click(); await page.waitForTimeout(500);
     const exp = await page.evaluate(() => registerSummary(currentRegister()).expected); assert(exp === 942, 'expected cash ' + exp + ', wanted 1000 + 42 − 100');
@@ -169,7 +169,7 @@ export default async function run({ browser, stack }) {
 
   await s.check('Gift card tender: the balance is redeemed on the server and the rest paid in cash', async () => {
     await addRec('gc-1', 'giftcard', { code: 'GIFT100', amt: 100, bal: 100 }); await syncClient();
-    await freshOrder({ type: 'Takeaway' }); await page.locator('.cats [data-cat="cat-start"]').click(); await tile('Paneer Tikka').click(); await custFill('Gift Guest', '9877788899');
+    await freshOrder({ type: 'Takeaway' }); await page.locator('[data-cat="cat-start"]:visible').click(); await tile('Paneer Tikka').click(); await custFill('Gift Guest', '9877788899');
     await pane.locator('button', { hasText: /^Pay$/ }).click(); await page.waitForTimeout(400);
     await sheetBtn(/^Gift card$/).click(); await page.fill('.md input[aria-label="Gift card code"]', 'gift100'); await page.waitForTimeout(200); await sheetBtn(/^Use card$/).click(); await page.waitForTimeout(800);
     await sheetBtn(/^Cash$/).click(); await sheetBtn(/^Exact/).click(); await page.waitForTimeout(300); await sheetBtn(/^Complete/).click(); await page.waitForTimeout(900);
@@ -194,7 +194,7 @@ export default async function run({ browser, stack }) {
     await cp.fill('input[type=email]', 'cashier-cafe@test.local'); await cp.fill('input[type=password]', PASSWORD); await cp.locator('button', { hasText: /sign in/i }).last().click();
     await cp.waitForSelector('[data-nav="sell"]', { timeout: 15000 });
     await cp.evaluate(() => { S.cur = newOrder({ type: 'Takeaway' }); go('sell'); }); await cp.waitForTimeout(500);
-    await cp.locator('.cats [data-cat="cat-start"]').click(); await cp.locator('.items .tile', { hasText: 'Paneer Tikka' }).first().click();
+    await cp.locator('[data-cat="cat-start"]:visible').click(); await cp.locator('.items .tile', { hasText: 'Paneer Tikka' }).first().click();
     const cpane = cp.locator('.ticket-pane'); await cpane.locator('input[aria-label="Customer name"]').fill('Discount Guest'); await cpane.locator('input[aria-label="Phone"]').fill('9888899900');
     await cpane.locator('.tk-sum button', { hasText: 'Add discount' }).click(); await cp.fill('.md input[aria-label="Discount"]', '20'); await cp.locator('.md button', { hasText: /^Apply$/ }).last().click(); await cp.waitForTimeout(500);
     assert(/Approve discount/.test(await cp.locator('body').innerText()), 'no approval sheet for a cashier discount');

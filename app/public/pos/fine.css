@@ -472,3 +472,34 @@ html.ui-modern .tile .qty{top:10px;right:10px}
 html.ui-modern .page .seg{background:none!important;box-shadow:none!important;border:0!important;border-radius:0;padding:0;gap:2px}
 html.ui-modern .page .seg button{border-radius:999px;padding:0 14px;color:var(--label2);font-weight:600}
 html.ui-modern .page .seg button[aria-selected=true]{background:var(--fill)!important;color:var(--label)!important;box-shadow:none!important}
+
+/* ===== desktop: white top bar with the page's actions, category chips above the items, higher-contrast ticket and tables ===== */
+@media (min-width:900px){
+  .navbar{background:#fff!important;border-bottom:.5px solid var(--sep)!important;min-height:52px;padding:6px 20px;gap:10px}
+  .navbar .navact{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:nowrap}
+  .navbar .navact .btn{min-height:36px;font-size:14px}
+  .navbar #net{margin-left:0}
+  .page-head:not(:has(h1)){display:none}
+  /* sidebar theme switch as wide as the nav rows */
+  .side .themesw{margin:6px 0 2px;width:100%}
+  .side .themesw .seg{width:100%;display:flex}
+  .side .themesw .seg button{flex:1;min-height:34px}
+  /* Sell: categories as chips above the cards (AUZsStyle), items + ticket only */
+  .sell{grid-template-columns:minmax(0,1fr) minmax(360px,400px)!important}
+  .sell .cats-col{display:none!important}
+  .sell .cat-chips{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:0 0 4px;scrollbar-width:none}
+  .sell .cat-chips .chip{flex:none}
+}
+:root[data-theme=dark] .navbar{background:#1b1b1d!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .navbar{background:#1b1b1d!important}}
+/* ticket: controls must not vanish into the white card */
+.ticket .tk-meta{background:transparent}
+.ticket .chip,.ticket .tk-meta .btn,.ticket .tk-meta button{background:var(--card2);box-shadow:0 0 0 1px var(--sep2)}
+.ticket .input,.ticket input{background:var(--card2);box-shadow:0 0 0 1px var(--sep2)}
+.ticket .seg{background:var(--card2);box-shadow:0 0 0 1px var(--sep2)}
+.tk-act .btn:not(.pay):not(:first-child){background:var(--card2)!important;box-shadow:0 0 0 1px var(--sep2)!important;color:var(--label)!important}
+.stepper{background:var(--card2);box-shadow:0 0 0 1px var(--sep)}
+/* tables: tiles clearly stand out from the floor panel */
+.card:has(.tbl-tile),.sec:has(.tbl-tile)>.list{background:color-mix(in srgb,var(--bg) 78%,#fff)}
+.tbl-tile{background:var(--card)!important;box-shadow:0 0 0 1px var(--sep2),var(--sh-card)!important}
+.tbl-tile.st-dirty{background:var(--card2)!important}
