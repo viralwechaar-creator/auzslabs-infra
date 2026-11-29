@@ -185,6 +185,8 @@ export async function handleWebhookEvent(event) {
     if (pf?.order_id) await pool.query('select online_payment_failed($1, $2, $3)', [pf.order_id, pf.id || null, pf.error_description || pf.error_reason || null]);
     return;
   }
+  // Route: linked-account status and transfers (the shop's payouts)
+  if (ev.startsWith('account.') || ev.startsWith('transfer.')) { await pool.query('select sfx_route_event($1::jsonb)', [JSON.stringify(event)]); return; }
   // Auto-renewal (Razorpay Subscriptions): authorised, charged, halted/pending (a charge failed) or cancelled.
   if (ev.startsWith('subscription.')) {
     const sub = event.payload?.subscription?.entity;
@@ -201,7 +203,7 @@ export async function handleWebhookEvent(event) {
 
   const { rows } = await pool.query('select id, status, signup_request_id, addon_request_id, client_order_id, sfx_tenant_id, sfx_theme_id from payments where razorpay_order_id = $1', [payment.order_id]);
   const row = rows[0];
-  if (!row) return; // an order this server never created, or a test event -- nothing to do
+  if (!row) { await pool.query('select sfx_route_confirm($1, $2, $3)', [payment.order_id, payment.id, Number(payment.amount)]).catch(() => {}); return; } // a storefront order paid through AUZslab payouts, else an order this server never created, or a test event -- nothing to do
   if (row.status !== 'paid') {
     await pool.query(`update payments set status = 'paid', razorpay_payment_id = $1, paid_at = now() where id = $2`, [payment.id, row.id]);
   }
