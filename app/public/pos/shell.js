@@ -45,6 +45,7 @@ function sideNav(navs) {
       h('div', { class: 'grp' }, h('span', { class: 'lbl-t' }, 'More')), more.map(btn), btn({ k: 'more', label: 'Staff & settings', ic: 'gear' })),
     h('div', { class: 'foot' }, L('outlet').length ? h('button', { onclick: pickOutlet, title: 'Outlet' }, icon('building', 18), h('span', { class: 'lbl-t ellip' }, outletName())) : null,
       h('button', { onclick: shortcutsSheet, title: 'Keyboard shortcuts', class: 'only-kb' }, icon('keyboard', 18), h('span', { class: 'lbl-t' }, 'Shortcuts')),
+      h('div', { class: 'themesw' }, seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v))),
       h('div', { class: 'who ellip lbl-t' }, myName() + ' · ' + cap1(S.role))));
 }
 // keyboard: / search items, Alt+1..9 sections, N new order, ? this list (Escape already closes sheets)

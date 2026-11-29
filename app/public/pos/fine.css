@@ -4,7 +4,7 @@
 :root,:root[data-theme=light],:root:not([data-theme=dark]){
   --accent:#111;--on-accent:#fff;--accent-text:#111;
   --accent-soft:rgba(0,0,0,.06);--accent-soft2:rgba(0,0,0,.1);--accent-line:rgba(0,0,0,.3);
-  --bg:#e9e9eb;--bg2:#dedee1;--card:#fafafa;--elev:#fff;--card2:#f1f1f3;--bar:rgba(238,238,240,.96);--chrome:#16161a;
+  --bg:#e9e9eb;--bg2:#dedee1;--card:#fafafa;--elev:#fff;--card2:#f1f1f3;--bar:rgba(238,238,240,.96);--chrome:rgba(255,255,255,.7);
   --label:#111;--label2:rgba(17,17,17,.64);--label3:rgba(17,17,17,.4);
   --fill:rgba(120,120,120,.12);--fill2:rgba(120,120,120,.08);--fill3:rgba(120,120,120,.045);
   --sep:rgba(40,40,40,.14);--sep2:rgba(40,40,40,.26);
@@ -125,20 +125,6 @@ h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
 .page-head{padding-bottom:10px;border-bottom:.5px solid var(--sep);margin-bottom:12px}
 .kpis .kpi{background:var(--card);border-left:3px solid var(--sep2);border-radius:var(--r2)}
 .kpis .kpi.green{border-left-color:var(--green)}.kpis .kpi.orange{border-left-color:var(--orange)}.kpis .kpi.red{border-left-color:var(--red)}
-/* dark sidebar: charcoal, grey labels, bar-lined groups, selected = lighter grey pill with a white bar */
-.side{background:var(--chrome);border-right:0;color:#d8d8dc}
-.side .brand,.side .lg,.side .title{color:#fff}
-.nav a.navlink,.nav button{color:#c9c9ce;border-radius:8px;position:relative}
-.nav button svg,.nav a.navlink svg{color:#8b8b92}
-.nav button:hover,.nav a.navlink:hover{background:rgba(255,255,255,.07);color:#fff}
-.nav button.on,.nav [aria-current=page]{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
-.nav button.on::before,.nav [aria-current=page]::before{content:"";position:absolute;left:-6px;top:8px;bottom:8px;width:3px;border-radius:3px;background:#fff}
-.nav button.on svg,.nav [aria-current=page] svg{color:#fff}
-.nav button.on .badge{background:#fff;color:#111}
-.nav .grp{color:#7d7d85;padding-top:14px;border-top:.5px solid rgba(255,255,255,.1)}
-.nav .grp:first-child{border-top:0}
-.side .foot{border-top:.5px solid rgba(255,255,255,.12);color:#9a9aa1}
-.side .status{color:#b8b8be}
 /* top bar: ink, so the page has a dark frame and a grey body */
 .navbar{background:var(--bg);border-bottom:.5px solid var(--sep)}
 .tbl-detail .tbl-hd,.tbl-sel-h{background:#16161a!important}
@@ -167,3 +153,46 @@ h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
 .card:has(>.empty){border-radius:var(--r3)}
 .seg{width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .seg button{padding:0 14px;min-height:32px;flex:none}
+
+/* ===== sidebar exactly like AUZsStyle: light glass, selected = black pill, theme switch at the bottom ===== */
+.side{background:var(--chrome);border-right:.5px solid var(--sep);padding:14px 10px 12px;color:var(--label)}
+.nav a.navlink,.nav button{min-height:36px;padding:0 10px;border-radius:9px;font-size:14.5px;font-weight:500;color:var(--label);gap:10px}
+.nav button svg,.nav a.navlink svg{color:var(--label2)}
+.nav button:hover,.nav a.navlink:hover{background:var(--fill)}
+.nav button.on,.nav [aria-current=page]{background:var(--label)!important;color:var(--bg)!important;font-weight:700}
+.nav button.on::before,.nav [aria-current=page]::before{display:none}
+.nav button.on svg,.nav [aria-current=page] svg{color:var(--bg)!important}
+.nav button.on .badge{background:var(--bg);color:var(--label)}
+.nav .grp{color:var(--label3);border-top:0;padding-top:10px;margin-top:4px;font-size:10.5px;letter-spacing:.07em}
+.side .foot{border-top:.5px solid var(--sep);color:var(--label2);padding-top:8px}
+.side .foot,.side .foot *{color:inherit}
+.side .foot button{color:var(--label)}
+.side .brand .lg-l{display:block!important}.side .brand .lg-d{display:none!important}
+.side .brand .brand-mark{background:none;padding:0}
+:root[data-theme=dark] .side .brand .lg-l,:root:not([data-theme=light]) .side .brand .lg-l{}
+.side .themesw{margin:6px 4px 2px;width:auto;display:flex}
+.side .themesw button{flex:1;padding:0 6px;font-size:12px;min-height:28px}
+.side.min .themesw{display:none}
+.tbl-detail .tbl-hd,.tbl-sel-h{background:var(--label)!important;color:var(--bg)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .side{background:rgba(38,38,42,.82)}
+  :root:not([data-theme=light]) .side .brand .lg-l{display:none!important}:root:not([data-theme=light]) .side .brand .lg-d{display:block!important}}
+:root[data-theme=dark] .side{background:rgba(38,38,42,.82)}
+:root[data-theme=dark] .side .brand .lg-l{display:none!important}:root[data-theme=dark] .side .brand .lg-d{display:block!important}
+/* ===== compact spacing like AUZsStyle ===== */
+.page{gap:10px}
+.page-head{padding-bottom:6px;margin-bottom:2px;gap:8px}
+.page-head h1,.page-head .t{font-size:19px}
+.page-head .eyebrow{display:none}
+.page-head .sub,.page-head p{font-size:12.5px;margin:0}
+.stack{gap:8px}
+.sec{gap:6px}
+.card{padding:10px 12px}
+.list .li{min-height:42px;padding:7px 12px}
+.kpis[data-kg]{gap:0}
+@media (min-width:900px){
+  .page{padding:12px 20px 24px}
+  .navbar{min-height:42px}
+  .navbar .title{display:none}
+  .tbl-tile{min-height:0}
+}
+@media (max-width:899px){.page{padding:8px 14px 20px}.navbar{min-height:42px}}
