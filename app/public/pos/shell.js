@@ -71,7 +71,9 @@ function tabBar(navs) {
 }
 function navbar(navs) {
   const n = navs.find((x) => x.k === S.tab) || { label: 'AUZslab' };
-  return h('header', { class: 'navbar' }, h('div', { class: 'title grow ellip' + (S.tab === 'sell' ? ' keep' : '') }, S.tab === 'sell' && S.cur && S.cur.table ? 'Sell · ' + tn(S.cur.table) : n.label === 'More' ? 'More' : n.label),
+  const sl = shopLogo(), sname = (cfg().name || 'AUZsPOS').slice(0, 18);
+  return h('header', { class: 'navbar' }, h('button', { class: 'brandpill only-phone', type: 'button', 'aria-label': 'Menu', onclick: () => go('more') }, sl ? h('img', { class: 'pill-logo', src: sl, alt: '' }) : h('img', { class: 'pill-logo mark', src: '/icon-pos.svg', alt: '' }), h('b', null, sname)),
+    h('div', { class: 'title grow ellip' + (S.tab === 'sell' ? ' keep' : '') }, S.tab === 'sell' && S.cur && S.cur.table ? 'Sell · ' + tn(S.cur.table) : n.label === 'More' ? 'More' : n.label),
     h('span', { id: 'net', class: 'status' }),
     h('button', { class: 'iconbtn', 'aria-label': 'Notifications', onclick: notifSheet }, icon('bell', 22), h('span', { id: 'notifCount', class: 'dot hidden' })));
 }
