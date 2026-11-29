@@ -1291,3 +1291,5 @@ dialog#dialog:has(.dc-wrap){width:min(980px,96vw)}
 .as-skel i{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.14)}.as-skel i:first-child{width:55%;height:12px;background:rgba(0,0,0,.28)}.as-skel i:last-child{width:35%}
 .as-hero{background:rgba(0,0,0,.12)}.as-featured_collection{grid-template-columns:repeat(3,1fr)}.as-featured_collection i{height:50px!important;width:auto!important}
 .as-add{padding:12px;border-radius:12px;font-size:.95rem}
+
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 12px;margin-bottom:10px}.check-grid .check{display:flex;gap:8px;align-items:center;font-size:13px}
