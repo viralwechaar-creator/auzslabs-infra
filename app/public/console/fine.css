@@ -1,0 +1,52 @@
+/* Admin console in the AUZsPOS / AUZsStyle look: white and ink, light page, hairline cards, black selected states, colour only for meaning */
+:root,:root[data-theme=light],:root:not([data-theme=dark]){
+  --accent:#171717!important;--on-accent:#fff!important;--accent-soft:#efeff1!important;--accent-text:#171717!important;
+  --bg:#f7f7f8!important;--bg2:#efeff1!important;--card:#fff!important;--card2:#fff!important;--bar:#fff!important;
+  --sep:rgba(0,0,0,.09);--r:16px;--sh:0 1px 2px rgba(0,0,0,.04),0 6px 16px -10px rgba(0,0,0,.14)}
+:root[data-theme=dark]{--accent:#f2f2f2!important;--on-accent:#111!important;--accent-soft:#2b2b2e!important;--accent-text:#f2f2f2!important}
+body,#app{background:var(--bg)}
+/* sidebar */
+.side{background:#fff;border-right:.5px solid var(--sep);padding:12px 10px}
+.side .brand b{font-size:17px;font-weight:700}
+.nb{font-size:14.5px;font-weight:600;color:var(--label);padding:8px 11px;border-radius:12px}
+.nb.on,.nb.on-g{background:var(--accent);color:var(--on-accent)}
+.nb.on svg,.nb.on-g svg{color:var(--on-accent)}
+.nb svg{color:var(--label2)}
+.sub a{font-size:14px;font-weight:500;padding:7px 10px;color:var(--label2)}
+.sub a.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.badge{background:var(--fill2);color:var(--label)}
+/* top bar */
+.top{background:#fff;border-bottom:.5px solid var(--sep);backdrop-filter:none;-webkit-backdrop-filter:none;height:56px;flex-basis:56px;padding:0 16px}
+.ib{width:36px;height:36px;border-radius:99px;border:.5px solid var(--sep);background:#fff;box-shadow:none}
+.disc{height:36px;padding:0 14px;border-radius:99px;font-size:13.5px;background:var(--accent);color:var(--on-accent)}
+.dbtn,.login button{background:var(--accent);color:var(--on-accent);border-radius:99px}
+/* cards: white, hairline, compact */
+.card{border:0;box-shadow:var(--sh);border-radius:16px;padding:14px 16px}
+.card h3{font-size:15px;font-weight:700}
+.card.dx{padding:12px 14px}
+.chip{border-radius:99px}
+.t-b{background:var(--fill2);color:var(--label)}
+.promo{background:var(--accent);color:var(--on-accent)}
+/* buttons and fields */
+.btn,.pbtn,button.pri,.primary{border-radius:99px}
+.btn.pri,.pbtn,.primary,button.pri{background:var(--accent);color:var(--on-accent)}
+input,select,textarea{border-radius:12px}
+/* login: centred, black and white */
+.login2{width:100%;flex:1 1 100%;background:var(--bg)}
+.login2-frame{background:#111;border-radius:24px}
+.login2-frame button[type=submit],.login2-frame .auth-pill{border-radius:99px}
+.login{margin:10vh auto;border:0;box-shadow:var(--sh)}
+.login .dbtn{display:flex;justify-content:center;align-items:center;height:44px;padding:0}
+/* phone bottom bar: floating black selected pill like the POS */
+@media (max-width:899px){
+  .nav-b.on,.bn.on,.tabbar .on{background:var(--accent);color:var(--on-accent)}
+}
+/* grouped side menu (foldable sections) */
+.mh{color:var(--label2);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:9px 10px 3px}
+.mr{font-size:14px;font-weight:500;color:var(--label);padding:6px 10px;border-radius:12px}
+.mr.on,.newnav .nb.flat.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.mt{background:var(--fill2);color:var(--label2);border-radius:8px}
+.mr.on .mt{background:rgba(255,255,255,.16);color:var(--on-accent)}
+.newnav .nb.flat{font-size:14px;color:var(--label);border-radius:12px}
+.nvseg button.on{background:var(--accent);color:var(--on-accent)}
+.pt{border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
