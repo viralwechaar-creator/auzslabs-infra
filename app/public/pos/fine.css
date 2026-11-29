@@ -355,3 +355,20 @@ html.ui-modern .tile .qty{top:10px;right:10px}
 :root[data-theme=dark]{--ring:rgba(255,255,255,.1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ring:rgba(255,255,255,.1)}}
 @media (max-width:899px){.cart-bar{margin-bottom:calc(78px + env(safe-area-inset-bottom))!important}.page,.sell .items-scroll{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+
+/* ===== smoother phone chrome: header melts into the page (no box, no curve); nav is a see-through white pill ===== */
+@media (max-width:899px){
+  .navbar{background:var(--bg)!important;border-bottom:0!important;box-shadow:none}
+  .main{background:var(--bg)!important}
+  .main>.body{border-radius:0!important;background:var(--bg)}
+  .navbar .brandpill{background:rgba(255,255,255,.6)}
+  .tabbar{background:rgba(255,255,255,.58)!important;border:.5px solid rgba(255,255,255,.75)!important;-webkit-backdrop-filter:blur(14px) saturate(1.4)!important;backdrop-filter:blur(14px) saturate(1.4)!important;box-shadow:0 6px 24px rgba(0,0,0,.12)!important}
+  .tabbar button,.tabbar button svg{color:#2b2b2f}
+  .tabbar button.on,.tabbar button[aria-current=page]{background:#111!important;color:#fff!important}
+  .tabbar button.on svg,.tabbar button[aria-current=page] svg{color:#fff!important}
+}
+:root[data-theme=dark] .navbar,:root[data-theme=dark] .main{background:var(--bg)!important}
+:root[data-theme=dark] .tabbar{background:rgba(40,40,44,.6)!important;border-color:rgba(255,255,255,.12)!important}
+:root[data-theme=dark] .tabbar button,:root[data-theme=dark] .tabbar button svg{color:#d6d6da}
+:root[data-theme=dark] .tabbar button.on,:root[data-theme=dark] .tabbar button[aria-current=page]{background:#fff!important}
+:root[data-theme=dark] .tabbar button.on svg,:root[data-theme=dark] .tabbar button[aria-current=page] svg{color:#111!important}
