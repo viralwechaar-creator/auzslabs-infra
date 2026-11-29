@@ -41,9 +41,7 @@
     var d = D[id];
     feat.classList.add('sw');
     setTimeout(function () {
-      // "Get this app": only on a product AUZslab still sells (d.sell is its tenant feature key) -- never
-      // on a retired product (AUZsPOS/AUZsPay/AUZsScan/AUZsFinance, CLAUDE.md's own "RETIRED PRODUCTS" list)
-      // or AUZsMob, which isn't part of this gate's three apps. Takes the business-details request forward
+      // "Get this app": only on a product AUZslab sells and that has d.sell (its tenant feature key). Takes the business-details request forward
       // through cart.html's EXISTING request-first flow (db/155), preselecting this product
       // (cart.html?add=<key>, already supported) and tagging it as a "Get this app" request
       // (&lane=basic, db/375) so the resulting tenant lands straight in its own app, never account.html's
