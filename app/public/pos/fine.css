@@ -4,7 +4,7 @@
 :root,:root[data-theme=light],:root:not([data-theme=dark]){
   --accent:#111;--on-accent:#fff;--accent-text:#111;
   --accent-soft:rgba(0,0,0,.06);--accent-soft2:rgba(0,0,0,.1);--accent-line:rgba(0,0,0,.3);
-  --bg:#f3f3f4;--bg2:#e8e8ea;--card:#fff;--elev:#fff;--card2:#f8f8f9;--bar:rgba(250,250,251,.96);--chrome:#fff;
+  --bg:#e9e9eb;--bg2:#dedee1;--card:#fafafa;--elev:#fff;--card2:#f1f1f3;--bar:rgba(238,238,240,.96);--chrome:#16161a;
   --label:#111;--label2:rgba(17,17,17,.64);--label3:rgba(17,17,17,.4);
   --fill:rgba(120,120,120,.12);--fill2:rgba(120,120,120,.08);--fill3:rgba(120,120,120,.045);
   --sep:rgba(40,40,40,.14);--sep2:rgba(40,40,40,.26);
@@ -96,8 +96,59 @@ h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
 .sec{background:none;box-shadow:none;border-radius:0}
 .sec .list{background:var(--card);border-radius:var(--r4);box-shadow:0 0 0 .5px var(--sep)}
 .sec-h{padding:0 4px 6px}
-.ic{background:var(--fill)!important;color:var(--label)!important}
-.ic.red,.ic.danger{color:var(--red)!important}
 .tstat,.tstats>*{box-shadow:none!important;background:transparent}
 .kpis .kpi,.kpi{border-radius:var(--r3);box-shadow:0 0 0 .5px var(--sep);background:var(--card)}
 .k-hero{background:var(--label)!important;color:var(--bg)!important}
+
+/* ================= round 1b: colour is for meaning only, darker nav, bar-lined structure ================= */
+/* icon tiles: soft tint + coloured glyph (grey when neutral) */
+.ic{background:var(--fill);color:var(--label)}
+.ic.gray{background:var(--fill);color:var(--label2)}
+.ic.green{background:var(--green-bg);color:var(--green)}.ic.orange{background:var(--orange-bg);color:var(--orange)}
+.ic.red,.ic.danger{background:var(--red-bg);color:var(--red)}.ic.blue{background:var(--blue-bg,rgba(0,122,255,.13));color:var(--blue,#0a63c9)}
+.ic.purple{background:var(--purple-bg,rgba(175,82,222,.13));color:var(--purple,#8944ab)}.ic.teal{background:rgba(48,176,199,.14);color:#1b7f93}
+/* status pills keep their colour codes */
+.pill.green,.pill.orange,.pill.red,.pill.blue,.pill.purple{font-weight:600}
+/* table tiles: status shown by a coloured bar and a light tint */
+.tbl-tile{position:relative;overflow:hidden}
+.tbl-tile.st-ready{background:color-mix(in srgb,#34c759 10%,var(--card))}
+.tbl-tile.st-kot,.tbl-tile.st-prep{background:color-mix(in srgb,#ff9500 8%,var(--card))}
+.tbl-tile.st-res{background:color-mix(in srgb,#007aff 7%,var(--card))}
+.tbl-tile.st-dirty{background:var(--fill2)}
+.tbl-tile.st-free{background:var(--card)}
+.tbl-tile.st-bill::before{background:var(--label)}
+/* order / item colour codes stay colourful: veg, non-veg, egg, order type, sold out */
+.tile.off .nm,.tile .soldout{color:var(--red)}
+/* cards: slightly off-white on a grey page, hairline bottom rule on section headers (storefront-style bars) */
+.sec-h{border-bottom:.5px solid var(--sep);margin-bottom:8px;padding-bottom:8px;text-transform:uppercase;font-size:10.5px;letter-spacing:.08em;color:var(--label2)}
+.list .li+.li{border-top:.5px solid var(--sep)}
+.page-head{padding-bottom:10px;border-bottom:.5px solid var(--sep);margin-bottom:12px}
+.kpis .kpi{background:var(--card);border-left:3px solid var(--sep2);border-radius:var(--r2)}
+.kpis .kpi.green{border-left-color:var(--green)}.kpis .kpi.orange{border-left-color:var(--orange)}.kpis .kpi.red{border-left-color:var(--red)}
+/* dark sidebar: charcoal, grey labels, bar-lined groups, selected = lighter grey pill with a white bar */
+.side{background:var(--chrome);border-right:0;color:#d8d8dc}
+.side .brand,.side .lg,.side .title{color:#fff}
+.nav a.navlink,.nav button{color:#c9c9ce;border-radius:8px;position:relative}
+.nav button svg,.nav a.navlink svg{color:#8b8b92}
+.nav button:hover,.nav a.navlink:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button.on,.nav [aria-current=page]{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+.nav button.on::before,.nav [aria-current=page]::before{content:"";position:absolute;left:-6px;top:8px;bottom:8px;width:3px;border-radius:3px;background:#fff}
+.nav button.on svg,.nav [aria-current=page] svg{color:#fff}
+.nav button.on .badge{background:#fff;color:#111}
+.nav .grp{color:#7d7d85;padding-top:14px;border-top:.5px solid rgba(255,255,255,.1)}
+.nav .grp:first-child{border-top:0}
+.side .foot{border-top:.5px solid rgba(255,255,255,.12);color:#9a9aa1}
+.side .status{color:#b8b8be}
+/* top bar: ink, so the page has a dark frame and a grey body */
+.navbar{background:var(--bg);border-bottom:.5px solid var(--sep)}
+.tbl-detail .tbl-hd,.tbl-sel-h{background:#16161a!important}
+@media (max-width:899px){
+  .tabbar{background:#16161a;border:0}
+  .tabbar button{color:#9c9ca3}
+  .tabbar button.on,.tabbar button[aria-current=page]{background:#fff;color:#111}
+  .tabbar button.on svg,.tabbar button[aria-current=page] svg{color:#111}
+}
+/* logo on the dark sidebar: show the light-on-dark mark */
+.side .brand .lg-l{display:none!important}.side .brand .lg-d{display:block!important}
+.side .brand .brand-mark{filter:none;background:#fff;border-radius:9px;padding:2px}
+.side .foot,.side .foot *{color:#9a9aa1}.side .foot button{color:#c9c9ce}
