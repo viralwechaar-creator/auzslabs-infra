@@ -539,3 +539,19 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--fill)!impo
 }
 @media (min-width:900px) and (max-width:1199px){.side:not(.full) .themesw{display:none!important}}
 .side.min .themesw{display:none!important}
+
+/* ===== heavier, easier-to-read text (AUZsStyle weights) ===== */
+body{font-weight:500;-webkit-font-smoothing:antialiased}
+.side .nav a.navlink,.side .nav button{font-weight:600}
+.side .nav button.on,.side .nav [aria-current=page]{font-weight:700}
+.side .nav .grp,.sec-h,.sec-h h3{font-weight:700}
+.side .foot button,.side .foot .who{font-weight:600}
+.li .t,.list .li .t{font-weight:600}
+.li .s,.list .li .s{font-weight:500;color:var(--label2)}
+.page-head .sub,.page-head p,.eyebrow{font-weight:500}
+.chip,.seg button,.cats button{font-weight:600}
+.legend,.tbl-bar .legend span{font-weight:600}
+.input,select,textarea{font-weight:500}
+.hint,.sub{font-weight:500}
+.tstat span,.tbl-tile .tchip,.tbl-tile .ts{font-weight:600}
+.navbar .status,#net{font-weight:600}
