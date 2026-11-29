@@ -26,6 +26,7 @@ export default async function run({ browser, stack }) {
     assert(/at least one/i.test(JSON.stringify(await call('sfx_ship_countries_save', { p_codes: [] }))), 'empty');
     assert(/not supported/i.test(JSON.stringify(await call('sfx_ship_countries_save', { p_codes: ['ZZ'] }))), 'unknown');
     const r = await call('sfx_ship_countries_save', { p_codes: ['IN', 'US', 'AE', 'GB'] }); assert(JSON.stringify(r).includes('"US"'), JSON.stringify(r));
+    await call('sfx_intl_shipping_save', { p_zones: [{ name: 'World', countries: ['US', 'AE', 'GB'], freeOver: 0, tiers: [{ upToG: null, fee: 500 }] }] });
     const info = (await call('sfx_country_list', {})).data || {}; assert(info.ship.length === 4 && info.countries.length > 40, JSON.stringify(info).slice(0, 200));
   }, 'critical');
   await s.check('The public store lists the allowed countries with their rules', async () => {
@@ -62,6 +63,6 @@ export default async function run({ browser, stack }) {
     assert(!errs.filter((x) => !/sentry|fonts|razorpay|postalpincode/i.test(x)).length, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }, 'major');
-  await q("update sfx_stores set config = config - 'shipCountries' where tenant_id=$1", [tid]);
+  await q("update sfx_stores set config = (config - 'shipCountries') - 'intlShipping' where tenant_id=$1", [tid]);
   return s.done();
 }

@@ -971,6 +971,7 @@ export const RPC = {
   sfdev_theme_export: { params: ['p_id'], auth: true },
   sfx_ship_countries_save: { params: ['p_codes'], auth: true },
   sfx_country_list: { params: [], auth: true },
+  sfx_intl_shipping_save: { params: ['p_zones'], jsonb: ['p_zones'], auth: true },
   sfdev_ledger_list: { params: [], auth: true },
   sfx_admin_theme_queue: { params: [], auth: true },
   sfx_admin_theme_list: { params: [], auth: true },
