@@ -570,11 +570,15 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!imp
 :root[data-theme=dark] .seg button[aria-selected=true],:root[data-theme=dark] .page .seg button[aria-selected=true]{background:#f5f5f5!important}
 .tk-act .btn:not(.pay):not(:first-child){background:#fff!important}:root[data-theme=dark] .tk-act .btn:not(.pay):not(:first-child){background:#2a2a2e!important}
 
-/* Tables (wide screens): the side panel starts at the very top, title + legend + floor stack on the left, nothing left empty */
+/* Tables (wide screens): a slim band holds the title/legend, "Needs attention" and "Coming up today"; the floor sits under it; the table panel and counts fill the right column */
 @media (min-width:1100px){
-  .page:has(>.tbl-wrap){display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:16px;row-gap:8px;align-items:start;grid-auto-rows:min-content}
-  .page:has(>.tbl-wrap)>.page-head,.page:has(>.tbl-wrap)>.tbl-bar{grid-column:1}
-  .page:has(>.tbl-wrap)>.tbl-wrap{display:contents}
-  .page:has(>.tbl-wrap) .tbl-main{grid-column:1;grid-row:3}
-  .page:has(>.tbl-wrap) .tbl-side{grid-column:2;grid-row:1/span 6;position:sticky;top:12px;align-self:start}
+  .page:has(>.tbl-wrap){display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 360px;grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:14px;row-gap:12px;align-items:start}
+  .page:has(>.tbl-wrap)>.page-head{grid-column:1;grid-row:1;padding-bottom:0}
+  .page:has(>.tbl-wrap)>.tbl-bar{grid-column:1/4;grid-row:3;align-self:start}
+  .page:has(>.tbl-wrap)>.tbl-wrap,.page:has(>.tbl-wrap) .tbl-side{display:contents}
+  .page:has(>.tbl-wrap) .tbl-main{grid-column:1/4;grid-row:2}
+  .page:has(>.tbl-wrap) .tbl-side>:nth-child(1){grid-column:4;grid-row:1/4}
+  .page:has(>.tbl-wrap) .tbl-side>:nth-child(2){grid-column:4;grid-row:4}
+  .page:has(>.tbl-wrap) .tbl-side>:nth-child(3){grid-column:2;grid-row:1;align-self:stretch}
+  .page:has(>.tbl-wrap) .tbl-side>:nth-child(4){grid-column:3;grid-row:1;align-self:stretch}
 }
