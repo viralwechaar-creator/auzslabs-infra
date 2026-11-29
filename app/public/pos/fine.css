@@ -613,3 +613,21 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!imp
 .pay-body .input{font-size:22px!important;text-align:center;font-weight:800;min-height:48px}
 .pay-body .list{background:color-mix(in srgb,var(--orange) 8%,#fff)}
 .pay-body>.field{grid-column:1/-1}.pay-body{display:grid!important;grid-template-columns:1fr}
+
+/* ===== header: only the page's main buttons; sync status and bell always at the far right ===== */
+@media (min-width:900px){
+  .navbar #net{margin-left:auto}
+  .navbar .navact{margin-left:0;margin-right:10px}
+  /* Tables: legend + filters sit together above the floor */
+  .page:has(>.tbl-wrap)>.tbl-bar{display:flex;grid-column:1/4;grid-row:2;align-self:start}
+  .page:has(>.tbl-wrap) .tbl-main{grid-row:3}
+  .page:has(>.tbl-wrap) .tbl-side>:nth-child(1){grid-row:1/4}
+  .page:has(>.tbl-wrap) .tbl-side>:nth-child(2){grid-row:5}
+}
+@media (min-width:1100px){
+  .page:has(>.tbl-wrap){grid-template-rows:auto auto auto minmax(0,1fr) auto}
+}
+/* softer page background: light grey with white cards (header and sidebar are white) */
+:root,:root[data-theme=light],:root:not([data-theme=dark]){--bg:#f2f2f4;--bg2:#e9e9ec}
+.card:has(.tbl-tile),.sec:has(.tbl-tile)>.list{background:#e9e9ed}
+.navbar #net{margin-left:auto!important}
