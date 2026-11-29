@@ -46,12 +46,12 @@ function paySheet(o) {
     if (complete.el) complete.el.disabled = d > 0;
     if (credit.el) credit.el.disabled = d <= 0;
   }
-  const s = sheet({ title: 'Pay ' + inr(t.total), closeLabel: 'Cancel', body: h('div', { class: 'stack s20' },
+  const s = sheet({ title: 'Pay ' + inr(t.total), closeLabel: 'Cancel', body: h('div', { class: 'stack pay-body' },
     big, shareEl,
-    h('div', { class: 'grid2' }, h('button', { class: 'btn', onclick: async () => { const n = await promptBox('Split equally', { msg: 'How many people are paying?', value: '2', type: 'number', mode: 'numeric', ok: 'Split' }); if (n == null) return; const k = Math.round(+n); if (k > 1 && k <= 50) { shares = k; shareNo = P.length; up(); } } }, icon('people', 18), 'Split equally'),
+    h('div', { class: 'grid2 splitrow' }, h('button', { class: 'btn', onclick: async () => { const n = await promptBox('Split equally', { msg: 'How many people are paying?', value: '2', type: 'number', mode: 'numeric', ok: 'Split' }); if (n == null) return; const k = Math.round(+n); if (k > 1 && k <= 50) { shares = k; shareNo = P.length; up(); } } }, icon('people', 18), 'Split equally'),
       h('button', { class: 'btn', onclick: () => { s.close(); splitSheet(o); } }, icon('split', 18), 'Split by items')),
     field('Amount', amt),
-    h('div', { class: 'grid2', style: { gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))' } }, TENDERS.filter(([m]) => m !== 'giftcard' || L('giftcard').length).map(([m, label, ic]) => h('button', { class: 'btn lg', onclick: () => tender(m) }, icon(ic, 20), label))),
+    h('div', { class: 'tenders' }, TENDERS.filter(([m]) => m !== 'giftcard' || L('giftcard').length).map(([m, label, ic]) => h('button', { class: 'btn lg tender', 'data-m': m, onclick: () => tender(m) }, icon(ic, 20), label))),
     list, h('div', { class: 'list' }, tipRow)),
     actions: [credit, complete] });
   up();
