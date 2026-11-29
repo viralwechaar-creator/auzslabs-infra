@@ -424,3 +424,31 @@ html.ui-modern .tile .qty{top:10px;right:10px}
 .md-f .btn.fill,.md-f .btn.primary{background:var(--green)!important;color:#fff!important;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--green) 70%,transparent)}
 .md-f .btn.fill:disabled,.md-f .btn.primary:disabled{background:var(--fill)!important;color:var(--label3)!important;box-shadow:none!important}
 .md-f .btn:only-child{grid-column:1/-1}
+
+/* ===== all popups: compact, card-like, short forms in two columns ===== */
+.md{background:var(--bg);box-shadow:var(--sh-lift)}
+@media (max-width:599px){.md{border-radius:24px 24px 0 0}}
+.md-h{background:var(--card);border-bottom:0;min-height:50px;padding:12px 10px 6px 16px}
+.md-h .title{font-size:17px;font-weight:700}
+.md-h .btn{min-height:34px;padding:0 14px;font-size:14px}
+.md-b{padding:10px 14px 12px;gap:10px}
+.md .stack,.md .stack.s20{gap:10px}
+.md .stack:has(>.field){display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.md .stack:has(>.field)>:not(.field){grid-column:1/-1}
+.md .stack>.field:has(textarea),.md .stack>.field:has(.seg),.md .stack>.field:has(.chips),.md .stack>.field:has(.list){grid-column:1/-1}
+.md .field{display:grid;gap:4px;align-content:start;min-width:0}
+.md .field>label{font-size:12px;font-weight:600;color:var(--label2);letter-spacing:.01em}
+.md .field .hint{font-size:12px}
+.md .input,.md select,.md textarea{min-height:40px;font-size:15.5px;border-radius:12px;padding:0 12px}
+.md textarea{padding:8px 12px;min-height:72px}
+.md .list .li{min-height:40px;padding:6px 12px}
+.md .seg{width:100%}.md .seg button{flex:1}
+.md .grid2{gap:8px}
+.md-f{background:var(--card);border-top:0;padding:8px 14px calc(10px + env(safe-area-inset-bottom));gap:8px}
+.md-f .btn{min-height:42px}
+.md-f>.btn.danger{flex:0 0 auto}
+/* nav sits a little lower */
+@media (max-width:899px){
+  .tabbar{bottom:calc(2px + max(0px, env(safe-area-inset-bottom) - 10px))!important}
+  .cart-bar{margin-bottom:calc(68px + max(0px, env(safe-area-inset-bottom) - 10px))!important}
+}
