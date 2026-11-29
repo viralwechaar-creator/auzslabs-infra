@@ -7,7 +7,7 @@ export default async function run({ browser, stack }) {
   const s = suite('Café QR ordering (customer scans the table QR)', 'Menu, cart, checkout and waiter call on a phone; verifies the order reaches the database.');
   const ctx = await newCtx(browser, stack, { w: 390, h: 844, mobile: true }); const page = await ctx.newPage(); const errs = watch(page);
   await s.check('QR page opens with menu items and no errors', async () => {
-    await page.goto(stack.url('testcafe', '/site.html?t=tbl-1'), { waitUntil: 'load' }); await page.waitForTimeout(1200);
+    await page.goto(stack.url('testcafe', '/site.html?t=tbl-1&design=classic'), { waitUntil: 'load' }); await page.waitForTimeout(1200);
     const t = await page.locator('body').innerText(); assert(/Paneer Tikka/.test(t), 'menu item missing'); assert(!errs.length, errs.slice(0, 3).join(' | '));
   }, 'critical');
   await s.shot(page, 'cafe-qr-menu');
@@ -66,7 +66,7 @@ export default async function run({ browser, stack }) {
     const bad = e3.filter((x) => !/unsplash|ERR_TUNNEL|\/uploads\//.test(x)); assert(!bad.length, bad.slice(0, 3).join(' | '));
   });
   await s.check('A page for an unknown tenant fails gracefully', async () => {
-    const p2 = await ctx.newPage(); const e2 = watch(p2); await p2.goto(stack.url('nosuchcafe', '/site.html')); await p2.waitForTimeout(1200);
+    const p2 = await ctx.newPage(); const e2 = watch(p2); await p2.goto(stack.url('nosuchcafe', '/site.html?design=classic')); await p2.waitForTimeout(1200);
     assert(!e2.some((x) => /JS error/.test(x)), e2.join(' | ')); await p2.close();
   }, 'minor');
   await ctx.close(); s.done();

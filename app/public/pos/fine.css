@@ -1,0 +1,103 @@
+/* AUZsPOS look: the same flat black / white / grey language as AUZsStyle. One look only (the old wine + cream colours, and the
+   Classic / Modern switch, are gone). Tokens first (light and dark), then the components that still carried the old styling.
+   Loaded last in index.html, so it wins over pos.css, ds/modern.css and pos/modern.css. CSS only: no behaviour changes. */
+:root,:root[data-theme=light],:root:not([data-theme=dark]){
+  --accent:#111;--on-accent:#fff;--accent-text:#111;
+  --accent-soft:rgba(0,0,0,.06);--accent-soft2:rgba(0,0,0,.1);--accent-line:rgba(0,0,0,.3);
+  --bg:#f3f3f4;--bg2:#e8e8ea;--card:#fff;--elev:#fff;--card2:#f8f8f9;--bar:rgba(250,250,251,.96);--chrome:#fff;
+  --label:#111;--label2:rgba(17,17,17,.64);--label3:rgba(17,17,17,.4);
+  --fill:rgba(120,120,120,.12);--fill2:rgba(120,120,120,.08);--fill3:rgba(120,120,120,.045);
+  --sep:rgba(40,40,40,.14);--sep2:rgba(40,40,40,.26);
+  --r1:8px;--r2:12px;--r3:16px;--r4:20px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --accent:#f2f2f2;--on-accent:#111;--accent-text:#f2f2f2;
+  --accent-soft:rgba(255,255,255,.1);--accent-soft2:rgba(255,255,255,.16);--accent-line:rgba(255,255,255,.32);
+  --bg:#18181a;--bg2:#232325;--card:#242426;--elev:#2b2b2e;--card2:#29292c;--bar:rgba(30,30,32,.96);--chrome:#202022;
+  --label:#f5f5f5;--label2:rgba(245,245,245,.64);--label3:rgba(245,245,245,.36);
+  --fill:rgba(140,140,140,.22);--fill2:rgba(140,140,140,.15);--fill3:rgba(140,140,140,.08);
+  --sep:rgba(150,150,150,.26);--sep2:rgba(150,150,150,.4);
+}}
+:root[data-theme=dark]{
+  --accent:#f2f2f2;--on-accent:#111;--accent-text:#f2f2f2;
+  --accent-soft:rgba(255,255,255,.1);--accent-soft2:rgba(255,255,255,.16);--accent-line:rgba(255,255,255,.32);
+  --bg:#18181a;--bg2:#232325;--card:#242426;--elev:#2b2b2e;--card2:#29292c;--bar:rgba(30,30,32,.96);--chrome:#202022;
+  --label:#f5f5f5;--label2:rgba(245,245,245,.64);--label3:rgba(245,245,245,.36);
+  --fill:rgba(140,140,140,.22);--fill2:rgba(140,140,140,.15);--fill3:rgba(140,140,140,.08);
+  --sep:rgba(150,150,150,.26);--sep2:rgba(150,150,150,.4);
+}
+
+/* ---- type: small and quiet ---- */
+body{font-size:14px;letter-spacing:-.005em}
+h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
+.navbar{background:var(--bg);border-bottom:0;min-height:48px}
+.navbar .title,.navbar .lg{font-size:16px;font-weight:700;letter-spacing:-.015em}
+.page-head h1,.page-head .t{font-size:20px;font-weight:700}
+.page-head .sub,.page-head p{font-size:13px}
+.eyebrow,.page-head .eyebrow,.kicker{font-size:10.5px;letter-spacing:.06em;color:var(--label3)}
+
+/* ---- buttons: thin pills, black when it matters ---- */
+.btn{min-height:38px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--card);box-shadow:0 0 0 1px var(--sep)}
+.btn.fill,.btn.pay,.btn.primary{background:var(--label);color:var(--bg);box-shadow:none}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red);box-shadow:0 0 0 1px color-mix(in srgb,var(--red) 40%,transparent)}
+.iconbtn{width:38px;height:38px}
+.iconbtn .dot{background:var(--label);color:var(--bg)}
+.status i{background:var(--green,#2e9d5b)}
+
+/* ---- cards and lists: white, hairline, no heavy shadows ---- */
+.card,.sec,.list,.md,.tbl-detail,.tbl-side .card{background:var(--card);border-radius:var(--r4);box-shadow:0 0 0 .5px var(--sep)}
+.list .li{min-height:46px}
+.sec-h h3,.sec-h{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--label2);text-transform:none}
+.chip{border-radius:999px;font-size:12.5px;font-weight:500;background:var(--card);box-shadow:0 0 0 1px var(--sep)}
+.chip.on,.chip[aria-pressed=true],.seg button[aria-selected=true]{background:var(--label);color:var(--bg);box-shadow:none}
+.seg{background:var(--fill2);border-radius:999px;padding:3px}
+.seg button{border-radius:999px;font-size:12.5px}
+.seg button[aria-selected=true]{box-shadow:none}
+.badge{background:var(--label);color:var(--bg)}
+.pill{font-size:11px;border-radius:999px}
+.input,select,textarea{border-radius:12px;box-shadow:0 0 0 1px var(--sep);background:var(--card)}
+.input:focus,select:focus,textarea:focus{box-shadow:0 0 0 1.5px var(--label);outline:0}
+.toast{background:var(--label);color:var(--bg);border-radius:999px}
+
+/* ---- sidebar (desktop): quiet list, selected = black pill, like AUZsStyle ---- */
+.side{background:var(--chrome);border-right:.5px solid var(--sep)}
+.nav a.navlink,.nav button{min-height:36px;border-radius:9px;font-size:14px;font-weight:500;color:var(--label)}
+.nav button svg,.nav a.navlink svg{color:var(--label2)}
+.nav button.on,.nav [aria-current=page]{background:var(--label);color:var(--bg);font-weight:600}
+.nav button.on svg,.nav [aria-current=page] svg{color:var(--bg)}
+.nav button.on .badge{background:var(--bg);color:var(--label)}
+.nav .grp{font-size:10.5px;letter-spacing:.06em;color:var(--label3);margin-top:16px}
+.side .foot{border-top:.5px solid var(--sep)}
+
+/* ---- Sell ---- */
+.cat-chips .chip.on,.cats button.on{background:var(--label)!important;color:var(--bg)!important}
+.tile .qty,.sell .tile .qty{background:var(--label);color:var(--bg)}
+.tk-act .btn.pay{background:var(--label);color:var(--bg)}
+.sell .ticket-pane{background:var(--card)}
+.cart-bar{background:var(--label)}
+
+/* ---- Tables ---- */
+.tbl-tile{background:var(--card);box-shadow:0 0 0 .5px var(--sep);border-radius:var(--r3)}
+.tbl-tile.sel{box-shadow:0 0 0 1.5px var(--label)}
+.tbl-detail .tbl-hd,.tbl-sel-h{background:var(--label)!important;color:var(--bg)!important}
+.tbl-detail .btn.fill{background:var(--label);color:var(--bg)}
+
+/* ---- phone: floating pill tab bar, selected = black pill (AUZsStyle) ---- */
+@media (max-width:899px){
+  .tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(430px,calc(100% - 24px));bottom:calc(8px + env(safe-area-inset-bottom));border-radius:30px;padding:5px;gap:2px;background:var(--card);border:.5px solid var(--sep);box-shadow:0 8px 28px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .tabbar button{min-height:44px;border-radius:24px;font-size:10.5px;color:var(--label2)}
+  .tabbar button.on,.tabbar button[aria-current=page]{background:var(--label);color:var(--bg)}
+  .tabbar button.on svg,.tabbar button[aria-current=page] svg{color:var(--bg)}
+  .cart-bar{margin-bottom:calc(66px + env(safe-area-inset-bottom))}
+}
+
+/* ---- sections: only the inner list is a card; icon tiles are neutral (no colour per row) ---- */
+.sec{background:none;box-shadow:none;border-radius:0}
+.sec .list{background:var(--card);border-radius:var(--r4);box-shadow:0 0 0 .5px var(--sep)}
+.sec-h{padding:0 4px 6px}
+.ic{background:var(--fill)!important;color:var(--label)!important}
+.ic.red,.ic.danger{color:var(--red)!important}
+.tstat,.tstats>*{box-shadow:none!important;background:transparent}
+.kpis .kpi,.kpi{border-radius:var(--r3);box-shadow:0 0 0 .5px var(--sep);background:var(--card)}
+.k-hero{background:var(--label)!important;color:var(--bg)!important}
