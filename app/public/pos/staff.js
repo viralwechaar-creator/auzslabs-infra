@@ -8,11 +8,11 @@ V.more = () => {
   const links = [];
   if (S.role === 'owner' || S.role === 'manager') {
     links.push(liRow({ ic: 'home', tone: 'purple', title: 'Admin console', sub: 'Reports, menu, stock, customers, team, settings', chev: true, onclick: () => (location.href = '/dashboard.html') }));
-    if (featureOn('self_order') && S.features && S.features.self_order) links.push(liRow({ ic: 'globe', tone: 'teal', title: 'QR Ordering', sub: 'Customize what customers see when they scan a table', chev: true, onclick: () => (location.href = '/dashboard.html#qr/ordering') }));
+    if (featureOn('self_order') && S.features && S.features.self_order) links.push(liRow({ ic: 'qr', tone: 'teal', title: 'QR Ordering', sub: 'Customize what customers see when they scan a table', chev: true, onclick: () => (location.href = '/dashboard.html#qr/ordering') }));
     if (featureOn('payroll') && S.features && S.features.payroll) links.push(liRow({ ic: 'payroll', tone: 'orange', title: 'Payroll', chev: true, onclick: () => (location.href = '/payroll.html') }));
     if (featureOn('mobile') && S.features && S.features.mobile) links.push(liRow({ ic: 'phone', tone: 'blue', title: 'AUZsMob', chev: true, onclick: () => (location.href = '/mob.html') }));
     if (featureOn('accounting') && S.features && S.features.accounting) links.push(liRow({ ic: 'receipt', tone: 'green', title: 'Accounting', chev: true, onclick: () => (location.href = '/accounts.html') }));
-    if (can('o') && featureOn('website_builder')) links.push(liRow({ ic: 'globe', tone: 'teal', title: 'Website builder', chev: true, onclick: () => (location.href = '/builder.html') }));
+    if (can('o') && featureOn('website_builder')) links.push(liRow({ ic: 'layout', tone: 'teal', title: 'Website builder', chev: true, onclick: () => (location.href = '/builder.html') }));
     // Chapter One's bespoke one-off website (app/public/chapterone/), not the generic Website Builder.
     if (window.TENANT_SLUG === 'chapterone') links.push(liRow({ ic: 'globe', tone: 'teal', title: 'Our website', sub: 'Menu, reservations and takeaway ordering', chev: true, onclick: () => (location.href = '/chapterone/index.html') }));
   }
@@ -33,7 +33,7 @@ V.more = () => {
         liRow({ ic: 'moon', tone: 'purple', title: 'Appearance', right: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v)) }),
         L('outlet').length ? liRow({ ic: 'building', tone: 'gray', title: 'Outlet', value: outletName(), chev: true, onclick: pickOutlet }) : null,
         liRow({ ic: 'printer', tone: 'gray', title: 'Receipt printer', value: printerLabel(), chev: true, onclick: printerSheet }),
-        liRow({ ic: 'bell', tone: 'red', title: 'Alert sound on this device', sub: 'Loud new-order beep + vibration; keeps ringing until accepted', right: seg([['on', 'On'], ['off', 'Off']], alertsMuted() ? 'off' : 'on', (v) => { setAlertsMuted(v === 'off'); render(); }) }),
+        liRow({ ic: 'volume', tone: 'red', title: 'Alert sound on this device', sub: 'Loud new-order beep + vibration; keeps ringing until accepted', right: seg([['on', 'On'], ['off', 'Off']], alertsMuted() ? 'off' : 'on', (v) => { setAlertsMuted(v === 'off'); render(); }) }),
         liRow({ ic: 'bell', tone: 'red', title: 'Order alerts when the app is closed', chev: true, onclick: enablePush }),
         liRow({ ic: 'bolt', tone: 'gray', title: 'Sync now', sub: h('span', { id: 'net2' }), chev: true, onclick: async () => { await syncNow(); toast('Synced'); render(); } }))),
       cfg().staffManual ? h('div', { class: 'sec' }, h('div', { class: 'sec-h' }, h('h3', null, 'Staff manual')), h('div', { class: 'card pad', style: { whiteSpace: 'pre-wrap', fontSize: '15px' } }, cfg().staffManual)) : null,
@@ -42,9 +42,9 @@ V.more = () => {
         h('div', { class: 'list' }, recipes.slice(0, 30).map((i) => liRow({ title: i.name, sub: h('span', { style: { whiteSpace: 'pre-wrap' } }, i.recipeText) })))) : null,
       links.length ? h('div', { class: 'sec' }, h('div', { class: 'sec-h' }, h('h3', null, 'Business tools')), h('div', { class: 'list' }, links)) : null,
       h('div', { class: 'sec' }, h('div', { class: 'sec-h' }, h('h3', null, 'Account')), h('div', { class: 'list' },
-        liRow({ ic: 'chart', tone: 'gray', title: 'Plan & account', onclick: () => auzPlan.open(sb) }),
-        liRow({ ic: 'chart', tone: 'gray', title: 'Help & report a problem', onclick: () => auzHelp.open(sb) }),
-        S.role === 'owner' ? liRow({ ic: 'chart', tone: 'gray', title: 'Backup, export or clear data', onclick: () => auzMyData(sb) }) : null,
+        liRow({ ic: 'account', tone: 'gray', title: 'Plan & account', onclick: () => auzPlan.open(sb) }),
+        liRow({ ic: 'help', tone: 'gray', title: 'Help & report a problem', onclick: () => auzHelp.open(sb) }),
+        S.role === 'owner' ? liRow({ ic: 'backup', tone: 'gray', title: 'Backup, export or clear data', onclick: () => auzMyData(sb) }) : null,
         liRow({ ic: 'logout', tone: 'red', title: 'Sign out', onclick: signOut }),
         liRow({ ic: 'trash', tone: 'red', title: 'Delete my account', onclick: deleteAccountFlow })))
     ]),
