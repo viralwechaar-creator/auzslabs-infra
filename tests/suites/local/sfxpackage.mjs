@@ -34,5 +34,8 @@ export default async function run({ browser, stack }) {
     const a = g.sections[0], b = g.sections[1].blocks[0];
     assert(a.name === 'My bintro/b' && a.locked === true && b.name === 'First' && b.locked === true, JSON.stringify(g));
   }, 'major');
+  await s.check('The collection list section is accepted', async () => {
+    const r = await call({ ...good, content: { sections: [{ id: 'c1', type: 'collection_list', props: { heading: 'Shop', count: '6' } }] } }, true); assert(r.ok === true, JSON.stringify(r));
+  }, 'major');
   s.done();
 }
