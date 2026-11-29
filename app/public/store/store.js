@@ -1613,7 +1613,18 @@ V.checkout = (v) => {
   const t = bagTotal(); let sh = shipFee(t, (LS.get('me', {}) || {}).state || 'Rajasthan'); const shipNote = E('div', { class: 'note' }, shipLine(t, (LS.get('me', {}) || {}).state || 'Rajasthan')); const save = E('input', { type: 'checkbox', checked: !!saved.name });
   let coupon = null; // { code, discount, msg }
   const sumBox = E('div');
-  const paintSum = () => { clear(sumBox); const d = coupon ? Math.min(coupon.discount, t + sh) : 0; const tx = taxOn(Math.max(t - d, 0)); const addTax = taxCfg() && !taxCfg().inclusive ? tx : 0; sumBox.append(E('div', { class: 't', style: { paddingTop: '8px', borderTop: '1px solid var(--line)' } }, E('span', null, 'Subtotal'), E('span', null, inr(t))), E('div', { class: 't' }, E('span', null, 'Shipping'), E('span', null, sh ? inr(sh) : 'Free')), d ? E('div', { class: 't', style: { color: '#1a7f3c' } }, E('span', null, 'Coupon ' + coupon.code), E('span', null, '– ' + inr(d))) : null, taxRow(tx), E('div', { class: 't g' }, E('span', null, 'Total'), E('span', null, inr(t + sh - d + addTax)))); };
+  let fq = null, fqDisc = 0;
+  const paintSum = () => { clear(sumBox);
+    if (multi && !isIndia) {
+      const d = coupon ? Math.min(coupon.discount, t) : 0; if (d !== fqDisc && fq) { reship(); return; }
+      const tx = fq ? +fq.tax || 0 : 0, addTax = fq && fq.taxInclusive === false ? tx : 0, du = fq ? +fq.duty || 0 : 0;
+      sumBox.append(E('div', { class: 't', style: { paddingTop: '8px', borderTop: '1px solid var(--line)' } }, E('span', null, 'Subtotal'), E('span', null, inr(t))), E('div', { class: 't' }, E('span', null, 'Shipping'), E('span', null, fq ? (sh ? inr(sh) : 'Free') : '-')),
+        d ? E('div', { class: 't', style: { color: '#1a7f3c' } }, E('span', null, 'Coupon ' + coupon.code), E('span', null, '– ' + inr(d))) : null,
+        fq && fq.taxScheme && fq.taxScheme !== 'GST' ? E('div', { class: 't mut tiny' }, E('span', null, fq.taxLabel + (fq.taxInclusive === false ? '' : ' (included)')), E('span', null, tx ? inr(tx) : 'None')) : null,
+        du ? E('div', { class: 't' }, E('span', null, 'Estimated import duty'), E('span', null, inr(du))) : null,
+        fq ? E('div', { class: 'note tiny' }, fq.dutyTerms === 'DDP' ? 'Duties and import taxes are handled by the store' + (du ? ': an estimate is added above.' : '.') : 'Import duties and taxes are not included. Your carrier or customs may charge them when the parcel arrives.' + (fq.dutyNote ? ' ' + fq.dutyNote : '')) : null,
+        E('div', { class: 't g' }, E('span', null, 'Total'), E('span', null, inr(t + sh - d + addTax + du)))); return; }
+    const d = coupon ? Math.min(coupon.discount, t + sh) : 0; const tx = taxOn(Math.max(t - d, 0)); const addTax = taxCfg() && !taxCfg().inclusive ? tx : 0; sumBox.append(E('div', { class: 't', style: { paddingTop: '8px', borderTop: '1px solid var(--line)' } }, E('span', null, 'Subtotal'), E('span', null, inr(t))), E('div', { class: 't' }, E('span', null, 'Shipping'), E('span', null, sh ? inr(sh) : 'Free')), d ? E('div', { class: 't', style: { color: '#1a7f3c' } }, E('span', null, 'Coupon ' + coupon.code), E('span', null, '– ' + inr(d))) : null, taxRow(tx), E('div', { class: 't g' }, E('span', null, 'Total'), E('span', null, inr(t + sh - d + addTax)))); };
   paintSum();
   const cin = E('input', { placeholder: 'Coupon code', 'aria-label': 'Coupon code', style: { textTransform: 'uppercase' } }); const cmsg = E('div', { class: 'tiny', style: { minHeight: '14px' } });
   const capply = async () => { cmsg.style.color = '#c0392b'; if (coupon) { coupon = null; cin.disabled = false; cin.value = ''; cmsg.textContent = ''; capplyBtn.textContent = 'Apply'; paintSum(); return; } if (!cin.value.trim()) return; capplyBtn.disabled = true;
@@ -1669,9 +1680,10 @@ V.checkout = (v) => {
       E('div', { class: 'mut tiny' }, 'By placing the order you agree to the ', E('a', { href: link('policy/terms'), style: { textDecoration: 'underline' } }, 'terms'), ' and the ', E('a', { href: link('policy/returns'), style: { textDecoration: 'underline' } }, 'returns policy'), '.'))));
   let quoteSeq = 0;
   const reship = () => {
-    if (multi && !isIndia) { const my = ++quoteSeq; shipNote.textContent = 'Working out shipping...';
-      rpc(`public_${PFX}_shipping_quote`, { p_slug: SLUG, p: { country: F.country.value, amount: t, lines: bagLines().map((l) => ({ variantId: l.v, qty: l.q })) } }).then((r) => { if (my !== quoteSeq) return; sh = r && r.ok ? +r.fee || 0 : 0; shipNote.textContent = r && r.ok ? (r.label + ' · ' + (sh ? inr(sh) : 'free')) : ((r && r.label) || 'Shipping is not available to this country'); paintSum(); }).catch(() => { shipNote.textContent = 'Could not work out shipping. Please try again.'; });
+    if (multi && !isIndia) { const my = ++quoteSeq; shipNote.textContent = 'Working out shipping...'; fqDisc = coupon ? Math.min(coupon.discount, t) : 0;
+      rpc(`public_${PFX}_checkout_quote`, { p_slug: SLUG, p: { country: F.country.value, discount: fqDisc, lines: bagLines().map((l) => ({ variantId: l.v, qty: l.q })) } }).then((r) => { if (my !== quoteSeq) return; fq = r && r.ok ? r : null; sh = fq ? +fq.shipping || 0 : 0; shipNote.textContent = fq ? (fq.shippingLabel + ' · ' + (sh ? inr(sh) : 'free')) : ((r && r.label) || 'Shipping is not available to this country'); paintSum(); }).catch(() => { fq = null; shipNote.textContent = 'Could not work out shipping. Please try again.'; });
       return; }
+    fq = null;
     const stv = F.state && F.state.value; sh = shipFee(t, stv); shipNote.textContent = shipLine(t, stv); paintSum(); }; if (stateSel) stateSel.addEventListener('change', reship); txtEl.addEventListener('change', reship); F.country.addEventListener('change', onCtry); reship(); onCtry();
   F.pin.addEventListener('input', pinAuto); F.pin.addEventListener('change', pinAuto); F.phone.addEventListener('blur', saveCart); F.phone.addEventListener('change', saveCart);
 };
