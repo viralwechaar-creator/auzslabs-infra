@@ -1163,7 +1163,7 @@ function businessSettings() {
   const b = state.business;
   return head('Business profile', 'Your store’s name and contact details, shown to customers at checkout.', '', ['settings', 'Settings']) +
     panel('Business profile', body(canWrite() ? editForm('business', null,
-      input('Store name', 'brandName', b.brandName || b.name, 'text', 'required maxlength="120"') + input('Contact email', 'email', b.email, 'email') + input('Contact phone', 'phone', b.phone, 'tel'), 'Save profile') :
+      input('Store name', 'brandName', b.brandName || b.name, 'text', 'required maxlength="120"') + input('Contact email', 'email', b.email, 'email') + input('Contact phone', 'phone', b.phone, 'tel') + select('Store currency (what customers are charged in)', 'currency', [['INR', 'Indian rupee (INR)'], ['USD', 'US dollar (USD)'], ['EUR', 'Euro (EUR)'], ['GBP', 'British pound (GBP)'], ['AED', 'UAE dirham (AED)'], ['AUD', 'Australian dollar (AUD)'], ['CAD', 'Canadian dollar (CAD)'], ['SGD', 'Singapore dollar (SGD)'], ['JPY', 'Japanese yen (JPY)'], ['CHF', 'Swiss franc (CHF)'], ['NZD', 'New Zealand dollar (NZD)'], ['SAR', 'Saudi riyal (SAR)']], b.currency || 'INR') + '<p class="compact-copy">Change this before you take orders. Your product prices are numbers in this currency, they are not converted. Card payments in a currency other than INR need international payments switched on in your Razorpay account.</p>', 'Save profile') :
       '<p class="compact-copy">Only an owner or manager can edit this.</p>'));
 }
 function billingPage() {
@@ -2013,7 +2013,7 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
       } else if (key === 'order-note') {
         await api('sfx_order_note', { p_id: rid, p_note: data.note }); await refreshOrders(); save('Note saved.'); rerender();
       } else if (key === 'business') {
-        await api('sfx_store_save', { p: { brandName: data.brandName, email: data.email, phone: data.phone } });
+        await api('sfx_store_save', { p: { brandName: data.brandName, email: data.email, phone: data.phone, currency: data.currency || 'INR' } });
         const ctx = await api('sfx_context'); applyContext(ctx); save('Profile saved.'); rerender();
       } else if (key === 'store-publish') {
         await api('sfx_store_save', { p: { published: values.has('published') } });
