@@ -629,7 +629,7 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!imp
 /* Order and record rows: separate compact cards in a grid, not one long strip each (desktop and tablet) */
 @media (min-width:700px){
   .page .list:has(>.li>.pill){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;background:none!important;box-shadow:none!important;border-radius:0;overflow:visible}
-  .page .list:has(>.li>.pill)>.li>.li{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh-card);border:0;padding:10px 12px;min-height:0}
+  .page .list:has(>.li>.pill)>.li{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh-card);border:0;padding:10px 12px;min-height:0}
   .page .list:has(>.li>.pill)>.li::before,.page .list:has(>.li>.pill)>.li::after{display:none}
 }
 /* sidebar bottom shortcuts: smaller and tighter (desktop sidebar only) */
