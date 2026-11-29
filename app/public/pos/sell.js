@@ -72,6 +72,10 @@ function ticketView(o, inSheet) {
   if (o.type === 'Dine-in' && isRestaurant()) meta.push(h('button', { class: 'chip' + (o.covers ? ' set' : ''), onclick: () => coversSheet(o) }, icon('people', 16), o.covers ? plural(o.covers, 'guest') : 'Guests'));
   if (o.type === 'Delivery') meta.push(h('button', { class: 'chip' + (o.addr ? ' set' : ''), onclick: () => deliverySheet(o) }, icon('truck', 16), o.addr ? (o.src ? o.src + ' · ' : '') + (o.eta ? 'by ' + o.eta : 'Address set') : 'Delivery details'));
   if (o.type === 'Takeaway') meta.push(h('button', { class: 'chip' + (o.src ? ' set' : ''), onclick: () => pickupSourceSheet(o) }, icon('sell', 16), o.src ? o.src + (o.extRef ? ' #' + o.extRef : '') : 'Order from'));
+  // quick actions that used to live only behind the "..." menu
+  meta.push(h('button', { class: 'chip' + ((o.disc && !o.complimentary) ? ' set' : ''), onclick: () => discountSheet(o) }, icon('percent', 16), o.disc && !o.complimentary ? 'Discount ' + (o.disc.t === '%' ? o.disc.v + '%' : inr(o.disc.v)) : 'Discount'));
+  meta.push(h('button', { class: 'chip' + (o.coupon ? ' set' : ''), onclick: () => couponSheet(o) }, icon('tag', 16), o.coupon ? o.coupon : 'Coupon'));
+  meta.push(h('button', { class: 'chip' + (o.comment ? ' set' : ''), onclick: () => commentSheet(o) }, icon('note', 16), o.comment ? 'Note added' : 'Note'));
   if (o.captain) meta.push(h('button', { class: 'chip set', onclick: () => captainSheet(o) }, icon('person', 16), o.captain.name));
   if (o.adv) meta.push(h('button', { class: 'chip set', onclick: () => scheduleSheet(o) }, icon('clock', 16), advLabel(o.adv)));
   if (o.comment) meta.push(h('button', { class: 'chip set', onclick: () => commentSheet(o) }, icon('note', 16), o.comment));
