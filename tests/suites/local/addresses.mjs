@@ -37,6 +37,13 @@ export default async function run({ stack }) {
   const tStoreOff = await mk('addrstoreoff', 'retail', { style: true });
   const chk = (slug, p, extra) => get(API, '127.0.0.1', '/site/check', { 'x-forwarded-host': slug + '.auzslab.in', 'x-forwarded-uri': p, ...(extra || {}) });
 
+  await s.check('SEO: robots.txt, sitemap and the crawler page answer for a shop with a store', async () => {
+    const h = { 'x-forwarded-host': 'addrstore.auzslab.in' };
+    const r = await get(API, '127.0.0.1', '/site/store-robots', h); assert(r.s === 200 && /Sitemap: https:\/\/addrstore\.auzslab\.in\/sitemap\.xml/.test(r.b), 'robots ' + r.s + ' ' + r.b);
+    const m = await get(API, '127.0.0.1', '/site/store-sitemap', h); assert(m.s === 200 && /<urlset/.test(m.b) && /addrstore\.auzslab\.in\/store\.html/.test(m.b), 'sitemap ' + m.s);
+    const sh = await get(API, '127.0.0.1', '/site/store-share', h); assert(sh.s === 200 && /<title>/.test(sh.b) && /og:title/.test(sh.b) && /application\/ld\+json/.test(sh.b) && /rel="canonical"/.test(sh.b), 'share ' + sh.s + ' ' + sh.b.slice(0, 200));
+    const bad = await get(API, '127.0.0.1', '/site/store-share', { 'x-forwarded-host': 'evil.example.com' }); assert(bad.s === 404, 'foreign host ' + bad.s);
+  });
   await s.check('Server: a shop address exists only for a shop with a website, and says which kind', async () => {
     const a = await chk('addrqr', '/'); assert(a.s === 200 && a.h['x-site-kind'] === 'qr', 'qr ' + a.s + ' ' + a.h['x-site-kind']);
     const b = await chk('addrstore', '/store.html'); assert(b.s === 200 && b.h['x-site-kind'] === 'store', 'store ' + b.s + ' ' + b.h['x-site-kind']);

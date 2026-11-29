@@ -220,6 +220,23 @@
                     header_up X-Forwarded-Host {host}
                 }
             }
+            handle /robots.txt {
+                rewrite * /site/store-robots
+                reverse_proxy api:3000 {
+                    header_up X-Forwarded-Host {host}
+                }
+            }
+            # link previews and crawlers that do not run scripts get a page with the real title, picture and price
+            @storeBot {
+                header_regexp ua User-Agent (?i)(facebookexternalhit|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|whatsapp|pinterest|bingpreview)
+                path /store.html
+            }
+            handle @storeBot {
+                rewrite * /site/store-share?{query}
+                reverse_proxy api:3000 {
+                    header_up X-Forwarded-Host {host}
+                }
+            }
             # per-shop website files only: no app page can be served here whatever the server says
             # the salon website and its own API belong to salon shops only
             @salonOnly {
