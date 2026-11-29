@@ -1660,6 +1660,8 @@ V.checkout = (v) => {
     btn.disabled = true; btn.textContent = 'Placing…';
     try {
       const r = await rpc(`public_${PFX}_place_order`, { p_slug: SLUG, p: { name, email: g('email'), phone: g('phone'), address: g('address'), address2: g('address2'), city: g('city'), state: g('state'), pin: g('pin'), country: g('country'), note: g('note'), payment: pay.startsWith('gw:') ? 'online' : pay, gateway: pay.startsWith('gw:') ? pay.slice(3) : (pay === 'online' ? 'razorpay' : undefined), coupon: coupon ? coupon.code : '', customerToken: useCredit ? acctTok() : undefined, useCredit: useCredit || undefined, lines: bagLines().map((l) => ({ variantId: l.v, qty: l.q })) } });
+      if (pay === 'gw:route') { TR.push('order', null, { total: r.total }); TR.flush(); const mine = LS.get('orders', []); mine.unshift({ token: r.token, number: r.number, phone: g('phone') }); LS.set('orders', mine.slice(0, 20));
+        await rzpPay(r.token, () => done(r, g), async () => { try { await rpc('public_sfx_order_abandon', { p_token: r.token }); } catch (e) { /* the order page still offers Pay now */ } err.textContent = 'The payment was not completed. Your items are still in your bag, you can try again.'; btn.disabled = false; btn.textContent = 'Place order'; }, 'sfx/rp'); return; }
       if (pay.startsWith('gw:')) { TR.push('order', null, { total: r.total }); TR.flush(); bag = []; saveBag(); const mine = LS.get('orders', []); mine.unshift({ token: r.token, number: r.number, phone: g('phone') }); LS.set('orders', mine.slice(0, 20)); await gwPay(r.token); return; }
       if (pay === 'online') {
         await rzpPay(r.token, () => done(r, g), async () => {
@@ -1707,12 +1709,12 @@ async function gwVerify(token) {
   const base = (window.CFG || {}).url || '';
   try { const r = await fetch(base + '/payments/sfx/gw/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) }); return await r.json(); } catch (e) { return null; }
 }
-async function rzpPay(token, ok, later) {
+async function rzpPay(token, ok, later, ns) {
   const base = (window.CFG || {}).url || '';
   const post = async (path, body) => { const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || j.message || 'Payment could not start'); return j; };
-  let st; try { st = await post('/payments/' + PFX + '/start', { token }); await loadRzp(); } catch (e) { toast(e.message); later(); return; }
+  let st; try { st = await post('/payments/' + (ns || PFX) + '/start', { token }); await loadRzp(); } catch (e) { toast(e.message); later(); return; }
   const rz = new window.Razorpay({ key: st.key, order_id: st.orderId, amount: st.amount, currency: st.currency || storeCur(), name: D.shop.name, description: 'Order ' + st.number, prefill: { name: st.name, contact: st.phone, email: st.email },
-    handler: async (resp) => { try { await post('/payments/' + PFX + '/verify', { token, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }); toast('Payment received'); } catch (e) { toast('We could not confirm the payment yet. The store will check it.'); } ok(); },
+    handler: async (resp) => { try { await post('/payments/' + (ns || PFX) + '/verify', { token, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }); toast('Payment received'); } catch (e) { toast('We could not confirm the payment yet. The store will check it.'); } ok(); },
     modal: { ondismiss: () => { toast('Payment not completed. You can pay from your order page.'); later(); } } });
   rz.open();
 }
@@ -1767,7 +1769,7 @@ V.order = async (v, tok) => {
   // an online order that is placed but not paid (the payment window was closed or could not open): let the customer pay now
   if (o.payment === 'online' && o.paymentStatus !== 'paid' && o.status !== 'cancelled') {
     pbox.append(E('div', { class: 'card', style: { marginTop: '10px' } }, E('h2', null, 'Pay ' + inr(o.amountDue != null ? o.amountDue : o.total)), E('div', { class: 'mut tiny', style: { margin: '4px 0 10px' } }, (o.gateway && o.gateway !== 'razorpay' ? 'Your order is placed but not paid yet. Tap Pay now to finish on the payment page.' : 'Your order is placed but not paid yet. Pay with a card, UPI or net banking.')),
-      E('button', { class: 'btn wide', onclick: (e) => { e.target.disabled = true; if (o.gateway && o.gateway !== 'razorpay') { gwPay(tok).catch((er) => { e.target.disabled = false; toast(er.message); }); return; } rzpPay(tok, () => route(), () => { e.target.disabled = false; }); } }, 'Pay now')));
+      E('button', { class: 'btn wide', onclick: (e) => { e.target.disabled = true; if (o.gateway === 'route') { rzpPay(tok, () => route(), () => { e.target.disabled = false; }, 'sfx/rp'); return; } if (o.gateway && o.gateway !== 'razorpay') { gwPay(tok).catch((er) => { e.target.disabled = false; toast(er.message); }); return; } rzpPay(tok, () => route(), () => { e.target.disabled = false; }); } }, 'Pay now')));
   }
   v.append(E('div', { class: 'pg' }, E('div', { class: 'card' }, E('div', { class: 'lbl' }, 'Order ' + o.number), E('h1', { style: { margin: '4px 0' } }, o.status === 'cancelled' ? 'Order cancelled' : 'Thank you, ' + ((o.customer && o.customer.name) || '').split(' ')[0]),
     o.creditApplied > 0 ? E('div', { class: 'mut' }, 'Store credit used: ' + inr(o.creditApplied)) : null,

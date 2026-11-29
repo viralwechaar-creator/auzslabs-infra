@@ -45,10 +45,17 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
   });
   await new Promise((ok) => waSrv.listen(0, '127.0.0.1', ok));
   // A stand-in for Razorpay's orders API: hands back an order id and remembers it (rzp.orders).
-  const rzp = { orders: [], plans: [], subs: [], cancelled: [], webhookSecret: 'rzp-webhook-secret-test' };
+  const rzp = { orders: [], plans: [], subs: [], cancelled: [], webhookSecret: 'rzp-webhook-secret-test', accounts: [], steps: [], activation: 'under_review', accountStatus: 'created', pays: {} };
   const rzpSrv = http.createServer((rq, rs) => {
     let b = ''; rq.on('data', (d) => (b += d)); rq.on('end', () => {
       const body = b ? JSON.parse(b) : {}; const rnd = Math.random().toString(36).slice(2, 7); const send = (o) => { rs.writeHead(200, { 'content-type': 'application/json' }); rs.end(JSON.stringify(o)); };
+      if (/^\/v2\/accounts/.test(rq.url)) { rzp.steps.push(rq.method + ' ' + rq.url); let m2;
+        if (rq.method === 'POST' && rq.url === '/v2/accounts') { const id = 'acc_T' + rnd; rzp.accounts.push({ id, ...body }); return send({ id, status: 'created' }); }
+        if (rq.method === 'POST' && /\/stakeholders$/.test(rq.url)) return send({ id: 'sth_T' + rnd });
+        if (rq.method === 'POST' && /\/products$/.test(rq.url)) return send({ id: 'acc_prd_T' + rnd, activation_status: 'needs_clarification' });
+        if (rq.method === 'PATCH') { rzp.patched = body; return send({ activation_status: rzp.activation }); }
+        if (rq.method === 'GET' && (m2 = rq.url.match(/^\/v2\/accounts\/([^/]+)$/))) return send({ id: m2[1], status: rzp.accountStatus }); }
+      let mp = rq.method === 'GET' && rq.url.match(/^\/v1\/payments\/([^/]+)$/); if (mp) { const x = rzp.pays[mp[1]]; if (!x) { rs.writeHead(404, { 'content-type': 'application/json' }); return rs.end('{"error":{"description":"not found"}}'); } return send({ id: mp[1], ...x }); }
       if (/\/plans$/.test(rq.url)) { const id = 'plan_TEST' + rnd; rzp.plans.push({ id, ...body }); return send({ id }); }
       if (/\/subscriptions$/.test(rq.url)) { const id = 'sub_TEST' + rnd; rzp.subs.push({ id, ...body }); return send({ id, short_url: 'https://rzp.io/i/' + id, status: 'created' }); }
       if (/\/subscriptions\/[^/]+\/cancel$/.test(rq.url)) { rzp.cancelled.push(rq.url); return send({ status: 'cancelled' }); }
@@ -83,7 +90,7 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
     });
   });
   await new Promise((ok) => gwSrv.listen(0, '127.0.0.1', ok));
-  const env = { WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', STRIPE_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, PAYPAL_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
+  const env = { WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', STRIPE_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, PAYPAL_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, RAZORPAY_ROUTE_ENABLED: '1', RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
     JWT_SECRET: 'test-secret-test-secret-test-secret-123', DOMAIN: 'localhost', APP_ROOT: path.join(root, 'app/public'), DISABLE_RATE_LIMIT: '1', UPLOAD_ROOT: uploads, DOC_UPLOAD_ROOT: uploads + '-private' };
   const api = spawn('node', ['src/index.js'], { cwd: path.join(root, 'server'), env, stdio: ['ignore', 'pipe', 'pipe'] });
   process.on('exit', () => { try { api.kill('SIGKILL'); } catch {} });

@@ -1250,7 +1250,10 @@ function apiPanels() {
   if (a.route) {
     const r = a.route; const label = { not_started: 'Not set up', pending: 'Waiting for details', needs_info: 'Needs more information', active: 'Active', suspended: 'Paused' }[r.status] || r.status;
     out.push(panel('Payouts through AUZslab', body('<p class="compact-copy">Status: ' + badge(label, r.status === 'active' ? '' : 'neutral') + (r.bankLast4 ? ' · Bank account ending ' + esc(r.bankLast4) : '') + '</p>' +
-      '<p class="compact-copy">Paid so far ' + money(r.settled) + ' · On the way ' + money(r.pending) + '. Payouts through AUZslab start when AUZslab switches them on for your store. Until then, connect your own Razorpay under Payments.</p>' +
+      '<p class="compact-copy">Paid so far ' + money(r.settled) + ' · On the way ' + money(r.pending) + '. Customers pay through AUZslab and your share goes to your bank account (India, rupees only). ' + (r.note ? esc(r.note) + ' ' : '') + 'Prefer your own gateway? Connect it under Payments instead.</p>' +
+      (canWrite() && r.status !== 'active' ? '<form data-form="edit" data-key="route-start" data-id=""><div class="field-grid">' + input('Legal name of the business or owner', 'legalName', r.legalName || '', 'text', 'required maxlength="120"') + select('Business type', 'businessType', ['individual', 'proprietorship', 'partnership', 'private_limited', 'llp'], 'individual') + input('Email', 'email', '', 'email', 'required') + input('Phone (10 digits)', 'phone', '', 'tel', 'required maxlength="14"') + input('PAN', 'pan', '', 'text', 'required maxlength="10" placeholder="ABCDE1234F" autocomplete="off"') + input('GST number (optional)', 'gst', '', 'text', 'maxlength="15"')
+        + input('Address', 'street', '', 'text', 'maxlength="100"') + input('City', 'city', '', 'text', 'maxlength="40"') + input('State', 'state', '', 'text', 'maxlength="40"') + input('PIN code', 'pin', '', 'text', 'maxlength="6"') + input('Bank account number (for payouts)', 'bankAccount', '', 'password', 'required autocomplete="off"') + input('IFSC code', 'ifsc', '', 'text', 'required maxlength="11"') + '</div><div class="actions"><button class="btn primary">' + (r.status === 'not_started' ? 'Set up payouts' : 'Send details again') + '</button></div></form>' : '') +
+      (canWrite() && r.status !== 'not_started' ? '<div class="actions">' + button('Refresh status', 'route-refresh') + '</div>' : '') +
       table(['Order', 'Amount', 'Fee', 'You receive', 'Status'], (a.settlements || []).map((x) => [esc(x.order || '—'), money(x.gross), money(x.fee), money(x.net), esc(x.status)])), '')));
   }
   return out.join('');
@@ -2132,6 +2135,9 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         await api('sfx_draft_save', { p_id: rid, p: { name: data.name, phone: data.phone, address: data.address, city: data.city, pin: data.pin, note: data.note, lines,
           discount: data.dkind ? { kind: data.dkind, value: Number(data.dval) || 0, note: data.dnote } : undefined, shipping: { label: data.slabel, amount: Number(data.sfee) || 0 }, payLater: data.payterms === 'later' } });
         await refreshDrafts(); save('Draft saved.'); close(); rerender(true);
+      } else if (key === 'route-start') {
+        const r = await apiPost('/payments/sfx/route/start', { legalName: data.legalName, businessType: data.businessType, email: data.email, phone: data.phone, pan: data.pan, gst: data.gst, street: data.street, city: data.city, state: data.state, pin: data.pin, bankAccount: data.bankAccount, ifsc: data.ifsc });
+        await refreshAccess(); save(r.status === 'active' ? 'Payouts are on.' : 'Details sent. Razorpay is checking them.'); rerender(true);
       } else if (key === 'return-record') {
         const order = state.orders.find((o) => o.id === rid); const lines = (order?.lines || []).map((l, i) => ({ variantId: data['vid' + i], qty: Number(data['rq' + i] || 0) })).filter((l) => l.qty > 0);
         await api('sfx_return_create', { p_order: rid, p_lines: lines, p_reason: data.reason }); await refreshReturns(); save('Return created.'); close(); location.hash = '/returns';
@@ -2390,6 +2396,7 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'variant-fill') { const f = target.closest('form'); const bp = f.querySelector('[name=bulkPrice]').value, bs = f.querySelector('[name=bulkStock]').value; const list = collectVariants(f).map((v) => ({ ...v, price: bp !== '' ? Number(bp) : v.price, stock: bs !== '' ? Number(bs) : v.stock })); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); flash('Applied. Save variants to keep it.'); return; }
   if (a === 'theme-use') return withBusy(async () => { await api('sfx_store_save', { p: { theme: key } }); const ctx = await api('sfx_context'); applyContext(ctx); save('Theme updated.'); rerender(); });
   if (a === 'ret-rule-remove') return withBusy(async () => { const cur = state.returnsPolicy || {}; const rules = (cur.rules || []).filter((_, i) => i !== Number(key)); const raw = await api('sfx_returns_policy_save', { p: { ...cur, rules } }); state.returnsPolicy = raw.data || raw; save('Rule removed.'); rerender(true); });
+  if (a === 'route-refresh') return withBusy(async () => { const r = await apiPost('/payments/sfx/route/refresh', {}); await refreshAccess(); save('Status: ' + r.status); rerender(true); });
   if (a === 'tr-load') return withBusy(async () => { state.trLang = key; state.trData = await api('sfx_translations_list', { p_lang: key }); rerender(true); });
   if (a === 'gw-test') return withBusy(async () => { const r = await apiPost('/payments/sfx/gw/test', { provider: key }); save('The gateway accepted your keys (' + r.mode + ' mode).'); });
   if (a === 'gw-remove') return withBusy(async () => { await api('sfx_gateway_remove', { p_provider: key }); await refreshCountries(); save('Disconnected.'); rerender(true); });
