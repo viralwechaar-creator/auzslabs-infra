@@ -582,3 +582,34 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!imp
   .page:has(>.tbl-wrap) .tbl-side>:nth-child(3){grid-column:2;grid-row:1;align-self:stretch}
   .page:has(>.tbl-wrap) .tbl-side>:nth-child(4){grid-column:3;grid-row:1;align-self:stretch}
 }
+
+/* ===== popups: white sheet, soft-tinted controls instead of grey boxes ===== */
+.md,.md-b,.md-h,.md-f{background:#fff!important}
+:root[data-theme=dark] .md,:root[data-theme=dark] .md-b,:root[data-theme=dark] .md-h,:root[data-theme=dark] .md-f{background:#232326!important}
+.md{box-shadow:0 20px 60px -16px rgba(20,20,30,.35)}
+.md-h{border-bottom:0;min-height:54px}
+.md-h .title{font-size:18px;font-weight:800}
+.md-h .btn{background:#f1f1f3!important;box-shadow:none!important;border:0}
+.md .input,.md select,.md textarea{background:#f3f3f5!important;box-shadow:none!important;border:0;border-radius:14px}
+.md .input:focus,.md select:focus,.md textarea:focus{box-shadow:0 0 0 2px var(--label)!important;background:#fff!important}
+.md .btn:not(.fill):not(.primary):not(.danger){background:#f1f1f3;box-shadow:none;border:0}
+.md .list{background:#f7f7f9;box-shadow:none!important;border-radius:16px}
+.md .list .li+.li{border-top:.5px solid rgba(0,0,0,.06)}
+.md .chip,.md .seg,.md .seg button{box-shadow:none!important}
+.md .seg{background:#f1f1f3!important}
+.md .seg button[aria-selected=true]{background:#111!important;color:#fff!important}
+.md .chip{background:#f1f1f3!important}
+.md .chip.on,.md .chip[aria-pressed=true]{background:#111!important;color:#fff!important}
+.md-f{border-top:0;box-shadow:0 -8px 20px -14px rgba(20,20,30,.25)}
+.md-f .btn:not(.fill):not(.primary):not(.danger){background:#f1f1f3!important;box-shadow:none!important}
+/* payment: tinted tiles by method, soft amount pill */
+.pay-body .big-amt{font-size:38px;font-weight:800}
+.pay-body .splitrow .btn{background:#f1f1f3!important;box-shadow:none!important;border-radius:999px}
+.pay-body .tender{box-shadow:none!important;border:0;color:var(--label);background:#f1f1f3!important}
+.pay-body .tender[data-m=cash]{background:color-mix(in srgb,var(--green) 13%,#fff)!important}
+.pay-body .tender[data-m=upi]{background:color-mix(in srgb,#0a63c9 12%,#fff)!important}
+.pay-body .tender[data-m=card]{background:color-mix(in srgb,#8944ab 12%,#fff)!important}
+.pay-body .tender[data-m=other],.pay-body .tender[data-m=giftcard]{background:color-mix(in srgb,var(--orange) 14%,#fff)!important}
+.pay-body .input{font-size:22px!important;text-align:center;font-weight:800;min-height:48px}
+.pay-body .list{background:color-mix(in srgb,var(--orange) 8%,#fff)}
+.pay-body>.field{grid-column:1/-1}.pay-body{display:grid!important;grid-template-columns:1fr}
