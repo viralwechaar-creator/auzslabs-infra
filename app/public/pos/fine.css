@@ -89,7 +89,7 @@ h1{font-size:22px;letter-spacing:-.02em}h2{font-size:17px}h3{font-size:15px}
   .tabbar button{min-height:44px;border-radius:24px;font-size:10.5px;color:var(--label2)}
   .tabbar button.on,.tabbar button[aria-current=page]{background:var(--label);color:var(--bg)}
   .tabbar button.on svg,.tabbar button[aria-current=page] svg{color:var(--bg)}
-  .cart-bar{margin-bottom:calc(66px + env(safe-area-inset-bottom))}
+  .cart-bar{margin-bottom:calc(78px + env(safe-area-inset-bottom))}
 }
 
 /* ---- sections: only the inner list is a card; icon tiles are neutral (no colour per row) ---- */
@@ -354,3 +354,4 @@ html.ui-modern .tile .qty{top:10px;right:10px}
 :root{--ring:rgba(255,255,255,.7)}
 :root[data-theme=dark]{--ring:rgba(255,255,255,.1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ring:rgba(255,255,255,.1)}}
+@media (max-width:899px){.cart-bar{margin-bottom:calc(78px + env(safe-area-inset-bottom))!important}.page,.sell .items-scroll{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
