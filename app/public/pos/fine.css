@@ -398,3 +398,9 @@ html.ui-modern .tile .qty{top:10px;right:10px}
 :root[data-theme=dark] .navbar{background:#1b1b1d!important}
 :root[data-theme=dark] .navbar .brandpill{background:rgba(255,255,255,.1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .navbar{background:#1b1b1d!important}}
+
+/* nav: truly see-through glass (content shows through, softly blurred) */
+@media (max-width:899px){
+  .tabbar{background:rgba(255,255,255,.22)!important;border:.5px solid rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(18px) saturate(1.5)!important;backdrop-filter:blur(18px) saturate(1.5)!important;box-shadow:0 8px 28px rgba(0,0,0,.10)!important}
+}
+:root[data-theme=dark] .tabbar{background:rgba(30,30,34,.35)!important}
