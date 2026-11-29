@@ -32,7 +32,7 @@ begin
   end loop;
 end $$;
 alter table sfx_stores add constraint sfx_stores_theme_check check (theme in ('minimal', 'classic', 'studs', 'kaarigari'));
-alter table sfx_themes add constraint sfx_themes_base_chrome_check check (base_chrome is null or base_chrome in ('minimal', 'classic', 'studs', 'kaarigari'));
+alter table sfx_themes add constraint sfx_themes_base_chrome_check check (base_chrome is null or base_chrome in ('minimal', 'classic', 'studs', 'kaarigari', 'outpace'));
 
 -- 2. install: identical shape to db/398's sfx_theme_install (already generic across every base_chrome theme --
 --    no redefinition needed here, sfx_theme_available()/sfx_theme_install() from db/398 already cover Kaarigari).
