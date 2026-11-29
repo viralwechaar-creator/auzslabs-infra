@@ -134,6 +134,9 @@ export default async function run({ browser, stack }) {
   await s.check('Main domain: the store address forwards; refund goes through the store\'s own Razorpay', async () => {
     const tid = (await q("select id from tenants where slug='testcafe'"))[0].id;
     await q("update sfx_domains set is_primary = true where hostname='shop.example.in' and tenant_id=$1", [tid]);
+    // answers about domains are cached for a few seconds; any signed-in domain call (like the dashboard's list) clears them
+    const ownTok = (await (await fetch(stack.apiBase + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: USERS.cafeOwner, password: PASSWORD }) })).json()).access_token;
+    await fetch(stack.apiBase + '/rpc/sfx_domain_list', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ownTok }, body: '{}' });
     const base = new URL(stack.apiBase).host;
     const r = await fetch(stack.apiBase + '/site/check', { headers: { 'x-forwarded-host': 'testcafe.auzslab.in', 'x-forwarded-uri': '/store.html?p=1' }, redirect: 'manual' });
     assert(r.status === 302 && r.headers.get('location') === 'https://shop.example.in/store.html?p=1', 'no forward: ' + r.status + ' ' + r.headers.get('location'));
