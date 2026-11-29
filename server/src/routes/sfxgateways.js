@@ -99,6 +99,30 @@ export async function handle(ctx) {
     const done = (await pool.query('select sfx_gateway_confirm($1, $2, $3) as r', [String(token), k.ref, payId])).rows[0].r;
     return reply(200, { paid: true, order: done });
   }
+  // the owner refunds a received return through the gateway the order was paid with (Stripe or PayPal): nothing changes unless the gateway confirms,
+  // then the return moves to "refunded" through sfx_return_set's own stage rules (sfx_refund_complete). Always in the order's own currency.
+  if (url.pathname === '/payments/sfx/gw/refund' && req.method === 'POST') {
+    if (!user) throw new HttpError(401, 'authentication required');
+    if (rateLimited(`sfxgwrefund:${user.id}`, 20, 15 * 60_000)) throw new HttpError(429, 'too many attempts, try again later');
+    const { returnId, amount } = await readJsonBody(req, 2_000);
+    const prep = await withAuth(user.id, (c) => c.query('select sfx_refund_prepare_gw($1, $2) as r', [String(returnId || ''), Number(amount) || null])).catch((e) => { throw new HttpError(400, e.message || 'could not start the refund'); });
+    const k = prep.rows[0].r; let refundId;
+    if (k.provider === 'stripe') {
+      const f = new URLSearchParams({ payment_intent: String(k.paymentId), amount: String(minor(k.amount, k.currency)) });
+      const { res, body } = await jfetch(STRIPE() + '/v1/refunds', { method: 'POST', headers: { authorization: 'Bearer ' + k.credentials.secretKey, 'content-type': 'application/x-www-form-urlencoded' }, body: f.toString() });
+      if (!res.ok || !body.id) throw new HttpError(400, 'Stripe says: ' + ((body.error && body.error.message) || 'error ' + res.status) + '. Nothing was changed.');
+      refundId = body.id;
+    } else if (k.provider === 'paypal') {
+      const at = await paypalToken(k.credentials, k.mode);
+      const { res, body } = await jfetch(PAYPAL(k.mode) + '/v2/payments/captures/' + encodeURIComponent(k.paymentId) + '/refund', { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' },
+        body: JSON.stringify({ amount: { value: major(k.amount, k.currency), currency_code: String(k.currency).toUpperCase() } }) });
+      if (!res.ok || !body.id) throw new HttpError(400, 'PayPal says: ' + (body.message || 'error ' + res.status) + '. Nothing was changed.');
+      refundId = body.id;
+    } else throw new HttpError(400, 'This order was not paid through Stripe or PayPal');
+    await withAuth(user.id, (c) => c.query('select sfx_refund_complete($1, $2, $3) as r', [String(returnId), k.amount, refundId]))
+      .catch((e) => { throw new HttpError(400, 'The gateway refunded ' + k.amount + ' (refund id ' + refundId + ') but the return could not be marked refunded here: ' + (e.message || 'unknown error')); });
+    return reply(200, { ok: true, refundId, amount: k.amount, currency: k.currency });
+  }
   // the owner checks a connection: the provider must accept the saved keys
   if (url.pathname === '/payments/sfx/gw/test' && req.method === 'POST') {
     if (!user) throw new HttpError(401, 'authentication required');

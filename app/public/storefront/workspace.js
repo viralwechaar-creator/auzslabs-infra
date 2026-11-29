@@ -1699,10 +1699,19 @@ function languagesPanel() {
   }
   return panel('Store languages', body(choose + tr));
 }
+
+function returnsPolicyPanel() {
+  const P = state.returnsPolicy || {}; const rules = P.rules || [];
+  const rule = (r, i) => '<div class="stack"><p class="compact-copy"><b>' + esc((r.countries || []).join(', ')) + '</b> · ' + (r.windowDays != null ? r.windowDays + ' days' : 'store default window') + ' · return shipping paid by the ' + (r.shipping === 'store' ? 'store' : 'customer') + (r.restockPct ? ' · ' + r.restockPct + '% restocking fee' : '') + (canWrite() ? ' ' + button('Remove', 'ret-rule-remove:' + i, 'danger') : '') + '</p></div>';
+  const form = canWrite() ? '<form data-form="edit" data-key="returns-policy" data-id=""><div class="field-grid">' + input('Return window in days (empty = no limit)', 'windowDays', P.windowDays ?? '', 'number', 'min="0" max="365"') + select('Return shipping paid by', 'shipping', [['customer', 'Customer'], ['store', 'Store']], P.shipping || 'customer') + input('Restocking fee (%)', 'restockPct', P.restockPct ?? 0, 'number', 'min="0" max="100" step="0.5"')
+    + area('Return address (shown to customers)', 'address', P.address || '', 'rows="2" maxlength="400"') + area('Instructions for customers', 'instructions', P.instructions || '', 'rows="3" maxlength="1500"') + '</div><div class="actions"><button class="btn primary">Save returns policy</button></div></form>'
+    + '<form data-form="edit" data-key="returns-rule" data-id=""><h4>Rules for other countries</h4><div class="field-grid">' + input('Countries (codes, comma separated)', 'countries', '', 'text', 'placeholder="US, GB, AE"') + input('Return window (days)', 'windowDays', '', 'number', 'min="0" max="365"') + select('Return shipping paid by', 'shipping', [['customer', 'Customer'], ['store', 'Store']], 'customer') + input('Restocking fee (%)', 'restockPct', 0, 'number', 'min="0" max="100" step="0.5"') + '</div><div class="actions"><button class="btn">Add country rule</button></div></form>' : '';
+  return panel('Returns policy', body('<p class="compact-copy">Set how long customers have to return an item, who pays return shipping, and a restocking fee. Add rules for countries that need different terms. The window counts from delivery. Refunds are always in the order\'s own currency; duty a customer paid to customs is not refunded by you.</p>' + form + (rules.length ? rules.map(rule).join('') : '')));
+}
 function marketsPage() {
   const ms = cfgList('markets'); const hi = !!(state.languages || {}).hindi;
   return head('Markets', 'Plan where your store sells and which currency and language each market shows. Checkout currently charges in your store currency.', canWrite() ? button('Add market', 'market-new', 'primary') : '') +
-    languagesPanel() +
+    languagesPanel() + returnsPolicyPanel() +
     panel('Countries you ship to', body('<p class="compact-copy">Customers can only order from these countries. Checkout asks for the right address details for each one. Shipping uses your normal rate for every country for now, and GST is not adjusted for exports yet, so start with the countries you can really deliver to and check tax with your accountant.</p>' + (canWrite() && (state.countryInfo || {}).countries ? editForm('countries-save', '', '<div class="check-grid">' + state.countryInfo.countries.map((c) => '<label class="check"><input type="checkbox" name="c_' + esc(c.code) + '"' + (state.countryInfo.ship.includes(c.code) ? ' checked' : '') + '> ' + esc(c.name) + '</label>').join('') + '</div>', 'Save countries') : '<p class="compact-copy">' + esc(((state.countryInfo || {}).ship || ['IN']).join(', ')) + '</p>')) ) +
     panel('Markets', table(['Market', 'Region', 'Currency', 'Language', 'Status', ''], ms.map((m) => [esc(m.name), esc(m.region), esc(m.currency), esc(m.language), status(m.status), rowActions('market', m.id)])));
 }
@@ -2128,6 +2137,8 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         await api('sfx_return_create', { p_order: rid, p_lines: lines, p_reason: data.reason }); await refreshReturns(); save('Return created.'); close(); location.hash = '/returns';
       } else if (key === 'return-refund') {
         await api('sfx_return_set', { p_id: rid, p_status: 'refunded', p_amount: Number(data.amount) }); await refreshReturns(); save('Refund recorded.'); close(); rerender(true);
+      } else if (key === 'return-gw-refund') {
+        await apiPost('/payments/sfx/gw/refund', { returnId: rid, amount: Number(data.amount) }); await refreshReturns(); save('Refund sent through the payment gateway.'); close(); rerender(true);
       } else if (key === 'return-rzp-refund') {
         await apiPost('/payments/sfx/refund/start', { returnId: rid, amount: Number(data.amount) }); await refreshReturns(); save('Refund sent through Razorpay.'); close(); rerender(true);
       } else if (key === 'dir-record') {
@@ -2155,6 +2166,12 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         const codes = Object.keys(data).filter((k) => k.startsWith('c_')).map((k) => k.slice(2)); await api('sfx_ship_countries_save', { p_codes: codes }); await refreshCountries(); save('Countries saved.'); rerender(true);
       } else if (key === 'languages-settings') {
         await api('sfx_languages_save', { p: { enabled: Object.keys(data).filter((k) => k.startsWith('l_') && data[k] === 'yes').map((k) => k.slice(2)) } }); await refreshLanguages(); state.trData = null; save('Languages saved.'); rerender(true);
+      } else if (key === 'returns-policy' || key === 'returns-rule') {
+        const cur = state.returnsPolicy || {}; const csv = (v) => String(v || '').split(/[ ,]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+        const base = { windowDays: cur.windowDays, shipping: cur.shipping || 'customer', restockPct: cur.restockPct || 0, address: cur.address || '', instructions: cur.instructions || '', rules: cur.rules || [] };
+        const next = key === 'returns-policy' ? { ...base, windowDays: data.windowDays === '' ? undefined : Number(data.windowDays), shipping: data.shipping, restockPct: Number(data.restockPct || 0), address: data.address, instructions: data.instructions }
+          : { ...base, rules: [...base.rules, { countries: csv(data.countries), windowDays: data.windowDays === '' ? undefined : Number(data.windowDays), shipping: data.shipping, restockPct: Number(data.restockPct || 0) }] };
+        const raw = await api('sfx_returns_policy_save', { p: next }); state.returnsPolicy = raw.data || raw; save('Returns policy saved.'); rerender(true);
       } else if (key === 'tr-save') {
         const [kind, ref] = String(rid).split(':'); await api('sfx_translation_save', { p: { kind, ref, lang: state.trLang, fields: { name: data.name || '', description: data.description || '' } } });
         const list = (state.trData || {})[kind === 'product' ? 'products' : 'collections'] || []; const row = list.find((x) => x.id === ref); if (row) row.tr = { name: data.name || undefined, description: data.description || undefined }; save('Translation saved.');
@@ -2260,8 +2277,15 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
       (r.lines || []).map((l, i) => '<input type="hidden" name="v' + i + '" value="' + esc(l.variantId) + '">' + select(esc(l.name) + (l.label && l.label !== 'Default' ? ' · ' + esc(l.label) : '') + ' × ' + l.qty, 'k' + i, [['yes', 'Put back on sale'], ['no', 'Do not restock (damaged or opened)']], 'yes')).join(''), 'Mark received')); }
   if (a === 'return-set') {
     if (detail === 'refunded') { const r = state.returns.find((x) => x.id === key);
-      if (r.online) return dialog('Refund through Razorpay', editForm('return-rzp-refund', key, '<p class="compact-copy wide">This order was paid online. The refund goes back to the customer\'s card or UPI through your own Razorpay account. Returned items are worth ' + money(r.value) + '.</p>' + input('Amount to refund (Rs)', 'amount', r.value, 'number', 'required min="1" step="0.01"'), 'Refund through Razorpay'));
-      return dialog('Record refund', editForm('return-refund', key, '<p class="compact-copy wide">Returned items are worth ' + money(r.value) + '. Refund the customer yourself (cash, UPI or your payment provider), then record it here.</p>' + input('Amount refunded (Rs)', 'amount', r.value, 'number', 'required min="0" step="0.01"'), 'Record refund')); }
+      return withBusy(async () => {
+        const raw = await api('sfx_return_breakdown', { p_id: key }); const bd = raw.data || raw; const cur = bd.currency || 'INR'; const m = (n) => cur + ' ' + Number(n || 0).toFixed(2);
+        const rows = '<ul class="compact-copy wide"><li>Goods (with their share of tax and discount): ' + m(bd.goodsRefund) + '</li>' + (bd.dutyRefund > 0 ? '<li>Import duty you collected at checkout: ' + m(bd.dutyRefund) + '</li>' : '') + (bd.restockFee > 0 ? '<li>Restocking fee kept: − ' + m(bd.restockFee) + '</li>' : '') + '<li>Shipping paid by the customer is not refunded (' + m(bd.shippingNotRefunded) + ').</li>' + (bd.dutyNotRefundable ? '<li>' + esc(bd.dutyNotRefundable) + '</li>' : '') + '</ul>';
+        const amt = (label) => input(label, 'amount', Number(bd.suggested || 0).toFixed(2), 'number', 'required min="0.01" max="' + Number(bd.ceiling || 0).toFixed(2) + '" step="0.01"');
+        if (bd.gateway === 'stripe' || bd.gateway === 'paypal') { const nm = bd.gateway === 'stripe' ? 'Stripe' : 'PayPal';
+          return dialog('Refund through ' + nm, editForm('return-gw-refund', key, '<p class="compact-copy wide">This order was paid with ' + nm + '. The refund goes back to the customer through your own ' + nm + ' account, in ' + cur + '.</p>' + rows + amt('Amount to refund (' + cur + ')'), 'Refund through ' + nm)); }
+        if (r.online) return dialog('Refund through Razorpay', editForm('return-rzp-refund', key, '<p class="compact-copy wide">This order was paid online. The refund goes back to the customer\'s card or UPI through your own Razorpay account, in ' + cur + '.</p>' + rows + amt('Amount to refund (' + cur + ')'), 'Refund through Razorpay'));
+        return dialog('Record refund', editForm('return-refund', key, '<p class="compact-copy wide">Refund the customer yourself (cash, UPI, bank or your payment provider), then record it here.</p>' + rows + amt('Amount refunded (' + cur + ')'), 'Record refund'));
+      }); }
     return withBusy(async () => { await api('sfx_return_set', { p_id: key, p_status: detail }); await refreshReturns(); save('Return updated.'); rerender(true); });
   }
   if (a === 'abandon-toggle') return withBusy(async () => { await api('sfx_checkout_settings_save', { p: { shipping: state.checkout.shipping, abandonCapture: !state.checkout.abandonCapture } }); await refreshCheckout(); save('Saved.'); rerender(true); });
@@ -2365,6 +2389,7 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'variant-remove') { const f = target.closest('form'); const list = collectVariants(f); list.splice(Number(key), 1); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); return; }
   if (a === 'variant-fill') { const f = target.closest('form'); const bp = f.querySelector('[name=bulkPrice]').value, bs = f.querySelector('[name=bulkStock]').value; const list = collectVariants(f).map((v) => ({ ...v, price: bp !== '' ? Number(bp) : v.price, stock: bs !== '' ? Number(bs) : v.stock })); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); flash('Applied. Save variants to keep it.'); return; }
   if (a === 'theme-use') return withBusy(async () => { await api('sfx_store_save', { p: { theme: key } }); const ctx = await api('sfx_context'); applyContext(ctx); save('Theme updated.'); rerender(); });
+  if (a === 'ret-rule-remove') return withBusy(async () => { const cur = state.returnsPolicy || {}; const rules = (cur.rules || []).filter((_, i) => i !== Number(key)); const raw = await api('sfx_returns_policy_save', { p: { ...cur, rules } }); state.returnsPolicy = raw.data || raw; save('Rule removed.'); rerender(true); });
   if (a === 'tr-load') return withBusy(async () => { state.trLang = key; state.trData = await api('sfx_translations_list', { p_lang: key }); rerender(true); });
   if (a === 'gw-test') return withBusy(async () => { const r = await apiPost('/payments/sfx/gw/test', { provider: key }); save('The gateway accepted your keys (' + r.mode + ' mode).'); });
   if (a === 'gw-remove') return withBusy(async () => { await api('sfx_gateway_remove', { p_provider: key }); await refreshCountries(); save('Disconnected.'); rerender(true); });
