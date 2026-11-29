@@ -43,7 +43,7 @@ V.register = () => {
   return h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Register'), h('div', { class: 'sub' }, 'Open since ' + fmtTime(reg.openedAt) + (localDay(reg.openedAt) !== today() ? ' ' + fmtDay(localDay(reg.openedAt)) : '') + ' · ' + (reg.openedByName || ''))),
       h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => cashMoveSheet('in', reg) }, icon('plus', 18), 'Cash in'), h('button', { class: 'btn', onclick: () => cashMoveSheet('out', reg) }, icon('minus', 18), 'Cash out'), h('button', { class: 'btn fill', onclick: () => closeRegister(reg) }, icon('lock', 18), 'Close register'))),
-    h('div', { class: 'kpis' }, [['Expected in drawer', inr(s.expected)], ['Cash sales', inr(m.cash)], ['UPI', inr(m.upi)], ['Card', inr(m.card)], ['Gift card / other', inr(m.giftcard + m.other)], ['Bills', String(s.bills)]].map(([k, v]) => h('div', { class: 'kpi' }, h('b', null, v), h('span', null, k)))),
+    h('div', { class: 'kpis', 'data-kg': '1' }, [['Expected in drawer', inr(s.expected)], ['Cash sales', inr(m.cash)], ['UPI', inr(m.upi)], ['Card', inr(m.card)], ['Gift card / other', inr(m.giftcard + m.other)], ['Bills', String(s.bills)]].map(([k, v]) => h('div', { class: 'kpi' }, h('b', null, v), h('span', null, k)))),
     h('div', { class: 'split2' },
       h('div', { class: 'sec' }, h('div', { class: 'sec-h' }, h('h3', null, 'Cash in the drawer')), h('div', { class: 'list' },
         liRow({ title: 'Opening float', value: inr(reg.float || 0) }), liRow({ title: 'Cash sales', value: '+' + inr(m.cash) }), s.tipsCash ? liRow({ title: 'Cash tips', value: '+' + inr(s.tipsCash) }) : null,
