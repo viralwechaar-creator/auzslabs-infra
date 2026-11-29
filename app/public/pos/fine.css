@@ -512,3 +512,16 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--fill)!impo
   .navbar .navact{margin-left:auto}
   .navbar .navchips~.navact{margin-left:auto}
 }
+
+/* sidebar: bigger text, and the theme switch fills the whole row */
+@media (min-width:900px){
+  .side .nav a.navlink,.side .nav button{font-size:16px;min-height:42px;gap:12px;padding:0 12px}
+  .side .nav button svg,.side .nav a.navlink svg{width:22px;height:22px}
+  .side .nav .grp{font-size:12px;padding:12px 12px 4px}
+  .side .brand b,.side .shopname b{font-size:16px}
+  .side .foot button{font-size:15px;min-height:40px}
+  .side .foot .who{font-size:13px}
+  .side .themesw{display:block!important;margin:8px 0 4px!important;width:100%!important}
+  .side .themesw .seg{display:flex!important;width:100%!important;max-width:none!important;padding:3px;box-sizing:border-box}
+  .side .themesw .seg button{flex:1 1 0!important;min-height:36px!important;font-size:14px!important;justify-content:center}
+}
