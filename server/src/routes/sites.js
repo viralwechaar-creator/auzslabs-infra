@@ -1,3 +1,4 @@
+import { checkDomain } from '../lib/domaincheck.js';
 import { Resolver } from 'node:dns/promises';
 import { pool, withAuth } from '../db.js';
 import { DOMAIN } from '../config.js';
@@ -73,6 +74,7 @@ if (!globalThis.__sfxHostsTimer) { globalThis.__sfxHostsTimer = setInterval(refr
 
 // the main custom domain a store's own .auzslab.in address forwards to (db/382), cached 30 s
 const primaryCache = new Map();
+export function clearDomainCaches() { primaryCache.clear(); customCache.clear(); }
 async function primaryFor(slug) {
   const hit = primaryCache.get(slug); if (hit && Date.now() - hit.at < 30000) return hit.v;
   let v = '';
@@ -209,6 +211,13 @@ export async function handle(ctx) {
     const host = String(req.headers['x-forwarded-host'] || '').split(',')[0].toLowerCase().replace(/:\d+$/, '');
     const slug = await customSlug(host);
     if (!slug) return notFound(res);
+    const uri = String(req.headers['x-forwarded-uri'] || '/');
+    // www.<domain> and any non-main domain of the same store go to the main address (the store's primary domain, else the bare domain behind a www)
+    let target = '';
+    const mainHost = await primaryFor(slug);
+    if (mainHost && mainHost !== host) target = mainHost;
+    else if (!mainHost) { try { const a = (await pool.query('select sfx_domain_alias_of($1::text) as h', [host])).rows[0]?.h; if (a) target = a; } catch (e) { /* keep serving */ } }
+    if (target) return redirect(res, 'https://' + target + uri);
     res.writeHead(200, { 'X-Site-Slug': slug, 'Cache-Control': 'no-store' }); res.end(); return;
   }
   // what to point a domain at (the store's own address for a CNAME; the server IP for a bare domain's A record, when configured)
@@ -290,6 +299,20 @@ export async function handle(ctx) {
     const done = await withAuth(user.id, (client) => client.query('select sfx_domain_mark_verified($1) as r', [String(id)]));
     customCache.clear(); refreshCustomHosts();
     return reply(200, { status: done.rows[0].r.status, verified: true });
+  }
+
+  // the owner asks "is this domain really connected?": DNS leads to the store and the certificate is live
+  if (url.pathname === '/site/sfx-domain-check' && req.method === 'POST') {
+    if (!user) throw new HttpError(401, 'authentication required');
+    if (rateLimited(`sfxdomchk:${clientIp(req)}`, 30, 15 * 60_000)) throw new HttpError(429, 'too many attempts, try again later');
+    const { id } = await readJsonBody(req);
+    const prep = await withAuth(user.id, (client) => client.query('select sfx_domain_verify_prepare($1) as r, (select t.slug from tenants t join sfx_domains d on d.tenant_id = t.id where d.id = $1::uuid) as slug', [String(id || '')]))
+      .catch((e) => { throw new HttpError(400, e.message || 'domain not found'); });
+    const { hostname, status } = prep.rows[0].r; const slug = prep.rows[0].slug;
+    if (status !== 'verified') throw new HttpError(400, 'Verify ownership of the domain first');
+    const result = await checkDomain(hostname, { slug, base: base(), ip: process.env.SERVER_IPV4 || '' });
+    await withAuth(user.id, (client) => client.query('select sfx_domain_set_check($1, $2::jsonb)', [String(id), JSON.stringify(result)]));
+    return reply(200, result);
   }
 
   return false;

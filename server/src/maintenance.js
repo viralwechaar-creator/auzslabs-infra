@@ -5,6 +5,8 @@ import { pool } from './db.js';
 import { sendRenewalEmail } from './mail.js';
 import { runClientGreetings, runLapsedClientWinback, runMembershipExpiryReminders, runPaymentDueReminders, runPostVisitReviews, runSalonDailySummaries } from './salon/automations.js';
 import { metricsReport } from './metrics.js';
+import { checkDomain } from './lib/domaincheck.js';
+import { DOMAIN } from './config.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -91,6 +93,17 @@ export async function runStyleAbandoned() {
 }
 
 // Daily server health check (db/243): tells the admin when the database or the API needs attention.
+// Verified store domains: re-check once a day that DNS still points at the store and the certificate works; the owner is told when it stops.
+export async function runDomainHealth() {
+  try {
+    const { rows } = await pool.query('select id, hostname, slug from sfx_domains_to_check(200)');
+    for (const r of rows) {
+      try { const result = await checkDomain(r.hostname, { slug: r.slug, base: DOMAIN, ip: process.env.SERVER_IPV4 || '' }); await pool.query('select sfx_domain_set_check_sys($1, $2::jsonb)', [r.id, JSON.stringify(result)]); }
+      catch (e) { console.error('[domain health]', r.hostname, e.message); }
+    }
+  } catch (e) { console.error('[domain health]', e.message); }
+}
+
 export async function runHealthAlert() {
   try {
     const m = await metricsReport();
@@ -121,7 +134,7 @@ export function startMaintenance() {
   const runAll = () => {
     runMaintenance(); runRenewals(); runBookingReminders(); runLedgerReminders(); runSalesSync(); runQuoteFollowups(); runAdminSummary();
     runSalonDailySummaries(); runLapsedClientWinback(); runPostVisitReviews(); runPaymentDueReminders();
-    runClientGreetings(); runMembershipExpiryReminders(); runStyleGreetings(); runStyleAbandoned(); runHealthAlert();
+    runClientGreetings(); runMembershipExpiryReminders(); runStyleGreetings(); runStyleAbandoned(); runHealthAlert(); runDomainHealth();
   };
   setTimeout(() => { runAll(); setInterval(runAll, DAY).unref(); }, 60_000).unref();
   setTimeout(() => { runTrialLock(); setInterval(runTrialLock, 5 * 60_000).unref(); }, 30_000).unref();

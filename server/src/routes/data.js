@@ -7,6 +7,7 @@ import { TABLES } from '../data/tables.js';
 import { RPC } from '../data/rpc-registry.js';
 import { callRpc, handleInsert, handleSelect, handleUpdate } from '../data/queries.js';
 import { cached, invalidatePublic } from '../lib/pubcache.js';
+import { clearDomainCaches } from './sites.js';
 
 // Returns false when none of this module's routes matched, so the dispatcher in index.js tries the next module;
 // any other return (including the undefined that `return reply(...)` gives) means the request was handled.
@@ -113,6 +114,7 @@ export async function handle(ctx) {
     // read-only, much-repeated or expensive answers are shared for a few seconds (lib/pubcache.js lists which and for how long)
     const result = await cached(fnName, args, uid, () => withAuth(uid, (client) => callRpc(client, fnName, args)));
     // After a password / PIN change, old sessions must stop working at once (the person changing their own password keeps the one they are using).
+    if (user && /^sfx_domain_/.test(fnName)) clearDomainCaches();
     if (user && fnName === 'change_my_password') await revokeAllSessionsForUser(user.id, user.jti || null).catch(() => {});
     if (user && ['reset_staff_password', 'staff_reset_pin'].includes(fnName) && args && /^[0-9a-f-]{36}$/i.test(String(args.p_staff_id || ''))) await revokeAllSessionsForUser(args.p_staff_id).catch(() => {});
     if (user && fnName === 'staff_set_active' && args && args.p_active === false && /^[0-9a-f-]{36}$/i.test(String(args.p_staff_id || ''))) await revokeAllSessionsForUser(args.p_staff_id).catch(() => {});
