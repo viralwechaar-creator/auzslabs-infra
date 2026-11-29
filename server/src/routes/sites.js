@@ -105,7 +105,7 @@ async function storeSitemap(req, res) {
   }
   const { rows } = await pool.query('select public_sty_store($1::text) as storefront', [slug]);
   const store = rows[0]?.storefront;
-  if (!store || store.closed || store.config?.template !== 'minimal') return notFound(res);
+  if (!store || store.closed) return notFound(res);
   const origin = `https://${slug}.${domain}`;
   const page = (view, filters) => origin + '/store.html?' + new URLSearchParams({ view, ...filters });
   const fixed = ['collections', 'about', 'stores', 'faq', 'contact', 'sitemap', 'policy/shipping', 'policy/returns', 'policy/privacy', 'policy/terms'];
@@ -131,10 +131,56 @@ async function storeSitemap(req, res) {
   res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + items + '</urlset>');
 }
 
+// What search engines and link previews see: the store page is drawn in the browser, so a crawler that does not run
+// scripts gets an empty shell. These two answers give it real text (title, description, picture, price, canonical).
+const htmlEsc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const plainText = (t) => String(t ?? '').replace(/\*\*|\*|\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
+function storeHostSlug(req) {
+  const host = String(req.headers['x-forwarded-host'] || '').toLowerCase(); const domain = base();
+  const slug = host.endsWith('.' + domain) ? host.slice(0, -(domain.length + 1)) : '';
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) && !APP_SUBS.has(slug) ? slug : '';
+}
+async function storeRobots(req, res) {
+  const slug = storeHostSlug(req); if (!slug) return notFound(res);
+  const origin = `https://${slug}.${base()}`;
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+  res.end('User-agent: *\nAllow: /\nDisallow: /store.html?*checkout\nDisallow: /store.html?*orders\nSitemap: ' + origin + '/sitemap.xml\n');
+}
+async function storeShare(req, res, url) {
+  const slug = storeHostSlug(req); if (!slug) return notFound(res);
+  if (rateLimited(`store-share:${clientIp(req)}`, 120, 60_000)) return res.writeHead(429, { 'Retry-After': '60' }).end();
+  const { rows } = await pool.query('select public_sty_store($1::text) as storefront', [slug]);
+  const store = rows[0]?.storefront; if (!store || store.closed) return notFound(res);
+  const origin = `https://${slug}.${base()}`, shop = store.shop || {}, name = shop.name || slug;
+  const abs = (u) => !u ? '' : /^https?:\/\//.test(u) ? u : origin + (u.startsWith('/') ? u : '/' + u);
+  const pid = String(url.searchParams.get('p') || '').slice(0, 64);
+  const prod = pid ? (store.styles || []).find((x) => x.id === pid) : null;
+  let title = name, desc = plainText(store.config?.tagline || store.config?.about || '') || ('Shop online at ' + name), img = abs(shop.logoUrl), canon = origin + '/store.html', ld;
+  if (prod) {
+    const pics = [prod.photoUrl, ...(prod.photos || [])].filter(Boolean).map(abs);
+    title = prod.name + ' · ' + name; desc = (plainText(prod.description) || prod.name).slice(0, 160); img = pics[0] || img; canon = origin + '/store.html?p=' + encodeURIComponent(prod.id);
+    ld = { '@context': 'https://schema.org', '@type': 'Product', name: prod.name, image: pics.slice(0, 4), description: desc, brand: prod.brand ? { '@type': 'Brand', name: prod.brand } : undefined, sku: prod.code || undefined,
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: prod.price, url: canon, availability: 'https://schema.org/InStock' } };
+  } else {
+    ld = { '@context': 'https://schema.org', '@type': 'Store', name, url: origin + '/store.html', image: img || undefined };
+  }
+  desc = desc.slice(0, 200);
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+  res.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + htmlEsc(title) + '</title>'
+    + '<meta name="description" content="' + htmlEsc(desc) + '"><link rel="canonical" href="' + htmlEsc(canon) + '">'
+    + '<meta property="og:type" content="' + (prod ? 'product' : 'website') + '"><meta property="og:site_name" content="' + htmlEsc(name) + '"><meta property="og:title" content="' + htmlEsc(title) + '">'
+    + '<meta property="og:description" content="' + htmlEsc(desc) + '"><meta property="og:url" content="' + htmlEsc(canon) + '">' + (img ? '<meta property="og:image" content="' + htmlEsc(img) + '">' : '')
+    + '<meta name="twitter:card" content="summary_large_image">'
+    + '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script></head><body><h1>' + htmlEsc(title) + '</h1><p>' + htmlEsc(desc) + '</p>'
+    + (img ? '<img src="' + htmlEsc(img) + '" alt="' + htmlEsc(title) + '">' : '') + '<p><a href="' + htmlEsc(canon) + '">Open in the shop</a></p></body></html>');
+}
+
 export async function handle(ctx) {
   const { req, res, url, user, reply } = ctx;
 
   if (url.pathname === '/site/store-sitemap' && req.method === 'GET') return storeSitemap(req, res);
+  if (url.pathname === '/site/store-robots' && req.method === 'GET') return storeRobots(req, res);
+  if (url.pathname === '/site/store-share' && req.method === 'GET') return storeShare(req, res, url);
   if (url.pathname === '/site/ask-tls' && req.method === 'GET') {
     const domain = String(url.searchParams.get('domain') || '').toLowerCase();
     const b = base();
