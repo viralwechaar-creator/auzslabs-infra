@@ -1293,3 +1293,9 @@ dialog#dialog:has(.dc-wrap){width:min(980px,96vw)}
 .as-add{padding:12px;border-radius:12px;font-size:.95rem}
 
 .check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 12px;margin-bottom:10px}.check-grid .check{display:flex;gap:8px;align-items:center;font-size:13px}
+
+.exp-inv{font-size:12px;line-height:1.5;color:#111}.exp-inv h2{margin:0 0 10px;font-size:18px}.exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:12px}
+.exp-inv table{width:100%;border-collapse:collapse;margin:8px 0}.exp-inv th,.exp-inv td{border:1px solid #ccc;padding:5px 7px;text-align:left}.exp-inv th{background:#f3f3f3}
+.exp-tot{text-align:right;display:grid;gap:2px}.exp-note{color:#444;margin:8px 0 0}
+#inv-print{display:none}
+@media print{body.print-inv>*:not(#inv-print){display:none!important}body.print-inv #inv-print{display:block!important;padding:16px}}
