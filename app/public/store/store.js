@@ -1605,9 +1605,15 @@ V.checkout = (v) => {
   const stLab = f('state', 'State', { select: STATES, def: 'Rajasthan' }); const stateSel = F.state;
   const txtEl = E('input', { placeholder: 'State / region', 'aria-label': 'State or region', autocomplete: 'address-level1', value: saved.state && !STATES.includes(saved.state) ? saved.state : '' }); const txtLab = E('label', { class: 'fld' }, txtEl); txtLab.style.display = 'none';
   let isIndia = true;
-  const onCtry = () => { if (!multi) return; const cur = CT.find((c) => c.name === F.country.value) || CT[0]; isIndia = !cur || cur.code === 'IN'; F.pin.placeholder = cur ? cur.postLabel + (cur.post ? '' : ' (not used here)') : 'PIN code'; F.pin.disabled = !!cur && !cur.post; if (F.pin.disabled) F.pin.value = ''; stLab.style.display = isIndia ? '' : 'none'; txtLab.style.display = isIndia ? 'none' : ''; txtEl.placeholder = cur ? cur.regionLabel + (cur.regionRequired ? '' : ' (optional)') : 'State / region'; F.state = isIndia ? stateSel : txtEl; if (typeof reship === 'function') reship(); };
-  const methods = []; if (D.cod) methods.push(['cod', 'Cash on delivery', 'Pay when the order reaches you']); if (D.upi) methods.push(['upi', 'Pay by UPI', 'Scan a QR with any UPI app after you place the order']); if (cfg().payOnline) methods.push(['online', 'Card, UPI or net banking', 'Pay securely now']);
-  let pay = methods[0] ? methods[0][0] : '';
+  const onCtry = () => { buildMethods(); payPaint(); if (!multi) return; const cur = CT.find((c) => c.name === F.country.value) || CT[0]; isIndia = !cur || cur.code === 'IN'; F.pin.placeholder = cur ? cur.postLabel + (cur.post ? '' : ' (not used here)') : 'PIN code'; F.pin.disabled = !!cur && !cur.post; if (F.pin.disabled) F.pin.value = ''; stLab.style.display = isIndia ? '' : 'none'; txtLab.style.display = isIndia ? 'none' : ''; txtEl.placeholder = cur ? cur.regionLabel + (cur.regionRequired ? '' : ' (optional)') : 'State / region'; F.state = isIndia ? stateSel : txtEl; if (typeof reship === 'function') reship(); };
+  const methods = []; let pay = '';
+  const ccNow = () => { const n = F.country ? F.country.value : (saved.country || 'India'); const c = CT.find((x) => x.name === n); return c ? c.code : 'IN'; };
+  const buildMethods = () => { const cc = ccNow(); methods.length = 0;
+    if (D.cod) methods.push(['cod', 'Cash on delivery', 'Pay when the order reaches you']); if (D.upi && cc === 'IN') methods.push(['upi', 'Pay by UPI', 'Scan a QR with any UPI app after you place the order']);
+    const rc = cfg().razorpayCountries; if (cfg().payOnline && (!rc || rc.includes(cc))) methods.push(['online', cc === 'IN' ? 'Card, UPI or net banking' : 'Card', 'Pay securely now']);
+    (cfg().payGateways || []).forEach((g) => { if (!g.countries || g.countries.includes(cc)) methods.push(['gw:' + g.provider, g.label, 'Pay securely now']); });
+    if (!methods.some((m) => m[0] === pay)) pay = methods[0] ? methods[0][0] : ''; };
+  buildMethods();
   const payBox = E('div', { class: 'frm checkout-payment', role: 'radiogroup', 'aria-label': 'Payment method' }); const payPaint = () => { clear(payBox); if (!methods.length) { payBox.append(E('div', { class: 'note' }, 'This store is not taking online orders right now. Please contact the store.')); return; } methods.forEach(([k, l, d]) => payBox.append(E('div', { class: 'opt' + (pay === k ? ' on' : ''), role: 'radio', 'aria-checked': pay === k, tabindex: 0, onclick: () => { pay = k; payPaint(); }, onkeydown: (e) => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); pay = k; payPaint(); payBox.querySelector('.on')?.focus(); } }, E('i', { class: 'r' }), E('div', null, E('div', null, l), E('div', { class: 'mut tiny' }, d))))); };
   payPaint();
   const t = bagTotal(); let sh = shipFee(t, (LS.get('me', {}) || {}).state || 'Rajasthan'); const shipNote = E('div', { class: 'note' }, shipLine(t, (LS.get('me', {}) || {}).state || 'Rajasthan')); const save = E('input', { type: 'checkbox', checked: !!saved.name });
@@ -1653,7 +1659,8 @@ V.checkout = (v) => {
     if (!pay) { err.textContent = 'Choose how you want to pay.'; return; }
     btn.disabled = true; btn.textContent = 'Placing…';
     try {
-      const r = await rpc(`public_${PFX}_place_order`, { p_slug: SLUG, p: { name, email: g('email'), phone: g('phone'), address: g('address'), address2: g('address2'), city: g('city'), state: g('state'), pin: g('pin'), country: g('country'), note: g('note'), payment: pay, coupon: coupon ? coupon.code : '', customerToken: useCredit ? acctTok() : undefined, useCredit: useCredit || undefined, lines: bagLines().map((l) => ({ variantId: l.v, qty: l.q })) } });
+      const r = await rpc(`public_${PFX}_place_order`, { p_slug: SLUG, p: { name, email: g('email'), phone: g('phone'), address: g('address'), address2: g('address2'), city: g('city'), state: g('state'), pin: g('pin'), country: g('country'), note: g('note'), payment: pay.startsWith('gw:') ? 'online' : pay, gateway: pay.startsWith('gw:') ? pay.slice(3) : (pay === 'online' ? 'razorpay' : undefined), coupon: coupon ? coupon.code : '', customerToken: useCredit ? acctTok() : undefined, useCredit: useCredit || undefined, lines: bagLines().map((l) => ({ variantId: l.v, qty: l.q })) } });
+      if (pay.startsWith('gw:')) { TR.push('order', null, { total: r.total }); TR.flush(); bag = []; saveBag(); const mine = LS.get('orders', []); mine.unshift({ token: r.token, number: r.number, phone: g('phone') }); LS.set('orders', mine.slice(0, 20)); await gwPay(r.token); return; }
       if (pay === 'online') {
         await rzpPay(r.token, () => done(r, g), async () => {
           // payment window closed or could not open: keep the bag, cancel the unpaid order (storefront), let the customer try again
@@ -1689,6 +1696,17 @@ V.checkout = (v) => {
 };
 // card / UPI / net banking with the shop's own Razorpay account; the server checks the signature before anything is marked paid
 function loadRzp() { return new Promise((res, rej) => { if (window.Razorpay) return res(); const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.onload = res; sc.onerror = () => rej(new Error('Could not load the payment window. Check your connection.')); document.head.append(sc); }); }
+// other gateways (Stripe, PayPal, ...): go to the gateway's own page, come back to the order page, which then asks the server to verify
+async function gwPay(token) {
+  const base = (window.CFG || {}).url || '';
+  const r = await fetch(base + '/payments/sfx/gw/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.url) throw new Error(j.error || j.message || 'The payment page could not open');
+  location.href = j.url;
+}
+async function gwVerify(token) {
+  const base = (window.CFG || {}).url || '';
+  try { const r = await fetch(base + '/payments/sfx/gw/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) }); return await r.json(); } catch (e) { return null; }
+}
 async function rzpPay(token, ok, later) {
   const base = (window.CFG || {}).url || '';
   const post = async (path, body) => { const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || j.message || 'Payment could not start'); return j; };
@@ -1734,6 +1752,7 @@ V.order = async (v, tok) => {
   clearInterval(v._ot);
   v.append(E('div', { class: 'spin' }));
   let o; try { o = await rpc(`public_${PFX}_order`, { p_token: tok }); } catch (e) { o = null; }
+  if (o && o.payment === 'online' && o.gateway && o.gateway !== 'razorpay' && o.paymentStatus !== 'paid' && /[?&]gw=ok\b/.test(location.search)) { const vr = await gwVerify(tok); if (vr && vr.order) o = vr.order; }
   clear(v);
   if (!o) { v.append(E('div', { class: 'empty' }, E('h2', null, 'Order not found'), E('a', { class: 'btn', href: link('') }, 'Home'))); return; }
   const steps = ['new', 'confirmed', 'packed', 'shipped', 'delivered']; const at = steps.indexOf(o.status);
@@ -1747,8 +1766,8 @@ V.order = async (v, tok) => {
   }
   // an online order that is placed but not paid (the payment window was closed or could not open): let the customer pay now
   if (o.payment === 'online' && o.paymentStatus !== 'paid' && o.status !== 'cancelled') {
-    pbox.append(E('div', { class: 'card', style: { marginTop: '10px' } }, E('h2', null, 'Pay ' + inr(o.amountDue != null ? o.amountDue : o.total)), E('div', { class: 'mut tiny', style: { margin: '4px 0 10px' } }, 'Your order is placed but not paid yet. Pay with a card, UPI or net banking.'),
-      E('button', { class: 'btn wide', onclick: (e) => { e.target.disabled = true; rzpPay(tok, () => route(), () => { e.target.disabled = false; }); } }, 'Pay now')));
+    pbox.append(E('div', { class: 'card', style: { marginTop: '10px' } }, E('h2', null, 'Pay ' + inr(o.amountDue != null ? o.amountDue : o.total)), E('div', { class: 'mut tiny', style: { margin: '4px 0 10px' } }, (o.gateway && o.gateway !== 'razorpay' ? 'Your order is placed but not paid yet. Tap Pay now to finish on the payment page.' : 'Your order is placed but not paid yet. Pay with a card, UPI or net banking.')),
+      E('button', { class: 'btn wide', onclick: (e) => { e.target.disabled = true; if (o.gateway && o.gateway !== 'razorpay') { gwPay(tok).catch((er) => { e.target.disabled = false; toast(er.message); }); return; } rzpPay(tok, () => route(), () => { e.target.disabled = false; }); } }, 'Pay now')));
   }
   v.append(E('div', { class: 'pg' }, E('div', { class: 'card' }, E('div', { class: 'lbl' }, 'Order ' + o.number), E('h1', { style: { margin: '4px 0' } }, o.status === 'cancelled' ? 'Order cancelled' : 'Thank you, ' + ((o.customer && o.customer.name) || '').split(' ')[0]),
     o.creditApplied > 0 ? E('div', { class: 'mut' }, 'Store credit used: ' + inr(o.creditApplied)) : null,

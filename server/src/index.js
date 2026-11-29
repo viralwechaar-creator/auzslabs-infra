@@ -17,6 +17,7 @@ import { handle as handleAdmin } from './routes/admin.js';
 import { handle as handleWhatsApp } from './routes/whatsapp.js';
 import { handle as handleSfxCustomer } from './routes/sfxcustomer.js';
 import { handle as handleSfxApi } from './routes/sfxapi.js';
+import { handle as handleSfxGateways } from './routes/sfxgateways.js';
 import { startWhatsAppWorker } from './whatsapp.js';
 import { startWebhookWorker } from './webhooks.js';
 import { startSyncWorker } from './sync-worker.js';
@@ -32,7 +33,7 @@ initErrorTracking(); // dormant unless SENTRY_DSN is set -- see errors.js
 
 // Request flow: CORS preflight -> identify the caller -> try each route module in order (first one that handles it
 // wins) -> 404. Each module in routes/ owns one area; see docs/BACKEND_MAP.md. Order matters only where paths overlap.
-const ROUTE_MODULES = [handleLicence, handleSystem, handleAuth, handlePayments, handleData, handleStorage, handleAdmin, handleWhatsApp, handleSfxCustomer, handleSfxApi, handleOffline, handleCloud, handleGst, handleSites, handleOauth, handleMcp];
+const ROUTE_MODULES = [handleLicence, handleSystem, handleAuth, handlePayments, handleData, handleStorage, handleAdmin, handleWhatsApp, handleSfxCustomer, handleSfxApi, handleSfxGateways, handleOffline, handleCloud, handleGst, handleSites, handleOauth, handleMcp];
 
 setWsCounter(wsCount);
 const server = http.createServer(async (req, res) => {
