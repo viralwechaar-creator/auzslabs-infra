@@ -125,9 +125,8 @@ function render() {
       h('main', { class: 'body' + (view.fixed ? ' fixed' : ''), id: 'body' }, view()), tabBar(navs))));
   for (const sel in keep) { const e = $('#app ' + sel); if (e) e.scrollTop = keep[sel]; }
   // desktop: the page's main action buttons live in the white top bar (like the storefront dashboard)
-  if (matchMedia('(min-width:900px)').matches) { const nb = $('#app .navbar'), ph = $('#app .body .page-head'), act = ph && ph.querySelector(':scope > .row, :scope > .actions'); if (nb && act && act.querySelector('button')) { act.classList.add('navact'); nb.insertBefore(act, nb.querySelector('#net')); }
-    // Tables: the status filters and the area switch also move up into the bar, so the floor starts higher
-    if (nb) { const first = nb.firstElementChild; const chips = $('#app .body .tbl-chips'), secs = $('#app .body .page > div:has(> .seg)'); if (chips) { chips.classList.add('navchips'); nb.insertBefore(chips, nb.querySelector('.navact') || nb.querySelector('#net')); } if (chips && secs && ph) { secs.classList.add('navsec'); nb.insertBefore(secs, nb.querySelector('.navchips') || nb.querySelector('.navact') || nb.querySelector('#net')); } } }
+  if (matchMedia('(min-width:900px)').matches) { const nb = $('#app .navbar'), ph = $('#app .body .page-head'), act = ph && ph.querySelector(':scope > .row, :scope > .actions'); if (nb && act && act.querySelector('button')) { act.classList.add('navact'); nb.insertBefore(act, nb.querySelector('#net')); } }
+
   setNote(); updateNotifBadge(); refreshNotifCount(); refreshTicketSheet();
 }
 
