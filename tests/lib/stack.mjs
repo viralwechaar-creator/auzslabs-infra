@@ -60,7 +60,7 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
   });
   await new Promise((ok) => rzpSrv.listen(0, '127.0.0.1', ok));
   // A stand-in for Stripe and PayPal: remembers what it was asked and says "paid" only for ids the test approves (gw.paid).
-  const gw = { stripe: [], paypal: [], paid: new Set(), amounts: {} };
+  const gw = { stripe: [], paypal: [], paid: new Set(), amounts: {}, refunds: [] };
   const gwSrv = http.createServer((rq, rs) => {
     let b = ''; rq.on('data', (d) => (b += d)); rq.on('end', () => {
       const send = (o, code = 200) => { rs.writeHead(code, { 'content-type': 'application/json' }); rs.end(JSON.stringify(o)); }; const rnd = Math.random().toString(36).slice(2, 8);
@@ -69,6 +69,9 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
         gw.amounts[id] = { amount: Number(f['line_items[0][price_data][unit_amount]']), currency: f['line_items[0][price_data][currency]'] }; return send({ id, url: 'https://checkout.stripe.test/' + id }); }
       let m = rq.url.match(/^\/v1\/checkout\/sessions\/([^/]+)$/);
       if (m) { const a = gw.amounts[m[1]]; if (!a) return send({ error: { message: 'No such session' } }, 404); return send({ id: m[1], payment_status: gw.paid.has(m[1]) ? 'paid' : 'unpaid', amount_total: a.amount, currency: a.currency, payment_intent: 'pi_' + m[1] }); }
+      if (rq.url === '/v1/refunds' && rq.method === 'POST') { const f = Object.fromEntries(new URLSearchParams(b)); const id = 're_test_' + rnd; gw.refunds.push({ id, provider: 'stripe', auth: rq.headers.authorization, ...f }); return send({ id, status: 'succeeded' }); }
+      m = rq.url.match(/^\/v2\/payments\/captures\/([^/]+)\/refund$/);
+      if (m) { const id = 'RF' + rnd; gw.refunds.push({ id, provider: 'paypal', capture: m[1], ...JSON.parse(b || '{}') }); return send({ id, status: 'COMPLETED' }); }
       if (rq.url === '/v1/oauth2/token') return send({ access_token: 'AT_' + rnd });
       if (rq.url === '/v2/checkout/orders' && rq.method === 'POST') { const body = JSON.parse(b || '{}'); const id = 'PP' + rnd; gw.paypal.push({ id, ...body }); const u = body.purchase_units[0].amount; gw.amounts[id] = u;
         return send({ id, status: 'CREATED', links: [{ rel: 'payer-action', href: 'https://paypal.test/approve/' + id }] }); }

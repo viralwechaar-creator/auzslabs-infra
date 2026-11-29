@@ -109,7 +109,7 @@ export async function refreshDrafts() { const [d, i] = await Promise.all([api('s
 export async function refreshReturns() { state.returns = await api('sfx_return_list'); }
 export async function refreshAbandoned() { const [a, c] = await Promise.all([api('sfx_abandoned_list'), api('sfx_checkout_settings_get')]); state.abandoned = a; state.checkout = c; }
 export async function refreshStoreDir() { state.storeDir = await api('sfx_stores_get'); }
-export async function refreshLanguages() { state.languages = await api('sfx_languages_get'); }
+export async function refreshLanguages() { state.languages = await api('sfx_languages_get'); const rp = await api('sfx_returns_policy_get'); state.returnsPolicy = (rp && rp.data) || rp || {}; }
 export async function refreshCountries() { state.countryInfo = await api('sfx_country_list'); }
 export async function refreshCheckout() { state.checkout = await api('sfx_checkout_settings_get'); }
 export async function refreshCompanies() { const [c, cu] = await Promise.all([api('sfx_company_list'), api('sfx_customer_list')]); state.companies = c; state.customers = cu; }
