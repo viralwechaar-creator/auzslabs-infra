@@ -954,6 +954,12 @@ function contentBlockBase(b, sec) {
   return null;
 }
 const CUSTOM_RENDERERS = {
+  collection_list(s, p) {
+    const n = [3, 4, 6, 8].includes(parseInt(p.count, 10)) ? parseInt(p.count, 10) : 4;
+    const tiles = minimalCollectionTiles().slice(0, n); if (!tiles.length) return null;
+    return E('section', { class: 'custom-section custom-collist' }, p.heading ? E('h2', null, p.heading) : null,
+      E('div', { class: 'cl-grid' }, ...tiles.map((t) => E('a', { class: 'cl-tile', href: t.href }, t.photo ? E('img', { src: t.photo, alt: '', loading: 'lazy' }) : E('span', { class: 'cl-ph' }), E('b', null, t.name)))));
+  },
   featured_collection(s, p) {
     const col = D.collections.find((c) => c.id === p.collection || c.handle === p.collection);
     const count = Math.min(12, Math.max(1, parseInt(p.count, 10) || 4));
