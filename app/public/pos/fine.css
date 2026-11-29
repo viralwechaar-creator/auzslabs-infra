@@ -452,3 +452,23 @@ html.ui-modern .tile .qty{top:10px;right:10px}
   .tabbar{bottom:calc(2px + max(0px, env(safe-area-inset-bottom) - 10px))!important}
   .cart-bar{margin-bottom:calc(68px + max(0px, env(safe-area-inset-bottom) - 10px))!important}
 }
+
+/* ===== storefront-dashboard feel: flat rows without rules, status chips under the title, soft grey filter tabs ===== */
+.page .list .li+.li{border-top:0}
+.page .list .li{padding:11px 14px;min-height:0}
+.page .list{padding:4px 0}
+.page .list .li:active{background:var(--fill3)}
+/* a row with a status chip: title + amount on the first line, details, chip underneath */
+.page .list .li:has(>.pill){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:6px;align-items:start}
+.page .list .li:has(>.pill)>.grow{grid-column:1;grid-row:1}
+.page .list .li:has(>.pill)>.v{grid-column:2;grid-row:1;font-weight:700;font-size:15.5px;text-align:right}
+.page .list .li:has(>.pill)>.pill{grid-column:1/-1;grid-row:2;justify-self:start}
+.page .list .li:has(>.pill)>.chev{display:none}
+.page .list .li:has(>.pill) .t{font-size:15.5px;font-weight:700}
+.pill{padding:3px 10px;font-weight:600}
+.pill.green{background:#d8f1df;color:#1a6b34}.pill.orange{background:#fbe9bd;color:#8a5a00}.pill.red{background:#fadadb;color:#a21b25}.pill.blue{background:#d9e8fb;color:#0d4f9c}.pill.purple{background:#eadcf6;color:#6b2f93}
+.pill:not(.green):not(.orange):not(.red):not(.blue):not(.purple):not(.accent){background:var(--fill);color:var(--label2)}
+/* filter tabs on pages: no frame, selected = soft grey pill (like Orders / Products filters) */
+html.ui-modern .page .seg{background:none!important;box-shadow:none!important;border:0!important;border-radius:0;padding:0;gap:2px}
+html.ui-modern .page .seg button{border-radius:999px;padding:0 14px;color:var(--label2);font-weight:600}
+html.ui-modern .page .seg button[aria-selected=true]{background:var(--fill)!important;color:var(--label)!important;box-shadow:none!important}
