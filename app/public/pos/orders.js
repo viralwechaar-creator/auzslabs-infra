@@ -29,7 +29,7 @@ V.orders = () => {
   else content = [h('div', { class: 'sec' }, h('div', { class: 'sec-h' }, h('h3', null, 'All bills')), listOf(all.filter((o) => o.no), 'No bills yet'))];
   return h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('h1', null, 'Orders'), h('div', { class: 'search', style: { width: 'min(320px,100%)' } }, icon('search', 18), h('input', { class: 'input', type: 'search', placeholder: 'Bill, name, phone or table', value: S.oq || '', 'aria-label': 'Search orders', onchange: (e) => { S.oq = e.target.value; if (S.oq) S.ordersSeg = 'search'; render(); } }))),
-    h('div', { class: 'kpis' + (kpis.length > 4 ? ' strip' : '') }, kpis.map(([k, v]) => h('div', { class: 'kpi' }, h('b', null, String(v)), h('span', null, k)))),
+    h('div', { class: 'kpis', 'data-kg': '1' }, kpis.map(([k, v]) => h('div', { class: 'kpi' }, h('b', null, String(v)), h('span', null, k)))),
     h('div', { style: { maxWidth: '760px' } }, seg(segs, segV, (v) => { S.ordersSeg = v; render(); })),
     ...content);
 };

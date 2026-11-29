@@ -339,7 +339,7 @@ function customerSheet(o) {
   let optOut = !!prof.optOut, fav = !!prof.favorite;
   const hist = ph.length >= 10 ? loyaltyOf(ph, o.id) : null;
   sheet({ title: 'Customer', closeLabel: 'Cancel', body: h('div', { class: 'stack s20' },
-    hist && hist.visits ? h('div', { class: 'kpis' }, h('div', { class: 'kpi' }, h('b', null, String(hist.visits)), h('span', null, 'Visits')), h('div', { class: 'kpi' }, h('b', null, inr(hist.lifetime)), h('span', null, 'Spent')), h('div', { class: 'kpi' }, h('b', null, String(hist.points)), h('span', null, 'Points'))) : null,
+    hist && hist.visits ? h('div', { class: 'kpis', 'data-kg': '1' }, h('div', { class: 'kpi' }, h('b', null, String(hist.visits)), h('span', null, 'Visits')), h('div', { class: 'kpi' }, h('b', null, inr(hist.lifetime)), h('span', null, 'Spent')), h('div', { class: 'kpi' }, h('b', null, String(hist.points)), h('span', null, 'Points'))) : null,
     h('div', { class: 'grid2 stack-phone' }, field('Name', f.name), field('Phone', f.phone)), field('GSTIN', f.gst),
     h('div', { class: 'grid2 stack-phone' }, field('Email', f.email), field('Tags', f.tags)), h('div', { class: 'grid2' }, field('Birthday', f.dob), field('Anniversary', f.ann)),
     h('div', { class: 'list' }, liRow({ title: 'Favourite guest', right: switchEl(fav, (v) => (fav = v)) }), liRow({ title: 'No marketing messages', right: switchEl(optOut, (v) => (optOut = v)) }))),
