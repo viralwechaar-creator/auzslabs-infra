@@ -160,7 +160,7 @@ async function storeShare(req, res, url) {
     const pics = [prod.photoUrl, ...(prod.photos || [])].filter(Boolean).map(abs);
     title = prod.name + ' · ' + name; desc = (plainText(prod.description) || prod.name).slice(0, 160); img = pics[0] || img; canon = origin + '/store.html?p=' + encodeURIComponent(prod.id);
     ld = { '@context': 'https://schema.org', '@type': 'Product', name: prod.name, image: pics.slice(0, 4), description: desc, brand: prod.brand ? { '@type': 'Brand', name: prod.brand } : undefined, sku: prod.code || undefined,
-      offers: { '@type': 'Offer', priceCurrency: 'INR', price: prod.price, url: canon, availability: 'https://schema.org/InStock' } };
+      offers: { '@type': 'Offer', priceCurrency: /^[A-Z]{3}$/.test(store.config?.currency || '') ? store.config.currency : 'INR', price: prod.price, url: canon, availability: 'https://schema.org/InStock' } };
   } else {
     ld = { '@context': 'https://schema.org', '@type': 'Store', name, url: origin + '/store.html', image: img || undefined };
   }

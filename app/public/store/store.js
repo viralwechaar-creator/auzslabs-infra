@@ -45,7 +45,9 @@ const FIL = {
   phone: 'M6.600 2.500 9 2c.5 0 .9.300 1 .8l.8 3.200c.1.400 0 .8-.3 1.100L9.200 8.400a12 12 0 0 0 6.400 6.400l1.300-1.300c.3-.3.7-.4 1.100-.3l3.200.8c.5.100.8.500.8 1l-.5 2.400c-.2 1.200-1.300 2-2.500 1.900C10.300 19.200 4.800 13.700 4.700 5c-.1-1.200.7-2.300 1.900-2.500Z',
 };
 const icon = (n) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', FIL[n] || IC[n] || ''); if (FIL[n]) { s.setAttribute('class', 'f'); p.setAttribute('fill-rule', 'evenodd'); } s.append(p); return s; };
-const inr = (n) => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
+const CUR_LOC = { INR: 'en-IN', USD: 'en-US', EUR: 'de-DE', GBP: 'en-GB', AED: 'en-AE', AUD: 'en-AU', CAD: 'en-CA', SGD: 'en-SG', JPY: 'ja-JP', CHF: 'de-CH', NZD: 'en-NZ', SAR: 'en-SA' };
+const storeCur = () => { const c = ((typeof D !== 'undefined' && D && D.config) || {}).currency; return CUR_LOC[c] ? c : 'INR'; };
+const inr = (n) => { const c = storeCur(); if (c === 'INR') return '₹' + Math.round(+n || 0).toLocaleString('en-IN'); try { return new Intl.NumberFormat(CUR_LOC[c], { style: 'currency', currency: c, minimumFractionDigits: 0, maximumFractionDigits: c === 'JPY' ? 0 : 2 }).format(+n || 0); } catch (e) { return String(Math.round(+n || 0)); } };
 const LS = { get(k, d) { try { const v = localStorage.getItem('st.' + SLUG + '.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('st.' + SLUG + '.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const cap = (s) => (s || '').replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
 
@@ -1522,7 +1524,7 @@ V.p = (v, id) => {
       E('button', { class: 'btn wide', onclick: async (e) => { e.target.disabled = true; try { await rpc(`public_${PFX}_notify_me`, { p_slug: SLUG, p: { variantId: vsel.value, phone: ph.value, name: ((LS.get('me', {}) || {}).first) || '' } }); sh.close(); toast('Done. We will message you.'); } catch (er) { msg.textContent = er.message; e.target.disabled = false; } } }, 'Notify me')));
   }
   paintGal(); paintInfo();
-  try { document.querySelectorAll('script[data-ld]').forEach((x) => x.remove()); const ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.dataset.ld = '1'; ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: s.name, image: photos(s).slice(0, 4), description: plain(s.description) || s.name, brand: s.brand ? { '@type': 'Brand', name: s.brand } : undefined, sku: s.code || undefined, offers: { '@type': 'Offer', priceCurrency: 'INR', price: s.price, availability: isGone(s) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }); document.head.append(ld); } catch (e) { /* no JSON-LD */ }
+  try { document.querySelectorAll('script[data-ld]').forEach((x) => x.remove()); const ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.dataset.ld = '1'; ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: s.name, image: photos(s).slice(0, 4), description: plain(s.description) || s.name, brand: s.brand ? { '@type': 'Brand', name: s.brand } : undefined, sku: s.code || undefined, offers: { '@type': 'Offer', priceCurrency: storeCur(), price: s.price, availability: isGone(s) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }); document.head.append(ld); } catch (e) { /* no JSON-LD */ }
   let more = minimal ? minimalRelatedProducts(s)
     : STY.filter((x) => x.id !== s.id && (x.category === s.category || (s.collection && x.collection === s.collection))).slice(0, 8);
   if (!minimal && more.length < 4) { const have = new Set(more.map((x) => x.id)); more = more.concat(newest(STY.length).filter((x) => x.id !== s.id && !have.has(x.id))).slice(0, Math.max(4, more.length)); }
@@ -1669,7 +1671,7 @@ async function rzpPay(token, ok, later) {
   const base = (window.CFG || {}).url || '';
   const post = async (path, body) => { const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || j.message || 'Payment could not start'); return j; };
   let st; try { st = await post('/payments/' + PFX + '/start', { token }); await loadRzp(); } catch (e) { toast(e.message); later(); return; }
-  const rz = new window.Razorpay({ key: st.key, order_id: st.orderId, amount: st.amount, currency: 'INR', name: D.shop.name, description: 'Order ' + st.number, prefill: { name: st.name, contact: st.phone, email: st.email },
+  const rz = new window.Razorpay({ key: st.key, order_id: st.orderId, amount: st.amount, currency: st.currency || storeCur(), name: D.shop.name, description: 'Order ' + st.number, prefill: { name: st.name, contact: st.phone, email: st.email },
     handler: async (resp) => { try { await post('/payments/' + PFX + '/verify', { token, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }); toast('Payment received'); } catch (e) { toast('We could not confirm the payment yet. The store will check it.'); } ok(); },
     modal: { ondismiss: () => { toast('Payment not completed. You can pay from your order page.'); later(); } } });
   rz.open();

@@ -130,12 +130,12 @@ export async function handle(ctx) {
     const res = await fetch(`${process.env.RAZORPAY_API_URL || 'https://api.razorpay.com/v1'}/orders`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: 'Basic ' + Buffer.from(`${k.key}:${k.secret}`).toString('base64') },
-      body: JSON.stringify({ amount: Math.round(Number(k.total) * 100), currency: 'INR', receipt: String(k.number).slice(0, 40) }),
+      body: JSON.stringify({ amount: Math.round(Number(k.total) * (k.currency === 'JPY' ? 1 : 100)), currency: k.currency || 'INR', receipt: String(k.number).slice(0, 40) }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.id) { console.error('[sfx card payment] Razorpay refused the order for ' + k.number + ': ' + res.status + ' ' + JSON.stringify((body && body.error) || body).slice(0, 300)); throw new HttpError(400, 'The store\'s card payment is not working right now. Please choose another way to pay.'); }
     await pool.query('select sfx_online_set_order($1, $2)', [String(token), body.id]);
-    return reply(200, { key: k.key, orderId: body.id, amount: body.amount, name: k.name, phone: k.phone, email: k.email, number: k.number });
+    return reply(200, { key: k.key, orderId: body.id, amount: body.amount, currency: k.currency || 'INR', name: k.name, phone: k.phone, email: k.email, number: k.number });
   }
   if (url.pathname === '/payments/sfx/verify' && req.method === 'POST') {
     if (rateLimited(`sfxrzpv:${ip}`, 30, 15 * 60_000)) throw new HttpError(429, 'too many attempts, try again later');

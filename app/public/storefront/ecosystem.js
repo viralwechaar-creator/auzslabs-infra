@@ -11,7 +11,8 @@ import { sb, api, boot, refreshRoles, refreshCollections, refreshAbandoned, refr
 
 export const $ = (selector) => document.querySelector(selector);
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
+const MONEY_LOC = { INR: 'en-IN', USD: 'en-US', EUR: 'de-DE', GBP: 'en-GB', AED: 'en-AE', AUD: 'en-AU', CAD: 'en-CA', SGD: 'en-SG', JPY: 'ja-JP', CHF: 'de-CH', NZD: 'en-NZ', SAR: 'en-SA' };
+export const money = (value) => { const c = MONEY_LOC[(state.business || {}).currency] ? state.business.currency : 'INR'; return new Intl.NumberFormat(MONEY_LOC[c], { style: 'currency', currency: c, maximumFractionDigits: c === 'JPY' ? 0 : 2, minimumFractionDigits: 0 }).format(value); };
 export const uid = () => crypto.randomUUID();
 export const now = () => new Date().toISOString().slice(0, 10);
 export const localUrl = (value, fallback = '') => {
