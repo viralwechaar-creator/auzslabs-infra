@@ -14,11 +14,10 @@ const st = `stroke="${INK}" stroke-width="8" stroke-linejoin="round"`;
 
 // each mark is drawn inside a 512 box and centred by hand (visual centre = 256,256)
 const MARKS = {
-  // three stacked receipts with a torn edge
+  // a shop front: striped awning (wine and white), white building, dark door and windows
   pos: [
-    `<g transform="translate(8 24)"><rect x="112" y="76" width="216" height="270" rx="30" fill="${L1}" ${st}/>`,
-    `<rect x="140" y="104" width="216" height="270" rx="30" fill="${L2}" ${st}/>`,
-    `<path d="M168,134 Q168,132 190,132 L350,132 Q384,132 384,160 L384,364 L362,392 L340,364 L318,392 L296,364 L274,392 L252,364 L230,392 L208,364 L186,392 L168,364 Z" fill="${WINE}" ${st}/></g>`,
+    ...[0, 1, 2, 3, 4, 5].map((i) => { const w = 320 / 6, a = 96 + i * w, b = a + w, ta = 132 + (a - 96) * 248 / 320, tb = 132 + (b - 96) * 248 / 320, r = w / 2; return `<path d="M${ta.toFixed(1)},124 L${tb.toFixed(1)},124 L${b.toFixed(1)},204 A${r.toFixed(2)},${r.toFixed(2)} 0 0 1 ${a.toFixed(1)},204 Z" fill="${i % 2 ? '#ffffff' : '#b3203f'}"/>`; }),
+    `<rect x="128" y="236" width="256" height="140" fill="#fff"/><rect x="148" y="266" width="62" height="58" rx="8" fill="${INK}"/><rect x="302" y="266" width="62" height="58" rx="8" fill="${INK}"/><rect x="226" y="282" width="60" height="94" rx="8" fill="${INK}"/><rect x="108" y="372" width="296" height="14" rx="7" fill="#fff"/>`,
   ],
   // three stacked coins
   payroll: [
