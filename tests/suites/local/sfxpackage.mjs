@@ -5,7 +5,7 @@ import { q, USERS, PASSWORD } from '../../lib/db.mjs';
 
 export default async function run({ browser, stack }) {
   const s = suite('Theme packages', 'Upload check: accepted themes import as a draft, bad ones are refused with every reason.');
-  await q("update tenant_settings set features = features || '{\"storefront_developer\":true}' where tenant_id = (select id from tenants where slug='testcafe')");
+  await q("update tenant_settings set features = features || '{\"storefront_developer\":true,\"storefront\":true}' where tenant_id = (select id from tenants where slug='testcafe')");
   const ctx = await newCtx(browser, stack, { w: 1280, h: 800 }); const page = await ctx.newPage();
   await page.goto(stack.url('testcafe', '/storefront.html'), { waitUntil: 'load' }); await page.waitForTimeout(800);
   const call = (pkg, dry) => page.evaluate(async ([e, p, pk, d]) => { const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p });
@@ -36,6 +36,12 @@ export default async function run({ browser, stack }) {
   }, 'major');
   await s.check('The collection list section is accepted', async () => {
     const r = await call({ ...good, content: { sections: [{ id: 'c1', type: 'collection_list', props: { heading: 'Shop', count: '6' } }] } }, true); assert(r.ok === true, JSON.stringify(r));
+  }, 'major');
+  await s.check('The Full store starter builds a section-based home as a new draft theme', async () => {
+    const r = await page.evaluate(async ([e, p]) => { const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p });
+      const a = await c.rpc('sfx_theme_install_create', { p: { name: 'Full test', starter: 'full', base: 'classic' } }); if (a.error) return { error: a.error.message };
+      const l = (await c.rpc('sfx_theme_install_list')).data.find((i) => i.id === a.data.installId); return { types: ((l.draftContent || {}).sections || []).map((x) => x.type) }; }, [USERS.cafeOwner, PASSWORD]);
+    assert(!r.error && r.types.join() === 'announcement,hero,featured_collection,collection_list,image_text,newsletter,faq', JSON.stringify(r));
   }, 'major');
   s.done();
 }
