@@ -321,3 +321,22 @@ html.ui-modern .tile:not(.has-img) .nm{padding:0;font-size:14.5px;-webkit-line-c
 html.ui-modern .tile:not(.has-img) .pr{padding:0}
 html.ui-modern .tile .pr{display:flex;align-items:center;justify-content:space-between;gap:6px}
 html.ui-modern .tile .qty{top:10px;right:10px}
+
+/* ===== phone header like AUZsStyle: light header with a shop pill (logo + name), rounded grey sheet below, no rule ===== */
+.navbar .brandpill{display:none}
+@media (max-width:899px){
+  .navbar{background:#f5f5f6;border-bottom:0;min-height:56px;padding:max(8px,env(safe-area-inset-top)) 12px 8px 12px;gap:8px}
+  .navbar .brandpill{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px 0 8px;border-radius:22px;background:rgba(228,228,232,.7);max-width:62vw;white-space:nowrap;box-shadow:none}
+  .navbar .brandpill b{font-size:16px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis}
+  .navbar .brandpill .pill-logo{width:26px;height:26px;border-radius:8px;object-fit:cover;flex:none;background:var(--card)}
+  .navbar .brandpill .pill-logo.mark{background:none}
+  .navbar .title{display:none}
+  .navbar .title.keep{display:block;opacity:1;width:auto;flex:0 1 auto;font-size:15px}
+  .navbar #net{margin-left:auto}
+  .main>.body{background:var(--bg);border-radius:28px 28px 0 0}
+  .main{background:#f5f5f6}
+}
+:root[data-theme=dark] .navbar{background:#1b1b1d}
+:root[data-theme=dark] .navbar .brandpill{background:rgba(255,255,255,.1)}
+:root[data-theme=dark] .main{background:#1b1b1d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .navbar,:root:not([data-theme=light]) .main{background:#1b1b1d}:root:not([data-theme=light]) .navbar .brandpill{background:rgba(255,255,255,.1)}}
