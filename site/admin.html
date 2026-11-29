@@ -1839,8 +1839,8 @@ const NICHE_LABEL = { custom: 'Custom-built', cafe: 'Café / restaurant / bar / 
 // sage = money, slate = people/ops, amber = mobile shop.
 const TONE = { crm: 'wine', billing: 'wine', inventory: 'wine', purchases: 'wine', membership: 'wine', salon: 'sand', booking: 'sand', website_builder: 'sand', tasks: 'slate', helpdesk: 'slate', accounting: 'sage' };
 const featTone = (k) => 'tone-' + (TONE[k] || 'slate');
-const FEATURE_LABEL = { salon: 'AUZslab Salon', crm: 'CRM', booking: 'Booking', billing: 'Billing', inventory: 'Inventory', website_builder: 'Website Builder', membership: 'Memberships', helpdesk: 'Helpdesk', tasks: 'Tasks', purchases: 'Purchases', accounting: 'AUZsLedger', style: 'AUZsStyle' };
-const PRODUCT_KEYS = new Set(['accounting', 'style', 'salon']);
+const FEATURE_LABEL = { pos: 'AUZsPOS', self_order: 'QR ordering', salon: 'AUZslab Salon', crm: 'CRM', booking: 'Booking', billing: 'Billing', inventory: 'Inventory', website_builder: 'Website Builder', membership: 'Memberships', helpdesk: 'Helpdesk', tasks: 'Tasks', purchases: 'Purchases', accounting: 'AUZsLedger', style: 'AUZsStyle' };
+const PRODUCT_KEYS = new Set(['pos', 'accounting', 'style', 'salon']);
 
 
 async function loadThemeSubmissions() {
@@ -2606,6 +2606,8 @@ function loadSetupQueue() {
 // so CRM, billing, inventory etc. are never ticked separately. keys[0] is the product's own key. Kitchen (db/264)
 // is its own module in module_catalogue, not bundled into POS, so it is its own toggle here too.
 const SELLABLE = [
+  { id: 'pos', label: 'AUZsPOS', keys: ['pos'], note: 'Restaurant and cafe point of sale: tables, kitchen, billing, register, admin console' },
+  { id: 'qr', label: 'QR ordering', keys: ['self_order'], note: 'Guests order from the table QR or the website (needs AUZsPOS)' },
   { id: 'ledger', label: 'AUZsLedger', keys: ['accounting'], note: 'Accounting and GST books' },
   { id: 'sty', label: 'AUZsStyle', keys: ['style'], note: 'Clothing and footwear shop: sizes, colours, billing, analytics' },
   { id: 'sfx', label: 'Online store (storefront)', keys: ['storefront'], note: 'Product catalogue, orders, themes and domains. Can be built from the AUZsStyle catalogue' },

@@ -175,6 +175,7 @@ input:disabled+.slider{opacity:.4;cursor:default}
       <a href="#" id="openPosLink" target="_blank" rel="noopener" class="" style="display:none"><span id="openPosLabel">Open POS system</span></a>
       <button class="" id="helpLink" type="button"><span>Help &amp; report a problem</span></button>
       <button class="" id="signOutNavBtn" type="button" style="color:#b3261e"><span>Sign out</span></button>
+      <a href="#" id="openPosAppLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsPOS</span></a>
       <a href="#" id="openAccountsLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open Accounting</span></a>
       <a href="#" id="openMobLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsMob</span></a>
     </nav>
@@ -590,6 +591,10 @@ async function boot() {
     $('#openPosLink').style.display = '';
     $('#openPosLink').href = 'https://' + DASH.tenant.slug + '.auzslab.in/salon/admin/';
   }
+  const posOn = (DASH.features || {}).pos === true && (DASH.enabled_features || {}).pos !== false;
+  if (posOn && DASH.tenant.niche !== 'salon') { $('#openPosAppLink').style.display = ''; $('#openPosAppLink').href = 'https://auzspos.auzslab.in/index.html'; }
+  // the shared demo business goes straight into the POS (add ?stay to see this page)
+  if (posOn && DASH.tenant.slug === 'demo' && !/[?&]stay\b/.test(location.search) && window.auzGo) { window.auzGo('/index.html'); return; }
   const accountingOn = (DASH.features || {}).accounting === true && (DASH.enabled_features || {}).accounting !== false;
   if (accountingOn) { $('#openAccountsLink').style.display = ''; $('#openAccountsLink').href = 'https://auzsledger.auzslab.in/accounts.html'; }
   const mobileOn = (DASH.features || {}).mobile === true && (DASH.enabled_features || {}).mobile !== false;
