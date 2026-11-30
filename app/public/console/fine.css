@@ -80,3 +80,14 @@ textarea{font-family:inherit}
 .substrip::-webkit-scrollbar{display:none}
 .substrip button{flex:0 0 auto;padding:6px 13px;border-radius:99px;background:#fff;box-shadow:0 0 0 .5px var(--sep);font-size:13.5px;font-weight:600;color:var(--label)}
 .substrip button.on{background:var(--accent);color:var(--on-accent);box-shadow:none}
+/* metric tiles: compact, label + figure left, small bars right; never a big hero or long empty card */
+.kpis.kx,.kpis.kx[data-kg]{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;background:none;box-shadow:none;padding:0;border-radius:0;overflow:visible;margin-bottom:12px}
+.kpis.kx .kpi,.kpis.kx[data-kg] .kpi{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff!important;color:var(--label)!important;border:0;border-radius:16px;box-shadow:var(--sh)!important;padding:10px 14px;min-height:0;grid-column:auto!important}
+.kpis.kx .kpi .l{font-size:12px;font-weight:600;color:var(--label2)!important;order:0}
+.kpis.kx .kpi .v{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:1px;color:var(--label)!important}
+.kpis.kx .kpi .s{font-size:11.5px;color:var(--label2)}
+.kpis.kx .kpi .kt{min-width:0}
+.kpis.kx .kpi .ks{flex:0 0 64px;height:30px;opacity:.9}
+.kpis.kx .kpi .ks svg{width:100%;height:100%;display:block}
+.kpis.kx .kpi.k-hero,.kpis .kpi.k-hero{background:#fff!important}
+.card .chart svg{max-height:170px;width:100%}
