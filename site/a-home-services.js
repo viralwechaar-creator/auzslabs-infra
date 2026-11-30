@@ -95,22 +95,29 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
       reveal.unobserve(entry.target);
     });
   }, {threshold: .12});
-  // A photo/video that scrolls into view before its own bytes have arrived used to pop in the
-  // instant the network finished, with no transition -- it read as "blank tile, then it just
-  // appears." Gate those specifically on their own load event, so the one reveal animation
-  // (ah-reveal/ah-rise-in) always runs once real content is behind it, whichever happens last:
-  // scrolling into view, or the fetch finishing. Plain text (the gallery header, the spotlight
-  // cards' copy) has nothing to wait for and keeps observing immediately, same as before.
-  const mediaReady = (el) => (el.tagName === 'IMG' ? el.complete && el.naturalWidth > 0 : el.readyState >= 2);
+  // A photo that scrolls into view before its own bytes have arrived used to pop in the instant
+  // the network finished, with no transition -- it read as "blank tile, then it just appears."
+  // Gate images specifically on their own load event, so the one reveal animation (ah-reveal/
+  // ah-rise-in) always runs once the real photo is behind it, whichever happens last: scrolling
+  // into view, or the fetch finishing. Plain text (the gallery header, the spotlight cards' copy)
+  // has nothing to wait for and keeps observing immediately, same as before.
+  //
+  // Video is deliberately NOT gated here, even the gallery's own eager ones: every gallery video
+  // has a poster image that already covers the "blank tile" concern on its own, and on the mobile
+  // horizontal-swipe row this IntersectionObserver only sees vertical visibility -- a video sitting
+  // further along the row counts as "in view" the instant the row's section scrolls up, even while
+  // it's still clipped off to the side by the scrolling container, so it would never fire
+  // loadeddata (nothing is playing it yet) and would stay invisible until manually swiped into
+  // view and played by the separate 45%-visibility autoplay observer below -- a real deadlock that
+  // shipped once already. The spotlight cards' videos are lazy for an unrelated reason (data-src,
+  // preload="none", loaded only once a card becomes active) and reveal on scroll like plain text
+  // for the same "poster already covers it" reason.
+  const mediaReady = (el) => el.complete && el.naturalWidth > 0;
   sections.forEach(element => {
     element.classList.add('ah-reveal-pending');
-    // Only the gallery's own img/video (a real src, eager-ish) are gated here -- the spotlight
-    // cards' videos are deliberately lazy (data-src, preload="none", loaded only once a card
-    // becomes active) and would never fire loadeddata while inactive; their poster image already
-    // covers the "blank tile" concern, so those cards just reveal on scroll like plain text.
-    const media = element.matches('img,video') && element.hasAttribute('src') ? element : null;
+    const media = element.matches('img') && element.hasAttribute('src') ? element : null;
     if (media && !mediaReady(media)) {
-      media.addEventListener(media.tagName === 'IMG' ? 'load' : 'loadeddata', () => reveal.observe(element), {once: true});
+      media.addEventListener('load', () => reveal.observe(element), {once: true});
     } else {
       reveal.observe(element);
     }
