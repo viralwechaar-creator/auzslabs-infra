@@ -19,20 +19,28 @@
   const OUT_MS = 320, OUT_EASE = 'cubic-bezier(.55,0,.85,.45)';
   const IN_MS = 460, IN_EASE = 'cubic-bezier(.15,.65,.3,1)';
 
-  // Plain CSS transitions + transform, driven with explicit style writes and a forced reflow (the
-  // classic FLIP technique) instead of the Web Animations API. An earlier version used el.animate()
-  // with the standalone `translate` CSS property and a fill:'forwards'/cancel() handoff between the
-  // outgoing and incoming animation -- this still blinked on a real device even after fixing the
-  // cancel() timing, which points at the browser's own WAAPI handling of the standalone translate/
-  // scale/rotate properties (Safari/WebKit has a documented history of inconsistent support for
-  // animating those specifically through .animate(), vs. the long-solid `transform` + CSS transitions
-  // path used here). This has no cancel()/ready-promise race at all: only one transition is ever
-  // active on the line at a time, sequenced strictly through transitionend.
+  // Plain CSS transitions + transform, driven with explicit style writes (the classic FLIP
+  // technique) instead of the Web Animations API, which had its own cross-engine issues (see git
+  // history of this file for the earlier attempts).
+  //
+  // The actual root cause of "fades but new text just pops in, no slide, ever": a.css's own
+  // page-load entrance animation. `.aw>*{...animation:awUp .9s ... forwards...}` (a.css) runs once
+  // per line on load, and `forwards` fill-mode means that once it finishes, it keeps overriding
+  // `transform` on that element indefinitely -- it wins the cascade over any later inline
+  // `el.style.transform` assignment, forever, not just during the 0.9s it visibly runs. So every
+  // rotation swap's transform write was silently winning nothing: confirmed directly (instrumented
+  // computed style after the entrance settles: setting transform has no visible effect while
+  // `getComputedStyle(line).animationName` still reads "awUp"; setting `animation:'none'` on the
+  // same element makes the exact same transform assignment take effect immediately). Opacity was
+  // never touched by that animation, which is why only the fade ever worked. Releasing the hold
+  // with `line.style.animation = 'none'` once, before this code ever needs to move the line, fixes
+  // it outright -- no FLIP timing trick was ever the real problem.
   function swap(line, value) {
     if (reduced.matches || line.textContent === value) {
       line.textContent = value;
       return;
     }
+    line.style.animation = 'none'; // release a.css's forwards-filled entrance animation's permanent hold on transform (see comment above) -- a no-op after the first call
 
     let done = false;
     const finishOut = () => {
@@ -41,17 +49,17 @@
       line.removeEventListener('transitionend', finishOut);
       line.textContent = value;
 
-      // Jump to the incoming start position with no transition, force a reflow so the browser
-      // actually paints that jump, then transition back to resting -- without the forced reflow the
-      // browser can coalesce the jump and the transition-back into one frame and the slide/fade never
-      // renders, which looks exactly like a blink.
       line.style.transition = 'none';
       line.style.transform = 'translateY(110%)';
       line.style.opacity = '0';
-      void line.offsetHeight; // eslint-disable-line no-unused-expressions -- forces the reflow above
-      line.style.transition = `opacity ${IN_MS}ms ${IN_EASE}, transform ${IN_MS}ms ${IN_EASE}`;
-      line.style.transform = 'translateY(0)';
-      line.style.opacity = '1';
+      void line.offsetHeight; // eslint-disable-line no-unused-expressions -- commits the jump above as a real layout
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          line.style.transition = `opacity ${IN_MS}ms ${IN_EASE}, transform ${IN_MS}ms ${IN_EASE}`;
+          line.style.transform = 'translateY(0)';
+          line.style.opacity = '1';
+        });
+      });
     };
 
     line.style.transition = `opacity ${OUT_MS}ms ${OUT_EASE}, transform ${OUT_MS}ms ${OUT_EASE}`;
