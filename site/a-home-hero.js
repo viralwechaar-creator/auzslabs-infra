@@ -28,13 +28,20 @@
     );
     outgoingMotion.onfinish = () => {
       line.textContent = value;
-      if (!reduced.matches) {
-        line.animate(
-          [{translate: '0 110%', opacity: 0}, {translate: '0 0', opacity: 1}],
-          {duration: 460, easing: 'cubic-bezier(.15,.65,.3,1)', fill: 'backwards'}
-        );
+      if (reduced.matches) {
+        outgoingMotion.cancel();
+        return;
       }
-      outgoingMotion.cancel();
+      const incomingMotion = line.animate(
+        [{translate: '0 110%', opacity: 0}, {translate: '0 0', opacity: 1}],
+        {duration: 460, easing: 'cubic-bezier(.15,.65,.3,1)', fill: 'backwards'}
+      );
+      // Cancelling outgoingMotion here (same tick as starting incomingMotion) left a gap frame where
+      // neither animation's effect was committed yet -- the line flashed to its un-animated resting
+      // style (fully visible, no translate) for one frame before the fade-in took over. Waiting for
+      // incomingMotion.ready guarantees its effect is actually in place first, so the hold from
+      // outgoingMotion's fill:'forwards' is never released before something else is holding the line hidden.
+      incomingMotion.ready.then(() => outgoingMotion.cancel()).catch(() => {});
     };
   }
 
