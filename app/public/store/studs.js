@@ -72,7 +72,7 @@
         l.href = 'https://fonts.googleapis.com/css2?family=Dosis:wght@400;500;600&family=Inter:wght@400;500;600;900&display=swap'; document.head.append(l);
       }
       if (!document.getElementById('studs-global')) { const g = document.createElement('style'); g.id = 'studs-global'; g.textContent = 'body.studs-on #app{display:none!important}#studs-host{display:block}#studs-host[hidden]{display:none!important}'; document.head.append(g); }
-      cssText = await (await fetch('/store/studs.css?v=7')).text();
+      cssText = await (await fetch('/store/studs.css?v=8')).text();
     })();
     return ready;
   }

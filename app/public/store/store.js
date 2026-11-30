@@ -1245,7 +1245,7 @@ V.home = (v) => {
   if (fallback.length) {
     let i = 0; const sls = fallback.map((u, k) => E('div', { class: 'sl' + (k === 0 ? ' on' : '') }, E('img', { src: u, alt: '', loading: k ? 'lazy' : 'eager' })));
     const dots = E('div', { class: 'dots' }, fallback.length > 1 ? fallback.map((_, k) => E('i', { class: k === 0 ? 'on' : '' })) : null);
-    hero = E('section', { class: 'hero' }, ...sls, dots, E('div', { class: 'cap' }, E('div', { class: 't' }, c.heroTitle || D.shop.name), E('a', { class: 'btn', href: link('shop') }, c.heroCta || 'Shop now')));
+    hero = E('section', { class: 'hero' }, ...sls, dots, E('div', { class: 'cap' }, E('h1', { class: 't', style: { margin: 0, fontWeight: 'inherit' } }, c.heroTitle || D.shop.name), E('a', { class: 'btn', href: link('shop') }, c.heroCta || 'Shop now')));
     if (fallback.length > 1) { const t = setInterval(() => { if (!document.body.contains(hero)) return clearInterval(t); sls[i].classList.remove('on'); dots.children[i].classList.remove('on'); i = (i + 1) % sls.length; sls[i].classList.add('on'); dots.children[i].classList.add('on'); }, 5200); }
   } else hero = E('section', { class: 'hero empty' }, E('div', { class: 'big' }, D.shop.name), E('a', { class: 'btn', href: link('shop'), style: { position: 'absolute', bottom: '24px' } }, 'Shop now'));
   v.append(hero);
@@ -1479,7 +1479,7 @@ V.p = (v, id) => {
     const displayedPrice = minimal ? chosen?.price ?? vs[0]?.price ?? s.price : s.price;
     const discount = discPct({ ...s, price: displayedPrice });
     info.append(
-      E('div', null, E('div', { class: 'nm' }, E('span', null, s.name), E('button', { class: 'ic', 'aria-label': 'Save', onclick: () => { toggleWish(s.id); paintInfo(); } }, E('span', { style: { display: 'contents' } }, icon('mark')))),
+      E('div', null, E('div', { class: 'nm' }, E('h1', { style: { margin: 0, font: 'inherit', letterSpacing: 'inherit', display: 'inline' } }, s.name), E('button', { class: 'ic', 'aria-label': 'Save', onclick: () => { toggleWish(s.id); paintInfo(); } }, E('span', { style: { display: 'contents' } }, icon('mark')))),
         E('div', { class: 'pr' }, inr(displayedPrice), discount > 0 ? [E('s', null, inr(s.mrp)), E('b', null, discount + '% off')] : null)),
       colours(s).length ? E('div', { class: 'fx' }, E('span', { class: 'lbl' }, 'Colour · ' + colour), E('div', { class: 'dots2', style: { marginTop: '8px' } }, colours(s).map((c) => E('button', { class: c === colour ? 'on' : '', 'aria-label': c, onclick: () => { colour = c; size = ''; cur = 0; paintGal(); paintInfo(); } }, E('span', { class: 'c', style: { background: hex(c) } }))))) : null,
       sizesOf(s).length ? E('div', { class: 'fx' }, E('div', { style: { display: 'flex', justifyContent: 'space-between' } }, E('span', { class: 'lbl' }, modelOptions ? 'Model' : 'Size'), hasSizeGuide ? E('button', { class: 'tiny', style: { textDecoration: 'underline', color: 'var(--mut)' }, onclick: sizeGuide }, 'Size guide') : null),
@@ -2211,3 +2211,10 @@ async function boot() {
   if (PREVIEW_T) { const u = new URL(location.href); u.searchParams.delete('preview'); document.body.append(E('div', { class: 'prevbar' }, E('span', null, 'Preview of the ' + PREVIEW_T[0].toUpperCase() + PREVIEW_T.slice(1) + ' design with your own products. Your live store is unchanged.'), E('a', { href: u.toString() }, 'Exit preview'))); }
 }
 boot();
+
+// audit fix: bespoke themes (Studs, Kaarigari, Outpace) draw their own pages and never call setMeta, so they had no
+// canonical link. Add one (page address without the #route, like the generic fallback) whenever it is missing.
+(function ensureCanonical() {
+  const put = () => { try { if (!document.head.querySelector('link[rel="canonical"]')) { const l = document.createElement('link'); l.rel = 'canonical'; l.href = location.origin + location.pathname; document.head.append(l); } } catch (e) { /* best effort */ } };
+  put(); window.addEventListener('hashchange', put); setTimeout(put, 1500); setTimeout(put, 4000);
+})();

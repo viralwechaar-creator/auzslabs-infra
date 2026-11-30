@@ -120,7 +120,7 @@ function build(D) {
   const renRows = prods.map((l) => `<tr><td>${esc(l.label)}</td><td>${l.plan === 'year' ? 'Yearly' : 'Monthly'}</td><td>${esc(longDate(l.renewal))}</td><td class="r">${esc(money(l.net + l.gst_amt))} ${l.plan === 'year' ? 'per year' : 'per month'}</td></tr>`).join('');
   const fromAddr = esc(CO.address || ''), co = esc(CO.legalName || 'AUZslab');
   return `
-  <div class="row"><div><h1 class="h1">Invoice</h1><div class="no">${esc(D.invoice_no || '')}</div></div><img class="hlogo" src="logo.png" alt="AUZslab"></div>
+  <div class="row"><div><h1 class="h1">Invoice</h1><div class="no">${esc(D.invoice_no || '')}</div></div><img class="hlogo" src="logo.png" alt="AUZslab" width="534" height="194"></div>
   <div class="cols">
     <div><h2 class="h2">From</h2><div class="kv"><span>Name</span><b>${co}</b><span>GSTIN</span><b>${esc(CO.gstin || '')}</b><span>Address</span><b>${fromAddr}</b><span>Phone</span><b>${esc(CO.phone || '')}</b><span>Email</span><b>${esc(CO.grievanceEmail || '')}</b></div></div>
     <div><h2 class="h2">To</h2><div class="kv"><span>Name</span><b>${esc(D.business_name || '')}</b>${D.contact_name ? `<span>Contact</span><b>${esc(D.contact_name)}</b>` : ''}${D.gstin ? `<span>GSTIN</span><b>${esc(D.gstin)}</b>` : '<span>GSTIN</span><b>Unregistered</b>'}${D.address ? `<span>Address</span><b>${esc(D.address)}</b>` : ''}${st ? `<span>State</span><b>${esc(st)} (${esc(D.state_code)})</b>` : ''}<span>Phone</span><b>${esc(D.phone || '')}</b>${D.email ? `<span>Email</span><b>${esc(D.email)}</b>` : ''}</div></div>
