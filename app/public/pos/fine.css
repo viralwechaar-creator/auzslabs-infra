@@ -684,3 +684,20 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .sec-h h3::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--label)}
 .tbl-tile{box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 8px 18px -12px rgba(0,0,0,.3)!important;background:linear-gradient(180deg,#fff,#f6f6f7)}
 @media (max-width:899px){.kpis[data-kg] .kpi span{font-size:9.5px;letter-spacing:.02em;white-space:normal}}
+
+/* ===== Life pass 2: initials on photo-less tiles, friendlier empty states, tinted stat dots ===== */
+.tile .ini{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--label2);background:rgba(255,255,255,.75);box-shadow:0 0 0 .5px rgba(0,0,0,.1)}
+.tile{position:relative}
+.tile.has-img .ini{display:none}
+.empty svg{width:48px!important;height:48px!important;padding:12px;border-radius:50%;background:var(--fill2);color:var(--label2);margin-bottom:6px!important;box-sizing:border-box}
+.card:has(>.empty){background-image:radial-gradient(240px 120px at 50% 0,rgba(0,0,0,.035),transparent 70%)}
+.empty b{font-size:15px}
+.kpis[data-kg] .kpi span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--label3);vertical-align:1px}
+.kpis[data-kg] .kpi:nth-child(1) span::before{background:var(--blue)}
+.kpis[data-kg] .kpi:nth-child(2) span::before{background:var(--purple)}
+.kpis[data-kg] .kpi:nth-child(3) span::before{background:var(--orange)}
+.kpis[data-kg] .kpi:nth-child(4) span::before{background:var(--red)}
+.kpis[data-kg] .kpi:nth-child(5) span::before{background:var(--green)}
+.kpis[data-kg] .kpi:nth-child(6) span::before{background:var(--teal)}
+.kpis[data-kg] .kpi:nth-child(8) span::before{background:var(--label)}
+.tile:has(.qty) .ini{display:none}

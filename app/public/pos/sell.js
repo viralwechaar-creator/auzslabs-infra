@@ -47,7 +47,7 @@ function itemTile(i, q) {
   const price = i.sizes && i.sizes.length ? i.sizes.map((s) => inr(s.p)).slice(0, 2).join(' / ') : inr(i.price);
   const why = itemOffWhy(i, S.cur && S.cur.type);
   return h('button', { class: 'tile' + (i.img ? ' has-img' : '') + (why ? ' off' : ''), onclick: () => (why ? toast(i.name + ': ' + why, { err: true }) : addItemFlow(i)), 'aria-label': i.name },
-    i.img ? h('img', { src: i.img, alt: '', loading: 'lazy' }) : null,
+    i.img ? h('img', { src: i.img, alt: '', loading: 'lazy' }) : h('span', { class: 'ini', 'aria-hidden': 'true' }, String(i.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()),
     h('div', { class: 'nm' }, i.name, i.combo ? ' ' : null),
     why ? h('div', { class: 'offwhy' }, why) : null,
     h('div', { class: 'pr' }, h('span', null, isRetail() ? inr(i.price) + ' · ' + variantQty(i) + ' left' : price), !isRetail() ? h('i', { class: 'vmark ' + (i.veg || 'veg'), title: VEG[i.veg || 'veg'] }) : null),
