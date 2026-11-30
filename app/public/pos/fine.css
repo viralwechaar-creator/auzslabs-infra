@@ -640,3 +640,47 @@ html.ui-modern .page .seg button[aria-selected=true]{background:var(--label)!imp
   .side .themesw{margin:2px 0 0!important}
   .side .themesw .seg button{min-height:26px!important;font-size:12px!important}
 }
+
+/* ===== Life pass: depth, motion, tinted icons (same black / white / grey theme) ===== */
+/* soft top light + raised cards */
+html:not([data-theme=dark]) #body,html:not([data-theme=dark]) .main{background-image:radial-gradient(1100px 380px at 72% -140px,#fff 0%,rgba(255,255,255,0) 70%)}
+.card,.kpis[data-kg],.kc,.tbl-tile,.sec .list,.md{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(0,0,0,.05),0 10px 24px -14px rgba(0,0,0,.22)!important}
+.tbl-tile,.tile,.kc,.page .list:has(>.li>.pill)>.li{transition:transform .18s cubic-bezier(.2,.9,.3,1),box-shadow .18s ease}
+@media (hover:hover){.tbl-tile:hover,.tile:hover,.kc:hover,.page .list:has(>.li>.pill)>.li:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 4px rgba(0,0,0,.06),0 16px 30px -14px rgba(0,0,0,.3)!important}}
+button:active,.tile:active,.tbl-tile:active,.tender:active{transform:scale(.97)}
+button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease,box-shadow .18s ease}
+/* black primary buttons get a faint gradient */
+.btn.pri,.btn.primary,button.pri,.pillbtn.pri,.side button.on,.cat-on{background-image:linear-gradient(180deg,#2c2c2f,#111)}
+/* page content rises in */
+@keyframes lifeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .page>*,.sell .items .tile,.tbl-tile,.kc{animation:lifeUp .38s cubic-bezier(.2,.8,.3,1) both}
+  .page>*:nth-child(2){animation-delay:.04s}.page>*:nth-child(3){animation-delay:.08s}.page>*:nth-child(4){animation-delay:.12s}.page>*:nth-child(5){animation-delay:.16s}
+  .sell .items .tile:nth-child(-n+24){animation-delay:calc(var(--i,0)*0)}
+  .sell .items .tile:nth-child(3n+2){animation-delay:.03s}.sell .items .tile:nth-child(3n){animation-delay:.06s}
+}
+/* sidebar icons: tinted tiles per section */
+.side .nav button>svg:first-child,.side .nav button>.ic{padding:5px;box-sizing:content-box;border-radius:9px;background:var(--fill2);width:20px;height:20px;transition:background-color .18s}
+.side [data-nav=tables]>svg{background:var(--blue-bg);color:var(--blue)}
+.side [data-nav=sell]>svg{background:var(--green-bg);color:var(--green)}
+.side [data-nav=orders]>svg{background:var(--orange-bg);color:var(--orange)}
+.side [data-nav=kitchen]>svg{background:var(--red-bg);color:var(--red)}
+.side [data-nav=reservations]>svg{background:var(--purple-bg);color:var(--purple)}
+.side [data-nav=register]>svg{background:var(--teal-bg);color:var(--teal)}
+.side [data-nav=kot]>svg{background:var(--orange-bg);color:var(--orange)}
+.side .nav button.on>svg{background:rgba(255,255,255,.16);color:#fff}
+.side .nav button{transition:background-color .2s ease,color .2s ease}
+/* phone tab bar icons tinted when not selected */
+.tabbar button[data-nav=tables]:not(.on) svg{color:var(--blue)}.tabbar button[data-nav=sell]:not(.on) svg{color:var(--green)}
+.tabbar button[data-nav=orders]:not(.on) svg{color:var(--orange)}.tabbar button[data-nav=kitchen]:not(.on) svg{color:var(--red)}
+/* item tiles without a photo: soft rotating tints instead of flat white */
+.sell .items .tile:not(.has-img):nth-child(5n+1){background:linear-gradient(160deg,#fff,var(--blue-bg))}
+.sell .items .tile:not(.has-img):nth-child(5n+2){background:linear-gradient(160deg,#fff,var(--green-bg))}
+.sell .items .tile:not(.has-img):nth-child(5n+3){background:linear-gradient(160deg,#fff,var(--orange-bg))}
+.sell .items .tile:not(.has-img):nth-child(5n+4){background:linear-gradient(160deg,#fff,var(--purple-bg))}
+.sell .items .tile:not(.has-img):nth-child(5n){background:linear-gradient(160deg,#fff,var(--teal-bg))}
+/* section headings get a small ink marker */
+.sec-h h3{display:flex;align-items:center;gap:8px}
+.sec-h h3::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--label)}
+.tbl-tile{box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 8px 18px -12px rgba(0,0,0,.3)!important;background:linear-gradient(180deg,#fff,#f6f6f7)}
+@media (max-width:899px){.kpis[data-kg] .kpi span{font-size:9.5px;letter-spacing:.02em;white-space:normal}}
