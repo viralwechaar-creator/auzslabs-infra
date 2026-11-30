@@ -2860,9 +2860,19 @@ function calcQuote(Q, stateCode) {
   return { lines, subtotal: sub, discount: dis, taxable: tax, intra, cgst: intra ? Math.round(g * 50) / 100 : 0, sgst: intra ? g - Math.round(g * 50) / 100 : 0, igst: intra ? 0 : g, gst: g, round, total };
 }
 
-// There is no price list any more: every quote is typed by the admin. Only two defaults are kept:
-// Some products carry no GST; only some can be monthly.
-const GST_EXEMPT = ['mobile', 'scan'], MONTHLY_OK = ['pos', 'self_order'];
+// There is no price list any more: every quote is typed by the admin, who can always change these
+// numbers before sending. What follows are just sensible STARTING defaults for the new yearly rate
+// card (owner, Nov 2026): Offline Billing Rs 5,999 + GST/year for one fully offline device (only a
+// product with a genuine offline-capable staff app qualifies -- today that is AUZsMob only: AUZsStyle,
+// AUZsLedger and AUZslab Salon are server-authoritative/cloud apps and always quote at the Cloud
+// Software rate); Cloud Software Rs 11,599 + GST/year per app, or Rs 9,999 + GST/year per app when
+// the SAME request also asked for a website (addon_website); Website itself and Enterprise/integration
+// add-ons are never auto-priced here -- they stay custom/typed lines, same as before. Nothing here is
+// GST-exempt any more (the old mobile/scan exemption predates this rate card, which is quoted "+GST"
+// across every tier); only some products can be billed monthly.
+const OFFLINE_CAPABLE = ['mobile']; // AUZsMob: genuinely offline-first (IndexedDB + outbox sync)
+const RATE_OFFLINE_YEAR = 5999, RATE_CLOUD_YEAR = 11599, RATE_CLOUD_YEAR_WITH_WEBSITE = 9999;
+const GST_EXEMPT = [], MONTHLY_OK = ['pos', 'self_order'];
 const ADDON_NAME = { addon_hardware: 'Hardware integration', addon_website: 'Website', addon_whatsapp: 'WhatsApp automation' };
 async function ensurePrices() {
   if (!ordPrices) ordPrices = Object.fromEntries(GST_EXEMPT.map((k) => [k, { gst_exempt: true }]));
@@ -2871,9 +2881,15 @@ async function ensurePrices() {
 
 function defaultQuote(o, defGst) {
   const g = num(defGst), items = [], custom = [];
+  const hasWebsite = (o.products || []).includes('addon_website');
   (o.products || []).forEach((k) => {
     if (ADDON_NAME[k]) custom.push({ label: ADDON_NAME[k], amount: 0, gst: g });
-    else if (PROD_NAME[k]) items.push({ key: k, plan: MONTHLY_OK.includes(k) ? 'month' : 'year', rate: 0, discount: 0, gst: GST_EXEMPT.includes(k) ? 0 : g });
+    else if (PROD_NAME[k]) {
+      const offline = OFFLINE_CAPABLE.includes(k) && !MONTHLY_OK.includes(k);
+      const rate = MONTHLY_OK.includes(k) ? 0 : offline ? RATE_OFFLINE_YEAR : (hasWebsite ? RATE_CLOUD_YEAR_WITH_WEBSITE : RATE_CLOUD_YEAR);
+      const note = MONTHLY_OK.includes(k) ? undefined : offline ? ' (Offline Billing, one device, yearly)' : (hasWebsite ? ' (Cloud Software, website rate, yearly)' : ' (Cloud Software, yearly)');
+      items.push({ key: k, plan: MONTHLY_OK.includes(k) ? 'month' : 'year', rate, discount: 0, gst: g, label: note ? PROD_NAME[k] + note : undefined });
+    }
   });
   return { items,
     onboarding: { on: o.kind === 'new', amount: ONBOARDING_DEFAULT, gst: 0 },
