@@ -116,7 +116,6 @@
   window.addEventListener('pageshow', updateHeader);
   updateHeader();
 
-  const control = document.querySelector('.ah-film-toggle');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let wantsPlayback = !reduced.matches;
   let onScreen = true;
@@ -130,17 +129,6 @@
     film.play().catch(() => {});
   }
 
-  function updateControl() {
-    control.textContent = film.paused ? 'Play background' : 'Pause background';
-  }
-
-  control.hidden = false;
-  control.addEventListener('click', () => {
-    wantsPlayback = film.paused;
-    updatePlayback();
-  });
-  film.addEventListener('play', updateControl);
-  film.addEventListener('pause', updateControl);
   reduced.addEventListener('change', () => {
     wantsPlayback = !reduced.matches;
     updatePlayback();
@@ -150,5 +138,4 @@
     onScreen = entry.isIntersecting;
     updatePlayback();
   }).observe(film);
-  updateControl();
 })();
