@@ -231,8 +231,22 @@ function otherLinks(nav){
 const TABS_NEW=[['dashboard','Overview','home'],['daily/live','Live','live'],['menu/items','Items','menu'],['rep/sales','Reports','rep']];
 function openMore(){
  const old=document.querySelector('.more-sheet');if(old)old.remove();
- const close=()=>{const e=document.querySelector('.more-sheet');if(e)e.remove();S.closeMore=null;document.documentElement.classList.remove('auz-lock')};
- const sheet=h('div',{class:'mwrap more-sheet'},h('div',{class:'msheet'},h('div',{class:'mtop'},h('button',{type:'button',class:'mdone',onclick:close},'Done'),h('b',{},'More'),h('a',{class:'mbell',href:'https://auzslab.in/account.html#notifications','aria-label':'Notifications'},ic('bell',18))),h('div',{class:'mbody'},otherLinks(newNav()))));
+ const close=()=>{const e=document.querySelector('.more-sheet');if(e)e.remove();S.closeMore=null;S.moreCat=null;document.documentElement.classList.remove('auz-lock')};
+ const body=h('div',{class:'mbody'});
+ const row=(icon,label,fn,href,sub)=>{const kids=[h('i',{class:'mt'},ic(icon||'menu3',18)),h('span',{class:'ml'},label),ic('chr',14)];return href?h('a',{class:'mr2',href},...kids):h('button',{type:'button',class:'mr2',onclick:fn},...kids)};
+ const paint=()=>{
+  const c=S.moreCat&&catList(S.moreCat);
+  if(c){body.replaceChildren(h('button',{type:'button',class:'mback',onclick:()=>{S.moreCat=null;paint()}},ic('chr',14),'All sections'),h('div',{class:'cat-h'},c.label),h('div',{class:'mgrp'},...c.pages.map(([pid,t])=>row(c.icon,t,()=>{close();go(pid)})).map((r,i)=>{if(c.pages[i][0]==S.page)r.classList.add('on');return r})));return}
+  const kids=[];
+  CAT_HEADS.forEach(([head,keys])=>{kids.push(h('div',{class:'cat-h'},head));
+   kids.push(h('div',{class:'mgrp'},...keys.map(k=>{const c2=catList(k);if(!c2)return null;if(c2.href)return row(c2.icon,c2.label,null,c2.href);if(c2.pages.length==1)return row(c2.icon,c2.label,()=>{close();go(c2.pages[0][0])});return row(c2.icon,c2.label,()=>{S.moreCat=k;paint();body.scrollTop=0})})))});
+  kids.push(h('div',{class:'cat-h'},'Account'));
+  const acc=[row('link','AUZslab website',null,'https://auzslab.in'),row('gear','Plan & account',()=>auzPlan.open(sb)),row('link','Help & report a problem',()=>auzHelp.open(sb))];
+  if(S.role=='owner')acc.push(row('rep','Backup, export or clear data',()=>auzMyData(sb)));
+  kids.push(h('div',{class:'mgrp'},...acc),h('div',{class:'mdev'},...appearanceBits()));
+  body.replaceChildren(...kids)};
+ paint();
+ const sheet=h('div',{class:'mwrap more-sheet'},h('div',{class:'msheet'},h('div',{class:'mtop'},h('button',{type:'button',class:'mdone',onclick:close},'Done'),h('b',{},'More'),h('a',{class:'mbell',href:'https://auzslab.in/account.html#notifications','aria-label':'Notifications'},ic('bell',18))),body));
  document.body.append(sheet);S.closeMore=close}
 function tabBar(){const inTabs=TABS_NEW.some(t=>t[0]==S.page);
  return h('nav',{class:'ctab','aria-label':'Main'},...TABS_NEW.map(([pid,t,i])=>h('button',{type:'button','aria-label':t,class:S.page==pid?'on':'','aria-current':S.page==pid?'page':null,onclick:()=>go(pid)},ic(i,20),h('span',{class:'tl'},t))),
