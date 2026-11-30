@@ -85,7 +85,7 @@ document.querySelectorAll('[data-rotating-previews]').forEach(services => {
 
 if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const sections = document.querySelectorAll([
-    '.ah-gallery header > *', '.ah-gallery-stack > *',
+    '.ah-gallery header > *', '.ah-gallery-stack > *', '.ah-service-rail > a',
   ].join(','));
   const reveal = new IntersectionObserver(entries => {
     entries.forEach(entry => {
@@ -95,9 +95,25 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
       reveal.unobserve(entry.target);
     });
   }, {threshold: .12});
+  // A photo/video that scrolls into view before its own bytes have arrived used to pop in the
+  // instant the network finished, with no transition -- it read as "blank tile, then it just
+  // appears." Gate those specifically on their own load event, so the one reveal animation
+  // (ah-reveal/ah-rise-in) always runs once real content is behind it, whichever happens last:
+  // scrolling into view, or the fetch finishing. Plain text (the gallery header, the spotlight
+  // cards' copy) has nothing to wait for and keeps observing immediately, same as before.
+  const mediaReady = (el) => (el.tagName === 'IMG' ? el.complete && el.naturalWidth > 0 : el.readyState >= 2);
   sections.forEach(element => {
     element.classList.add('ah-reveal-pending');
-    reveal.observe(element);
+    // Only the gallery's own img/video (a real src, eager-ish) are gated here -- the spotlight
+    // cards' videos are deliberately lazy (data-src, preload="none", loaded only once a card
+    // becomes active) and would never fire loadeddata while inactive; their poster image already
+    // covers the "blank tile" concern, so those cards just reveal on scroll like plain text.
+    const media = element.matches('img,video') && element.hasAttribute('src') ? element : null;
+    if (media && !mediaReady(media)) {
+      media.addEventListener(media.tagName === 'IMG' ? 'load' : 'loadeddata', () => reveal.observe(element), {once: true});
+    } else {
+      reveal.observe(element);
+    }
   });
 }
 
