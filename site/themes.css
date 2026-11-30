@@ -35,10 +35,10 @@ html[data-theme=dark] .themes-page{--t-bg:#151515;--t-card:#202020;--t-ink:#f5f5
 
 .themes-page .t-intro .t-pricing-note{max-width:38em;margin:16px auto 0;padding:12px 16px;border:1px solid var(--t-line);border-radius:14px;background:var(--t-card);font-size:12.5px;line-height:1.55;color:var(--t-muted)}.themes-page .t-intro .t-pricing-note strong{color:var(--ink,#000)}
 
-.t-showcase{margin:12px 0 clamp(18px,3vw,38px)}
-.t-showcase-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.t-showcase{margin:12px 0 clamp(18px,3vw,38px);width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
+.t-showcase-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding-inline:clamp(16px,4vw,58px);max-width:1180px;margin-inline:auto}
 .themes-page .t-showcase-head h2{font-size:clamp(22px,3vw,34px)!important;font-weight:600!important;letter-spacing:-.043em}
-.t-showcase-window{overflow:auto;overflow-anchor:none;scroll-behavior:auto;scrollbar-width:thin}
+.t-showcase-window{overflow:auto;overflow-anchor:none;scroll-behavior:auto;scrollbar-width:thin;padding-inline:clamp(16px,4vw,58px)}
 .t-showcase-track{position:relative;display:flex;gap:12px;width:max-content}
 .t-showcase-card{position:relative;flex:none;width:clamp(260px,32vw,440px);overflow:hidden;border:1px solid var(--t-line);border-radius:16px;background:var(--t-card)}
 .t-showcase-card img,.t-feature img{display:block;width:100%;height:auto}
