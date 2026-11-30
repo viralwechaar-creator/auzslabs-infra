@@ -184,7 +184,7 @@ const NAV=[
  ['g:rep','Reports','rep',[['rep/sales','Sales'],['rep/orders','Orders'],['rep/items','Items'],['rep/inventory','Inventory'],['rep/customers','Customers'],['rep/staff','Staff'],['rep/analytics','Analytics'],['rep/gst','GST Summary'],['mgmt/audit','Audit Trail'],['mgmt/logs','Logs']]],
  ['g:int','Zomato, Swiggy & more','plug',[['agg/swiggy','Swiggy'],['agg/zomato','Zomato'],['agg/ondc','ONDC'],['agg/dunzo','Dunzo'],['agg/ubereats','Uber Eats'],['agg/settings','Platform Settings']]],
  ['lbl','Settings'],
- ['g:mgmt','Business settings','gear',[['mgmt/config','Configuration'],['mgmt/website','Website & Booking'],['mgmt/outlets','Outlets'],['mgmt/devices','Devices'],['mgmt/hardware','Hardware'],['mgmt/reasons','Cancellations'],['mgmt/whatsapp','WhatsApp'],['mgmt/data','Data']]],
+ ['g:mgmt','Business settings','gear',[['mgmt/config','Configuration'],['mgmt/outlets','Outlets'],['mgmt/devices','Devices'],['mgmt/hardware','Hardware'],['mgmt/reasons','Cancellations'],['mgmt/whatsapp','WhatsApp'],['mgmt/data','Data']]],
  ['g:ql','Shortcuts','star',[['ql/favorites','Favourites'],['ql/shortcuts','Shortcuts'],['ql/custom','Custom Links']]]
 ];
 const flatNav=()=>NAV.flatMap(n=>n[0]=='lbl'||n[0]=='href'?[]:n[0].startsWith('g:')?n[3].map(c=>[c[0],c[1],n[1]]):[[n[0],n[1],'']]);
