@@ -169,10 +169,10 @@ html body.a-home main.content .ah-l2c .ah-lp{font-size:14px!important;line-heigh
 .ah-fc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 27%,#11182038 47%,#10151eea 100%);pointer-events:none}
 .ah-fc-copy{position:relative;z-index:1;padding:16px clamp(9px,1.2vw,19px)}
 .ah-fc[data-active] .ah-fc-copy{padding-bottom:24px}
-html body.a-home main.content .ah-fc b{display:block;font-size:clamp(12px,1.05vw,16px);line-height:1.2;font-weight:600;color:#fff!important}
+html body.a-home main.content .ah-fc b{display:block;font-size:clamp(12px,1.05vw,16px);line-height:1.2;font-weight:600;color:#fff!important;transition:font-size .42s cubic-bezier(.45,0,.22,1)}
 html body.a-home main.content .ah-fc[data-active] b{font-size:clamp(18px,1.6vw,25px);letter-spacing:-.04em}
-html body.a-home main.content .ah-fc span{display:none;margin-top:8px;font-size:13px;line-height:1.45;color:#e3e6ec!important}
-html body.a-home main.content .ah-fc[data-active] span{display:block}
+html body.a-home main.content .ah-fc span{display:block;margin-top:0;max-height:0;opacity:0;overflow:hidden;font-size:13px;line-height:1.45;color:#e3e6ec!important;transition:opacity .3s ease,max-height .42s cubic-bezier(.45,0,.22,1),margin-top .42s cubic-bezier(.45,0,.22,1)}
+html body.a-home main.content .ah-fc[data-active] span{margin-top:8px;max-height:100px;opacity:1}
 .ah-fc:focus-visible{outline:3px solid #3b51d7;outline-offset:3px}
 @media(max-width:540px){
   .ah-spotlight-rail{flex-direction:column;align-items:stretch;padding:0;gap:8px}
