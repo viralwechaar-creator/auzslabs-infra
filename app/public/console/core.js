@@ -237,8 +237,30 @@ function openMore(){
 function tabBar(){const inTabs=TABS_NEW.some(t=>t[0]==S.page);
  return h('nav',{class:'ctab','aria-label':'Main'},...TABS_NEW.map(([pid,t,i])=>h('button',{type:'button','aria-label':t,class:S.page==pid?'on':'','aria-current':S.page==pid?'page':null,onclick:()=>go(pid)},ic(i,20),h('span',{class:'tl'},t))),
   h('button',{type:'button','aria-label':'More',class:inTabs?'':'on',onclick:openMore},ic('menu3',20),h('span',{class:'tl'},'More')))}
+// ---------- desktop side menu: flat categories (no folding); the open category's pages show as a strip above the page ----------
+const CAT_HEADS=[['Operate',['dashboard','daily','href:Billing POS']],['Catalogue',['g:menu','g:price','g:tbl','g:inv']],['Grow',['g:crm','g:mkt','g:int']],['Money and team',['g:fin','g:team']],['Insights',['g:rep']],['Set up',['g:mgmt','g:ql']]];
+function catList(key){
+ if(key=='dashboard')return {key,label:'Overview',icon:'home',pages:[['dashboard','Overview']]};
+ if(key=='daily')return {key,label:'Daily work',icon:'live',pages:NAV.filter(n=>n[0].startsWith('daily/')).map(n=>[n[0],n[1]])};
+ if(key.startsWith('href:')){const n=NAV.find(x=>x[0]=='href'&&x[2]==key.slice(5));return n?{key,label:n[2],icon:n[3],href:n[1],pages:[]}:null}
+ const g=NAV.find(n=>n[0]==key);return g?{key,label:key=='g:int'?'Delivery apps':g[1],icon:g[2],pages:g[3]}:null}
+const catOf=p=>{for(const [,keys] of CAT_HEADS)for(const k of keys){const c=catList(k);if(c&&c.pages.some(x=>x[0]==p))return c}return null};
+function catNav(){
+ const nav=h('div',{class:'nav catnav'}),cur=catOf(S.page);
+ CAT_HEADS.forEach(([head,keys])=>{
+  nav.append(h('div',{class:'cat-h'},head));
+  keys.forEach(k=>{const c=catList(k);if(!c)return;const on=cur&&cur.key==c.key;
+   const kids=[ic(c.icon,18),h('span',{class:'ml'},c.label)];
+   nav.append(c.href?h('a',{class:'cat',href:c.href},...kids):h('button',{type:'button',class:'cat'+(on?' on':''),onclick:()=>{if(!on)go(c.pages[0][0])}},...kids))})});
+ nav.append(h('div',{class:'cat-h'},'Account'));
+ [['link','AUZslab website',null,'https://auzslab.in'],['gear','Plan & account',()=>auzPlan.open(sb)],['link','Help & report a problem',()=>auzHelp.open(sb)]].forEach(([i,t,f,hr])=>nav.append(hr?h('a',{class:'cat',href:hr},ic(i,18),h('span',{class:'ml'},t)):h('button',{type:'button',class:'cat',onclick:f},ic(i,18),h('span',{class:'ml'},t))));
+ if(S.role=='owner')nav.append(h('button',{type:'button',class:'cat',onclick:()=>auzMyData(sb)},ic('rep',18),h('span',{class:'ml'},'Backup, export or clear data')));
+ nav.append(h('div',{class:'mdev'},...appearanceBits()));
+ return nav}
+function subStrip(){const c=catOf(S.page);if(!c||c.pages.length<2)return null;
+ return h('div',{class:'substrip'},...c.pages.map(([pid,t])=>h('button',{type:'button',class:S.page==pid?'on':'',onclick:()=>go(pid)},t)))}
 function sideNav(){
- if(navMode()=='new')return otherLinks(newNav());
+ if(navMode()=='new')return catNav();
  const nav=h('div',{class:'nav'});
  NAV.forEach(n=>{
   if(n[0]=='lbl'){nav.append(h('div',{class:'nav-lbl'},n[1]));return}
@@ -284,7 +306,7 @@ function render(){
  const keep=document.querySelector('.content'),top=keep?keep.scrollTop:0,fn=PAGES[S.page]||PAGES.dashboard;let body;
  const navKeep=document.querySelector('.side .nav'),navTop=navKeep?navKeep.scrollTop:0;
  try{body=fn()}catch(e){console.error(e);body=[card(h('b',{},'This page hit an error'),h('p',{class:'sm'},String(e&&e.message||e)))]}
- $('#app').className='app'+(navMode()=='new'?' nav-new':'');$('#app').replaceChildren(sidebar(),h('main',{class:'main'},topBar(),h('section',{class:'content'},...[].concat(body))),...(navMode()=='new'?[tabBar()]:[]));
+ $('#app').className='app'+(navMode()=='new'?' nav-new':'');$('#app').replaceChildren(sidebar(),h('main',{class:'main'},topBar(),h('section',{class:'content'},subStrip(),...[].concat(body))),...(navMode()=='new'?[tabBar()]:[]));
  $('#ov').className='ov'+(S.sideOpen?' show':'');
  const c=document.querySelector('.content');if(c)c.scrollTop=top;
  const nv=document.querySelector('.side .nav');if(nv)nv.scrollTop=navTop}
