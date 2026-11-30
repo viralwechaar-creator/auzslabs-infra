@@ -9,7 +9,6 @@ V.more = () => {
   if (S.role === 'owner' || S.role === 'manager') {
     if (S.role === 'owner') links.push(liRow({ ic: 'gear', tone: 'gray', title: 'Shop logo', sub: cfg().logo && !/^\/logo\.png/.test(cfg().logo) ? 'Shown in the sidebar and on bills. Tap to change.' : 'Add your own logo for the sidebar and bills', chev: true, onclick: () => (location.href = '/dashboard.html#mgmt/config') }));
     links.push(liRow({ ic: 'home', tone: 'purple', title: 'Admin console', sub: 'Reports, menu, stock, customers, team, settings', chev: true, onclick: () => (location.href = '/dashboard.html') }));
-    if (featureOn('self_order') && S.features && S.features.self_order) links.push(liRow({ ic: 'qr', tone: 'teal', title: 'QR Ordering', sub: 'Customize what customers see when they scan a table', chev: true, onclick: () => (location.href = '/dashboard.html#qr/ordering') }));
     links.push(liRow({ ic: 'globe', tone: 'blue', title: 'AUZslab website', sub: 'auzslab.in', chev: true, onclick: () => (location.href = 'https://auzslab.in') }));
     if (can('o') && featureOn('website_builder')) links.push(liRow({ ic: 'layout', tone: 'teal', title: 'Website builder', chev: true, onclick: () => (location.href = '/builder.html') }));
     // Chapter One's bespoke one-off website (app/public/chapterone/), not the generic Website Builder.
