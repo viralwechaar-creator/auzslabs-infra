@@ -51,8 +51,11 @@ html body.a-home main.content .ah-h{font-size:clamp(38px,10.6vw,10.6vw)!importan
 .ah-h .aw{padding-bottom:.06em}
 /* [data-hero-line] is a plain inline <span>; per spec transform/translate has no effect on a
    non-replaced inline box, which some mobile browsers enforce more strictly than desktop ones --
-   inline-block makes the slide-up/slide-down transition in a-home-hero.js apply reliably everywhere. */
-.ah-h [data-hero-line]{display:inline-block}
+   inline-block makes the slide-up/slide-down transition in a-home-hero.js apply reliably everywhere.
+   will-change/backface-visibility force this onto its own GPU layer: without it, some mobile
+   browsers silently skip animating `transform` under load (opacity still transitions fine, since
+   it composites cheaply either way) -- which read as "it fades but doesn't slide, text just pops". */
+.ah-h [data-hero-line]{display:inline-block;will-change:transform,opacity;backface-visibility:hidden}
 .ah-h .dim{color:#555!important}.ah-h .dim>span{color:#5a5a58}
 .ah-hero-heading{margin:6vh 0}
 html body.a-home main.content .ah-hero-heading .ah-h{margin:0}
