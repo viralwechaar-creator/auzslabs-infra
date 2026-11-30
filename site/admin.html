@@ -2809,7 +2809,7 @@ let webCache = {};
 const inr = (n) => '&#8377;' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 const ORD_STATUS = { requested: 'New request', verifying: 'Under verification', confirmed: 'Confirmed', link_sent: 'Payment link sent', payment_submitted: 'Payment to confirm', paid: 'Paid', active: 'Active (no bill yet)', rejected: 'Rejected' };
-const ORD_PRODUCTS = [['accounting', 'AUZsLedger'], ['style', 'AUZsStyle'], ['salon', 'AUZslab Salon']];
+const ORD_PRODUCTS = [['pos', 'AUZsPOS'], ['accounting', 'AUZsLedger'], ['style', 'AUZsStyle'], ['salon', 'AUZslab Salon'], ['mobile', 'AUZsMob']]; // AUZsPOS and AUZsMob were both missing here (neither could actually be quoted by the admin, even though AUZsMob is selectable on cart.html and is the OFFLINE_CAPABLE reference example) -- added for both, not just the one the owner flagged
 const ORD_NICHES = [['cafe', 'Cafe / restaurant'], ['retail', 'Retail / General'], ['salon', 'Salon / spa']];
 const ORD_STATES = { '01': 'Jammu and Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh', '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh', '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur', '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal', '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat', '26': 'Dadra and Nagar Haveli and Daman and Diu', '27': 'Maharashtra', '29': 'Karnataka', '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry', '35': 'Andaman and Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh' };
 const SETUP_DEFAULT = 0;
@@ -2861,18 +2861,18 @@ function calcQuote(Q, stateCode) {
 }
 
 // There is no price list any more: every quote is typed by the admin, who can always change these
-// numbers before sending. What follows are just sensible STARTING defaults for the new yearly rate
-// card (owner, Nov 2026): Offline Billing Rs 5,999 + GST/year for one fully offline device (only a
-// product with a genuine offline-capable staff app qualifies -- today that is AUZsMob only: AUZsStyle,
-// AUZsLedger and AUZslab Salon are server-authoritative/cloud apps and always quote at the Cloud
-// Software rate); Cloud Software Rs 11,599 + GST/year per app, or Rs 9,999 + GST/year per app when
-// the SAME request also asked for a website (addon_website); Website itself and Enterprise/integration
-// add-ons are never auto-priced here -- they stay custom/typed lines, same as before. Nothing here is
-// GST-exempt any more (the old mobile/scan exemption predates this rate card, which is quoted "+GST"
-// across every tier); only some products can be billed monthly.
-const OFFLINE_CAPABLE = ['mobile']; // AUZsMob: genuinely offline-first (IndexedDB + outbox sync)
+// numbers before sending. What follows are just sensible STARTING defaults for the yearly rate card
+// (owner, Nov 2026, corrected): Offline Billing Rs 5,999 + GST/year for one fully offline device --
+// offered for AUZsMob, AUZsLedger, AUZsStyle and AUZslab Salon; AUZsPOS is Cloud Software only, no
+// offline option. Cloud Software Rs 11,599 + GST/year per app (AUZsPOS, AUZsStyle, AUZsLedger,
+// AUZslab Salon all offer this), or Rs 9,999 + GST/year per app when the SAME request also asked for
+// a website (addon_website) -- the named combos are AUZsPOS + digital menu + website, AUZsStyle +
+// storefront website, AUZslab Salon + website. Website itself and Enterprise/integration add-ons are
+// never auto-priced here -- they stay custom/typed lines, same as before. Nothing here is GST-exempt
+// any more (quoted "+GST" across every tier); only some products can be billed monthly.
+const OFFLINE_CAPABLE = ['mobile', 'accounting', 'style', 'salon']; // AUZsMob, AUZsLedger, AUZsStyle, AUZslab Salon -- AUZsPOS is deliberately not here (cloud-only)
 const RATE_OFFLINE_YEAR = 5999, RATE_CLOUD_YEAR = 11599, RATE_CLOUD_YEAR_WITH_WEBSITE = 9999;
-const GST_EXEMPT = [], MONTHLY_OK = ['pos', 'self_order'];
+const GST_EXEMPT = [], MONTHLY_OK = ['self_order']; // AUZsPOS itself now defaults to the yearly Cloud Software rate like every other product; only its QR-ordering add-on stays monthly-only
 const ADDON_NAME = { addon_hardware: 'Hardware integration', addon_website: 'Website', addon_whatsapp: 'WhatsApp automation' };
 async function ensurePrices() {
   if (!ordPrices) ordPrices = Object.fromEntries(GST_EXEMPT.map((k) => [k, { gst_exempt: true }]));
