@@ -25,7 +25,7 @@
   function css() {
     var s = document.createElement('style');
     s.textContent = '.auzb{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line,rgba(0,0,0,.14));background:transparent;color:inherit;cursor:pointer;padding:0;flex:none}'
-      + '.auzb svg{width:16px;height:16px}.auzb i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#800020;color:#fff;font:700 12px/16px system-ui,sans-serif;text-align:center;padding:0 4px;font-style:normal}'
+      + '.auzb svg{width:16px;height:16px}.auzb i{position:absolute;top:-7px;right:-7px;min-width:16px;height:16px;border-radius:8px;background:#800020;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center;padding:0 3px;font-style:normal;box-sizing:border-box;box-shadow:0 0 0 2px var(--bg,#fff)}'
       + '.auzb-float{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:9998;background:var(--bg,#fff)}'
       + '.auzp{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);right:12px;width:min(380px,calc(100vw - 24px));max-height:72vh;display:none;flex-direction:column;background:#fff;color:#111;border:1px solid rgba(0,0,0,.12);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);z-index:99999;font:13px/1.4 system-ui,sans-serif;overflow:hidden}'
       + '.auzp.on{display:flex}.auzp-h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.08);font-weight:700}'
@@ -78,7 +78,7 @@
   var KINDS = [['all', 'All'], ['critical', 'Critical'], ['warning', 'Warnings'], ['info', 'Updates']];
   function kindOf(n) { return n.severity === 'critical' ? 'critical' : n.severity === 'warning' ? 'warning' : 'info'; }
   function paint() {
-    if (unread > 0) { badge.hidden = false; badge.textContent = unread > 99 ? '99+' : unread; } else badge.hidden = true;
+    if (unread > 0) { badge.hidden = false; badge.textContent = unread > 9 ? '9+' : unread; } else badge.hidden = true;
     tabs.classList.remove('on'); tabs.textContent = '';
     list.textContent = '';
     /* every notice, one short line each; unread ones are bold with a dot, read ones are dimmed */
