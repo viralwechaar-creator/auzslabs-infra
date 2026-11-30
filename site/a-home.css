@@ -201,6 +201,11 @@ html body.a-home main.content .ah-faq h2{color:#15181b!important;font-size:clamp
 .ah-faq-list details[open] summary span{transform:rotate(45deg)}
 html body.a-home main.content .ah-faq-list p{margin:0 0 18px;max-width:68ch;color:#4f565e!important;font-size:14px!important;line-height:1.6!important}
 .ah-faq-list p a{color:#15181b;text-decoration:underline}
+@media(min-width:900px){
+  .ah-faq-list{column-count:2;column-gap:48px;border-top:0}
+  .ah-faq-list details{break-inside:avoid-column;border-top:1px solid #e3e1dd}
+  .ah-faq-list details:first-child{border-top:0}
+}
 .ah-gallery{
   position:relative;
   z-index:1;
