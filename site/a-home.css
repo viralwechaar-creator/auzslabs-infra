@@ -30,22 +30,35 @@ body.a-dark.a-home.ah-film-top .u-top{background:transparent!important}
   background:linear-gradient(90deg,#000c,#0008 74%),linear-gradient(0deg,#000b,transparent 64%);
 }
 .ah-hero:has(.ah-hero-film) .ah-h .dim>span{color:#a5a5a5}
-.ah-film-toggle{
+.ah-hero-demo{
   position:absolute;
   right:var(--pad);
   bottom:67px;
-  min-height:36px;
-  padding:5px 12px;
-  border:1px solid #ffffff60;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:40px;
+  padding:9px 18px;
+  border:1px dashed #ffffff80;
   border-radius:30px;
-  background:#101010ad;
+  background:#101010c7;
   color:#fff;
   font:inherit;
-  font-size:11px;
-  cursor:pointer;
+  font-size:12px;
+  font-weight:600;
+  text-decoration:none;
+  box-shadow:0 0 0 1px #ffffff14,0 0 18px 2px #ffffff40,0 0 46px 10px #ffffff1f;
+  animation:ah-hero-demo-glow 2.6s ease-in-out infinite;
 }
-.ah-film-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
-@media(max-width:700px){.ah-film-toggle{bottom:52px}}
+.ah-hero-demo span{font-size:13px}
+.ah-hero-demo:hover{background:#1a1a1ad6}
+.ah-hero-demo:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes ah-hero-demo-glow{
+  0%,100%{box-shadow:0 0 0 1px #ffffff14,0 0 18px 2px #ffffff40,0 0 46px 10px #ffffff1f}
+  50%{box-shadow:0 0 0 1px #ffffff1f,0 0 26px 4px #ffffff66,0 0 60px 14px #ffffff33}
+}
+@media(prefers-reduced-motion:reduce){.ah-hero-demo{animation:none}}
+@media(max-width:700px){.ah-hero-demo{bottom:52px}}
 .ah-top{display:flex;justify-content:space-between;font-size:8.5px;line-height:1.35;letter-spacing:.02em;color:#d6d6d4;max-width:620px;gap:60px}
 html body.a-home main.content .ah-h{font-size:clamp(38px,10.6vw,10.6vw)!important;line-height:.93;font-weight:600!important;letter-spacing:-.045em;color:#f4f4f4!important;margin:6vh 0 6vh}
 .ah-h .aw{padding-bottom:.06em}
@@ -62,7 +75,6 @@ html body.a-home main.content .ah-h{font-size:clamp(38px,10.6vw,10.6vw)!importan
 .ah-h .dim{color:#555!important}.ah-h .dim>span{color:#5a5a58}
 .ah-hero-heading{margin:6vh 0}
 html body.a-home main.content .ah-hero-heading .ah-h{margin:0}
-.ah-sub{position:absolute;right:var(--pad);bottom:36px;max-width:180px;font-size:9px;color:#8a8a88;text-align:right}
 .ah-grey{position:relative;margin-top:-26px;border-radius:26px 26px 0 0;background:#a9a9a7;color:#fff;padding:22px var(--pad) 40px;overflow:hidden}
 .ah-head{display:flex;justify-content:space-between;font-size:8.5px;color:#2a2a2a;border-bottom:1px solid rgba(0,0,0,.18);padding-bottom:10px;margin:0 auto 6px;max-width:1560px}
 html body.a-home main.content .ah-big{font-size:clamp(64px,19vw,300px)!important;line-height:.95;font-weight:600!important;letter-spacing:-.05em;color:#fff!important;margin:10px 0 8px;white-space:nowrap}
@@ -102,7 +114,7 @@ html body.a-home main.content .ah-big{font-size:clamp(64px,19vw,300px)!important
 .ah-cta span{font-size:clamp(22px,4vw,56px);font-weight:600;letter-spacing:-.03em}
 .ah-cta .btn{background:#fff!important;color:#000!important}
 .a-home .ftwrap{margin-top:0;background:#fff}
-@media(max-width:700px){.ah-top{gap:24px}.ah-sub{display:none}}
+@media(max-width:700px){.ah-top{gap:24px}}
 @media(min-width:900px){html body.a-home main.content .ah-h{font-size:8.9vw!important}html body.a-home main.content .ah-big{font-size:15vw!important}}
 /* ---- light airy sections below the hero (owner references) ---- */
 .a-home .ftwrap{background:#0a0a0a!important}
