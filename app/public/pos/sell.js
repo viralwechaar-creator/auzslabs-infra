@@ -9,15 +9,16 @@ const VEG = { veg: 'Veg', nonveg: 'Non-veg', egg: 'Egg' };
 const cats = () => L('cat').sort((a, b) => (a.n || 0) - (b.n || 0) || String(a.name).localeCompare(b.name));
 
 function curOrder() { if (!S.cur) S.cur = newOrder(); return S.cur; }
+const ALL_CAT = '__all__';
 function visibleItems(o) {
   const q = S.q.trim().toLowerCase(), vf = S.vf;
-  return menuItems().filter((i) => (q ? i.name.toLowerCase().includes(q) || (i.short || '').toLowerCase() === q || (i.short || '').toLowerCase().startsWith(q) || (i.barcode && i.barcode === S.q.trim()) || (i.variants || []).some((v) => v.barcode && v.barcode === S.q.trim()) : i.cat === S.cat)
+  return menuItems().filter((i) => (q ? i.name.toLowerCase().includes(q) || (i.short || '').toLowerCase() === q || (i.short || '').toLowerCase().startsWith(q) || (i.barcode && i.barcode === S.q.trim()) || (i.variants || []).some((v) => v.barcode && v.barcode === S.q.trim()) : (S.cat === ALL_CAT || i.cat === S.cat))
     && (isRetail() || vf === 'all' || (i.veg || 'veg') === vf)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 V.sell = () => {
   const o = curOrder(), cs = cats();
-  if (!cs.some((c) => c.id === S.cat)) S.cat = cs[0] && cs[0].id;
+  if (S.cat !== ALL_CAT && !cs.some((c) => c.id === S.cat)) S.cat = cs[0] && cs[0].id;
   const counts = {}; menuItems().forEach((i) => { counts[i.cat] = (counts[i.cat] || 0) + 1; });
   const inCart = {}; o.lines.forEach((l) => (inCart[l.id] = (inCart[l.id] || 0) + l.qty));
   const grid = h('div', { class: 'items', 'data-items': '1' });
@@ -29,15 +30,16 @@ V.sell = () => {
   drawGrid();
   const search = h('div', { class: 'search grow' }, icon('search', 18), h('input', { class: 'input', type: 'search', placeholder: 'Search items or codes', value: S.q, 'aria-label': 'Search items', oninput: (e) => { S.q = e.target.value; drawGrid(); $$('.cats button,.cat-chips .chip').forEach((b) => b.classList.toggle('on', !S.q && b.dataset.cat === S.cat)); } }));
   const catBtn = (c, chip) => h('button', { class: (chip ? 'chip' : '') + (c.id === S.cat && !S.q ? ' on' : ''), 'data-cat': c.id, onclick: () => { S.cat = c.id; S.q = ''; render(); } }, c.name, h('span', { class: 'n' }, String(counts[c.id] || 0)));
+  const allBtn = (chip) => h('button', { class: (chip ? 'chip' : '') + (S.cat === ALL_CAT && !S.q ? ' on' : ''), 'data-cat': ALL_CAT, onclick: () => { S.cat = ALL_CAT; S.q = ''; render(); } }, 'All', h('span', { class: 'n' }, String(menuItems().length)));
   const head = h('div', { class: 'items-head' },
     !isRetail() ? h('div', { class: 'row only-phone' }, h('div', { class: 'grow' }, typeSeg(o)), o.type === 'Dine-in' && isRestaurant() ? h('button', { class: 'chip' + (o.table ? ' on' : ''), onclick: () => tableSheet(o) }, icon('tables', 16), o.table ? tn(o.table) : 'Table') : null) : null,
     h('div', { class: 'row' }, search, !isRetail() ? h('div', { style: { flex: 'none', width: '210px' }, class: 'only-desk' }, seg([['all', 'All'], ['veg', 'Veg'], ['nonveg', 'Non-veg']], S.vf, (v) => { S.vf = v; drawGrid(); })) : null),
-    h('div', { class: 'chips cat-chips' }, cs.map((c) => catBtn(c, true))));
+    h('div', { class: 'chips cat-chips' }, allBtn(true), cs.map((c) => catBtn(c, true))));
   const t = tot(o), n = itemCount(o);
   const cartBar = h('div', { class: 'cart-bar' + (n ? '' : ' empty') }, h('div', { class: 'ct' }, h('b', null, inr(t.total)), h('span', null, plural(n, 'item') + (o.table ? ' · ' + tn(o.table) : ''))),
     h('button', { class: 'btn ghost', onclick: () => openTicketSheet() }, 'View'), h('button', { class: 'btn', onclick: () => payFlow(o) }, 'Pay'));
   return h('div', { class: 'sell' },
-    h('div', { class: 'cats-col' }, h('div', { class: 'cats' }, cs.map((c) => catBtn(c, false)))),
+    h('div', { class: 'cats-col' }, h('div', { class: 'cats' }, allBtn(false), cs.map((c) => catBtn(c, false)))),
     h('div', { class: 'items-col' }, head, h('div', { class: 'items-scroll' }, grid), cartBar),
     h('div', { class: 'ticket-pane' }, ticketView(o)));
 };
