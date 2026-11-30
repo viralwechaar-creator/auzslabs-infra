@@ -50,3 +50,20 @@ input,select,textarea{border-radius:12px}
 .newnav .nb.flat{font-size:14px;color:var(--label);border-radius:12px}
 .nvseg button.on{background:var(--accent);color:var(--on-accent)}
 .pt{border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+/* forms: aligned columns, one field height */
+.fgrid{align-items:start;gap:10px 16px}
+.fld input,.fld select{height:40px;padding-top:0;padding-bottom:0}
+.fld textarea{min-height:64px}
+.fld label,.fld>span:first-child{font-size:12.5px;font-weight:600;color:var(--label2)}
+/* menu group titles stay on one line, left-aligned */
+.mh{justify-content:space-between;text-align:left;white-space:nowrap}
+.mh>span:first-child{overflow:hidden;text-overflow:ellipsis;text-align:left;flex:1}
+.empty{padding:22px 16px}
+@media (max-width:899px){
+  .pt{display:none!important}
+  .top .crumb{display:none}
+  .empty{padding:16px 12px}
+  .card{padding:12px 14px}
+}
+.content>.card+.card,.content>.card+.fgrid{margin-top:12px}
+textarea{font-family:inherit}
