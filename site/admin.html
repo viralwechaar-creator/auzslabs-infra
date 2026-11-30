@@ -2809,7 +2809,7 @@ let webCache = {};
 const inr = (n) => '&#8377;' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 const ORD_STATUS = { requested: 'New request', verifying: 'Under verification', confirmed: 'Confirmed', link_sent: 'Payment link sent', payment_submitted: 'Payment to confirm', paid: 'Paid', active: 'Active (no bill yet)', rejected: 'Rejected' };
-const ORD_PRODUCTS = [['accounting', 'AUZsLedger'], ['style', 'AUZsStyle'], ['salon', 'AUZslab Salon']];
+const ORD_PRODUCTS = [['pos', 'AUZsPOS'], ['accounting', 'AUZsLedger'], ['style', 'AUZsStyle'], ['salon', 'AUZslab Salon'], ['mobile', 'AUZsMob']]; // AUZsPOS and AUZsMob were both missing here (neither could actually be quoted by the admin, even though AUZsMob is selectable on cart.html and is the OFFLINE_CAPABLE reference example) -- added for both, not just the one the owner flagged
 const ORD_NICHES = [['cafe', 'Cafe / restaurant'], ['retail', 'Retail / General'], ['salon', 'Salon / spa']];
 const ORD_STATES = { '01': 'Jammu and Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh', '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh', '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur', '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal', '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat', '26': 'Dadra and Nagar Haveli and Daman and Diu', '27': 'Maharashtra', '29': 'Karnataka', '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry', '35': 'Andaman and Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh' };
 const SETUP_DEFAULT = 0;
@@ -2860,9 +2860,19 @@ function calcQuote(Q, stateCode) {
   return { lines, subtotal: sub, discount: dis, taxable: tax, intra, cgst: intra ? Math.round(g * 50) / 100 : 0, sgst: intra ? g - Math.round(g * 50) / 100 : 0, igst: intra ? 0 : g, gst: g, round, total };
 }
 
-// There is no price list any more: every quote is typed by the admin. Only two defaults are kept:
-// Some products carry no GST; only some can be monthly.
-const GST_EXEMPT = ['mobile', 'scan'], MONTHLY_OK = ['pos', 'self_order'];
+// There is no price list any more: every quote is typed by the admin, who can always change these
+// numbers before sending. What follows are just sensible STARTING defaults for the yearly rate card
+// (owner, Nov 2026, corrected): Offline Billing Rs 5,999 + GST/year for one fully offline device --
+// offered for AUZsMob, AUZsLedger, AUZsStyle and AUZslab Salon; AUZsPOS is Cloud Software only, no
+// offline option. Cloud Software Rs 11,599 + GST/year per app (AUZsPOS, AUZsStyle, AUZsLedger,
+// AUZslab Salon all offer this), or Rs 9,999 + GST/year per app when the SAME request also asked for
+// a website (addon_website) -- the named combos are AUZsPOS + digital menu + website, AUZsStyle +
+// storefront website, AUZslab Salon + website. Website itself and Enterprise/integration add-ons are
+// never auto-priced here -- they stay custom/typed lines, same as before. Nothing here is GST-exempt
+// any more (quoted "+GST" across every tier); only some products can be billed monthly.
+const OFFLINE_CAPABLE = ['mobile', 'accounting', 'style', 'salon']; // AUZsMob, AUZsLedger, AUZsStyle, AUZslab Salon -- AUZsPOS is deliberately not here (cloud-only)
+const RATE_OFFLINE_YEAR = 5999, RATE_CLOUD_YEAR = 11599, RATE_CLOUD_YEAR_WITH_WEBSITE = 9999;
+const GST_EXEMPT = [], MONTHLY_OK = ['self_order']; // AUZsPOS itself now defaults to the yearly Cloud Software rate like every other product; only its QR-ordering add-on stays monthly-only
 const ADDON_NAME = { addon_hardware: 'Hardware integration', addon_website: 'Website', addon_whatsapp: 'WhatsApp automation' };
 async function ensurePrices() {
   if (!ordPrices) ordPrices = Object.fromEntries(GST_EXEMPT.map((k) => [k, { gst_exempt: true }]));
@@ -2871,9 +2881,15 @@ async function ensurePrices() {
 
 function defaultQuote(o, defGst) {
   const g = num(defGst), items = [], custom = [];
+  const hasWebsite = (o.products || []).includes('addon_website');
   (o.products || []).forEach((k) => {
     if (ADDON_NAME[k]) custom.push({ label: ADDON_NAME[k], amount: 0, gst: g });
-    else if (PROD_NAME[k]) items.push({ key: k, plan: MONTHLY_OK.includes(k) ? 'month' : 'year', rate: 0, discount: 0, gst: GST_EXEMPT.includes(k) ? 0 : g });
+    else if (PROD_NAME[k]) {
+      const offline = OFFLINE_CAPABLE.includes(k) && !MONTHLY_OK.includes(k);
+      const rate = MONTHLY_OK.includes(k) ? 0 : offline ? RATE_OFFLINE_YEAR : (hasWebsite ? RATE_CLOUD_YEAR_WITH_WEBSITE : RATE_CLOUD_YEAR);
+      const note = MONTHLY_OK.includes(k) ? undefined : offline ? ' (Offline Billing, one device, yearly)' : (hasWebsite ? ' (Cloud Software, website rate, yearly)' : ' (Cloud Software, yearly)');
+      items.push({ key: k, plan: MONTHLY_OK.includes(k) ? 'month' : 'year', rate, discount: 0, gst: g, label: note ? PROD_NAME[k] + note : undefined });
+    }
   });
   return { items,
     onboarding: { on: o.kind === 'new', amount: ONBOARDING_DEFAULT, gst: 0 },
