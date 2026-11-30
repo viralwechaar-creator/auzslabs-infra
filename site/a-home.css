@@ -49,6 +49,10 @@ body.a-dark.a-home.ah-film-top .u-top{background:transparent!important}
 .ah-top{display:flex;justify-content:space-between;font-size:8.5px;line-height:1.35;letter-spacing:.02em;color:#d6d6d4;max-width:620px;gap:60px}
 html body.a-home main.content .ah-h{font-size:clamp(38px,10.6vw,10.6vw)!important;line-height:.93;font-weight:600!important;letter-spacing:-.045em;color:#f4f4f4!important;margin:6vh 0 6vh}
 .ah-h .aw{padding-bottom:.06em}
+/* [data-hero-line] is a plain inline <span>; per spec transform/translate has no effect on a
+   non-replaced inline box, which some mobile browsers enforce more strictly than desktop ones --
+   inline-block makes the slide-up/slide-down transition in a-home-hero.js apply reliably everywhere. */
+.ah-h [data-hero-line]{display:inline-block}
 .ah-h .dim{color:#555!important}.ah-h .dim>span{color:#5a5a58}
 .ah-hero-heading{margin:6vh 0}
 html body.a-home main.content .ah-hero-heading .ah-h{margin:0}
