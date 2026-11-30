@@ -52,10 +52,13 @@ html body.a-home main.content .ah-h{font-size:clamp(38px,10.6vw,10.6vw)!importan
 /* [data-hero-line] is a plain inline <span>; per spec transform/translate has no effect on a
    non-replaced inline box, which some mobile browsers enforce more strictly than desktop ones --
    inline-block makes the slide-up/slide-down transition in a-home-hero.js apply reliably everywhere.
-   will-change/backface-visibility force this onto its own GPU layer: without it, some mobile
-   browsers silently skip animating `transform` under load (opacity still transitions fine, since
-   it composites cheaply either way) -- which read as "it fades but doesn't slide, text just pops". */
-.ah-h [data-hero-line]{display:inline-block;will-change:transform,opacity;backface-visibility:hidden}
+   Deliberately NOT will-change/backface-visibility: those were added under a wrong diagnosis (before
+   finding a-home-hero.js's real bug -- a.css's own entrance animation permanently blocking transform,
+   see that file). On a lower-powered mobile GPU, forcing this element onto its own compositing layer
+   introduced a lag between the text changing and the GPU layer actually re-rasterizing it, so the
+   old text briefly flickered back at the wrong opacity mid-transition -- confirmed by a real screen
+   recording, frame by frame. Removed once the real bug was fixed and this hint was no longer needed. */
+.ah-h [data-hero-line]{display:inline-block}
 .ah-h .dim{color:#555!important}.ah-h .dim>span{color:#5a5a58}
 .ah-hero-heading{margin:6vh 0}
 html body.a-home main.content .ah-hero-heading .ah-h{margin:0}
