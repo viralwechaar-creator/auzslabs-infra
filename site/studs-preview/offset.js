@@ -32,7 +32,7 @@ for (const button of document.querySelectorAll('[data-announcement]')) {
 }
 let products;
 try {
-  const response = await fetch('/studs-preview/catalog.json');
+  const response = await fetch('./catalog.json');
   if (!response.ok) throw new Error('Catalog unavailable');
   products = await response.json();
   // Show the unavailable state in the preview without changing the shared catalog.

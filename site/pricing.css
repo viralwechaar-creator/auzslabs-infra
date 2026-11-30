@@ -83,3 +83,5 @@ html body main.content .pr-hero p{font-size:14px;color:var(--t-muted)}
 html[data-theme=dark] .pr-plan.dark{background:#f5f5f4;color:#151515}
 html[data-theme=dark] .pr-plan.dark h2{color:#151515}
 html[data-theme=dark] .pr-plan.dark .sub,html[data-theme=dark] .pr-plan.dark .gst,html[data-theme=dark] .pr-plan.dark .amt small{color:#5f5f5c}
+
+.pr-quote #prAppField[hidden]{display:none}
