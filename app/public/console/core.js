@@ -113,7 +113,7 @@ const pill=(t,c='n')=>h('span',{class:'pill s-'+c},t);
 const card=(...k)=>h('div',{class:'card'},...k);
 const cardHead=(title,...right)=>h('div',{class:'hd'},h('h3',{},title),h('div',{class:'bar-row',style:'margin:0'},...right));
 function pageHead(t,p,...acts){return h('div',{class:'ph'},h('div',{},h('h1',{},t),h('p',{},p||'')),h('div',{class:'bar-row',style:'margin:0'},...acts))}
-const kpis=a=>h('div',{class:'kpis'},...a.map(([l,v,s])=>h('div',{class:'kpi'},h('div',{class:'l'},l),h('div',{class:'v'},v),s?h('div',{class:'s'},s):null)));
+const kpis=a=>h('div',{class:'kpis kx','data-kg':'1'},...a.map(([l,v,s,ser])=>h('div',{class:'kpi'+(ser?' hasser':'')},h('div',{class:'kt'},h('div',{class:'l'},l),h('div',{class:'v'},v),s?h('div',{class:'s'},s):null),ser&&ser.length>1?h('div',{class:'ks'},miniBars(ser.slice(-14))):null)));
 const tabsBar=(items,cur,fn)=>h('div',{class:'tabs wrap'},...items.map(([k,l])=>h('button',{class:cur==k?'on':'',onclick:()=>fn(k)},l)));
 const search=(ph,onq)=>h('input',{class:'inp',placeholder:ph,value:S.q,oninput:e=>{S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(()=>{onq?onq():render();const i=document.querySelector('.inp');if(i){i.focus();i.setSelectionRange(999,999)}},220)}});
 const matchQ=(txt)=>!S.q||String(txt).toLowerCase().includes(S.q.toLowerCase());
