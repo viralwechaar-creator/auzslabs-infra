@@ -162,3 +162,11 @@ button:active{transform:scale(.97)}
 .empty:not(:has(svg))::before{content:"";display:block;width:46px;height:46px;border-radius:50%;margin:0 auto 8px;background:var(--fill2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5z'/%3E%3Cpath d='M4 13h4.5l1 2h5l1-2H20'/%3E%3C/svg%3E") center/24px no-repeat}
 .empty{text-align:center}
 .empty b{font-size:15px}
+/* bars grow in */
+@keyframes barGrow{from{transform:scaleY(.05)}to{transform:none}}
+@keyframes barGrowX{from{transform:scaleX(.02)}to{transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .dx-ser rect,.ks rect{transform-box:fill-box;transform-origin:bottom;animation:barGrow .55s cubic-bezier(.2,.8,.3,1) both}
+  .dx-ser rect:nth-child(2n),.ks rect:nth-child(2n){animation-delay:.05s}.dx-ser rect:nth-child(3n),.ks rect:nth-child(3n){animation-delay:.1s}
+  .tr i,.top5 .tr i,.chn i{transform-origin:left;animation:barGrowX .6s cubic-bezier(.2,.8,.3,1) both}
+}
