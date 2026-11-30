@@ -105,3 +105,14 @@ textarea{font-family:inherit}
 .modal .fld[style*="span"],.modal .fld.span2,.modal .fld.full{grid-column:1/-1}
 .modal .btns,.modal .foot{margin-top:10px}
 @media (min-width:900px){.modal{max-width:880px}}
+/* phone More sheet: grouped white lists like the POS More page */
+.mgrp{background:#fff;border-radius:16px;box-shadow:var(--sh);overflow:hidden;margin:0 0 4px}
+.mr2{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;font-size:15.5px;font-weight:500;color:var(--label);border-bottom:.5px solid var(--sep)}
+.mr2:last-child{border-bottom:0}
+.mr2 .ml{flex:1}
+.mr2>svg{color:var(--label3)}
+.mr2 .mt{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--fill2);color:var(--label2)}
+.mr2.on{background:var(--accent);color:var(--on-accent)}.mr2.on .mt{background:rgba(255,255,255,.16);color:var(--on-accent)}.mr2.on>svg{color:var(--on-accent)}
+.mback{display:inline-flex;align-items:center;gap:4px;padding:6px 2px;font-size:14px;font-weight:600;color:var(--label2)}
+.mback svg{transform:rotate(180deg)}
+.more-sheet .mbody{padding:4px 14px 90px}
