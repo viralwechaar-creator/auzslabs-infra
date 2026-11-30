@@ -265,7 +265,7 @@ function catNav(){
   nav.append(h('div',{class:'cat-h'},head));
   keys.forEach(k=>{const c=catList(k);if(!c)return;const on=cur&&cur.key==c.key;
    const kids=[ic(c.icon,18),h('span',{class:'ml'},c.label)];
-   nav.append(c.href?h('a',{class:'cat',href:c.href},...kids):h('button',{type:'button',class:'cat'+(on?' on':''),onclick:()=>{if(!on)go(c.pages[0][0])}},...kids))})});
+   nav.append(c.href?h('a',{class:'cat','data-cat':c.key,href:c.href},...kids):h('button',{type:'button','data-cat':c.key,class:'cat'+(on?' on':''),onclick:()=>{if(!on)go(c.pages[0][0])}},...kids))})});
  nav.append(h('div',{class:'cat-h'},'Account'));
  [['link','AUZslab website',null,'https://auzslab.in'],['gear','Plan & account',()=>auzPlan.open(sb)],['link','Help & report a problem',()=>auzHelp.open(sb)]].forEach(([i,t,f,hr])=>nav.append(hr?h('a',{class:'cat',href:hr},ic(i,18),h('span',{class:'ml'},t)):h('button',{type:'button',class:'cat',onclick:f},ic(i,18),h('span',{class:'ml'},t))));
  if(S.role=='owner')nav.append(h('button',{type:'button',class:'cat',onclick:()=>auzMyData(sb)},ic('rep',18),h('span',{class:'ml'},'Backup, export or clear data')));
