@@ -297,7 +297,7 @@ function topBar(){
   h('a',{class:'disc',href:'https://auzslab.in/products.html'},ic('store',18),h('span',{},'Discover Apps')))}
 function sidebar(){
  return h('aside',{class:'side'+(S.sideOpen?' open':'')+(S.collapsed?' hide':'')},
-  h('div',{class:'brand'},h('div',{class:'logo'},h('img',{src:(cfg().logo||'/icon-pos-192.png'),alt:'',width:42,height:42,style:'object-fit:cover;border-radius:10px'})),h('div',{},h('b',{},'AUZsPOS'),h('span',{class:'ellip'},cfg().name||(S.tenant&&S.tenant.name)||'Admin console'))),
+  h('div',{class:'brand'},h('div',{class:'logo'},h('img',{src:'/icon-pos-192.png',alt:'',width:42,height:42,style:'border-radius:10px'})),h('div',{},h('b',{},'AUZsPOS'),h('span',{class:'ellip'},cfg().name||(S.tenant&&S.tenant.name)||'Admin console'))),
   sideNav())}
 function render(){
  if(!S.user)return login();
