@@ -111,6 +111,8 @@
   const link = feature.querySelector('figure a');
   const image = link.querySelector('img');
   const phoneFrame = feature.querySelector('.t-feature-phone iframe');
+  const phoneImg = feature.querySelector('.t-feature-phone-img');
+  const compact = window.matchMedia('(max-width: 640px)');
   const counter = feature.querySelector('.t-feature-controls span');
   const caption = feature.querySelector('figcaption');
   let current = 0;
@@ -121,11 +123,22 @@
     link.href = theme.preview;
     image.src = theme.image.src;
     image.alt = 'Preview ' + theme.name;
-    phoneFrame.src = theme.preview;
-    phoneFrame.title = theme.name + ', phone preview';
+    // Phone preview: a real live iframe on desktop (room to show it interactively), but just the
+    // theme's own screenshot, cropped, on phones -- a live iframe scaled down to fit a ~80px-wide
+    // frame there turned out fragile (the scale/aspect-ratio math stopped holding and the frame
+    // rendered huge and broken), and a small phone frame is too small to interact with anyway.
+    phoneImg.src = theme.image.src;
+    phoneImg.alt = theme.name + ', phone preview';
+    if (compact.matches) {
+      phoneFrame.removeAttribute('src');
+    } else {
+      phoneFrame.src = theme.preview;
+      phoneFrame.title = theme.name + ', phone preview';
+    }
     caption.textContent = theme.name + ' by AUZslab';
     counter.textContent = (current + 1) + ' / ' + themes.length;
   }
+  compact.addEventListener('change', showFeature);
   for (const button of feature.querySelectorAll('[data-step]')) {
     button.addEventListener('click', () => {
       current = (current + Number(button.dataset.step) + themes.length) % themes.length;
