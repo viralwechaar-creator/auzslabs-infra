@@ -78,7 +78,7 @@
   var KINDS = [['all', 'All'], ['critical', 'Critical'], ['warning', 'Warnings'], ['info', 'Updates']];
   function kindOf(n) { return n.severity === 'critical' ? 'critical' : n.severity === 'warning' ? 'warning' : 'info'; }
   function paint() {
-    if (unread > 0) { badge.hidden = false; badge.textContent = unread > 99 ? '99+' : unread; } else badge.hidden = true;
+    if (unread > 0) { badge.hidden = false; badge.textContent = unread > 9 ? '9+' : unread; } else badge.hidden = true;
     tabs.classList.remove('on'); tabs.textContent = '';
     list.textContent = '';
     /* every notice, one short line each; unread ones are bold with a dot, read ones are dimmed */
