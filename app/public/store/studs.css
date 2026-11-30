@@ -277,3 +277,6 @@ dialog::backdrop{background:#000a}
 .lp-actions{display:grid;gap:10px}
 .lp-clear{min-height:44px;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px;font:400 14px/1 Dosis,var(--compact-font);letter-spacing:.08em;text-transform:uppercase}
 .lp-price input{min-width:0;width:100%}.lp-filters{max-width:100%}
+/* audit fix: the list bar bleeds by the listing's own padding, not the page gutter (it overflowed 13-23px at tablet/desktop) */
+.product-listing .list-bar{margin-inline:calc(-1 * clamp(14px,2.35vw,40px));padding-inline:clamp(14px,2.35vw,40px)}
+@media(max-width:760px){.product-listing .list-bar{margin-inline:-20px;padding-inline:20px}}
