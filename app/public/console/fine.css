@@ -93,3 +93,15 @@ textarea{font-family:inherit}
 .card .chart svg{max-height:170px;width:100%}
 .brand span{letter-spacing:0;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand .logo img{display:block}
+/* popups: compact, three columns when there is room, plain title */
+.modal{border-radius:20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.35)}
+.modal .mh h2{font-size:18px;font-weight:700;text-transform:none;letter-spacing:-.01em;color:var(--label)}
+.modal .mh{margin-bottom:8px}
+.modal .fgrid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 12px}
+.modal .fld input,.modal .fld select{height:36px;font-size:14px}
+.modal .fld input[type=file]{height:auto;padding:6px 8px;border-radius:12px}
+.modal .fld .hint,.modal .fld small{font-size:11.5px;margin-top:2px}
+.modal .fld textarea{min-height:52px}
+.modal .fld[style*="span"],.modal .fld.span2,.modal .fld.full{grid-column:1/-1}
+.modal .btns,.modal .foot{margin-top:10px}
+@media (min-width:900px){.modal{max-width:880px}}
