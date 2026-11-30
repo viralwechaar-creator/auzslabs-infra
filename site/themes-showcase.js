@@ -110,6 +110,7 @@
   const description = feature.querySelector('.t-feature-detail p');
   const link = feature.querySelector('figure a');
   const image = link.querySelector('img');
+  const phoneFrame = feature.querySelector('.t-feature-phone iframe');
   const counter = feature.querySelector('.t-feature-controls span');
   const caption = feature.querySelector('figcaption');
   let current = 0;
@@ -120,6 +121,8 @@
     link.href = theme.preview;
     image.src = theme.image.src;
     image.alt = 'Preview ' + theme.name;
+    phoneFrame.src = theme.preview;
+    phoneFrame.title = theme.name + ', phone preview';
     caption.textContent = theme.name + ' by AUZslab';
     counter.textContent = (current + 1) + ' / ' + themes.length;
   }
