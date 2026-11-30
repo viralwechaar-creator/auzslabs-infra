@@ -16,33 +16,54 @@
   let changeGrey = true;
   let timer;
 
+  const OUT_MS = 320, OUT_EASE = 'cubic-bezier(.55,0,.85,.45)';
+  const IN_MS = 460, IN_EASE = 'cubic-bezier(.15,.65,.3,1)';
+
+  // Plain CSS transitions + transform, driven with explicit style writes and a forced reflow (the
+  // classic FLIP technique) instead of the Web Animations API. An earlier version used el.animate()
+  // with the standalone `translate` CSS property and a fill:'forwards'/cancel() handoff between the
+  // outgoing and incoming animation -- this still blinked on a real device even after fixing the
+  // cancel() timing, which points at the browser's own WAAPI handling of the standalone translate/
+  // scale/rotate properties (Safari/WebKit has a documented history of inconsistent support for
+  // animating those specifically through .animate(), vs. the long-solid `transform` + CSS transitions
+  // path used here). This has no cancel()/ready-promise race at all: only one transition is ever
+  // active on the line at a time, sequenced strictly through transitionend.
   function swap(line, value) {
     if (reduced.matches || line.textContent === value) {
       line.textContent = value;
       return;
     }
 
-    const outgoingMotion = line.animate(
-      [{translate: '0 0', opacity: 1}, {translate: '0 -110%', opacity: 0}],
-      {duration: 320, easing: 'cubic-bezier(.55,0,.85,.45)', fill: 'forwards'}
-    );
-    outgoingMotion.onfinish = () => {
+    let done = false;
+    const finishOut = () => {
+      if (done) return;
+      done = true;
+      line.removeEventListener('transitionend', finishOut);
       line.textContent = value;
-      if (reduced.matches) {
-        outgoingMotion.cancel();
-        return;
-      }
-      const incomingMotion = line.animate(
-        [{translate: '0 110%', opacity: 0}, {translate: '0 0', opacity: 1}],
-        {duration: 460, easing: 'cubic-bezier(.15,.65,.3,1)', fill: 'backwards'}
-      );
-      // Cancelling outgoingMotion here (same tick as starting incomingMotion) left a gap frame where
-      // neither animation's effect was committed yet -- the line flashed to its un-animated resting
-      // style (fully visible, no translate) for one frame before the fade-in took over. Waiting for
-      // incomingMotion.ready guarantees its effect is actually in place first, so the hold from
-      // outgoingMotion's fill:'forwards' is never released before something else is holding the line hidden.
-      incomingMotion.ready.then(() => outgoingMotion.cancel()).catch(() => {});
+
+      // Jump to the incoming start position with no transition, force a reflow so the browser
+      // actually paints that jump, then transition back to resting -- without the forced reflow the
+      // browser can coalesce the jump and the transition-back into one frame and the slide/fade never
+      // renders, which looks exactly like a blink.
+      line.style.transition = 'none';
+      line.style.transform = 'translateY(110%)';
+      line.style.opacity = '0';
+      void line.offsetHeight; // eslint-disable-line no-unused-expressions -- forces the reflow above
+      line.style.transition = `opacity ${IN_MS}ms ${IN_EASE}, transform ${IN_MS}ms ${IN_EASE}`;
+      line.style.transform = 'translateY(0)';
+      line.style.opacity = '1';
     };
+
+    line.style.transition = `opacity ${OUT_MS}ms ${OUT_EASE}, transform ${OUT_MS}ms ${OUT_EASE}`;
+    line.addEventListener('transitionend', finishOut);
+    // transitionend can fail to fire (tab backgrounded mid-transition, a browser quirk); this
+    // guarantees the swap always completes instead of leaving the line stuck faded out forever.
+    setTimeout(finishOut, OUT_MS + 80);
+    // Reflow before changing the target style, so the 'none'->real transition change above is
+    // itself not coalesced away on the very first swap of this line.
+    void line.offsetHeight; // eslint-disable-line no-unused-expressions
+    line.style.transform = 'translateY(-110%)';
+    line.style.opacity = '0';
   }
 
   function advance() {
