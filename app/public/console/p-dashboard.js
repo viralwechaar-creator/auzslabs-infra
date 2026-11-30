@@ -15,11 +15,12 @@ PAGES.dashboard=()=>{
  const dchip=(v)=>v==null?null:h('span',{class:'chip'+(v<0?' dn':'')},(v<0?'↓ ':'↑ ')+Math.abs(v)+'%');
  const hd=(t,sub,act)=>h('div',{class:'hd'},h('div',{},h('h3',{},t),sub?h('div',{class:'sm'},sub):null),act||null);
  const revCard=h('div',{class:'card dx dx-hero s5'},h('div',{class:'dx-lbl'},"Today's revenue",dchip(delta)),h('div',{class:'dx-rev'},h('div',{},h('div',{class:'big-rev'},inr(st.rev)),h('div',{class:'sm'},'vs. '+inr(y.rev)+' yesterday')),sparkline(cum.filter((_,i)=>i%2==0),200,64)));
- const stat=(l,v,sub,chip,go_)=>h('div',{class:'card dx dx-stat',style:go_?'cursor:pointer':'',onclick:go_?()=>go(go_):null},h('div',{class:'dx-lbl'},l),h('div',{class:'dx-num'},v),h('div',{class:'sm'},sub,chip));
+ const l7=[0,1,2,3,4,5,6].map(i=>dayStats(addDays(d,i-6)));
+ const stat=(l,v,sub,chip,go_,ser)=>h('div',{class:'card dx dx-stat',style:go_?'cursor:pointer':'',onclick:go_?()=>go(go_):null},h('div',{class:'dx-lbl'},l),h('div',{class:'dx-num'},v),h('div',{class:'sm'},sub,chip),ser?h('div',{class:'dx-ser',title:'Last 7 days'},miniBars(ser)):null);
  const kp=h('div',{class:'dx-kp s7'},
-  stat('Orders',String(st.count),st.count==y.count?'No change':(st.count>y.count?'+':'')+(st.count-y.count)+' vs yesterday',null,'daily/all'),
-  stat('Average bill',inr(avgBill),y.count?'was '+inr(Math.round(y.rev/y.count)):'per order',null),
-  stat('Unpaid',inr(st.unpaid),st.unpaid>0?'waiting to be settled':'all settled',null,'daily/due'));
+  stat('Orders',String(st.count),st.count==y.count?'No change':(st.count>y.count?'+':'')+(st.count-y.count)+' vs yesterday',null,'daily/all',l7.map(x=>x.count)),
+  stat('Average bill',inr(avgBill),y.count?'was '+inr(Math.round(y.rev/y.count)):'per order',null,null,l7.map(x=>x.count?x.rev/x.count:0)),
+  stat('Unpaid',inr(st.unpaid),st.unpaid>0?'waiting to be settled':'all settled',null,'daily/due',l7.map(x=>x.unpaid)));
  const mix=[['Cash','var(--accent)',st.pay.cash],['UPI','var(--accent-line)',st.pay.upi],['Card','var(--label)',st.pay.card],['Online','var(--orange)',st.pay.online],['Other','var(--label3)',st.pay.other]],mixT=sum(mix,m=>m[2]);
  const payCard=h('div',{class:'card dx s7'},hd('Payments received',mixT?inr(mixT)+' collected':'Nothing collected yet'),
   h('div',{class:'dx-seg'},...(mixT?mix.filter(m=>m[2]>0).map(m=>h('i',{style:'flex:'+m[2]+';background:'+m[1],title:m[0]})):[h('i',{style:'flex:1;background:var(--fill2)'})])),
