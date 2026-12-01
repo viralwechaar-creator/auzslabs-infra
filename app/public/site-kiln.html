@@ -117,7 +117,8 @@ button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
 .pop-pic{border-right:3px solid var(--line);min-height:100%}
 .pop-pic svg{display:block;width:100%;height:100%;min-height:320px}
 .pop-body{padding:24px;display:grid;gap:20px;align-content:start;min-width:0}
-.pop-x{justify-self:end;background:none;border:3px solid var(--line);padding:6px 12px;font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.pop-top{justify-self:end;display:flex;gap:8px}
+.pop-x{background:none;border:3px solid var(--line);padding:6px 12px;font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .pop-x:hover{background:var(--ink);color:var(--bg)}
 .pop-body h2{font-size:clamp(34px,5vw,52px);font-weight:900;letter-spacing:-.04em}
 .pop-body .d{color:var(--mute);max-width:46ch}
@@ -825,7 +826,7 @@ $('#menuList').addEventListener('click',function(e){var o=e.target.closest('[dat
 function popTotal(){var p=popS.p,u=p.price;if(p.sizes)u+=p.sizes[popS.s].d;if(p.vr)u+=p.vr.opts[popS.v].d;popS.a.forEach(function(i){u+=p.ad[i].p});return u*popS.q}
 function dl(d){return d?'<i>+'+rs(d)+'</i>':''}
 function openPop(id,opener){var p=BY[id];lastFocus=opener||null;popS={p:p,s:0,v:0,a:[],q:1};
-var h='<div class="pop-pic">'+art(p)+'</div><div class="pop-body"><button type="button" class="pop-x" data-close>Close ×</button><div><span class="mono" style="color:var(--mute)">'+CATS.filter(function(c){return c.id===p.cat})[0].name+' · <span class="vm'+(p.veg?'':' nv')+'" style="vertical-align:-3px"></span> '+(p.veg?'Veg':'Non-veg')+'</span><h2 id="popT" style="margin-top:8px">'+esc(p.name)+'</h2></div><p class="d">'+esc(p.desc)+'</p>';
+var h='<div class="pop-pic">'+art(p)+'</div><div class="pop-body"><div class="pop-top"><button type="button" class="pop-x pop-share" data-share="'+esc(p.id)+'" aria-label="Share '+esc(p.name)+'">Share</button><button type="button" class="pop-x" data-close>Close ×</button></div><div><span class="mono" style="color:var(--mute)">'+CATS.filter(function(c){return c.id===p.cat})[0].name+' · <span class="vm'+(p.veg?'':' nv')+'" style="vertical-align:-3px"></span> '+(p.veg?'Veg':'Non-veg')+'</span><h2 id="popT" style="margin-top:8px">'+esc(p.name)+'</h2></div><p class="d">'+esc(p.desc)+'</p>';
 if(p.sizes)h+='<fieldset><legend>Size</legend><div class="opts">'+p.sizes.map(function(o,i){return '<label class="opt"><input type="radio" name="psz" value="'+i+'"'+(i===0?' checked':'')+'><span>'+esc(o.n)+dl(o.d)+'</span></label>'}).join('')+'</div></fieldset>';
 if(p.vr)h+='<fieldset><legend>'+esc(p.vr.label)+'</legend><div class="opts">'+p.vr.opts.map(function(o,i){return '<label class="opt"><input type="radio" name="pvr" value="'+i+'"'+(i===0?' checked':'')+'><span>'+esc(o.n)+dl(o.d)+'</span></label>'}).join('')+'</div></fieldset>';
 if(p.ad.length)h+='<fieldset><legend>Add-ons (optional)</legend><div class="opts one">'+p.ad.map(function(o,i){return '<label class="opt"><input type="checkbox" name="pad" value="'+i+'"><span>'+esc(o.n)+'<i>+'+rs(o.p)+'</i></span></label>'}).join('')+'</div></fieldset>';
@@ -833,7 +834,9 @@ h+='<div class="pop-add"><div style="display:flex;justify-content:space-between;
 $('#popPanel').innerHTML=h;$('#pop').hidden=false;document.body.style.overflow='hidden';$('#pop').scrollTop=0;popPrice();$('.pop-x').focus()}
 function popPrice(){$('#popAdd').textContent='Add to cart · '+rs(popTotal());$('#qOut').textContent=popS.q}
 function closePop(){if($('#pop').hidden)return;$('#pop').hidden=true;document.body.style.overflow='';popS=null;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function shareProduct(id){var p=BY[id];if(!p)return;var u=location.origin+location.pathname+'?item='+encodeURIComponent(id),text=p.name+' · '+rs(p.price)+'\nVisit us at '+location.host;if(navigator.share)navigator.share({title:p.name,text:text,url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(text+'\n'+u).then(function(){toast('Link copied')},function(){toast(u)});else toast(u)}
 $('#pop').addEventListener('click',function(e){if(e.target.id==='pop'||e.target.closest('[data-close]')){closePop();return}
+ var shareBtn=e.target.closest('[data-share]');if(shareBtn){shareProduct(shareBtn.dataset.share);return}
  if(e.target.closest('#qDec')){popS.q=Math.max(1,popS.q-1);popPrice()}
  else if(e.target.closest('#qInc')){popS.q=Math.min(20,popS.q+1);popPrice()}
  else if(e.target.closest('#popAdd')){var n=popS.p.name,q=popS.q;addLine(popS.p.id,popS.s,popS.v,popS.a,q);closePop();toast('Added: '+n+(q>1?' × '+q:''))}});
@@ -978,8 +981,9 @@ function shortAddr(c){if(c.siteArea)return String(c.siteArea);var p=String(c.add
 function addrLink(c){return '<a class="addr-link" href="'+esc(mapHref(c))+'" target="_blank" rel="noopener">'+esc(shortAddr(c))+' \u2197\uFE0E</a>'}
 function starStr(n){n=Math.round(n);return '\u2605\u2605\u2605\u2605\u2605'.slice(0,n)+'\u2606\u2606\u2606\u2606\u2606'.slice(0,5-n)}
 function renderReviews(){if(!LIVE||!sbc||!SLUG)return;sbc.rpc('public_reviews',{tenant_slug:SLUG}).then(function(r){var d=r&&r.data;if(!d||!d.count||!d.reviews||!d.reviews.length)return;$('#revAvg').textContent=Number(d.avg).toFixed(1);$('#revStars').textContent=starStr(d.avg);$('#revCount').textContent='from '+d.count+(d.count===1?' rating':' ratings');$('#revList').innerHTML=d.reviews.map(function(v){return '<figure class="rev" style="margin:0"><span class="stars" aria-label="'+v.rating+' out of 5">'+starStr(v.rating)+'</span><p>\u201c'+esc(v.comment)+'\u201d</p><span class="who">'+esc(v.name||'A guest')+'</span></figure>'}).join('');$('#revSec').hidden=false}).catch(function(){})}
+function openShared(){var id=new URLSearchParams(location.search).get('item');if(id&&BY[id])openPop(id)}
 renderTabs();renderMenu();status();setInterval(status,60000);route();
-loadLive().then(function(){renderTabs();renderMenu();renderReviews();status();refresh();if(cur==='cart')renderCart()}).then(function(){if(window.kilnShow)window.kilnShow()},function(){if(window.kilnShow)window.kilnShow()});
+loadLive().then(function(){renderTabs();renderMenu();renderReviews();status();refresh();if(cur==='cart')renderCart();openShared()}).then(function(){if(window.kilnShow)window.kilnShow()},function(){if(window.kilnShow)window.kilnShow()});
 })();
 
 (function(){
