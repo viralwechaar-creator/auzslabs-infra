@@ -1301,6 +1301,7 @@ function management(id) {
   if (id === 'preferences') return preferencesPage();
   if (id === 'privacy-settings') return privacySettingsPage();
   if (id === 'customer-accounts') return customerAccountsPage();
+  if (id === 'pickup') return pickupPage();
   if (id === 'roles') return rolesPage();
   if (id === 'settings') return businessSettings();
   if (id === 'billing') return billingPage();
@@ -1860,6 +1861,14 @@ function giftCardsPage() {
     panel('Summary', body('<p class="compact-copy">' + live.length + ' active card' + (live.length === 1 ? '' : 's') + ' with ' + money(owed) + ' still to be used.</p>')) +
     panel('All gift cards', table(['Code', 'For', 'Balance', 'Expires', 'Status', ''], rows));
 }
+// ---------- Settings: Local pickup (db/496) ----------
+function pickupPage() {
+  const pk = state.store?.config?.pickup || {}; const locs = state.locations || []; const chosen = new Set(pk.locations || []);
+  const boxes = locs.length ? locs.map((l) => '<label class="wide" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="loc_' + esc(l.id) + '"' + (chosen.has(l.id) ? ' checked' : '') + '> ' + esc(l.name) + '</label>').join('') : '<p class="compact-copy wide">Add a location first (Products > Transfers > Add location), for example your shop.</p>';
+  const fields = select('Pickup in store', 'enabled', [['no', 'Off'], ['yes', 'On']], pk.enabled ? 'yes' : 'no') + '<p class="compact-copy wide">Places customers can collect from:</p>' + boxes + area('Note shown at checkout (optional)', 'note', pk.note || '', 'rows="2" maxlength="300"');
+  return head('Local pickup', 'Let customers collect their order from one of your locations. No shipping is charged and no address is needed.', '', ['settings', 'Settings']) +
+    panel('Pickup', body(canWrite() ? editForm('pickup-save', '', fields, 'Save') : '<p class="compact-copy">Only an owner or manager can change this.</p>'));
+}
 // ---------- Settings: Customer accounts (db/494) ----------
 function customerAccountsPage() {
   const ac = state.store?.config?.accounts || {}; const dis = canWrite() ? '' : 'disabled';
@@ -1888,6 +1897,10 @@ function privacySettingsPage() {
     panel('What AUZslab stores', body('<p class="compact-copy">Customer names, phone numbers and addresses are kept with the orders they placed, for your records and for delivery. Cookie and marketing-consent banners are not part of the store yet.</p>'));
 }
 async function settingsSubmit(key, data) {
+  if (key === 'pickup-save') {
+    const locations = Object.keys(data).filter((k) => k.startsWith('loc_') && data[k]).map((k) => k.slice(4));
+    applyContext(await api('sfx_pickup_save', { p: { enabled: data.enabled === 'yes', locations, note: data.note || '' } })); save('Pickup settings saved.'); rerender(true); return true;
+  }
   if (key === 'accounts-save') {
     const ctx = await api('sfx_accounts_save', { p: { enabled: data.enabled !== 'no', guestCheckout: data.guest !== 'no', via: data.via || 'both' } }); applyContext(ctx); save('Customer accounts saved.'); rerender(true); return true;
   }
