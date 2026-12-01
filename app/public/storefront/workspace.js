@@ -12,7 +12,7 @@ import { domainPage, domainDispatch } from './domains.js';
 import { homeOverview } from './home.js';
 import { templates } from './data.js';
 import { dirty, appLinks, $, badge, button, close, dialog, esc, flash, image, link, money, pathFor, rerender, save, state, uid, icon, settingsGroups, settingsRoutes } from './ecosystem.js';
-import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshRedirects, refreshGifts, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
+import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
 
 const table = (heading, rows, emptyNote) => '<div class="table-scroll"><table><thead><tr>' + heading.map((x) => '<th scope="col">' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.map((x) => '<tr>' + x.map((y, i) => '<td data-label="' + esc(String(heading[i] || '')) + '">' + y + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + heading.length + '">' + (emptyNote || '<p class="empty">No records yet.</p>') + '</td></tr>') + '</tbody></table></div>';
 const filteredEmpty = (total, shown) => total > 0 && shown === 0 ? '<p class="empty">No results match your filters.</p><p><button type="button" class="btn compact" data-action="clear-filters">Clear filters</button></p>' : undefined;
@@ -1822,6 +1822,23 @@ function preferencesPage() {
     panel('Search and sharing', body(canWrite() ? editForm('prefs-save', '', fields, 'Save preferences') : '<p class="compact-copy">Only an owner or manager can change preferences.</p>')) +
     panel('Store password', body('<p class="compact-copy">' + (pr.locked ? 'Your store is password protected. Visitors must enter the password before they can see anything.' : 'Keep your store private while you set it up. Visitors must enter the password to see products.') + '</p>' + pw));
 }
+// ---------- Products: Purchase orders (db/493). Order stock from a supplier, receive it in parts; received units go to online stock ----------
+const PO_STATUS = { draft: 'Draft', ordered: 'Ordered', partial: 'Partly received', received: 'Received', cancelled: 'Cancelled' };
+function purchaseOrdersPage() {
+  const list = state.pos || [];
+  const rows = list.map((o) => [esc(o.number), esc(o.supplier), badge(PO_STATUS[o.status] || o.status, o.status === 'received' ? '' : 'neutral'),
+    o.lines.reduce((n, l) => n + l.qtyReceived, 0) + ' of ' + o.lines.reduce((n, l) => n + l.qtyOrdered, 0), money(o.total), o.expectedOn ? esc(String(o.expectedOn).slice(0, 10)) : '', button('Open', 'po-open:' + o.id, 'compact')]);
+  return head('Purchase orders', 'Order stock from your suppliers and record it when it arrives. Received units are added to your online stock and update the cost of each item.', canWrite() ? button('Create purchase order', 'po-new', 'primary') : '') +
+    panel('All purchase orders', table(['Number', 'Supplier', 'Status', 'Received', 'Total cost', 'Expected', ''], rows));
+}
+function poView(o) {
+  const draft = o.status === 'draft', canRecv = o.status === 'ordered' || o.status === 'partial';
+  const lines = table(['Item', 'Ordered', 'Received', 'Unit cost', ''], o.lines.map((l) => [esc(l.product + (l.variant && l.variant !== 'Default' ? ' · ' + l.variant : '')), l.qtyOrdered, l.qtyReceived, money(l.unitCost), draft && canWrite() ? button('Remove', 'po-line-delete:' + l.id + ':' + o.id, 'compact danger') : '']));
+  return '<p class="compact-copy">' + badge(PO_STATUS[o.status] || o.status, o.status === 'received' ? '' : 'neutral') + ' Supplier: <strong>' + esc(o.supplier) + '</strong>' + (o.supplierPhone ? ' · ' + esc(o.supplierPhone) : '') + (o.expectedOn ? ' · Expected ' + esc(String(o.expectedOn).slice(0, 10)) : '') + '</p>' +
+    (o.note ? '<p class="compact-copy">' + esc(o.note) + '</p>' : '') + lines + '<p class="compact-copy">Total cost: <strong>' + money(o.total) + '</strong></p><div class="actions">' +
+    (canWrite() ? (draft ? button('Add item', 'po-line-new:' + o.id) + button('Mark as ordered', 'po-order:' + o.id, 'primary') : '') + (canRecv ? button('Receive items', 'po-receive:' + o.id, 'primary') : '') + (draft || o.status === 'ordered' ? button('Cancel order', 'po-cancel:' + o.id, 'danger') : '') : '') + button('Close', 'close-dialog') + '</div>';
+}
+async function poOpen(id) { await refreshPOs(); const o = (state.pos || []).find((x) => x.id === id); if (o) dialog('Purchase order ' + o.number, poView(o)); }
 // ---------- Products: Gift cards (db/492). The shop issues a card; the customer types the code at checkout ----------
 function giftCardsPage() {
   const list = state.gifts || [];
@@ -1967,6 +1984,7 @@ export function workspace(id, record) {
   else if (['content', 'pages', 'files', 'data', 'blog', 'redirects', 'versions', 'custom-fields'].includes(id)) html = contentPage(id);
   else if (id === 'markets') html = marketsPage();
   else if (id === 'gift-cards') html = giftCardsPage();
+  else if (id === 'purchase-orders') html = purchaseOrdersPage();
   else html = management(id);
   return { html, dispatch: (type, target, event, key, detail) => dispatch(id, type, target, event, key, detail) };
 }
@@ -2096,6 +2114,13 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
       } else if (key === 'blog-record') {
         await api('sfx_blog_save', { p_id: rid, p: { title: data.title, handle: data.handle, excerpt: data.excerpt, body: data.body, author: data.author, tags: String(data.tags || '').split(',').map((x) => x.trim()).filter(Boolean), seoTitle: data.seoTitle, seoDescription: data.seoDescription, status: data.status } });
         await refreshBlog(); save('Post saved.'); close(); rerender(true);
+      } else if (key === 'po-record') {
+        const o = await api('sfx_po_save', { p_id: null, p: { supplier: data.supplier, supplierPhone: data.supplierPhone, expectedOn: data.expectedOn, note: data.note } }); save('Purchase order created.'); close(); await poOpen(o.id); rerender(true);
+      } else if (key === 'po-line') {
+        await api('sfx_po_line_save', { p_po: rid, p_line: null, p: { variantId: data.variant, qty: data.qty, unitCost: data.cost } }); close(); await poOpen(rid);
+      } else if (key === 'po-receive') {
+        const o = (state.pos || []).find((x) => x.id === rid); const lines = (o ? o.lines : []).map((l, i) => ({ lineId: l.id, qty: parseInt(data['q' + i] || '0', 10) || 0 }));
+        await api('sfx_po_receive', { p_id: rid, p: { lines } }); await refreshInventory(); save('Stock received.'); close(); await poOpen(rid); rerender(true);
       } else if (key === 'gift-record') {
         const g = await api('sfx_gift_issue', { p: { amount: data.amount, recipient: data.recipient, note: data.note, expiresAt: data.expiresAt } }); await refreshGifts(); save('Gift card issued: ' + g.code); close(); rerender(true);
       } else if (key === 'redirect-record') {
@@ -2281,6 +2306,13 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'blog-new') return dialog('Write a post', blogForm(null));
   if (a === 'blog-edit') return withBusy(async () => { dialog('Edit post', blogForm(await api('sfx_blog_get', { p_id: key }))); });
   if (a === 'blog-delete') return withBusy(async () => { if (!confirm('Delete this post?')) return; await api('sfx_blog_delete', { p_id: key }); await refreshBlog(); save('Post deleted.'); rerender(true); });
+  if (a === 'po-new') return dialog('Create purchase order', editForm('po-record', '', input('Supplier', 'supplier', '', 'text', 'required maxlength="120"') + input('Supplier phone (optional)', 'supplierPhone', '', 'text', 'maxlength="30"') + input('Expected on (optional)', 'expectedOn', '', 'date', '') + input('Note (optional)', 'note', '', 'text', 'maxlength="500"'), 'Create'));
+  if (a === 'po-open') return withBusy(() => poOpen(key));
+  if (a === 'po-line-new') { const variants = (state.inventory || []).map((v) => [v.variantId, v.product + (v.variant !== 'Default' ? ' · ' + v.variant : '')]); return dialog('Add item', editForm('po-line', key, select('Item', 'variant', variants, '') + input('Quantity', 'qty', '', 'number', 'required min="1" step="1"') + input('Cost of one unit', 'cost', '', 'number', 'required min="0" step="0.01"'), 'Add item')); }
+  if (a === 'po-line-delete') { return withBusy(async () => { await api('sfx_po_line_delete', { p_line: key }); await poOpen(detail); }); }
+  if (a === 'po-order') return withBusy(async () => { await api('sfx_po_set_status', { p_id: key, p_status: 'ordered' }); save('Marked as ordered.'); await poOpen(key); rerender(true); });
+  if (a === 'po-cancel') return withBusy(async () => { await api('sfx_po_set_status', { p_id: key, p_status: 'cancelled' }); save('Order cancelled.'); close(); rerender(true); });
+  if (a === 'po-receive') { const o = (state.pos || []).find((x) => x.id === key); if (!o) return; return dialog('Receive items', editForm('po-receive', key, '<p class="compact-copy wide">Enter how many of each item arrived. They are added to your online stock.</p>' + o.lines.map((l, i) => input(esc(l.product + (l.variant && l.variant !== 'Default' ? ' · ' + l.variant : '')) + ' (still to come: ' + (l.qtyOrdered - l.qtyReceived) + ')', 'q' + i, '', 'number', 'min="0" max="' + (l.qtyOrdered - l.qtyReceived) + '" step="1"')).join(''), 'Receive')); }
   if (a === 'gift-new') return dialog('Issue gift card', editForm('gift-record', '', input('Amount', 'amount', '', 'number', 'required min="1" max="200000" step="1"') + input('For (name or note, optional)', 'recipient', '', 'text', 'maxlength="120"') + input('Expiry date (optional)', 'expiresAt', '', 'date', '') + input('Internal note (optional)', 'note', '', 'text', 'maxlength="300"'), 'Issue card'));
   if (a === 'gift-toggle') { const g = (state.gifts || []).find((x) => x.id === key); return withBusy(async () => { await api('sfx_gift_set', { p_id: key, p_active: g.status !== 'active' }); await refreshGifts(); save('Gift card updated.'); rerender(true); }); }
   if (a === 'redirect-new') return dialog('Add redirect', editForm('redirect-record', '', input('Old address (starts with /)', 'from', '', 'text', 'required placeholder="/old-page"') + input('New address (starts with / or https://)', 'to', '', 'text', 'required placeholder="/collections/sale"'), 'Save redirect'));
