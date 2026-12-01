@@ -233,6 +233,10 @@ function trackBox(o) {
   return E('div', { class: 'note', style: { marginTop: '10px' } }, E('div', null, 'Shipped with ', E('b', null, o.courier || 'the courier')), o.trackingNo ? E('div', null, 'Tracking number: ', E('b', null, o.trackingNo)) : null, u ? E('a', { class: 'btn sm out', href: u, target: '_blank', rel: 'noopener', style: { marginTop: '8px', display: 'inline-flex' } }, 'Track my parcel') : null);
 }
 function stars(n) { return '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n)); }
+// Online store > Preferences: favicon from the owner's setting
+function applyPrefs() {
+  try { const f = cfg().prefs && cfg().prefs.favicon; if (!f) return; let l = document.head.querySelector('link[rel="icon"]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.append(l); } l.href = f; } catch (e) { /* best effort */ }
+}
 function setMeta(title, desc, img, canon) {
   const m = (sel, attr, val) => { let el = document.head.querySelector(sel); if (!el) { el = document.createElement(sel.startsWith('link') ? 'link' : 'meta'); const mm = sel.match(/\[(\w+)="([^"]+)"\]/); if (mm) el.setAttribute(mm[1], mm[2]); document.head.append(el); } el.setAttribute(attr, val); };
   try { if (desc) { m('meta[name="description"]', 'content', desc); m('meta[property="og:description"]', 'content', desc); } m('meta[property="og:title"]', 'content', title); m('meta[property="og:type"]', 'content', 'website'); if (img) m('meta[property="og:image"]', 'content', img); if (canon) m('link[rel="canonical"]', 'href', canon); } catch (e) { /* meta is best effort */ }
@@ -2082,13 +2086,14 @@ function route() {
   $('#menu') && $('#menu').classList.remove('on'); $('#srch') && $('#srch').classList.remove('on');
   const article = id === 'blog' && parts[1] ? (cfg().blogs || []).find((item) => item && slugOf(item.title) === parts[1]) : null;
   const page = id === 'page' ? minimalPages().find((item) => item.slug === parts[1]) : null;
-  document.title = (id === 'home' ? '' : (article?.title || page?.title || cap(id === 'p' ? (BYID[parts[1]] || {}).name || 'Product' : id)) + ' · ') + D.shop.name;
+  document.title = (id === 'home' ? '' : (article?.title || page?.title || cap(id === 'p' ? (BYID[parts[1]] || {}).name || 'Product' : id)) + ' · ') + ((id === 'home' && cfg().prefs && cfg().prefs.title) || D.shop.name);
+  applyPrefs();
   const viewPath = parts.join('/');
   const filters = id === 'shop' && q$().col ? { col: q$().col } : {};
   const canonical = minimal && publicStoreView.test(viewPath) ? storeViewUrl(viewPath, filters) : location.origin + location.pathname;
   if (id !== 'p' && !(id === 'blog' && parts[1])) setMeta(document.title,
-    (page?.body || '').slice(0, 150) || cfg().tagline || ('Shop online at ' + D.shop.name),
-    page?.image || ((D.styles || [])[0] && photos((D.styles || [])[0])[0]) || '', canonical);
+    (page?.body || '').slice(0, 150) || (id === 'home' && cfg().prefs && cfg().prefs.description) || cfg().tagline || ('Shop online at ' + D.shop.name),
+    page?.image || (cfg().prefs && cfg().prefs.shareImage) || ((D.styles || [])[0] && photos((D.styles || [])[0])[0]) || '', canonical);
   window.scrollTo(0, 0); navState();
   TR.enter(id === 'p' ? 'p/' + (parts[1] || '') : id); if (id === 'p' && BYID[parts[1]]) TR.push('product', null, { id: parts[1], name: BYID[parts[1]].name });
   if (id === 'checkout') TR.push('checkout', null, { step: 'start' });
@@ -2181,7 +2186,19 @@ async function boot() {
     const sty = await rpc('public_sty_store', { p_slug: SLUG });
     if (sty) { PFX = 'sty'; return sty; }
     PFX = 'sfx';
-    return rpc('public_sfx_store', { p_slug: SLUG });
+    const r = await rpc('public_sfx_store', { p_slug: SLUG });
+    if (r && r.locked) { let pw = ''; try { pw = sessionStorage.getItem('st.pw.' + SLUG) || ''; } catch (e) { /* no storage */ } if (pw) { try { return await rpc('public_sfx_store_unlock', { p_slug: SLUG, p_pw: pw }); } catch (e) { try { sessionStorage.removeItem('st.pw.' + SLUG); } catch (e2) { /* ignore */ } } } }
+    return r;
+  };
+  // Store password (Online store > Preferences): the server sends only {locked:true} until the right password is given.
+  const lockScreen = (d) => {
+    const pr = (d.config && d.config.prefs) || {}; const name = (d.shop && d.shop.name) || 'Store';
+    document.title = pr.title || name;
+    const msg = E('div', { class: 'note', role: 'alert', style: { color: '#b3261e', minHeight: '16px' } });
+    const pwi = E('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Store password', placeholder: 'Password', style: { height: '40px', borderRadius: '20px', border: '1px solid #dcdad8', padding: '0 16px', fontSize: '13px', width: '100%' } });
+    const go = async () => { msg.textContent = ''; try { await rpc('public_sfx_store_unlock', { p_slug: SLUG, p_pw: pwi.value }); try { sessionStorage.setItem('st.pw.' + SLUG, pwi.value); } catch (e) { /* no storage */ } location.reload(); } catch (e) { msg.textContent = e.message || 'That password is not right'; } };
+    pwi.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    clear(app).append(E('div', { class: 'empty', style: { maxWidth: '360px', margin: '14vh auto', padding: '0 20px' } }, E('h1', null, name), E('div', { class: 'mut', style: { marginBottom: '14px' } }, 'This store is password protected.'), pwi, E('div', { style: { height: '10px' } }), E('button', { class: 'btn wide', onclick: go }, 'Enter store'), msg));
   };
   const fresh = resolveStore();
   const fail = (e) => { clear(app).append(E('div', { class: 'empty' }, E('h2', null, 'Could not open the store'), E('div', { class: 'mut' }, e.message))); };
@@ -2189,7 +2206,7 @@ async function boot() {
   const remember = (d) => { if (DEMO) return; try { localStorage.setItem('st.cat.' + SLUG, JSON.stringify({ ...d, __pfx: PFX })); } catch (e) { /* storage full */ } };
   if (cached && cached.styles && !cached.closed) {
     ingest(cached); shell(); window.addEventListener('hashchange', route); route();
-    fresh.then((d) => { if (!d || d.closed) return; remember(d);
+    fresh.then((d) => { if (!d || d.closed) return; if (d.locked) { try { localStorage.removeItem('st.cat.' + SLUG); } catch (e) { /* ignore */ } location.reload(); return; } remember(d);
       if (d.config && BESPOKE.has(d.config.template)) { location.reload(); return; }
       ingest(d); const h = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/')[0]; if (!['checkout', 'order', 'orders', 'me'].includes(h) && !document.querySelector('.sheetwrap')) { const y = scrollY; route(); scrollTo(0, y); } }).catch(() => {});
     return;
@@ -2198,6 +2215,7 @@ async function boot() {
   let d; try { d = await fresh; } catch (e) { fail(e); return; }
   if (!d) { clear(app).append(E('div', { class: 'empty' }, E('h2', null, 'This store was not found'))); return; }
   if (d.closed) { closed(d); return; }
+  if (d.locked) { lockScreen(d); return; }
   remember(d);
   // Owner dashboard preview of an UNPUBLISHED Studs draft: only when the page is framed by the dashboard on the same address and
   // it sends the draft settings. Anyone opening ?preview=studs directly gets the normal store, so a store never shows Studs to the
