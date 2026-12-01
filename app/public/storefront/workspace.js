@@ -1574,7 +1574,15 @@ function growthPage() {
     canWrite() ? button('Edit', 'campaign-edit:' + c.id, 'compact') + button('Delete', 'campaign-delete:' + c.id, 'compact danger') : '']);
   return head('Growth', 'Track which campaigns bring orders. Link a campaign to a discount code to count its orders.', canWrite() ? button('Add campaign', 'campaign-new', 'primary') : '') +
     '<div class="metrics">' + metric('Campaigns', state.campaigns.length, '') + metric('Spend', money(totalSpend), 'All campaigns') + metric('Revenue', money(totalRev), 'Paid orders using a campaign code') + '</div>' +
-    panel('Campaigns', table(['Campaign', 'Channel', 'Code', 'Spend', 'Orders', 'Revenue', 'Return', ''], rows));
+    panel('Campaigns', table(['Campaign', 'Channel', 'Code', 'Spend', 'Orders', 'Revenue', 'Return', ''], rows)) + automationsPanel();
+}
+// Marketing automations (db/495): WhatsApp messages sent when something happens. Each is off until switched on.
+const AUTOMATIONS = [['confirmed', 'Order placed', 'Thank the customer and send a link to follow the order.'], ['shipped', 'Order shipped', 'Tell the customer when the parcel is on its way.'],
+  ['abandoned', 'Abandoned bag reminder', 'Remind a customer who left items in their bag (3 hours to 2 days later, once a week).'], ['review', 'Review request', 'Ask for feedback 3 to 10 days after delivery.']];
+function automationsPanel() {
+  const au = state.store?.config?.automations || {};
+  const rows = AUTOMATIONS.map(([k, name, note]) => [esc(name), esc(note), badge(au[k] ? 'On' : 'Off', au[k] ? '' : 'neutral'), canWrite() ? button(au[k] ? 'Turn off' : 'Turn on', 'automation-toggle:' + k, 'compact') : '']);
+  return panel('Automations', '<p class="compact-copy">Messages go out on WhatsApp and need WhatsApp to be turned on for your business. Each message uses a template that AUZslab has to get approved first.</p>' + table(['Automation', 'What it does', 'Status', ''], rows));
 }
 function campaignForm(c) {
   return editForm('campaign-record', c?.id, input('Name', 'name', c?.name || '', 'text', 'required maxlength="120"') +
@@ -2320,6 +2328,7 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'blog-new') return dialog('Write a post', blogForm(null));
   if (a === 'blog-edit') return withBusy(async () => { dialog('Edit post', blogForm(await api('sfx_blog_get', { p_id: key }))); });
   if (a === 'blog-delete') return withBusy(async () => { if (!confirm('Delete this post?')) return; await api('sfx_blog_delete', { p_id: key }); await refreshBlog(); save('Post deleted.'); rerender(true); });
+  if (a === 'automation-toggle') { const au = state.store?.config?.automations || {}; return withBusy(async () => { applyContext(await api('sfx_automations_save', { p: { [key]: !au[key] } })); save('Automation updated.'); rerender(true); }); }
   if (a === 'po-new') return dialog('Create purchase order', editForm('po-record', '', input('Supplier', 'supplier', '', 'text', 'required maxlength="120"') + input('Supplier phone (optional)', 'supplierPhone', '', 'text', 'maxlength="30"') + input('Expected on (optional)', 'expectedOn', '', 'date', '') + input('Note (optional)', 'note', '', 'text', 'maxlength="500"'), 'Create'));
   if (a === 'po-open') return withBusy(() => poOpen(key));
   if (a === 'po-line-new') { const variants = (state.inventory || []).map((v) => [v.variantId, v.product + (v.variant !== 'Default' ? ' · ' + v.variant : '')]); return dialog('Add item', editForm('po-line', key, select('Item', 'variant', variants, '') + input('Quantity', 'qty', '', 'number', 'required min="1" step="1"') + input('Cost of one unit', 'cost', '', 'number', 'required min="0" step="0.01"'), 'Add item')); }

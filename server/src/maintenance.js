@@ -86,6 +86,12 @@ export async function runStyleGreetings() {
   catch (err) { console.warn('style greetings failed:', err.message); }
 }
 
+// Storefront marketing automations (db/495): abandoned bags and review requests. Each is off until the owner turns it on.
+export async function runStorefrontAutomations() {
+  try { await pool.query('select sfx_automations_run()'); }
+  catch (err) { console.warn('storefront automations failed:', err.message); }
+}
+
 // AUZsStyle store: abandoned-bag reminders (db/232). Only for shops that switched them on.
 export async function runStyleAbandoned() {
   try { await pool.query('select sty_abandoned_run()'); }
@@ -134,7 +140,7 @@ export function startMaintenance() {
   const runAll = () => {
     runMaintenance(); runRenewals(); runBookingReminders(); runLedgerReminders(); runSalesSync(); runQuoteFollowups(); runAdminSummary();
     runSalonDailySummaries(); runLapsedClientWinback(); runPostVisitReviews(); runPaymentDueReminders();
-    runClientGreetings(); runMembershipExpiryReminders(); runStyleGreetings(); runStyleAbandoned(); runHealthAlert(); runDomainHealth();
+    runClientGreetings(); runMembershipExpiryReminders(); runStyleGreetings(); runStyleAbandoned(); runStorefrontAutomations(); runHealthAlert(); runDomainHealth();
   };
   setTimeout(() => { runAll(); setInterval(runAll, DAY).unref(); }, 60_000).unref();
   setTimeout(() => { runTrialLock(); setInterval(runTrialLock, 5 * 60_000).unref(); }, 30_000).unref();
