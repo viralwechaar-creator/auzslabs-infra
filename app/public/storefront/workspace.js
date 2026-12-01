@@ -312,6 +312,9 @@ function collectionDetail(id) {
   const picker = state.products.map((p) => '<label class="inline"><input type="checkbox" name="productIds" value="' + esc(p.id) + '"' + (members.has(p.id) ? ' checked' : '') + (canWrite() ? '' : ' disabled') + '>' + esc(p.name) + '</label>').join('') || '<p class="compact-copy">Add a product first.</p>';
   const view = canWrite() ? '<form data-form="edit" data-key="collection-record" data-id="' + esc(existing?.id || '') + '"><div class="record-layout"><div>' +
     panel('Collection details', body('<div class="field-grid">' + input('Title', 'name', c.name, 'text', 'required maxlength="160"') + area('Description', 'description', c.description) + input('Cover image URL', 'image', c.image, 'url') + '</div>')) +
+    panel('Collection type', body('<div class="field-grid">' + select('How products are added', 'mode', [['manual', 'Manually (I choose)'], ['auto', 'Automatically (by rules)']], c.rules ? 'auto' : 'manual') + select('Products must match', 'match', [['all', 'All conditions'], ['any', 'Any condition']], c.rules?.match || 'all') +
+      [0, 1, 2].map((i) => { const cd = (c.rules?.conditions || [])[i] || {}; return select('Condition ' + (i + 1), 'cf' + i, [['', '(none)'], ['tag', 'Tag is'], ['category', 'Category is'], ['title', 'Title contains'], ['price_min', 'Price is at least'], ['price_max', 'Price is at most']], cd.field || '') + input('Value', 'cv' + i, cd.value || '', 'text', 'maxlength="100"'); }).join('') +
+      '</div><p class="compact-copy">With automatic rules only active products that match are shown, and the list updates by itself when products change. The checkboxes below are ignored.</p>')) +
     panel('Products in this collection', body('<div class="stack">' + picker + '</div>')) +
     '</div><aside>' + panel('Preview', body(image(c.image, c.name, 'collection-cover') || '<p class="compact-copy">No cover image yet.</p>')) + '</aside></div>' +
     '<div class="actions"><button class="btn primary">Save collection</button>' + wl('Cancel', 'collections') + '</div></form>' :
@@ -2125,7 +2128,8 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         await refreshProducts(); save('Variants saved.'); rerender();
       } else if (key === 'collection-record') {
         if (!data.name?.trim()) { flash('Enter a collection title.'); return; }
-        const c = await api('sfx_collection_save', { p_id: rid, p: { name: data.name, description: data.description, image: data.image, productIds: values.getAll('productIds') } });
+        const conds = [0, 1, 2].map((i) => ({ field: data['cf' + i], value: (data['cv' + i] || '').trim() })).filter((x) => x.field && x.value);
+        const c = await api('sfx_collection_save', { p_id: rid, p: { name: data.name, description: data.description, image: data.image, productIds: values.getAll('productIds'), rules: data.mode === 'auto' ? { match: data.match || 'all', conditions: conds } : null } });
         await refreshCollections(); save(rid ? 'Collection updated.' : 'Collection created.'); close();
         if (!rid) location.hash = '/collections/' + c.id; else rerender();
       } else if (key === 'order-fulfill') {
