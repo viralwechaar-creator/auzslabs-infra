@@ -786,6 +786,9 @@ export const RPC = {
   // (app/public/store.html + store/store.js, generalized to also call these when a tenant has no AUZsStyle
   // store), so every public_sfx_* function below mirrors its public_sty_* twin's params on purpose.
   sfx_context: { params: [], auth: true },
+  sfx_prefs_save: { params: ['p'], jsonb: ['p'], auth: true },
+  sfx_prefs_password: { params: ['p_password'], auth: true },
+  public_sfx_store_unlock: { params: ['p_slug', 'p_pw'], auth: false },
   sfx_store_save: { params: ['p'], jsonb: ['p'], auth: true },
   sfx_store_set_razorpay: { params: ['p'], jsonb: ['p'], auth: true },
   sfx_product_list: { params: [], auth: true },

@@ -32,7 +32,7 @@ export default async function run({ browser, stack }) {
     const pub = await ctx.newPage(); await pub.goto(stack.url(slug, '/store.html'), { waitUntil: 'load' }); await pub.waitForTimeout(2500);
     assert(/Trial Tee/.test(await pub.locator('body').innerText()), 'product not on the public store');
     const r = await pub.evaluate(async ([slug]) => { const c = window.supabase.createClient(CFG.url, CFG.key); const store = await c.rpc('public_sfx_store', { p_slug: slug }); const v = store.data.styles[0].variants[0].id;
-      const o = await c.rpc('public_sfx_place_order', { p_slug: slug, p: { lines: [{ variantId: v, qty: 1 }], name: 'First Buyer', phone: '9876500001', address: '1 Road', city: 'Jodhpur', pin: '342001' } }); return o.error ? { error: o.error.message } : o.data; }, [slug]);
+      const o = await c.rpc('public_sfx_place_order', { p_slug: slug, p: { lines: [{ variantId: v, qty: 1 }], name: 'First Buyer', phone: '9876500001', address: '1 Road', city: 'Jodhpur', state: 'Rajasthan', pin: '342001' } }); return o.error ? { error: o.error.message } : o.data; }, [slug]);
     assert(r.token, JSON.stringify(r));
   }, 'critical');
   await s.check('When the trial lapses writes stop but the owner can still read; Billing explains and offers payment', async () => {

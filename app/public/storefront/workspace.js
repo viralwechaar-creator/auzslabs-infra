@@ -1298,6 +1298,7 @@ function management(id) {
   if (['activity', 'staff-security', 'messages'].includes(id)) return accessPage(id);
   if (id === 'apps') return appsPage();
   if (id === 'policies') return policiesPage();
+  if (id === 'preferences') return preferencesPage();
   if (id === 'privacy-settings') return privacySettingsPage();
   if (id === 'roles') return rolesPage();
   if (id === 'settings') return businessSettings();
@@ -1809,6 +1810,18 @@ function downloadProductsCsv() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'products.csv'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 
+// ---------- Online store: Preferences (search title and description, share picture, favicon, store password; db/491) ----------
+function preferencesPage() {
+  const pr = state.store?.config?.prefs || {}; const dis = canWrite() ? '' : 'disabled';
+  const fields = input('Home page title', 'title', pr.title || '', 'text', 'maxlength="70" placeholder="Shown in search results and browser tabs" ' + dis)
+    + '<div class="wide">' + area('Meta description', 'description', pr.description || '', 'rows="3" maxlength="320" placeholder="One or two sentences that describe your store in search results" ' + dis) + '</div>'
+    + input('Social sharing picture (address)', 'shareImage', pr.shareImage || '', 'text', 'maxlength="500" placeholder="https://..." ' + dis)
+    + input('Favicon (address)', 'favicon', pr.favicon || '', 'text', 'maxlength="500" placeholder="https://..." ' + dis);
+  const pw = canWrite() ? editForm('prefs-password', '', input(pr.locked ? 'New password (leave empty to remove it)' : 'Password', 'password', '', 'password', 'autocomplete="new-password" maxlength="60"'), pr.locked ? 'Change or remove password' : 'Turn on password') : '';
+  return head('Preferences', 'How your store appears in search results and when it is shared, and an optional password for visitors.', '', ['website', 'Online store']) +
+    panel('Search and sharing', body(canWrite() ? editForm('prefs-save', '', fields, 'Save preferences') : '<p class="compact-copy">Only an owner or manager can change preferences.</p>')) +
+    panel('Store password', body('<p class="compact-copy">' + (pr.locked ? 'Your store is password protected. Visitors must enter the password before they can see anything.' : 'Keep your store private while you set it up. Visitors must enter the password to see products.') + '</p>' + pw));
+}
 // ---------- Settings: Store policies and Customer privacy (saved in the store config, shown on the public store, db/394) ----------
 const POLICY_DEFAULTS = { shipping: 'We ship across India. Orders are packed within 1 to 2 working days and usually arrive in 3 to 7 days.', returns: 'You can ask for a return or exchange within the period we agree when you order. Items must be unused with tags attached.', privacy: 'We use your details only to process your order and to contact you about it.', terms: 'By placing an order you agree to pay the price shown and to give us correct delivery details.' };
 function policiesPage() {
@@ -1827,6 +1840,12 @@ function privacySettingsPage() {
     panel('What AUZslab stores', body('<p class="compact-copy">Customer names, phone numbers and addresses are kept with the orders they placed, for your records and for delivery. Cookie and marketing-consent banners are not part of the store yet.</p>'));
 }
 async function settingsSubmit(key, data) {
+  if (key === 'prefs-save') {
+    const ctx = await api('sfx_prefs_save', { p: { title: data.title || '', description: data.description || '', shareImage: data.shareImage || '', favicon: data.favicon || '' } }); applyContext(ctx); save('Preferences saved.'); rerender(true); return true;
+  }
+  if (key === 'prefs-password') {
+    const ctx = await api('sfx_prefs_password', { p_password: data.password || '' }); applyContext(ctx); save((data.password || '').trim() ? 'Store password is on.' : 'Store password removed.'); rerender(true); return true;
+  }
   if (key === 'policies-save') {
     const policies = {}; ['shipping', 'returns', 'privacy', 'terms'].forEach((k) => { if ((data[k] || '').trim()) policies[k] = data[k].trim(); });
     await saveObj({ policies }); save('Policies saved.'); rerender(true); return true;
