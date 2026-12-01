@@ -1829,7 +1829,8 @@ function preferencesPage() {
   const fields = input('Home page title', 'title', pr.title || '', 'text', 'maxlength="70" placeholder="Shown in search results and browser tabs" ' + dis)
     + '<div class="wide">' + area('Meta description', 'description', pr.description || '', 'rows="3" maxlength="320" placeholder="One or two sentences that describe your store in search results" ' + dis) + '</div>'
     + input('Social sharing picture (address)', 'shareImage', pr.shareImage || '', 'text', 'maxlength="500" placeholder="https://..." ' + dis)
-    + input('Favicon (address)', 'favicon', pr.favicon || '', 'text', 'maxlength="500" placeholder="https://..." ' + dis);
+    + input('Favicon (address)', 'favicon', pr.favicon || '', 'text', 'maxlength="500" placeholder="https://..." ' + dis)
+    + input('Google Analytics 4 ID (optional)', 'ga4', pr.ga4 || '', 'text', 'maxlength="20" placeholder="G-XXXXXXXXXX" ' + dis) + input('Meta (Facebook) pixel ID (optional)', 'metaPixel', pr.metaPixel || '', 'text', 'maxlength="20" placeholder="1234567890" ' + dis);
   const pw = canWrite() ? editForm('prefs-password', '', input(pr.locked ? 'New password (leave empty to remove it)' : 'Password', 'password', '', 'password', 'autocomplete="new-password" maxlength="60"'), pr.locked ? 'Change or remove password' : 'Turn on password') : '';
   return head('Preferences', 'How your store appears in search results and when it is shared, and an optional password for visitors.', '', ['website', 'Online store']) +
     panel('Search and sharing', body(canWrite() ? editForm('prefs-save', '', fields, 'Save preferences') : '<p class="compact-copy">Only an owner or manager can change preferences.</p>')) +
@@ -1908,7 +1909,7 @@ async function settingsSubmit(key, data) {
     const ctx = await api('sfx_accounts_save', { p: { enabled: data.enabled !== 'no', guestCheckout: data.guest !== 'no', via: data.via || 'both' } }); applyContext(ctx); save('Customer accounts saved.'); rerender(true); return true;
   }
   if (key === 'prefs-save') {
-    const ctx = await api('sfx_prefs_save', { p: { title: data.title || '', description: data.description || '', shareImage: data.shareImage || '', favicon: data.favicon || '' } }); applyContext(ctx); save('Preferences saved.'); rerender(true); return true;
+    const ctx = await api('sfx_prefs_save', { p: { title: data.title || '', description: data.description || '', shareImage: data.shareImage || '', favicon: data.favicon || '', ga4: data.ga4 || '', metaPixel: data.metaPixel || '' } }); applyContext(ctx); save('Preferences saved.'); rerender(true); return true;
   }
   if (key === 'prefs-password') {
     const ctx = await api('sfx_prefs_password', { p_password: data.password || '' }); applyContext(ctx); save((data.password || '').trim() ? 'Store password is on.' : 'Store password removed.'); rerender(true); return true;

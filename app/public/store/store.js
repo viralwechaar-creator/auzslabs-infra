@@ -234,7 +234,18 @@ function trackBox(o) {
 }
 function stars(n) { return '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n)); }
 // Online store > Preferences: favicon from the owner's setting
+let TRACKING_DONE = false;
+// Customer events: the owner's Google Analytics 4 and Meta pixel IDs (db/498). Loaded once, never in a preview or the demo.
+function loadTracking() {
+  if (TRACKING_DONE) return; const pr = cfg().prefs || {}; if (!pr.ga4 && !pr.metaPixel) return;
+  if (typeof PREVIEW !== 'undefined' && PREVIEW) return; if (typeof DEMO !== 'undefined' && DEMO) return; TRACKING_DONE = true;
+  try {
+    if (/^G-[A-Z0-9]{6,14}$/.test(pr.ga4 || '')) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + pr.ga4; document.head.append(sc); window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); }; window.gtag('js', new Date()); window.gtag('config', pr.ga4); }
+    if (/^[0-9]{8,20}$/.test(pr.metaPixel || '')) { /* eslint-disable */ !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js'); window.fbq('init', pr.metaPixel); window.fbq('track', 'PageView'); }
+  } catch (e) { /* tracking is best effort */ }
+}
 function applyPrefs() {
+  loadTracking();
   try { const f = cfg().prefs && cfg().prefs.favicon; if (!f) return; let l = document.head.querySelector('link[rel="icon"]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.append(l); } l.href = f; } catch (e) { /* best effort */ }
 }
 function setMeta(title, desc, img, canon) {

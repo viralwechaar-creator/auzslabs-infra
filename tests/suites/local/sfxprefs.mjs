@@ -26,6 +26,21 @@ export default async function run({ browser, stack }) {
     assert(/70 characters/.test(text(await call('sfx_prefs_save', { p: { title: 'x'.repeat(71) } }))), 'long title accepted');
   }, 'major');
 
+  await s.check('Tracking IDs are validated and the store loads them (never code, only IDs)', async () => {
+    assert(/google analytics/.test(text(await call('sfx_prefs_save', { p: { ga4: '<script>alert(1)</script>' } }))), 'bad GA id accepted');
+    assert(/meta pixel/.test(text(await call('sfx_prefs_save', { p: { metaPixel: 'abc' } }))), 'bad pixel id accepted');
+    await call('sfx_prefs_save', { p: { ga4: 'G-TEST123456', metaPixel: '123456789012' } });
+    const pub = val(await call('public_sfx_store', { p_slug: 'testcafe' }, null));
+    assert(pub.config.prefs.ga4 === 'G-TEST123456' && pub.config.prefs.metaPixel === '123456789012', 'not public: ' + text(pub.config.prefs));
+    const ctx = await browser.newContext(); await stack.attach(ctx); const reqs = [];
+    const page = await ctx.newPage(); page.on('request', (r) => reqs.push(r.url()));
+    await page.route((u) => !/localhost|127\.0\.0\.1|\.localhost|auzslab\.in/.test(u.toString()), (rr) => rr.abort());
+    await page.goto(stack.url('testcafe', '/store.html'), { waitUntil: 'load' }); await page.waitForTimeout(3000);
+    assert(reqs.some((u) => u.includes('googletagmanager.com/gtag/js?id=G-TEST123456')), 'GA not loaded');
+    assert(reqs.some((u) => u.includes('connect.facebook.net')), 'Meta pixel not loaded');
+    await ctx.close(); await call('sfx_prefs_save', { p: { ga4: '', metaPixel: '' } });
+  }, 'major');
+
   await s.check('A store password hides the store until the right password is sent', async () => {
     const on = await call('sfx_prefs_password', { p_password: 'open-sesame' });
     assert(!/error|exception/.test(text(on).slice(0, 80)), 'could not set password: ' + text(on).slice(0, 200));
