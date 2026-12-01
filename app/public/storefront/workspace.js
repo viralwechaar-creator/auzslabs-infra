@@ -1300,6 +1300,7 @@ function management(id) {
   if (id === 'policies') return policiesPage();
   if (id === 'preferences') return preferencesPage();
   if (id === 'privacy-settings') return privacySettingsPage();
+  if (id === 'customer-accounts') return customerAccountsPage();
   if (id === 'roles') return rolesPage();
   if (id === 'settings') return businessSettings();
   if (id === 'billing') return billingPage();
@@ -1851,6 +1852,16 @@ function giftCardsPage() {
     panel('Summary', body('<p class="compact-copy">' + live.length + ' active card' + (live.length === 1 ? '' : 's') + ' with ' + money(owed) + ' still to be used.</p>')) +
     panel('All gift cards', table(['Code', 'For', 'Balance', 'Expires', 'Status', ''], rows));
 }
+// ---------- Settings: Customer accounts (db/494) ----------
+function customerAccountsPage() {
+  const ac = state.store?.config?.accounts || {}; const dis = canWrite() ? '' : 'disabled';
+  const on = ac.enabled === false ? 'no' : 'yes', guest = ac.guestCheckout === false ? 'no' : 'yes', via = ac.via || 'both';
+  const fields = select('Customer accounts', 'enabled', [['yes', 'On'], ['no', 'Off']], on) + select('Guest checkout (order without signing in)', 'guest', [['yes', 'Allowed'], ['no', 'Customers must sign in']], guest)
+    + select('How customers get their sign-in code', 'via', [['both', 'Email or WhatsApp'], ['email', 'Email only'], ['phone', 'WhatsApp only']], via);
+  return head('Customer accounts', 'Customers sign in with a one-time code to see their orders, addresses and store credit.', '', ['settings', 'Settings']) +
+    panel('Sign-in and checkout', body(canWrite() ? editForm('accounts-save', '', fields, 'Save') : '<p class="compact-copy">Only an owner or manager can change this.</p>')) +
+    panel('Good to know', body('<p class="compact-copy">When accounts are off, guest checkout is always allowed. Sign-in codes are sent by email or WhatsApp to customers who have ordered before.</p>'));
+}
 // ---------- Settings: Store policies and Customer privacy (saved in the store config, shown on the public store, db/394) ----------
 const POLICY_DEFAULTS = { shipping: 'We ship across India. Orders are packed within 1 to 2 working days and usually arrive in 3 to 7 days.', returns: 'You can ask for a return or exchange within the period we agree when you order. Items must be unused with tags attached.', privacy: 'We use your details only to process your order and to contact you about it.', terms: 'By placing an order you agree to pay the price shown and to give us correct delivery details.' };
 function policiesPage() {
@@ -1869,6 +1880,9 @@ function privacySettingsPage() {
     panel('What AUZslab stores', body('<p class="compact-copy">Customer names, phone numbers and addresses are kept with the orders they placed, for your records and for delivery. Cookie and marketing-consent banners are not part of the store yet.</p>'));
 }
 async function settingsSubmit(key, data) {
+  if (key === 'accounts-save') {
+    const ctx = await api('sfx_accounts_save', { p: { enabled: data.enabled !== 'no', guestCheckout: data.guest !== 'no', via: data.via || 'both' } }); applyContext(ctx); save('Customer accounts saved.'); rerender(true); return true;
+  }
   if (key === 'prefs-save') {
     const ctx = await api('sfx_prefs_save', { p: { title: data.title || '', description: data.description || '', shareImage: data.shareImage || '', favicon: data.favicon || '' } }); applyContext(ctx); save('Preferences saved.'); rerender(true); return true;
   }

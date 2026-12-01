@@ -793,6 +793,7 @@ export const RPC = {
   sfx_gift_list: { params: [], auth: true },
   sfx_gift_set: { params: ['p_id', 'p_active'], auth: true },
   public_sfx_gift_check: { params: ['p_slug', 'p_code'], auth: false },
+  sfx_accounts_save: { params: ['p'], jsonb: ['p'], auth: true },
   sfx_store_save: { params: ['p'], jsonb: ['p'], auth: true },
   sfx_store_set_razorpay: { params: ['p'], jsonb: ['p'], auth: true },
   sfx_product_list: { params: [], auth: true },
