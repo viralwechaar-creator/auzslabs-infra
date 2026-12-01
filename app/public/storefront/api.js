@@ -98,6 +98,7 @@ export async function refreshAccess() {
   state.access = { audit, staff, messages, bills, keys, route, settlements, hooks };
 }
 export async function refreshBlog() { state.blog = await api('sfx_blog_list'); }
+export async function refreshPOs() { state.pos = await api('sfx_po_list'); }
 export async function refreshGifts() { state.gifts = await api('sfx_gift_list'); }
 export async function refreshRedirects() { state.redirects = await api('sfx_redirect_list'); }
 export async function refreshRevisions() { state.revisions = await api('sfx_revision_list'); }
