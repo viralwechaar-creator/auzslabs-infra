@@ -12,7 +12,7 @@ import { domainPage, domainDispatch } from './domains.js';
 import { homeOverview } from './home.js';
 import { templates } from './data.js';
 import { dirty, appLinks, $, badge, button, close, dialog, esc, flash, image, link, money, pathFor, rerender, save, state, uid, icon, settingsGroups, settingsRoutes } from './ecosystem.js';
-import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshRedirects, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
+import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshRedirects, refreshGifts, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
 
 const table = (heading, rows, emptyNote) => '<div class="table-scroll"><table><thead><tr>' + heading.map((x) => '<th scope="col">' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.map((x) => '<tr>' + x.map((y, i) => '<td data-label="' + esc(String(heading[i] || '')) + '">' + y + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + heading.length + '">' + (emptyNote || '<p class="empty">No records yet.</p>') + '</td></tr>') + '</tbody></table></div>';
 const filteredEmpty = (total, shown) => total > 0 && shown === 0 ? '<p class="empty">No results match your filters.</p><p><button type="button" class="btn compact" data-action="clear-filters">Clear filters</button></p>' : undefined;
@@ -1822,6 +1822,18 @@ function preferencesPage() {
     panel('Search and sharing', body(canWrite() ? editForm('prefs-save', '', fields, 'Save preferences') : '<p class="compact-copy">Only an owner or manager can change preferences.</p>')) +
     panel('Store password', body('<p class="compact-copy">' + (pr.locked ? 'Your store is password protected. Visitors must enter the password before they can see anything.' : 'Keep your store private while you set it up. Visitors must enter the password to see products.') + '</p>' + pw));
 }
+// ---------- Products: Gift cards (db/492). The shop issues a card; the customer types the code at checkout ----------
+function giftCardsPage() {
+  const list = state.gifts || [];
+  const live = list.filter((g) => g.status === 'active' && !g.expired);
+  const owed = live.reduce((n, g) => n + (+g.balance || 0), 0);
+  const rows = list.map((g) => ['<code>' + esc(g.code) + '</code>', esc(g.recipient || ''), money(g.balance) + ' of ' + money(g.initial), g.expiresAt ? esc(String(g.expiresAt).slice(0, 10)) : 'No expiry',
+    badge(g.status !== 'active' ? 'Disabled' : g.expired ? 'Expired' : +g.balance <= 0 ? 'Used up' : 'Active', g.status !== 'active' || g.expired || +g.balance <= 0 ? 'neutral' : ''),
+    canWrite() ? button(g.status === 'active' ? 'Disable' : 'Enable', 'gift-toggle:' + g.id, 'compact') : '']);
+  return head('Gift cards', 'Sell or give a card with a code. Customers type the code at checkout and the order is paid from the card.', canWrite() ? button('Issue gift card', 'gift-new', 'primary') : '') +
+    panel('Summary', body('<p class="compact-copy">' + live.length + ' active card' + (live.length === 1 ? '' : 's') + ' with ' + money(owed) + ' still to be used.</p>')) +
+    panel('All gift cards', table(['Code', 'For', 'Balance', 'Expires', 'Status', ''], rows));
+}
 // ---------- Settings: Store policies and Customer privacy (saved in the store config, shown on the public store, db/394) ----------
 const POLICY_DEFAULTS = { shipping: 'We ship across India. Orders are packed within 1 to 2 working days and usually arrive in 3 to 7 days.', returns: 'You can ask for a return or exchange within the period we agree when you order. Items must be unused with tags attached.', privacy: 'We use your details only to process your order and to contact you about it.', terms: 'By placing an order you agree to pay the price shown and to give us correct delivery details.' };
 function policiesPage() {
@@ -1954,6 +1966,7 @@ export function workspace(id, record) {
   else if (id === 'growth') html = growthPage();
   else if (['content', 'pages', 'files', 'data', 'blog', 'redirects', 'versions', 'custom-fields'].includes(id)) html = contentPage(id);
   else if (id === 'markets') html = marketsPage();
+  else if (id === 'gift-cards') html = giftCardsPage();
   else html = management(id);
   return { html, dispatch: (type, target, event, key, detail) => dispatch(id, type, target, event, key, detail) };
 }
@@ -2083,6 +2096,8 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
       } else if (key === 'blog-record') {
         await api('sfx_blog_save', { p_id: rid, p: { title: data.title, handle: data.handle, excerpt: data.excerpt, body: data.body, author: data.author, tags: String(data.tags || '').split(',').map((x) => x.trim()).filter(Boolean), seoTitle: data.seoTitle, seoDescription: data.seoDescription, status: data.status } });
         await refreshBlog(); save('Post saved.'); close(); rerender(true);
+      } else if (key === 'gift-record') {
+        const g = await api('sfx_gift_issue', { p: { amount: data.amount, recipient: data.recipient, note: data.note, expiresAt: data.expiresAt } }); await refreshGifts(); save('Gift card issued: ' + g.code); close(); rerender(true);
       } else if (key === 'redirect-record') {
         await api('sfx_redirect_save', { p_id: rid, p: { from: data.from, to: data.to } }); await refreshRedirects(); save('Redirect saved.'); close(); rerender(true);
       } else if (key === 'metafield-record') {
@@ -2266,6 +2281,8 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'blog-new') return dialog('Write a post', blogForm(null));
   if (a === 'blog-edit') return withBusy(async () => { dialog('Edit post', blogForm(await api('sfx_blog_get', { p_id: key }))); });
   if (a === 'blog-delete') return withBusy(async () => { if (!confirm('Delete this post?')) return; await api('sfx_blog_delete', { p_id: key }); await refreshBlog(); save('Post deleted.'); rerender(true); });
+  if (a === 'gift-new') return dialog('Issue gift card', editForm('gift-record', '', input('Amount', 'amount', '', 'number', 'required min="1" max="200000" step="1"') + input('For (name or note, optional)', 'recipient', '', 'text', 'maxlength="120"') + input('Expiry date (optional)', 'expiresAt', '', 'date', '') + input('Internal note (optional)', 'note', '', 'text', 'maxlength="300"'), 'Issue card'));
+  if (a === 'gift-toggle') { const g = (state.gifts || []).find((x) => x.id === key); return withBusy(async () => { await api('sfx_gift_set', { p_id: key, p_active: g.status !== 'active' }); await refreshGifts(); save('Gift card updated.'); rerender(true); }); }
   if (a === 'redirect-new') return dialog('Add redirect', editForm('redirect-record', '', input('Old address (starts with /)', 'from', '', 'text', 'required placeholder="/old-page"') + input('New address (starts with / or https://)', 'to', '', 'text', 'required placeholder="/collections/sale"'), 'Save redirect'));
   if (a === 'redirect-edit') { const r = state.redirects.find((x) => x.id === key); return dialog('Edit redirect', editForm('redirect-record', key, input('Old address', 'from', r.from, 'text', 'required') + input('New address', 'to', r.to, 'text', 'required'), 'Save redirect')); }
   if (a === 'redirect-delete') return withBusy(async () => { await api('sfx_redirect_delete', { p_id: key }); await refreshRedirects(); save('Redirect removed.'); rerender(true); });

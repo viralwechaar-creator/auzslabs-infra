@@ -212,7 +212,7 @@ export default async function run({ browser, stack }) {
     assert((await q("select name from sfx_theme_installs where id=$1", [dup.j.installId]))[0].name === 'Renamed', 'name saved');
     const mp = (await q("select id from sfx_themes where slug='minimal'"))[0].id; const inst = await call('sfx_theme_install', { p_theme_id: mp }); assert(inst.ok && inst.j.alreadyInstalled === false, 'marketplace install after copies: ' + JSON.stringify(inst));
     await call('sfx_theme_install_set_active', { p_install_id: dup.j.installId }); assert(!(await call('sfx_theme_install_delete', { p_install_id: dup.j.installId })).ok, 'live theme cannot be deleted');
-    assert((await call('sfx_theme_install_delete', { p_install_id: made.j.installId })).ok, 'delete custom'); assert(!(await call('sfx_theme_install_delete', { p_install_id: inst.j.installId })).ok, 'marketplace install cannot be deleted');
+    assert((await call('sfx_theme_install_delete', { p_install_id: made.j.installId })).ok, 'delete custom'); assert((await call('sfx_theme_install_delete', { p_install_id: inst.j.installId })).ok, 'a marketplace theme can be uninstalled (db/469)');
   }, 'major');
   await s.check('Product options are saved with the product, validated, and generated variants keep SKU, barcode, price and stock (db/396)', async () => {
     const tid = (await q("select id from tenants where slug='testcafe'"))[0].id;
