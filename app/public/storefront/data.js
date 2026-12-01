@@ -15,7 +15,7 @@ export const templates = [
 export const menu = [
   { id: 'home', name: 'Home', icon: 'home' },
   { id: 'orders', name: 'Orders', icon: 'bag', children: [['drafts', 'Drafts'], ['abandoned-checkouts', 'Abandoned checkouts'], ['returns', 'Returns'], ['shipping', 'Shipping'], ['taxes', 'Taxes']] },
-  { id: 'products', name: 'Products', icon: 'box', children: [['collections', 'Collections'], ['inventory', 'Inventory'], ['transfers', 'Transfers'], ['categories', 'Categories and tags']] },
+  { id: 'products', name: 'Products', icon: 'box', children: [['collections', 'Collections'], ['inventory', 'Inventory'], ['transfers', 'Transfers'], ['gift-cards', 'Gift cards'], ['categories', 'Categories and tags']] },
   { id: 'customers', name: 'Customers', icon: 'user', children: [['segments', 'Segments'], ['companies', 'Companies']] },
   { id: 'growth', name: 'Growth', icon: 'spark' },
   { id: 'discounts', name: 'Discounts', icon: 'tag' },
