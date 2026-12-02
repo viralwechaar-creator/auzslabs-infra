@@ -49,6 +49,8 @@
       if (!f.checkValidity()) { f.reportValidity(); return; }
       var d = {}; new FormData(f).forEach(function (v, k) { d[k] = String(v).trim(); });
       d.kind = kind; if (kind === 'business') d.niche = NICHE[d.business_type] || '';
+      var attr = window.auzAttribution ? window.auzAttribution() : { source: 'direct', utm: {} };
+      d.source = attr.source; d.utm = attr.utm;
       go.disabled = true;
       var API = 'https://api.auzslab.in';
       fetch(API + '/rpc/submit_contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: d }) })

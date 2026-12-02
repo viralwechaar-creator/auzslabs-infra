@@ -1053,7 +1053,11 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
       </section>
 
       <section class="a-page" id="leadsSection" data-title="Leads">
-        <div class="label">Leads</div>
+        <div class="label">Marketing</div>
+        <h2 class="h-2">Customer acquisition cost</h2>
+        <p class="mut tiny">No ad platform is connected, so this is a rough number: type in a month's total ad spend by hand and it is divided by that month's converted leads.</p>
+        <div id="cacCard">Loading&hellip;</div>
+        <div class="label" style="margin-top:36px">Leads</div>
         <h2 class="h-2">Get-in-touch submissions</h2>
         <div id="leadsList">Loading&hellip;</div>
         <div class="label" style="margin-top:36px">Customer profiles</div>
@@ -1782,14 +1786,59 @@ async function permanentDelete(kind, id, label) {
   return true;
 }
 
+const LEAD_STAGES = ['new', 'contacted', 'demo', 'quoted', 'converted', 'declined'];
+const LEAD_STAGE_LABEL = { new: 'New', contacted: 'Contacted', demo: 'Demo', quoted: 'Quoted', converted: 'Converted', declined: 'Declined' };
+let TEAM_CACHE = null;
+async function teamList() {
+  if (TEAM_CACHE) return TEAM_CACHE;
+  const { data } = await sb.rpc('admin_list_team').catch(() => ({ data: [] }));
+  TEAM_CACHE = data || [];
+  return TEAM_CACHE;
+}
+
+function monthLabel(iso) { return new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); }
+async function loadCac() {
+  const el = document.getElementById('cacCard');
+  const { data, error } = await sb.rpc('admin_cac');
+  if (error) { el.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  const rows = (data || []).map((m) => `
+    <div class="req-card" style="padding:10px 14px">
+      <div class="req-head">
+        <div class="req-name">${esc(monthLabel(m.month))}</div>
+        <span class="status-pill">${m.cac == null ? 'No conversions' : '&#8377;' + Number(m.cac).toLocaleString('en-IN') + ' / customer'}</span>
+      </div>
+      <div class="lead-ctl">
+        <label>Ad spend (&#8377;)<input type="number" min="0" step="1" data-spend value="${m.spend}" data-month="${m.month}"></label>
+        <label>Converted leads<input value="${m.converted}" disabled></label>
+      </div>
+    </div>`).join('');
+  el.innerHTML = `<div class="req-grid">${rows}</div>`;
+  el.querySelectorAll('[data-spend]').forEach((inp) => {
+    inp.onchange = async () => {
+      const amount = Number(inp.value || 0);
+      if (amount < 0 || Number.isNaN(amount)) { alert('Enter a number 0 or more.'); return; }
+      inp.disabled = true;
+      const { error: e2 } = await sb.rpc('admin_set_ad_spend', { p_month: inp.dataset.month, p_amount: amount });
+      inp.disabled = false;
+      if (e2) { alert(e2.message); return; }
+      loadCac();
+    };
+  });
+}
+
 async function loadLeads() {
   loadProfiles();
+  loadCac();
   const listEl = document.getElementById('leadsList');
-  const { data, error } = await sb.from('leads').select('*').order('created_at');
+  const [{ data, error }, team] = await Promise.all([sb.from('leads').select('*').order('created_at'), teamList()]);
   if (error) { listEl.innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
   if (!data || !data.length) { listEl.innerHTML = emptyDoodle('No leads yet.'); return; }
   const today = new Date().toISOString().slice(0, 10);
+  const teamOpts = (selected) => `<option value="">Unassigned</option>` + team.map((t) => `<option value="${esc(t.id)}"${t.id === selected ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+  const stageOpts = (selected) => LEAD_STAGES.map((s) => `<option value="${s}"${s === selected ? ' selected' : ''}>${esc(LEAD_STAGE_LABEL[s])}</option>`).join('');
   const rows = data.slice().reverse().map((l) => {
+    const attr = (l.details && l.details.attribution) || null;
+    const sourceBadge = l.source ? `<span class="status-pill" title="${attr ? esc(JSON.stringify(attr)) : ''}">from ${esc(l.source)}</span>` : '';
     return `
     <div class="req-card" data-id="${l.id}">
       <div class="req-head">
@@ -1797,9 +1846,21 @@ async function loadLeads() {
           <div class="req-name">${esc(l.name)}${l.business ? ' &middot; ' + esc(l.business) : ''}</div>
           <div class="req-sub">${l.kind && l.kind !== 'business' ? '<b>' + esc({ developer: 'Developer', career: 'Job application', general: 'General' }[l.kind] || l.kind) + '</b> &middot; ' : ''}${esc(l.contact)}${l.niche ? ' &middot; ' + esc(l.niche) : ''}${l.details && (l.details.role || l.details.link || l.details.topic || l.details.city || l.details.work || l.details.when) ? '<br>' + esc([l.details.role, l.details.work, l.details.topic, l.details.city, l.details.when, l.details.link].filter(Boolean).join(' · ')) : ''}</div>
         </div>
-        <span class="status-pill ${l.status === 'new' ? 'status-new' : ''}">${esc(l.status)}</span>
+        <span class="status-pill ${l.status === 'new' ? 'status-new' : ''}">${esc(LEAD_STAGE_LABEL[l.status] || l.status)}</span>
       </div>
       ${l.message ? `<div class="req-section req-body">${esc(l.message)}</div>` : ''}
+      <div class="lead-ctl">
+        <label>Assigned to<select data-assign>${teamOpts(l.assigned_to)}</select></label>
+        <label>Stage<select data-stage>${stageOpts(l.status)}</select></label>
+        <label class="${l.next_followup && l.next_followup < today && !['converted', 'declined'].includes(l.status) ? 'od' : ''}">Follow up<input type="date" data-followup value="${l.next_followup || ''}"></label>
+      </div>
+      <div class="lead-notes">
+        ${sourceBadge}
+        <button type="button" data-notes-toggle>Notes${l.last_note ? ` &middot; ${esc(l.last_note.slice(0, 60))}` : ''}</button>
+        <div data-notes-body hidden><div data-notes-list class="mut tiny">Loading&hellip;</div>
+          <div class="row" style="gap:8px;margin-top:6px"><input data-note-input class="field-input" placeholder="Add a note"><button type="button" data-note-add>Add</button></div>
+        </div>
+      </div>
       <div class="req-actions">
         ${l.kind === 'career' && l.status !== 'converted' ? `<select data-post class="field-input" style="max-width:170px">${SOS_POSTS.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select><button data-salesos class="req-primary">Make SalesOS login</button>` : ''}
         <button data-use>Use for onboarding</button>
@@ -1813,6 +1874,53 @@ async function loadLeads() {
   listEl.querySelectorAll('[data-id]').forEach((tr) => {
     const id = tr.dataset.id;
     const lead = data.find((l) => l.id === id);
+    const assignSel = tr.querySelector('[data-assign]');
+    assignSel.onchange = async () => {
+      assignSel.disabled = true;
+      const { error: e2 } = await sb.rpc('team_assign_lead', { p_lead: id, p_user: assignSel.value || null });
+      assignSel.disabled = false;
+      if (e2) { alert(e2.message); assignSel.value = lead.assigned_to || ''; }
+    };
+    const stageSel = tr.querySelector('[data-stage]');
+    stageSel.onchange = async () => {
+      stageSel.disabled = true;
+      const { error: e2 } = await sb.rpc('team_update_lead', { p_id: id, p: { status: stageSel.value } });
+      stageSel.disabled = false;
+      if (e2) { alert(e2.message); stageSel.value = lead.status; return; }
+      lead.status = stageSel.value;
+      loadCac();
+    };
+    const fuInput = tr.querySelector('[data-followup]');
+    fuInput.onchange = async () => {
+      fuInput.disabled = true;
+      const { error: e2 } = await sb.rpc('team_update_lead', { p_id: id, p: { next_followup: fuInput.value || null } });
+      fuInput.disabled = false;
+      if (e2) { alert(e2.message); fuInput.value = lead.next_followup || ''; }
+    };
+    const notesToggle = tr.querySelector('[data-notes-toggle]');
+    const notesBody = tr.querySelector('[data-notes-body]');
+    const notesList = tr.querySelector('[data-notes-list]');
+    let notesLoaded = false;
+    const paintNotes = async () => {
+      const { data: notes, error: e2 } = await sb.rpc('team_lead_notes', { p_id: id });
+      notesList.innerHTML = e2 ? esc(e2.message) : (notes && notes.length
+        ? notes.map((n) => `<div style="margin-bottom:4px"><b>${esc(n.author || 'Someone')}</b> &middot; <span class="mut">${new Date(n.created_at).toLocaleString()}</span>${n.body ? '<br>' + esc(n.body) : ''}</div>`).join('')
+        : 'No notes yet.');
+    };
+    notesToggle.onclick = async () => {
+      notesBody.hidden = !notesBody.hidden;
+      if (!notesBody.hidden && !notesLoaded) { notesLoaded = true; await paintNotes(); }
+    };
+    const noteInput = tr.querySelector('[data-note-input]'), noteAdd = tr.querySelector('[data-note-add]');
+    noteAdd.onclick = async () => {
+      const body = noteInput.value.trim(); if (!body) return;
+      noteAdd.disabled = true;
+      const { error: e2 } = await sb.rpc('team_update_lead', { p_id: id, p: { note: body } });
+      noteAdd.disabled = false;
+      if (e2) { alert(e2.message); return; }
+      noteInput.value = '';
+      await paintNotes();
+    };
     const useBtn = tr.querySelector('[data-use]');
     if (useBtn) useBtn.onclick = () => {
       openSection('onboard');
