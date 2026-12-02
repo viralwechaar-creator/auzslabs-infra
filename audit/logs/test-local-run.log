@@ -1,0 +1,66 @@
+
+> test:local
+> node run-local.mjs
+
+Building test database...
+migrations applied
+api up on 37453
+web up on 42111
+Running addresses... done
+Running marketing... done
+Running responsive... done
+Running journeys... done
+Running salon... done
+Running salongeneric... done
+Running cafe... done
+Running pos... done
+Running accounts... done
+Running finance... done
+Running drawer... done
+Running mobile... done
+Running salesos... done
+Running style... done
+Running styleoffline... CRASHED: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('button:not(.auth-pill)').filter({ hasText: /sign in/i }).last()[22m
+[2m    - locator resolved to <button type="button" class="login2-pill">Sign in</button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    58 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not visible[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+
+Running licence... node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: spawn node ENOENT
+    at ChildProcess._handle.onexit (node:internal/child_process:285:19)
+    at onErrorNT (node:internal/child_process:483:16)
+    at processTicksAndRejections (node:internal/process/task_queues:89:21)
+    at runNextTicks (node:internal/process/task_queues:68:3)
+    at process.processImmediate (node:internal/timers:452:9)
+    at process.callbackTrampoline (node:internal/async_hooks:130:17)
+Emitted 'error' event on ChildProcess instance at:
+    at ChildProcess._handle.onexit (node:internal/child_process:291:12)
+    at onErrorNT (node:internal/child_process:483:16)
+    at processTicksAndRejections (node:internal/process/task_queues:89:21)
+    at runNextTicks (node:internal/process/task_queues:68:3)
+    at process.processImmediate (node:internal/timers:452:9)
+    at process.callbackTrampoline (node:internal/async_hooks:130:17) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'spawn node',
+  path: 'node',
+  spawnargs: [ 'src/index.js' ]
+}
+
+Node.js v22.23.5
