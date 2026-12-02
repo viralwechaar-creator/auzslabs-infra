@@ -284,6 +284,22 @@ const toast = message => {
   toastTimer = setTimeout(() => { output.textContent = ''; }, 2800);
 };
 
+async function shareProduct(item) {
+  if (!item) return;
+  const url = location.origin + location.pathname + '#/product/' + item.id;
+  const text = item.name + ' · ' + item.color + ' · ' + money(item.price) + '\nSee it at ' + location.host;
+  try {
+    const dataUri = asset(item.photo);
+    if (dataUri && navigator.canShare) {
+      const blob = await (await fetch(dataUri)).blob();
+      const file = new File([blob], item.id + '.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: item.name, text: text + '\n' + url }); return; }
+    }
+    if (navigator.share) { await navigator.share({ title: item.name, text, url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('Link copied'); } catch (e) { toast('Could not copy the link'); }
+}
+
 function tile(item) {
   const limited = item.sizes.length === 1 ? '<span class="last-size">Only UK ' + item.sizes[0] + ' left</span>' : '';
   return '<article class="tile"><a href="#/product/' + item.id + '"><div class="tile-photo"><img loading="lazy" src="' + asset(item.photo) + '" alt="' + item.name + ' in ' + item.color + '"><span class="sale-badge">−' + discount(item) + '%</span>' + limited + '<span class="tile-arrow" aria-hidden="true"><svg class="ic-arrow" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></div><div class="tile-info"><span class="eyebrow">' + item.style + ' / ' + item.color + '</span><h3>' + item.name + '</h3><div class="meta"><span class="price">' + money(item.price) + ' <del>' + money(item.was) + '</del></span><span class="pair-link">Shop pair <svg class="ic-arrow" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></div></div></a></article>';
@@ -383,7 +399,7 @@ function shop(query) {
 }
 
 function product(item) {
-  return '<section class="section"><a class="crumb" href="#/shop">← All sneakers</a><div class="product"><div><div class="product-photo"><img src="' + asset(item.photo) + '" alt="' + item.name + ' in ' + item.color + '"></div><div class="gallery-list" aria-label="Image views">' + [['full','Full shoe'],['upper','Upper crop'],['sole','Sole crop']].map(([key,label],index) => '<button data-view="' + key + '" aria-pressed="' + (index === 0) + '">' + label + '</button>').join('') + '</div></div><div><span class="eyebrow">' + item.style + ' / ' + item.color + '</span><h1>' + item.name + '</h1><p><strong>' + money(item.price) + '</strong> <del>' + money(item.was) + '</del></p><p>' + item.note + '</p><form id="add" data-product="' + item.id + '"><fieldset><legend>Select UK size</legend><div class="sizes">' + sizes.map(size => '<label><input name="size" type="radio" value="' + size + '" ' + (item.sizes.includes(size) ? 'required' : 'disabled') + '><span>' + size + '</span></label>').join('') + '</div></fieldset><button class="button lime">Add to bag</button></form><details><summary>Size guide</summary><p>Use your usual UK sneaker size. If you are between sizes, start with the larger size.</p></details><details><summary>Delivery and returns</summary><p><a href="#/shipping">Read the shipping and returns guide.</a></p></details></div></div></section><section class="section"><div class="section-head"><h2>More to try.</h2><a href="#/shop">Shop all <svg class="ic-arrow" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>' + tiles(catalog.filter(other => other.id !== item.id)) + '</section>';
+  return '<section class="section"><a class="crumb" href="#/shop">← All sneakers</a><div class="product"><div><div class="product-photo"><img src="' + asset(item.photo) + '" alt="' + item.name + ' in ' + item.color + '"></div><div class="gallery-list" aria-label="Image views">' + [['full','Full shoe'],['upper','Upper crop'],['sole','Sole crop']].map(([key,label],index) => '<button data-view="' + key + '" aria-pressed="' + (index === 0) + '">' + label + '</button>').join('') + '</div></div><div><span class="eyebrow">' + item.style + ' / ' + item.color + '</span><h1>' + item.name + '</h1><p><strong>' + money(item.price) + '</strong> <del>' + money(item.was) + '</del></p><p>' + item.note + '</p><form id="add" data-product="' + item.id + '"><fieldset><legend>Select UK size</legend><div class="sizes">' + sizes.map(size => '<label><input name="size" type="radio" value="' + size + '" ' + (item.sizes.includes(size) ? 'required' : 'disabled') + '><span>' + size + '</span></label>').join('') + '</div></fieldset><button class="button lime">Add to bag</button> <button type="button" class="button outline" data-action="share" data-id="' + item.id + '">Share</button></form><details><summary>Size guide</summary><p>Use your usual UK sneaker size. If you are between sizes, start with the larger size.</p></details><details><summary>Delivery and returns</summary><p><a href="#/shipping">Read the shipping and returns guide.</a></p></details></div></div></section><section class="section"><div class="section-head"><h2>More to try.</h2><a href="#/shop">Shop all <svg class="ic-arrow" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>' + tiles(catalog.filter(other => other.id !== item.id)) + '</section>';
 }
 
 function totals(express = false) {
@@ -459,6 +475,7 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action;
+  if (action === 'share') shareProduct(byId(button.dataset.id));
   if (action === 'cookies') document.querySelector('#cookie-dialog').showModal();
   if (action === 'close-cookies') document.querySelector('#cookie-dialog').close();
   if (action === 'browse') document.querySelector('#lineup').scrollIntoView();
