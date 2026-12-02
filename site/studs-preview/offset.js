@@ -7,6 +7,21 @@ const money = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', 
 const fmt = value => money.format(value);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const slug = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+async function shareProduct(product) {
+  const url = location.origin + location.pathname + '#/product/' + product.slug;
+  const text = product.name + ' · ' + product.colour + ' · ' + fmt(product.price) + '\nSee it at ' + location.host;
+  const announce = message => { document.querySelector('#status').textContent = message; };
+  try {
+    const photoUrl = stockPhoto + product.files[0];
+    if (navigator.canShare) {
+      const blob = await (await fetch(photoUrl)).blob();
+      const file = new File([blob], product.slug + '.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: product.name, text: text + '\n' + url }); return; }
+    }
+    if (navigator.share) { await navigator.share({ title: product.name, text, url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); announce('Link copied'); } catch (e) { announce('Could not copy the link'); }
+}
 const selectedDrop = ['afterimage-graphic-tee','arc-panel-jeans','kinetic-bloom-tee','quarry-work-jacket'];
 const galleryLabels = ['Front view', 'Alternate angle', 'Detail'];
 const policies = new Map([
@@ -245,6 +260,7 @@ function detail(product) {
     <form id="add-product" data-product="${product.slug}">
     <div class="purchase-row">${product.stock?`<div class="product-quantity"><button type="button" data-product-step="-1" aria-label="Decrease quantity">−</button><input aria-label="Quantity" name="quantity" type="number" inputmode="numeric" min="1" value="1" required><button type="button" data-product-step="1" aria-label="Increase quantity">+</button></div>`:''}<button class="button secondary" name="purchase" value="bag" ${product.stock?'':'disabled'}>${product.stock?'Add to bag · '+fmt(product.price):'Sold out'}</button></div>
     ${product.stock?'<button class="button buy-now" name="purchase" value="buy">Buy now</button>':''}</form>
+    <button type="button" id="share-product" class="button secondary">Share</button>
     <div class="product-details"><div class="detail-switch" role="group" aria-label="Product information">
       <button type="button" data-detail="description" aria-pressed="true" aria-controls="info-description">Description</button>
       <button type="button" data-detail="shipping" aria-pressed="false" aria-controls="info-shipping">Shipping &amp; returns</button>
@@ -270,6 +286,7 @@ function detail(product) {
     radio.addEventListener('change', () => { main.querySelector('#selected-size').textContent = radio.value; });
   }
   main.querySelector('.size-guide').addEventListener('click', () => showPanel('size',product));
+  main.querySelector('#share-product').addEventListener('click', () => shareProduct(product));
   const delivery = main.querySelector('#delivery-check');
   delivery.addEventListener('input', () => { delivery.querySelector('#delivery-result').hidden = true; });
   delivery.addEventListener('submit', event => {

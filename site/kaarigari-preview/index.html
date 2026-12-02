@@ -67,6 +67,8 @@ h1, h2, h3 { font: 500 1.4rem/1.1 var(--serif); }
 .hero p:not(.kicker) { max-width: 30ch; margin-bottom: 1.2rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; padding: .48rem .95rem; min-height: 39px; border: 1px solid var(--plum); border-radius: var(--edge); background: var(--plum); color: var(--paper); font-size: .84rem; font-weight: 700; }
 .button:hover { background: #6d4144; }
+.button.secondary { background: transparent; color: var(--plum); }
+.button.secondary:hover { background: var(--plum); color: var(--paper); }
 .button.light { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .button.light:hover { background: #eddbbf; }
 .hero .button, .craft-copy .button { padding-inline-end: 1.9rem; background-image: var(--rangoli-image); background-size: 31px; background-repeat: no-repeat; background-position: right -7px bottom -10px; }
@@ -522,6 +524,22 @@ if (typeof bag !== 'object' || Array.isArray(bag)) bag = {};
 const price = (amount) => money.format(amount);
 const productLink = (product) => '#/product/' + product.id;
 const asset = (id) => embeddedPhotos[id];
+async function shareProduct(product, button) {
+  if (!product) return;
+  const url = location.origin + location.pathname + productLink(product);
+  const text = product.title + ' · ' + price(product.price) + '\nSee it at ' + location.host;
+  const flash = (label) => { if (!button) return; const prev = button.textContent; button.textContent = label; setTimeout(() => { button.textContent = prev; }, 1800); };
+  try {
+    const dataUri = asset(product.id);
+    if (dataUri && navigator.canShare) {
+      const blob = await (await fetch(dataUri)).blob();
+      const file = new File([blob], product.id + '.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: product.title, text: text + '\n' + url }); return; }
+    }
+    if (navigator.share) { await navigator.share({ title: product.title, text, url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); flash('Link copied'); } catch (e) { flash('Copy failed'); }
+}
 const productImage = (product) => '<img src="' + asset(product.id) + '" alt="' + product.title + '"' + (product.id === 'clay' ? ' class="vessel-image"' : '') + ' loading="lazy" draggable="false">';
 
 function collectionProducts(id) {
@@ -600,7 +618,7 @@ function shop(category) {
 function detail(product) {
   return '<section class="wrap section"><p><a class="text-link" href="#/shop">Back to the collection</a></p><div class="detail">' +
     '<div class="object-image">' + productImage(product) + '</div><div><p class="kicker">' + product.material + '</p><h1>' + product.title + '</h1>' +
-    '<p class="price">' + price(product.price) + '</p>' + productDescription(product.description) + '<button class="button" data-add="' + product.id + '">Add to bag</button>' +
+    '<p class="price">' + price(product.price) + '</p>' + productDescription(product.description) + '<button class="button" data-add="' + product.id + '">Add to bag</button> <button class="button secondary" data-share="' + product.id + '">Share</button>' +
     '<details open><summary>Material and dimensions</summary><p>' + product.material + ' · ' + product.size + '</p></details><details><summary>Care</summary><p>' + care[product.category] + '</p></details>' +
     '<details><summary>Delivery and returns</summary><p><a class="text-link" href="#/shipping">Shipping</a> · <a class="text-link" href="#/returns">Returns</a></p></details></div></div></section>' +
     '<section class="wrap section"><div class="section-head"><h2>You may also like</h2></div>' + grid(catalog.filter((p) => p.id !== product.id).sort((a,b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0,3)) + '</section>';
@@ -705,6 +723,9 @@ document.addEventListener('click', (event) => {
     bag[id] = quantity(id) + 1;
     updateBag();
     openDrawer('bag');
+  }
+  if (button?.dataset.share) {
+    shareProduct(catalog.find((p) => p.id === button.dataset.share), button);
   }
   if (button?.dataset.step) {
     const { product, step } = button.dataset;
