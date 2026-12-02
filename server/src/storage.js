@@ -84,7 +84,7 @@ export async function saveDocUpload({ tenantId, empId, buffer }) {
     err.status = 400;
     throw err;
   }
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${kind.ext}`;
+  const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${kind.ext}`;
   if (s3Enabled()) await s3Put(`private/${safeSegment(tenantId)}/${safeSegment(empId)}/${filename}`, buffer, kind.type);
   else {
     const dir = path.join(DOC_ROOT, safeSegment(tenantId), safeSegment(empId));
@@ -168,7 +168,7 @@ export async function saveSiteUpload({ tenantId, uid, prefix, buffer }) {
   const slug = rows[0]?.slug;
   if (!slug) throw new Error('unknown tenant');
 
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.jpg`;
   const dir = path.join(UPLOAD_ROOT, 'site', safeSegment(slug), safeSegment(prefix));
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, filename), await squeezeImage(buffer));
@@ -205,7 +205,7 @@ export async function savePlatformUpload({ prefix, buffer }) {
     err.status = 400;
     throw err;
   }
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+  const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.jpg`;
   const dir = path.join(UPLOAD_ROOT, 'site', '_platform', safeSegment(prefix));
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, filename), await squeezeImage(buffer));
