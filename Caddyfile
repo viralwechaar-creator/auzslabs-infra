@@ -409,6 +409,19 @@ agents.{$DOMAIN} {
     reverse_proxy agents-office:3100
 }
 
+# Ecrivoire Studio (school website + management system, viralwechaar-creator/manifest-app): a separate
+# app, its own Postgres, its own login -- run as its own docker compose stack on this same server, on
+# this server's shared docker network, under the name ecrivoire-app. Live-demo showcase only, see
+# that repo's own docs. server/src/routes/sites.js's /site/ask-tls allows this exact hostname.
+myschool.{$DOMAIN} {
+    tls {
+        on_demand
+    }
+    import security_headers
+    import compress
+    reverse_proxy ecrivoire-app:4000
+}
+
 # This project's own API (server/) -- auth, the data API, RPC, realtime
 # (the /ws upgrade goes through the same reverse_proxy transparently),
 # and Web Push. /uploads/* is file storage (server/src/storage.js writes
