@@ -1,0 +1,724 @@
+[
+  {
+    "page": "site/404.html",
+    "title": "Page not found | AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Page not found.",
+    "h2_count": 0,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/about.html",
+    "title": "About AUZslab | Commerce and business software",
+    "description": "AUZslab connects online storefronts, in-store billing, inventory, accounting, salon operations and custom software for growing businesses.",
+    "canonical": "https://auzslab.in/about.html",
+    "robots": "index,follow",
+    "h1": "About AUZslab",
+    "h2_count": 2,
+    "h3_count": 6,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/acceptable-use.html",
+    "title": "Acceptable use policy | AUZslab",
+    "description": "Read the rules for using AUZslab services, accounts, storefronts and public demos responsibly.",
+    "canonical": "https://auzslab.in/acceptable-use.html",
+    "robots": "index,follow",
+    "h1": "Acceptable use policy.",
+    "h2_count": 2,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/account-preview.html",
+    "title": "AUZLab Account Preview",
+    "description": null,
+    "canonical": null,
+    "robots": null,
+    "h1": "' + active + '",
+    "h2_count": 2,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "FAIL"
+  },
+  {
+    "page": "site/account.html",
+    "title": "My account \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Your AUZslab account",
+    "h2_count": 0,
+    "h3_count": 35,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/admin.html",
+    "title": "Admin \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Admin",
+    "h2_count": 21,
+    "h3_count": 8,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/cart.html",
+    "title": "Your request \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Tell us what you need.",
+    "h2_count": 2,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/choose-path.html",
+    "title": "Choose your path \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "What do youwant to do?",
+    "h2_count": 0,
+    "h3_count": 2,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/confirm-email.html",
+    "title": "Confirm email \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Confirming\u2026",
+    "h2_count": 0,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/contact.html",
+    "title": "Contact \u2014 tell us how your business works",
+    "description": "Tell us how your business works. We will help you find the right AUZslab setup, from ready-to-use software to a system configured around your workflow.",
+    "canonical": "https://auzslab.in/contact.html",
+    "robots": "index,follow",
+    "h1": "How can we help you?",
+    "h2_count": 0,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PARTIAL"
+  },
+  {
+    "page": "site/cookies.html",
+    "title": "Cookie policy | AUZslab",
+    "description": "Find out how AUZslab uses cookies and browser storage for website preferences, sessions and analytics.",
+    "canonical": "https://auzslab.in/cookies.html",
+    "robots": "index,follow",
+    "h1": "Cookie policy.",
+    "h2_count": 3,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/delete-account.html",
+    "title": "Delete your account \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Delete your account.",
+    "h2_count": 0,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/developers.html",
+    "title": "Developer and theme partnerships | AUZslab",
+    "description": "Propose an original store theme or business app. Find out how AUZslab reviews submissions and agrees commission terms with approved partners.",
+    "canonical": "https://auzslab.in/developers.html",
+    "robots": "index,follow",
+    "h1": "Build for businesses with AUZslab.",
+    "h2_count": 3,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/download-apps.html",
+    "title": "AUZslab apps and access | Retail, accounting and salons",
+    "description": "Find AUZslab app access and setup information for retail billing, accounting and salon operations. Contact AUZslab for help choosing the right app.",
+    "canonical": "https://auzslab.in/download-apps.html",
+    "robots": "index,follow",
+    "h1": "Take AUZslab with you.",
+    "h2_count": 0,
+    "h3_count": 6,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/hardware-terms.html",
+    "title": "Hardware and integration terms | AUZslab",
+    "description": "Read AUZslab\u2019s terms for supplied hardware and integrations, including installation, service and support responsibilities.",
+    "canonical": "https://auzslab.in/hardware-terms.html",
+    "robots": "index,follow",
+    "h1": "Hardware integration terms.",
+    "h2_count": 2,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/index.html",
+    "title": "AUZslab | Commerce, business apps and custom software",
+    "description": "Build an online store or run a local business with AUZslab. Explore storefront themes, AUZsStyle retail billing, AUZsLedger, Salon Console and custom software.",
+    "canonical": "https://auzslab.in/",
+    "robots": "index,follow",
+    "h1": "One ecosystem.\n    Shaped by you.\n    Rigid ends here.",
+    "h2_count": 4,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 1,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/inv.html",
+    "title": "Invoice \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Your bill",
+    "h2_count": 6,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/ip-custom-development.html",
+    "title": "Ownership and custom development terms | AUZslab",
+    "description": "Understand the distinction between your business data, custom deliverables and the reusable software AUZslab uses in Studio projects.",
+    "canonical": "https://auzslab.in/ip-custom-development.html",
+    "robots": "index,follow",
+    "h1": "Ownership &amp; custom development.",
+    "h2_count": 5,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/learn.html",
+    "title": "AUZslab beginner guide | Business software basics",
+    "description": "Learn how to set up your business workspace, explore apps and understand workflows for sales, inventory, customers and reporting.",
+    "canonical": "https://auzslab.in/learn.html",
+    "robots": "index,follow",
+    "h1": "Learn AUZslab, step by step.",
+    "h2_count": 6,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/live-demo.html",
+    "title": "Try AUZsPOS, AUZsStyle, AUZsLedger and Salon Console | AUZslab",
+    "description": "Explore working demonstrations of AUZsPOS restaurant billing, AUZsStyle retail billing, AUZsLedger accounting and AUZslab Salon Console before choosing a tool for your business.",
+    "canonical": "https://auzslab.in/live-demo.html",
+    "robots": "index,follow",
+    "h1": "Try itbefore you buy.",
+    "h2_count": 0,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/pay.html",
+    "title": "Your quote \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Loading...",
+    "h2_count": 0,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/post-studio.html",
+    "title": "AUZslab Post Studio",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "AUZslab Post Studio",
+    "h2_count": 2,
+    "h3_count": 6,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/pricing.html",
+    "title": "Pricing and plans | AUZslab",
+    "description": "AUZslab plans for apps and online storefronts: Offline Billing, Cloud Software, Website + Cloud, and Enterprise. Compare features and request a quote.",
+    "canonical": "https://auzslab.in/pricing.html",
+    "robots": "index,follow",
+    "h1": "Plans for howyou do business.",
+    "h2_count": 8,
+    "h3_count": 3,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/privacy.html",
+    "title": "Privacy policy | AUZslab",
+    "description": "Learn what personal information AUZslab handles, how it is used and how to exercise privacy rights or contact the grievance officer.",
+    "canonical": "https://auzslab.in/privacy.html",
+    "robots": "index,follow",
+    "h1": "Privacy policy.",
+    "h2_count": 10,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/products.html",
+    "title": "Commerce and business software | AUZslab",
+    "description": "Compare AUZslab storefront tools and ready-made apps for retail billing, accounting and salon operations. Explore custom software, integrations and setup.",
+    "canonical": "https://auzslab.in/products.html",
+    "robots": "index,follow",
+    "h1": "Pick what you need.We connect the rest.",
+    "h2_count": 9,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 1,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/refund.html",
+    "title": "Refund and cancellation policy | AUZslab",
+    "description": "Review how to cancel an AUZslab subscription or request a refund for a payment, setup service or duplicate charge.",
+    "canonical": "https://auzslab.in/refund.html",
+    "robots": "index,follow",
+    "h1": "Refund &amp; cancellation policy.",
+    "h2_count": 5,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/resources-getting-started.html",
+    "title": "Getting started with AUZslab | Setup and demos",
+    "description": "Plan your AUZslab setup, explore the apps and learn what to prepare when moving your business workflow to a new system.",
+    "canonical": "https://auzslab.in/resources-getting-started.html",
+    "robots": "index,follow",
+    "h1": "Set up your business on AUZslab.",
+    "h2_count": 4,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/resources-growth.html",
+    "title": "Business growth guides | AUZslab",
+    "description": "Find guidance on growing from a local shop to an online store, organizing your catalog and choosing tools as your business expands.",
+    "canonical": "https://auzslab.in/resources-growth.html",
+    "robots": "index,follow",
+    "h1": "Improve how your business sells and operates.",
+    "h2_count": 4,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/resources-operations.html",
+    "title": "Business operations guides | AUZslab",
+    "description": "Explore practical guides to retail billing, stock, bookings, bookkeeping and day-to-day workflows for local businesses.",
+    "canonical": "https://auzslab.in/resources-operations.html",
+    "robots": "index,follow",
+    "h1": "Run your day-to-day operations.",
+    "h2_count": 4,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/security.html",
+    "title": "Security and responsible disclosure | AUZslab",
+    "description": "Learn how to contact AUZslab about security concerns and report a suspected vulnerability responsibly.",
+    "canonical": "https://auzslab.in/security.html",
+    "robots": "index,follow",
+    "h1": "Security policy.",
+    "h2_count": 3,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/signin.html",
+    "title": "Sign in with Google \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Sign in with Google",
+    "h2_count": 0,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/signup.html",
+    "title": "Sign in \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Sign in or create your AUZslab account",
+    "h2_count": 2,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/sitemap.html",
+    "title": "Website directory | AUZslab",
+    "description": "Find AUZslab services, app demonstrations, custom software, developer opportunities, business guides and policies.",
+    "canonical": "https://auzslab.in/sitemap.html",
+    "robots": "index,follow",
+    "h1": "AUZslab sitemap",
+    "h2_count": 3,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/studio.html",
+    "title": "Custom business software development | AUZslab Studio",
+    "description": "Work with AUZslab Studio on custom business apps, dashboards, websites and integrations. Start with your workflow and agree on scope before development.",
+    "canonical": "https://auzslab.in/studio.html",
+    "robots": "index,follow",
+    "h1": "Studio.",
+    "h2_count": 4,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/submit-theme.html",
+    "title": "Submit a theme \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Build a theme.Reach every merchant.",
+    "h2_count": 0,
+    "h3_count": 3,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  },
+  {
+    "page": "site/terms.html",
+    "title": "Terms and conditions | AUZslab",
+    "description": "Read the terms for using AUZslab software, online store tools and services, including subscriptions, support, data and third-party integrations.",
+    "canonical": "https://auzslab.in/terms.html",
+    "robots": "index,follow",
+    "h1": "Terms &amp; conditions.",
+    "h2_count": 18,
+    "h3_count": 0,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/themes.html",
+    "title": "Storefront and business website themes | AUZslab",
+    "description": "Preview AUZslab website themes for handicrafts, retail, footwear, salons and cafes. Explore Kaarigari, Outpace, Studs, Salon, Minimal, Kiln and Classic layouts before choosing a design.",
+    "canonical": "https://auzslab.in/themes.html",
+    "robots": "index,follow",
+    "h1": "Website themesChoose a starting point.",
+    "h2_count": 10,
+    "h3_count": 2,
+    "og": {
+      "title": true,
+      "description": true,
+      "image": true
+    },
+    "twitter_card": "summary_large_image",
+    "jsonld_blocks": 0,
+    "indexable_intent": true,
+    "status": "PASS"
+  },
+  {
+    "page": "site/verify-email.html",
+    "title": "Confirm your email \u2014 AUZslab",
+    "description": null,
+    "canonical": null,
+    "robots": "noindex,nofollow",
+    "h1": "Confirming your email\u2026",
+    "h2_count": 0,
+    "h3_count": 0,
+    "og": {
+      "title": false,
+      "description": false,
+      "image": false
+    },
+    "twitter_card": null,
+    "jsonld_blocks": 0,
+    "indexable_intent": false,
+    "status": "PASS"
+  }
+]

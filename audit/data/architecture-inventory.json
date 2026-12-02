@@ -1,0 +1,72 @@
+{
+  "generated_by": "static repo inspection, no live server access",
+  "repo_totals": {
+    "db_migration_files": 501,
+    "distinct_tables": 317,
+    "registered_rpc_functions": 976,
+    "site_html_pages": 38,
+    "app_public_html_entry_points": 29
+  },
+  "apps": [
+    {"name": "Marketing site", "entry": "site/*.html", "js": null, "status": "verified"},
+    {"name": "POS", "entry": "app/public/index.html", "js": "app/public/pos/", "status": "verified"},
+    {"name": "Accounting (AUZsLedger)", "entry": "app/public/accounts.html", "js": "app/public/accounts/", "status": "verified_by_docs"},
+    {"name": "AUZsStyle (apparel)", "entry": "app/public/style.html", "js": "app/public/style/", "status": "verified"},
+    {"name": "Storefront (public store)", "entry": "app/public/store.html", "js": "app/public/store/", "status": "verified"},
+    {"name": "Storefront (owner dashboard)", "entry": "app/public/storefront.html", "js": "app/public/storefront/", "status": "verified"},
+    {"name": "AUZsMob", "entry": "app/public/mob.html", "js": "app/public/mob/", "status": "verified_by_docs"},
+    {"name": "Salon suite", "entry": "app/public/salon/", "js": "app/public/salon/", "status": "verified_by_docs"},
+    {"name": "SalesOS", "entry": "app/public/salesos.html", "js": "app/public/salesos/", "status": "verified"},
+    {"name": "Chapter One (bespoke client)", "entry": "app/public/chapterone/", "js": "app/public/chapterone/", "status": "verified_by_docs"},
+    {"name": "Admin console (tenant back-office)", "entry": "app/public/dashboard.html", "js": "app/public/console/", "status": "verified"},
+    {"name": "Back office", "entry": "app/public/backoffice.html", "js": null, "status": "verified"},
+    {"name": "Website Builder", "entry": "app/public/builder.html (per docs/APP_INVENTORY.md)", "js": null, "status": "NOT_VERIFIED_missing_from_current_listing"},
+    {"name": "Team workspace", "entry": "app/public/salesman.html (per docs/APP_INVENTORY.md)", "js": null, "status": "NOT_VERIFIED_missing_from_current_listing"},
+    {"name": "Hub (web)", "entry": "app/public/start.html (per docs/APP_INVENTORY.md)", "js": null, "status": "NOT_VERIFIED_missing_from_current_listing"},
+    {"name": "Native apps (AUZsPOS/AUZsMob/AUZsScan, Flutter)", "entry": "native/ (per docs/APP_INVENTORY.md)", "js": null, "status": "NOT_VERIFIED_directory_absent_in_this_checkout"},
+    {"name": "Desktop app shell", "entry": "desktop-style/main.cjs", "js": "desktop-style/", "status": "found_not_investigated"},
+    {"name": "agents-office (internal tool?)", "entry": "agents-office/", "js": "agents-office/", "status": "found_not_investigated"},
+    {"name": "bridge (internal service?)", "entry": "bridge/server.js", "js": "bridge/", "status": "found_not_investigated"}
+  ],
+  "tech_stack": {
+    "frontend": "plain HTML/CSS/vanilla JS, no framework, no bundler (confirmed: no package.json under site/ or app/public/)",
+    "backend": "Node.js, hand-rolled HTTP server (no Express/Fastify found in server/package.json)",
+    "backend_deps": ["@sentry/node ^11.4.0", "bcryptjs ^2.4.3", "google-auth-library ^11.1.0", "jose ^6.2.12", "jsonwebtoken ^9.0.2", "pdf-lib ^1.17.1", "pg ^8.13.0", "sharp ^0.34.0", "ws ^8.18.0"],
+    "database": "Postgres 16, no ORM, RLS-based multi-tenancy",
+    "infra": "Docker Compose (caddy, postgres, api, backup services confirmed in docker-compose.yml), Caddy reverse proxy with automatic HTTPS",
+    "payments": ["Razorpay", "Cashfree (server/src/cashfree.js — not previously discussed in prior session work)"],
+    "auth_providers": ["Google", "Apple", "phone/OTP", "email+password"],
+    "messaging": ["WhatsApp (own integration)", "Twilio SMS", "Firebase Cloud Messaging"],
+    "observability": "Sentry (dormant until SENTRY_DSN configured)",
+    "analytics": "Google Analytics 4 (gtag.js), site-wide on marketing pages"
+  },
+  "api_subsystems_by_rpc_count": {
+    "sfx_": 197, "acc_": 152, "sty_": 123, "pay_": 101, "admin_": 87, "sos_": 72,
+    "public_": 66, "fin_": 48, "mob_": 29, "my_": 12, "submit_": 10, "other": 79
+  },
+  "tables_by_subsystem": {
+    "sfx_ (Storefront)": 58, "sty_ (AUZsStyle)": 45, "pay_ (Payroll)": 41, "acc_ (Accounting)": 40,
+    "sos_ (SalesOS)": 24, "mob_ (AUZsMob)": 13, "fin_ (unidentified finance subsystem)": 13,
+    "platform_": 6, "wa_": 5, "team_": 5, "pos_": 5, "other_cross_cutting": 60
+  },
+  "server_routes": ["admin.js", "auth.js", "cloud.js", "data.js", "gst.js", "licence.js", "mcp.js", "oauth.js", "offline.js", "payments.js", "sfxapi.js", "sfxcustomer.js", "sfxgateways.js", "sites.js", "storage.js", "system.js", "whatsapp.js"],
+  "existing_internal_docs_found": [
+    "docs/APP_INVENTORY.md", "docs/BACKEND_MAP.md", "docs/SITE_MAP.md", "docs/SECURITY_AUDIT.md",
+    "docs/SCALING.md", "docs/DPDP.md", "docs/STOREFRONT_MASTER_PLAN.md", "docs/STOREFRONT_GAP_PLAN.md",
+    "docs/STOREFRONT_PARITY_AUDIT.md", "docs/STOREFRONT_THEME_CONTRACT.md", "docs/STOREFRONT_UI_CHECKLIST.md",
+    "docs/ANDROID_RELEASE.md", "docs/STORE_LISTING.md", "docs/RENEWALS.md", "docs/POS_AUDIT.md",
+    "docs/PAYROLL.md", "docs/MOBILE.md", "docs/UI_REDESIGN.md", "docs/DESIGN_SYSTEM.md",
+    "docs/OFFLINE_LICENCE.md", "docs/OFFLINE_WINDOWS7.md", "docs/WHATSAPP.md", "docs/SALESOS.md",
+    "docs/ZOMATO_SWIGGY_PARTNER.md", "docs/STYLE_NATIVE.md", "docs/LAUNCH_CHECKLIST.md",
+    "docs/LAUNCH_DIGITAL.md", "docs/HANDOFF.md", "docs/HANDOVER_STOREFRONT_EDITOR.md",
+    "docs/APP_CONSOLIDATION.md", "docs/ACCOUNT_INTO_APPS_PLAN.md", "docs/AUZSPOS_LAUNCH_CHECKLIST.md",
+    "docs/AUZSPOS_PARITY_TRACKER.md", "docs/DATA_WIPE.md", "docs/DEVELOPER_GUIDE.md",
+    "docs/OVERNIGHT_DECISIONS.md"
+  ],
+  "open_questions": [
+    "Does native/ (Flutter apps) exist in a separate repo, or was it never committed here?",
+    "Are builder.html/salesman.html/start.html real and just missing from this checkout, or retired?",
+    "What is the fin_ subsystem relative to acc_ (Accounting) -- separate product or legacy/superseded?",
+    "What do agents-office/ and bridge/ actually run, and are they customer-facing or internal-only?"
+  ]
+}
