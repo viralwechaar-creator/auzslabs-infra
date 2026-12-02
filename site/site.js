@@ -1,3 +1,27 @@
+// First-touch attribution: captured once per browser (never overwritten by a later visit), read by
+// every lead-capture form on the site (this file's own .lead-form handler, contact-hub.js, cart.html)
+// so a submitted lead/signup carries where the visitor actually came from, not just that they arrived.
+(function () {
+  var KEY = 'auz_attr';
+  try {
+    if (!localStorage.getItem(KEY)) {
+      var q = new URLSearchParams(location.search), utm = {};
+      ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+        var v = q.get(k); if (v) utm[k] = v.slice(0, 120);
+      });
+      var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+      localStorage.setItem(KEY, JSON.stringify({ utm: utm, referrer: ref, landing: location.pathname, at: new Date().toISOString() }));
+    }
+  } catch (e) { /* private browsing / storage blocked -- forms just send no attribution */ }
+})();
+window.auzAttribution = function () {
+  try {
+    var a = JSON.parse(localStorage.getItem('auz_attr') || 'null') || {};
+    var source = (a.utm && a.utm.utm_source) || a.referrer || 'direct';
+    return { source: source.slice(0, 60), utm: a.utm || {} };
+  } catch (e) { return { source: 'direct', utm: {} }; }
+};
+
 (function () {
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel) { return document.querySelectorAll(sel); }
@@ -282,6 +306,7 @@
         var businessField = form.querySelector('[name="business"]');
         var messageField = form.querySelector('[name="message"]');
         var nicheField = form.querySelector('[name="niche"]');
+        var attr = window.auzAttribution ? window.auzAttribution() : { source: 'direct', utm: {} };
         fetch('https://api.auzslab.in/rpc/submit_lead', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -292,6 +317,8 @@
             p_message: messageField ? messageField.value : '',
             p_niche: nicheField ? nicheField.value : '',
             p_hp: (form.querySelector('[name="hp"]') || {}).value || '',
+            p_source: attr.source,
+            p_utm: attr.utm,
           }),
         }).then(showSuccess).catch(showSuccess); // still show success even if offline -- don't block on network errors, the person already typed it
       });

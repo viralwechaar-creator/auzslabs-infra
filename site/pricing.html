@@ -281,7 +281,8 @@ if(!app.disabled&&app.value)s.unshift(app.value);
 var v=function(n){return(f.querySelector("[name="+n+"]")||{}).value||""};
 var msg="[Pricing page] Plan: "+p.value+(s.length?"; Services: "+s.join(", "):"")+(v("message")?"\n"+v("message"):"");
 btn.disabled=true;btn.textContent="Sending…";
-fetch("https://api.auzslab.in/rpc/submit_lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({p_name:v("name"),p_contact:v("contact"),p_business:v("business"),p_message:msg,p_niche:"",p_hp:v("hp")})})
+var attr=window.auzAttribution?window.auzAttribution():{source:"direct",utm:{}};
+fetch("https://api.auzslab.in/rpc/submit_lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({p_name:v("name"),p_contact:v("contact"),p_business:v("business"),p_message:msg,p_niche:"",p_hp:v("hp"),p_source:attr.source,p_utm:attr.utm})})
 .then(function(r){if(!r.ok)throw new Error("failed");f.style.display="none";var sv=f.parentElement.querySelector(".success-view");sv.classList.add("show");sv.querySelector(".success-contact").textContent=v("contact")||"you";f.reset()})
 .catch(function(){err.textContent="We could not send your request. Please try again, or call +91 92512 50829.";err.hidden=false;btn.disabled=false;btn.textContent="Send quote request"})})})()</script>
 <div class="ftwrap" id="ftwrap">
@@ -377,7 +378,7 @@ fetch("https://api.auzslab.in/rpc/submit_lead",{method:"POST",headers:{"Content-
 
 </div>
 <script src="/sb-client.js?v=324"></script>
-<script src="site.js?v=319"></script>
+<script src="site.js?v=320"></script>
 <script>window.CFG = { url: 'https://api.auzslab.in', key: '' };</script>
 <script>
 (function () {
