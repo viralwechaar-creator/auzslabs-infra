@@ -17,6 +17,25 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
 <script src="theme.js?v=302"></script>
+<style>
+/* Schools hero: a mix of the homepage's full-bleed immersive dark hero and the live-demo
+   page's glass-gradient hero mechanic (same idea, scoped under its own class names so
+   neither index.html nor live-demo.html's own styling is touched). */
+.sc-hero{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;min-height:100svh;padding:calc(var(--hhs,56px) + 80px) 18px clamp(72px,14svh,148px);overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(ellipse at 20% 106%,#08647166,transparent 58%),
+    linear-gradient(176deg,#f4f6f8 6%,#dbe5e9 22%,#7c9ea8 36%,#2a515e 52%,#123541 67%,#0b2430 100%);
+}
+.sc-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#f8feff20 0 1px,#0a253b13 1px 3px,transparent 3px 7px);-webkit-mask:linear-gradient(180deg,transparent 9%,#000 34%,#000 68%,transparent 96%);mask:linear-gradient(180deg,transparent 9%,#000 34%,#000 68%,transparent 96%);opacity:.65}
+.sc-hero>*{position:relative;z-index:1}
+.sc-mono{font:600 9px/1 "Space Mono",monospace;letter-spacing:.16em;color:#aeb9d6}
+.sc-h{font:500 clamp(36px,7vw,84px)/.98 var(--font-display,inherit);letter-spacing:-.045em;margin:16px 0 14px;color:#f6f7ff}
+.sc-h .sc-dim{color:#a8b5d5}
+.sc-p{max-width:460px;font-size:clamp(13px,1.1vw,16px);line-height:1.5;color:#d2d9ed;margin:0 auto}
+.sc-cta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:28px}
+.sc-jump{font:600 12px/1 var(--font-body,inherit);color:#d2d9ed;text-decoration:underline;text-underline-offset:3px}
+.sc-jump:hover{color:#fff}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -121,10 +140,7 @@
 
   <main id="main" class="content">
 <div class="as">
-<section class="as-hero"><span class="as-mono">SCHOOLS, COLLEGES &amp; COACHING &middot; CUSTOM BUILD</span>
-<div class="as-c as-title" style="position:relative"><h1>Schools<b>.</b></h1><small>A complete website and management system, built for one institution at a time</small></div>
-<div class="as-cta"><a class="btn" href="https://myschool.auzslab.in/" target="_blank" rel="noopener">See the live showcase</a><a class="as-link" href="#own">How it works &darr;</a></div>
-</section>
+<header class="sc-hero"><span class="sc-mono">SCHOOLS, COLLEGES &amp; COACHING &middot; LIVE SHOWCASE</span><h1 class="sc-h"><span class="sc-dim">One system,</span><br>every department.</h1><p class="sc-p">A complete school website and management system &mdash; built for one institution at a time, hosted on its own address.</p><div class="sc-cta"><a class="mk-btn solid" href="https://myschool.auzslab.in/" target="_blank" rel="noopener">See the live showcase</a><a class="sc-jump" href="#own">How it works &darr;</a></div></header>
 <div id="own"></div>
 <section class="st-cmp"><div class="a rv"><small>What most school software looks like</small><b>A dozen logins, nothing talking to each other.</b><p>A website for parents to read, a separate fee system, a separate attendance register, WhatsApp groups for everything else.</p></div><div class="b rv"><small>What this is</small><b>One system, every department, one login per person.</b><p>Your public website, a parent &amp; student portal, and a staff portal for admin, teachers, accounts, admissions, HR, transport and the library &mdash; all one system, built around how your institution actually runs.</p></div></section>
 <section class="st-own"><div><span class="mk-eye rv">What it covers</span><h2 class="mk-h2 rv" style="margin:12px 0 16px">Every department, in one place.</h2><div class="st-chipcloud rv"><span>Admissions &amp; enquiries</span><span>Attendance</span><span>Timetable &amp; substitution</span><span>Exams, marks &amp; report cards</span><span>Fees, receipts &amp; concessions</span><span>Transport &amp; routes</span><span>Library</span><span>HR &amp; payroll</span><span>Safety &amp; pickups</span><span>Messaging &amp; notices</span></div></div>
