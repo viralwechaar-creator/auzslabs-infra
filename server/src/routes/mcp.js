@@ -29,7 +29,7 @@ import { addBooking, addInvoice, clientsList, cashRangeSummary } from '../salon/
 import { resolveOauthAccessToken } from './oauth.js';
 import { API_URL } from '../config.js';
 import { searchGuide } from '../data/help-guides.js';
-import { readDocUpload } from '../storage.js';
+import { readDocUpload, saveSiteUpload } from '../storage.js';
 
 const sha256 = (v) => createHash('sha256').update(String(v)).digest('hex');
 
@@ -740,6 +740,18 @@ const TOOLS = [
     },
   },
   {
+    name: 'style_upload_photo',
+    description: "Upload a photo as an AUZsStyle style's main picture -- overwrites any existing main photo for that style. You must say which style it is (style_id, from style_catalog); there is no default or guessed style. Send the image base64-encoded, JPEG/PNG/WebP only, kept well under 350KB (the whole request is capped at 500KB) -- compress it first if it's larger. Most AI apps will ask you to confirm before running this -- it changes real data.",
+    annotations: { readOnlyHint: false, destructiveHint: true },
+    inputSchema: {
+      type: 'object', required: ['style_id', 'image_base64'],
+      properties: {
+        style_id: { type: 'string', description: 'from style_catalog -- which style this photo is for' },
+        image_base64: { type: 'string', description: 'the image file, base64-encoded' },
+      },
+    },
+  },
+  {
     name: 'style_adjust_stock',
     description: "Adjust a variant's stock directly (add/remove/damage/lost/count -- 'count' sets the absolute stock on hand, the others change it by qty). Most AI apps will ask you to confirm before running this.",
     annotations: { readOnlyHint: false, destructiveHint: false },
@@ -1188,7 +1200,7 @@ function logMcpAudit(tenantId, keyId, tool, ok, error, args) {
     .catch((e) => console.error('mcp_audit_add failed:', e.message));
 }
 
-async function runTool(client, name, args) {
+async function runTool(client, name, args, ctx) {
   args = args && typeof args === 'object' ? args : {};
   switch (name) {
     case 'list_inventory': {
@@ -1600,6 +1612,20 @@ async function runTool(client, name, args) {
       if (args.opening) p.opening = { branchId: args.opening.branch_id, qty: args.opening.qty, unitCost: args.opening.unit_cost };
       return callRpc(client, 'sty_save_style', { p });
     }
+    case 'style_upload_photo': {
+      if (!args.style_id) throw new HttpError(400, 'style_id is required -- say which style this photo is for');
+      if (!args.image_base64) throw new HttpError(400, 'image_base64 is required');
+      let buffer;
+      try { buffer = Buffer.from(args.image_base64, 'base64'); } catch { throw new HttpError(400, 'image_base64 is not valid base64'); }
+      if (!buffer.length) throw new HttpError(400, 'image_base64 decoded to an empty file');
+      // sty_save_style always requires a non-empty name, update or not -- look the style's own
+      // current name up first so this stays a pure photo change, touching nothing else about it.
+      const catalog = await callRpc(client, 'sty_catalog', { p_branch: null });
+      const style = (catalog || []).find((s) => s.id === args.style_id);
+      if (!style) throw new HttpError(404, 'style not found -- use style_catalog to get a real style_id');
+      const { path: uploadPath } = await saveSiteUpload({ tenantId: ctx.tenantId, uid: ctx.uid, prefix: 'style', buffer });
+      return callRpc(client, 'sty_save_style', { p: { id: args.style_id, name: style.name, photoUrl: API_URL + uploadPath } });
+    }
     case 'style_adjust_stock':
       if (!args.variant_id || args.qty == null || !args.mode) throw new HttpError(400, 'variant_id, qty and mode are required');
       return callRpc(client, 'sty_adjust', { p: { branchId: args.branch_id || null, variantId: args.variant_id, qty: args.qty, mode: args.mode, note: args.note || null } });
@@ -1848,7 +1874,7 @@ const READ_TOOLS = new Set(TOOLS.filter((t) => t.annotations && t.annotations.re
 const canWrite = (scope) => scope === 'full' || /\bwrite\b/.test(String(scope || ''));
 // Per business, so one runaway AI cannot message the whole customer list or flood the books: any change at all
 // (100 an hour), WhatsApp sends (30 an hour) and the birthday/anniversary broadcast (2 runs an hour, 100 people each).
-const TOOL_LIMITS = { whatsapp_send: ['mcpwa', 30, 3_600_000, 'WhatsApp messages (30 an hour)'], crm_send_birthday_greetings: ['mcpbd', 2, 3_600_000, 'birthday message runs (2 an hour)'] };
+const TOOL_LIMITS = { whatsapp_send: ['mcpwa', 30, 3_600_000, 'WhatsApp messages (30 an hour)'], crm_send_birthday_greetings: ['mcpbd', 2, 3_600_000, 'birthday message runs (2 an hour)'], style_upload_photo: ['mcpimg', 40, 3_600_000, 'photo uploads (40 an hour)'] };
 
 function rpcOk(id, result) { return { jsonrpc: '2.0', id, result }; }
 function rpcErr(id, code, message) { return { jsonrpc: '2.0', id, error: { code, message } }; }
@@ -1910,7 +1936,7 @@ export async function handle(ctx) {
       }
       const data = name && name.startsWith('salon_')
         ? await runSalonTool(user_id, tenant_id, name, params?.arguments)
-        : await withAuth(user_id, (client) => runTool(client, name, params?.arguments));
+        : await withAuth(user_id, (client) => runTool(client, name, params?.arguments, { tenantId: tenant_id, uid: user_id }));
       logMcpAudit(tenant_id, keyId, name, true, null, params?.arguments);
       return reply(200, rpcOk(id, { content: [{ type: 'text', text: JSON.stringify(data) }], isError: false }));
     } catch (err) {
