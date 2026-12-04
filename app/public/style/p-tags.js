@@ -85,15 +85,21 @@ function tagsSheet(styles, onlyVariant, preset) {
     const onlyFor2up = (size.value === 'a4-65' || size.value === 'a4-48') ? 'none' : '';
     gapI.closest('.grow').style.display = onlyFor2up; pitchI.closest('.grow').style.display = onlyFor2up;
   };
-  size.onchange = () => {
-    try { localStorage.setItem('sty.tagSize', size.value); } catch (e) {}
-    // 65-tag labels are ~21.2mm tall, 48-tag (Oddy ST-48) labels are ~21.1mm tall -- if the
-    // height field is still at the shared 25mm default (never customised), nudge it once so a
-    // first test print is closer to right.
+  // 65-tag labels are ~21.2mm tall, 48-tag (Oddy ST-48) labels are ~21.1mm tall -- if the height
+  // field is still at the shared 25mm default (never customised), nudge it once so a first test
+  // print is closer to right. Also runs once on open, not just on a dropdown change: if a4-65/a4-48
+  // was already the remembered size (e.g. a different device that never ran this nudge before),
+  // the sheet opens straight into it and onchange never fires, leaving height stuck at 25mm --
+  // a 3.9mm/row mismatch that compounds into severe overlap by the bottom of a 12-row sheet.
+  const nudgeHeight = () => {
     if (size.value === 'a4-65' && N(heightI.value) === 25) { heightI.value = 21.2; saveGeo(); }
     if (size.value === 'a4-48' && N(heightI.value) === 25) { heightI.value = 21.1; saveGeo(); }
+  };
+  size.onchange = () => {
+    try { localStorage.setItem('sty.tagSize', size.value); } catch (e) {}
+    nudgeHeight();
     showGeo(); paintPrev(); sum();
-  }; showGeo(); paintPrev(); sum();
+  }; nudgeHeight(); showGeo(); paintPrev(); sum();
   sheet({ title: t('Print tags'), full: true, body: h('div', { class: 'grid' },
       prev, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), geoBox,
       h('div', { class: 'muted small' }, t('Set how many tags to print for each item. Every item has its own barcode. Tags print item by item, in this list order.')), h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted small' }, t('Total tags')), total), note, quick, all, rows),
