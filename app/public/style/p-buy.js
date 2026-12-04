@@ -69,11 +69,13 @@ async function purchaseSheet(p0) {
 function supplierForm(s, done) {
   const f = { name: input({ value: s ? s.name : '' }), phone: input({ value: s ? s.phone || '' : '', mode: 'tel' }), gstin: input({ value: s ? s.gstin || '' : '' }), contact: input({ value: s ? s.contact || '' : '' }),
     address: input({ value: s ? s.address || '' : '', placeholder: t('Optional') }), email: input({ type: 'email', value: s ? s.email || '' : '', placeholder: t('Optional') }), pan: input({ value: s ? s.pan || '' : '', placeholder: t('Optional') }),
-    creditLimit: input({ type: 'number', mode: 'decimal', value: s && s.creditLimit ? s.creditLimit : '', placeholder: '0 = ' + t('no limit') }), creditDays: input({ type: 'number', mode: 'numeric', value: s && s.creditDays ? s.creditDays : '', placeholder: '0' }) };
+    creditLimit: input({ type: 'number', mode: 'decimal', value: s && s.creditLimit ? s.creditLimit : '', placeholder: '0 = ' + t('no limit') }), creditDays: input({ type: 'number', mode: 'numeric', value: s && s.creditDays ? s.creditDays : '', placeholder: '0' }),
+    openingBalance: input({ type: 'number', mode: 'decimal', value: s && s.openingBalance ? s.openingBalance : '', placeholder: '0' }), openingBalanceAt: input({ type: 'date', value: s && s.openingBalanceAt ? String(s.openingBalanceAt).slice(0, 10) : rangeFor('today').to }) };
   sheet({ title: s ? t('Edit supplier') : t('New supplier'), body: h('div', { class: 'grid' }, field(t('Name'), f.name), field(t('Phone'), f.phone), field(t('Email'), f.email), field(t('Contact person'), f.contact), field('GSTIN', f.gstin), gstFetchRow(f.gstin, (d) => { if (!f.name.value.trim()) f.name.value = d.trade_name || d.legal_name || ''; if (d.address) f.address.value = d.address; }),
-    field(t('Address'), f.address), field('PAN', f.pan), h('div', { class: 'two' }, field(t('Credit limit') + ' ₹', f.creditLimit), field(t('Payment due in (days)'), f.creditDays))),
+    field(t('Address'), f.address), field('PAN', f.pan), h('div', { class: 'two' }, field(t('Credit limit') + ' ₹', f.creditLimit), field(t('Payment due in (days)'), f.creditDays)),
+    h('div', { class: 'two' }, field(t('Opening balance') + ' ₹ (' + t('what you already owed them') + ')', f.openingBalance), field(t('As of'), f.openingBalanceAt))),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { if (!f.name.value.trim()) { toast(t('Enter a name'), { err: true }); return false; }
-      const r = await api('sty_save_supplier', { p: { id: s && s.id, newId: s ? undefined : uid(), name: f.name.value, phone: f.phone.value, gstin: f.gstin.value, contact: f.contact.value, address: f.address.value, email: f.email.value, pan: f.pan.value.trim().toUpperCase(), creditLimit: N(f.creditLimit.value), creditDays: Math.round(N(f.creditDays.value)) } });
+      const r = await api('sty_save_supplier', { p: { id: s && s.id, newId: s ? undefined : uid(), name: f.name.value, phone: f.phone.value, gstin: f.gstin.value, contact: f.contact.value, address: f.address.value, email: f.email.value, pan: f.pan.value.trim().toUpperCase(), creditLimit: N(f.creditLimit.value), creditDays: Math.round(N(f.creditDays.value)), openingBalance: N(f.openingBalance.value), openingBalanceAt: f.openingBalanceAt.value || null } });
       close(); done && done(r); } }] });
 }
 function supplierSheet(s, done) {
@@ -89,6 +91,8 @@ async function receiveForm(o, done) {
   try { await loadCatalog(); } catch (e) { return fail(e); }
   let sups = []; try { sups = await api('sty_list_suppliers') || []; } catch { /* offline */ }
   const sup = selectEl([['', t('No supplier')], ...sups.map((s) => [s.id, s.name])], o.supplierId || '');
+  const fillSup = (selectId) => { clear(sup); [['', t('No supplier')], ...sups.map((s) => [s.id, s.name])].forEach(([v, l]) => sup.append(h('option', { value: v, selected: String(v) === String(selectId) }, l))); sup.value = selectId || ''; };
+  const newSupBtn = can('sty_manage') || can('sty_purchase') ? h('button', { class: 'btn plain icon', type: 'button', 'aria-label': t('New supplier'), onclick: () => supplierForm(null, async (r) => { try { sups = await api('sty_list_suppliers') || []; } catch { sups.push(r); } fillSup(r.id); }) }, icon('plus', 18)) : null;
   const inv = input({ placeholder: t('Supplier invoice no.') }), paid = input({ type: 'number', mode: 'decimal', placeholder: '0' });
   sup.addEventListener('change', () => { sup.blur(); setTimeout(() => inv.focus(), 0); });
   const lines = []; const host = h('div', { class: 'list' }), totEl = h('div', { class: 'paytot' });
@@ -149,7 +153,7 @@ async function receiveForm(o, done) {
     allVariants().filter((x) => x.barcode === k).forEach((x) => res.append(liRow({ title: x.style.name, sub: [x.colour, x.size].join(' · '), onclick: () => { addVar(x, 1); q.input.value = ''; clear(res); paintHost(); } })));
   }
   paintHost();
-  sheet({ title: t('Receive stock'), full: true, wide: true, body: h('div', { class: 'grid rcv' }, h('div', { class: 'two' }, field(t('Supplier'), sup), field(t('Invoice'), inv)), h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, q), scanBtn, newBtn), res, host, totEl, field(t('Paid now'), paid)),
+  sheet({ title: t('Receive stock'), full: true, wide: true, body: h('div', { class: 'grid rcv' }, h('div', { class: 'two' }, h('div', { class: 'row', style: { gap: '6px', alignItems: 'flex-end' } }, h('div', { class: 'grow' }, field(t('Supplier'), sup)), newSupBtn), field(t('Invoice'), inv)), h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, q), scanBtn, newBtn), res, host, totEl, field(t('Paid now'), paid)),
     actions: [{ label: t('Receive'), primary: true, onclick: async (close) => {
       const ls = lines.filter((l) => l.qty > 0); if (!ls.length) { toast(t('Enter a quantity for at least one item'), { err: true }); return false; }
       const total = ls.reduce((a, l) => a + l.qty * l.cost + r2(l.qty * l.cost * (l.taxPct || 0) / 100), 0);

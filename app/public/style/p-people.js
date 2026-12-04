@@ -141,15 +141,44 @@ async function customerSheet(c0, done) {
   try { det = await api('sty_customer_detail', { p_id: c0.id }); } catch (e) { /* show what we have */ }
   c = Object.assign({}, c0, det || {});
   const names = (a) => (a || []).map((x) => x.name + ' ×' + x.qty).join(', ');
-  const body = h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('Spent'), inr(c.spent, 0), c.visits + ' ' + t('visits')), kpi(t('Points'), c.points || 0), kpi(t('Store credit'), inr(c.credit, 0))),
+  const noteLabel = (k) => ({ credit: t('Credit note'), debit: t('Debit note') }[k]);
+  const refresh = () => { s.close(); customerSheet(c, done); };
+  const notes = (det && det.accountNotes) || [];
+  const body = h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('Spent'), inr(c.spent, 0), c.visits + ' ' + t('visits')), kpi(t('Points'), c.points || 0), kpi(t('Store credit'), inr(c.credit, 0)),
+      det && det.due ? kpi(t('Due'), inr(det.due, 0), '', null, det.due > 0 ? 'neg' : '') : null),
     h('div', { class: 'muted' }, [c.tier, c.status === 'lapsed' ? t('Lapsed') : '', c.phone, c.email, c.gstin, c.address, c.city, c.usualSize ? t('Usual size') + ' ' + c.usualSize : '', c.birthday ? t('Birthday') + ' ' + fmtDay(c.birthday) : '', c.anniversary ? t('Anniversary') + ' ' + fmtDay(c.anniversary) : '', c.notes].filter(Boolean).join(' · ')),
+    det && det.openingBalance ? h('div', { class: 'muted small' }, t('Opening balance') + ' ' + inr(det.openingBalance, 0) + (det.openingBalanceAt ? ' · ' + t('as of') + ' ' + fmtDay(det.openingBalanceAt) : '')) : null,
     det && det.visits ? h('div', { class: 'muted small' }, [t('Average bill') + ' ' + inr(det.avgBill, 0), det.due > 0 ? t('Due') + ' ' + inr(det.due, 0) : '', det.sizes && det.sizes.length ? t('Sizes') + ': ' + names(det.sizes) : '', det.colours && det.colours.length ? t('Colours') + ': ' + names(det.colours) : '', det.likes && det.likes.length ? t('Buys') + ': ' + names(det.likes) : ''].filter(Boolean).join(' · ')) : null,
     det && det.bills && det.bills.length ? h('div', { class: 'list' }, det.bills.slice(0, 5).map((b) => liRow({ icon: 'tag', title: b.number, sub: fmtDay(b.at) + (b.status === 'due' ? ' · ' + t('Balance') + ' ' + inr(b.balance, 0) + (b.dueDate ? ' · ' + t('Due') + ' ' + fmtDay(b.dueDate) : '') : ''), value: inr(b.total, 0), chevron: true, onclick: () => { s.close(); go('bills?customer=' + c.id); } }))) : null,
     det && det.messages && det.messages.length ? h('div', { class: 'muted small' }, t('Messages') + ': ' + det.messages.map((m) => m.template.replace(/_/g, ' ') + ' (' + m.status + ')').join(', ')) : null,
+    can('sty_sell') ? h('div', { class: 'row', style: { gap: '8px' } }, ['credit', 'debit'].map((kind) =>
+      h('button', { class: 'btn sm', type: 'button', onclick: () => customerNoteForm(c, det && det.bills || [], kind, refresh) }, icon('plus', 16), t('Record ' + noteLabel(kind).toLowerCase()))))
+      : null,
+    notes.length ? h('div', { class: 'list' }, notes.map((n) => liRow({ icon: 'tag', title: n.reference, sub: n.issuedOn + ' · ' + noteLabel(n.kind), value: inr(n.amount, 0) }))) : null,
     h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); customerForm(c, done); } }, icon('edit', 18), t('Edit')),
       c.phone ? h('button', { class: 'btn', type: 'button', onclick: () => window.open(waLink(c), '_blank', 'noopener') }, icon('share', 18), 'WhatsApp') : null,
       h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); go('bills?customer=' + c.id); } }, icon('tag', 18), t('Bills'))));
   const s = sheet({ title: c.name, closeLabel: t('Done'), body });
+}
+function customerNoteForm(customer, bills, kind, done) {
+  const id = uid();
+  const reference = input({ max: 120 });
+  const issuedOn = input({ type: 'date', value: rangeFor('today').to });
+  const sale = selectEl([['', t('No linked bill')], ...bills.map((b) => [b.id, b.number + ' · ' + fmtDT(b.at)])], '');
+  const amount = input({ type: 'number', mode: 'decimal' });
+  const reason = h('textarea', { class: 'textarea', maxlength: 2000 });
+  sheet({ title: t('Record ' + ({ credit: t('Credit note'), debit: t('Debit note') }[kind]).toLowerCase()),
+    body: h('div', { class: 'grid' }, field(t('Reference'), reference), field(t('Date'), issuedOn),
+      field(t('Bill'), sale), field(t('Amount'), amount), field(t('Reason'), reason)),
+    actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
+      if (!reference.value.trim() || !issuedOn.value || r2(N(amount.value)) <= 0 || !reason.value.trim()) {
+        toast(t('Enter a reference, date, positive amount and reason'), { err: true });
+        return false;
+      }
+      await api('sty_save_customer_note', { p: { id, customerId: customer.id, saleId: sale.value,
+        kind, reference: reference.value.trim(), amount: r2(N(amount.value)), reason: reason.value.trim(), issuedOn: issuedOn.value } });
+      close(); done();
+    } }] });
 }
 async function staffTab(host, v) {
   let staff = [], an = null;
