@@ -130,8 +130,8 @@
    of the real label width; otherwise each column drifted further right than the last, landing tags off their
    real printed column by the right edge of the sheet. justify-content:center starts the fixed-width grid
    centred in the page, then --left (the "Shift right" field) nudges it to match the real sheet exactly. */
-.tags-a4-65{display:grid;grid-template-columns:repeat(5,38.1mm);justify-content:center;gap:0;margin-left:var(--left,0)}.tags-a4-65 .tag-l{width:auto;height:var(--tagh,21.2mm);page-break-after:auto;break-after:auto;border:none}
-.tags-a4-48{display:grid;grid-template-columns:repeat(4,45.7mm);justify-content:center;gap:0;margin-left:var(--left,0)}.tags-a4-48 .tag-l{width:auto;height:var(--tagh,21.1mm);page-break-after:auto;break-after:auto;border:none}
+.tags-a4-65{display:grid;grid-template-columns:repeat(5,38.1mm);justify-content:center;gap:var(--gap,0mm);margin-left:var(--left,0)}.tags-a4-65 .tag-l{width:auto;height:var(--tagh,21.2mm);page-break-after:auto;break-after:auto;border:none}
+.tags-a4-48{display:grid;grid-template-columns:repeat(4,45.7mm);justify-content:center;gap:var(--gap,0mm);margin-left:var(--left,0)}.tags-a4-48 .tag-l{width:auto;height:var(--tagh,21.1mm);page-break-after:auto;break-after:auto;border:none}
 .tag-l .tg-s{font-size:7pt;font-weight:700}.tag-l .tg-n{font-size:8pt;font-weight:700;line-height:1.05}.tag-l .tg-v{font-size:7pt}.tag-l svg{max-width:84%;max-height:8mm}.tag-l .tg-c{font-size:6pt;letter-spacing:.5px}.tag-l .tg-p{font-size:9pt}
 @media print{.tags.print-only{display:block!important}.tags-a4.print-only{display:grid!important}.tags-a4-65.print-only{display:grid!important}.tags-a4-48.print-only{display:grid!important}.receipt{box-shadow:none;max-width:none;padding:0}}
 
