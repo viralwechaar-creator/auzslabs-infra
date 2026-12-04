@@ -478,12 +478,12 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
    forced squeeze at render time. */
 .tag-gp{width:50mm;height:25mm;box-sizing:border-box;padding:1.5mm 2.2mm 1.3mm;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;column-gap:1.8mm;font-family:'AUZRupee','Segoe UI',Helvetica,Arial,sans-serif;color:#000;background:#fff;overflow:hidden;page-break-after:always;break-after:page}
 .tags-38x25 .tag-gp{width:38mm}.tags-a4 .tag-gp{width:auto;height:27mm;page-break-after:auto;break-after:auto;border:.2mm dashed #ccc}
-.tags-a4-65 .tag-gp{width:auto;height:var(--tagh,21.2mm);page-break-after:auto;break-after:auto;border:none;padding:1mm 1.8mm .8mm}
-.tags-a4-65 .tag-gp .tg-nm{margin-top:.4mm;max-height:1.9em}.tags-a4-65 .tag-gp .tg-cl{margin-top:.4mm}.tags-a4-65 .tag-gp .tg-ph{margin-top:.2mm}
-.tags-a4-65 .tag-gp .tg-bc{margin-top:.7mm}.tags-a4-65 .tag-gp .tg-bc svg{min-height:3mm}.tags-a4-65 .tag-gp .tg-ft{margin-top:.2mm}
-.tags-a4-48 .tag-gp{width:auto;height:var(--tagh,21.1mm);page-break-after:auto;break-after:auto;border:none;padding:1mm 1.8mm .8mm}
-.tags-a4-48 .tag-gp .tg-nm{margin-top:.4mm;max-height:1.9em}.tags-a4-48 .tag-gp .tg-cl{margin-top:.4mm}.tags-a4-48 .tag-gp .tg-ph{margin-top:.2mm}
-.tags-a4-48 .tag-gp .tg-bc{margin-top:.7mm}.tags-a4-48 .tag-gp .tg-bc svg{min-height:3mm}.tags-a4-48 .tag-gp .tg-ft{margin-top:.2mm}
+.tags-a4-65 .tag-gp{width:auto;height:var(--tagh,21.2mm);page-break-after:auto;break-after:auto;border:none;padding:1.5mm 2.4mm 1.2mm}
+.tags-a4-65 .tag-gp .tg-nm{margin-top:.2mm;max-height:1.9em}.tags-a4-65 .tag-gp .tg-cl{margin-top:.2mm}.tags-a4-65 .tag-gp .tg-ph{margin-top:.1mm}
+.tags-a4-65 .tag-gp .tg-bc{margin-top:.4mm}.tags-a4-65 .tag-gp .tg-bc svg{min-height:2.8mm}.tags-a4-65 .tag-gp .tg-ft{margin-top:.1mm}
+.tags-a4-48 .tag-gp{width:auto;height:var(--tagh,21.1mm);page-break-after:auto;break-after:auto;border:none;padding:1.5mm 2.4mm 1.2mm}
+.tags-a4-48 .tag-gp .tg-nm{margin-top:.2mm;max-height:1.9em}.tags-a4-48 .tag-gp .tg-cl{margin-top:.2mm}.tags-a4-48 .tag-gp .tg-ph{margin-top:.1mm}
+.tags-a4-48 .tag-gp .tg-bc{margin-top:.4mm}.tags-a4-48 .tag-gp .tg-bc svg{min-height:2.8mm}.tags-a4-48 .tag-gp .tg-ft{margin-top:.1mm}
 .tags-2up .tag-gp{width:50mm;height:25mm;page-break-after:auto;break-after:auto}
 .tag-gp .tg-sz{grid-column:1;grid-row:1/5;align-self:center;justify-self:start;font-size:15pt;font-weight:700;line-height:1;letter-spacing:-.02em;padding-right:1.8mm;border-right:.2mm solid #000}
 .tag-gp .tg-b{grid-column:2;grid-row:1;font-size:5pt;letter-spacing:.38em;font-weight:600;line-height:1;margin-top:.2mm;align-self:start}
