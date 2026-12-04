@@ -124,8 +124,14 @@
 .tags .tag-l{page-break-after:always;break-after:page;display:grid;justify-items:center;align-content:center;gap:1px;text-align:center;font-family:'AUZRupee','Segoe UI',Arial,sans-serif;color:#000;overflow:hidden}
 .tags-50x25 .tag-l{width:50mm;height:25mm}.tags-38x25 .tag-l{width:38mm;height:25mm}
 .tags-a4{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.tags-a4 .tag-l{width:auto;height:27mm;page-break-after:auto;break-after:auto;border:.2mm dashed #bbb}
-.tags-a4-65{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-left:var(--left,0)}.tags-a4-65 .tag-l{width:auto;height:var(--tagh,21.2mm);page-break-after:auto;break-after:auto;border:none}
-.tags-a4-48{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-left:var(--left,0)}.tags-a4-48 .tag-l{width:auto;height:var(--tagh,21.1mm);page-break-after:auto;break-after:auto;border:none}
+/* Fixed physical column widths (38.1mm x5, the standard 65-up A4 label pitch; 45.7mm x4, the Oddy ST-48 pitch) --
+   NOT repeat(N,1fr), which stretches each column to an equal share of the whole printable width instead of the
+   label sheet's real pitch. 1fr columns only happened to match when the printable width was an exact multiple
+   of the real label width; otherwise each column drifted further right than the last, landing tags off their
+   real printed column by the right edge of the sheet. justify-content:center starts the fixed-width grid
+   centred in the page, then --left (the "Shift right" field) nudges it to match the real sheet exactly. */
+.tags-a4-65{display:grid;grid-template-columns:repeat(5,38.1mm);justify-content:center;gap:0;margin-left:var(--left,0)}.tags-a4-65 .tag-l{width:auto;height:var(--tagh,21.2mm);page-break-after:auto;break-after:auto;border:none}
+.tags-a4-48{display:grid;grid-template-columns:repeat(4,45.7mm);justify-content:center;gap:0;margin-left:var(--left,0)}.tags-a4-48 .tag-l{width:auto;height:var(--tagh,21.1mm);page-break-after:auto;break-after:auto;border:none}
 .tag-l .tg-s{font-size:7pt;font-weight:700}.tag-l .tg-n{font-size:8pt;font-weight:700;line-height:1.05}.tag-l .tg-v{font-size:7pt}.tag-l svg{max-width:84%;max-height:8mm}.tag-l .tg-c{font-size:6pt;letter-spacing:.5px}.tag-l .tg-p{font-size:9pt}
 @media print{.tags.print-only{display:block!important}.tags-a4.print-only{display:grid!important}.tags-a4-65.print-only{display:grid!important}.tags-a4-48.print-only{display:grid!important}.receipt{box-shadow:none;max-width:none;padding:0}}
 
@@ -470,7 +476,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
    less of it, no delicious shortcut around that -- the barcode here gets a smaller requested height
    (22 vs 27) up front, so what's actually printed still has real quiet-zone margin, not just a
    forced squeeze at render time. */
-.tag-gp{width:50mm;height:25mm;box-sizing:border-box;padding:1.5mm 2.2mm 1.3mm;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:1.5mm;font-family:'AUZRupee','Segoe UI',Helvetica,Arial,sans-serif;color:#000;background:#fff;overflow:hidden;page-break-after:always;break-after:page}
+.tag-gp{width:50mm;height:25mm;box-sizing:border-box;padding:1.5mm 2.2mm 1.3mm;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;column-gap:1.8mm;font-family:'AUZRupee','Segoe UI',Helvetica,Arial,sans-serif;color:#000;background:#fff;overflow:hidden;page-break-after:always;break-after:page}
 .tags-38x25 .tag-gp{width:38mm}.tags-a4 .tag-gp{width:auto;height:27mm;page-break-after:auto;break-after:auto;border:.2mm dashed #ccc}
 .tags-a4-65 .tag-gp{width:auto;height:var(--tagh,21.2mm);page-break-after:auto;break-after:auto;border:none;padding:1mm 1.8mm .8mm}
 .tags-a4-65 .tag-gp .tg-nm{margin-top:.4mm;max-height:1.9em}.tags-a4-65 .tag-gp .tg-cl{margin-top:.4mm}.tags-a4-65 .tag-gp .tg-ph{margin-top:.2mm}
@@ -479,13 +485,13 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .tags-a4-48 .tag-gp .tg-nm{margin-top:.4mm;max-height:1.9em}.tags-a4-48 .tag-gp .tg-cl{margin-top:.4mm}.tags-a4-48 .tag-gp .tg-ph{margin-top:.2mm}
 .tags-a4-48 .tag-gp .tg-bc{margin-top:.7mm}.tags-a4-48 .tag-gp .tg-bc svg{min-height:3mm}.tags-a4-48 .tag-gp .tg-ft{margin-top:.2mm}
 .tags-2up .tag-gp{width:50mm;height:25mm;page-break-after:auto;break-after:auto}
-.tag-gp .tg-b{grid-column:1;grid-row:1;font-size:5pt;letter-spacing:.38em;font-weight:600;line-height:1;margin-top:.2mm;align-self:start}
-.tag-gp .tg-sz{grid-column:2;grid-row:1;font-size:9pt;font-weight:600;line-height:1;text-align:right;letter-spacing:-.01em;align-self:start}
-.tag-gp .tg-nm{grid-column:1;grid-row:2;font-size:6.6pt;font-weight:600;line-height:1.05;margin-top:.9mm;max-height:2.1em;overflow:hidden;align-self:start}
-.tag-gp .tg-cl{grid-column:2;grid-row:2;font-size:5.4pt;letter-spacing:.1em;margin-top:.9mm;line-height:1;text-align:right;align-self:start}
-.tag-gp .tg-ph{grid-column:1;grid-row:3;font-size:6pt;font-weight:700;letter-spacing:.05em;text-align:left;margin-top:.5mm;line-height:1;align-self:start}
-.tag-gp .tg-bc{grid-column:1/-1;grid-row:4;margin-top:1.6mm;align-self:stretch;min-height:0;text-align:center}.tag-gp .tg-bc svg{max-width:92%;max-height:100%;min-height:4mm;display:inline-block}
-.tag-gp .tg-ft{grid-column:1/-1;grid-row:5;display:flex;justify-content:space-between;align-items:baseline;font-size:4.6pt;letter-spacing:.16em;margin-top:.5mm;line-height:1}
+.tag-gp .tg-sz{grid-column:1;grid-row:1/5;align-self:center;justify-self:start;font-size:15pt;font-weight:700;line-height:1;letter-spacing:-.02em;padding-right:1.8mm;border-right:.2mm solid #000}
+.tag-gp .tg-b{grid-column:2;grid-row:1;font-size:5pt;letter-spacing:.38em;font-weight:600;line-height:1;margin-top:.2mm;align-self:start}
+.tag-gp .tg-nm{grid-column:2;grid-row:2;font-size:6.6pt;font-weight:600;line-height:1.05;margin-top:.8mm;max-height:2.1em;overflow:hidden;align-self:start}
+.tag-gp .tg-cl{grid-column:2;grid-row:3;font-size:5pt;letter-spacing:.1em;margin-top:.5mm;line-height:1;align-self:start}
+.tag-gp .tg-ph{grid-column:2;grid-row:4;font-size:5.6pt;font-weight:700;letter-spacing:.03em;text-align:left;margin-top:.5mm;line-height:1;align-self:start}
+.tag-gp .tg-bc{grid-column:1/-1;grid-row:5;margin-top:1.4mm;align-self:stretch;min-height:0;text-align:center}.tag-gp .tg-bc svg{max-width:94%;max-height:100%;min-height:4mm;display:inline-block}
+.tag-gp .tg-ft{grid-column:1/-1;grid-row:6;display:flex;justify-content:space-between;align-items:baseline;font-size:4.6pt;letter-spacing:.16em;margin-top:.5mm;line-height:1}
 .tag-gp .tg-pr{display:inline-flex;gap:1.2mm;align-items:baseline;letter-spacing:0}.tag-gp .tg-pr b{font-size:9.5pt;font-weight:600;line-height:.9}.tag-gp .tg-pr s{font-size:5.4pt;color:#777}
 
 /* Minimal tag: name + barcode + price only, biggest barcode margin of all four designs */
