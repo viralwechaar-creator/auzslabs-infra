@@ -73,5 +73,25 @@ export default async function run({ stack, browser }) {
     assert(r.has === 'function' && r.n === 4 && /Test tee/.test(r.first) && /Rs 499/.test(r.first) && /<path d="M/.test(r.first), JSON.stringify({ n: r.n, has: r.has }));
     assert(!errs.length, errs.join('|')); await c.close();
   }, 'major');
+  await s.check('AUZsStyle prints a bill with the design chosen for this computer, and falls back to the standard bill when none is chosen', async () => {
+    const styOwner = await login(USERS.styOwner);
+    const rc = { v: 1, kind: 'receipt', name: 'Bill 80', page: { w: 80, h: null, margin: { b: 4 } }, elements: [{ id: 's', type: 'text', x: 4, y: 3, w: 72, text: '{{shop.name}}', size: 12, bold: 1, align: 'center' }, { id: 't', type: 'table', x: 4, y: 12, w: 72, rows: 'lines', cols: [{ label: 'Item', field: 'name', w: 50 }, { label: 'Amt', field: 'amt', w: 22, align: 'right' }] }, { id: 'g', type: 'text', x: 4, y: 20, w: 72, text: 'TOTAL {{total}}', size: 10, align: 'right' }] };
+    const pub = await call('hw_template_publish', { p_id: null, p: { name: 'Bill 80', kind: 'receipt', doc: rc } }, styOwner);
+    const c = await newCtx(browser, stack, { w: 1280, h: 800 }); const page = await c.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(stack.url('teststyle', '/style.html')); await page.waitForSelector('input[type=password]', { timeout: 20000 });
+    await page.fill('input[type=email]', USERS.styOwner); await page.fill('input[type=password]', PASSWORD);
+    await page.locator('button:not(.auth-pill):not(.login2-pill)', { hasText: /sign in/i }).last().click(); await page.waitForSelector('.shell', { timeout: 20000 });
+    const r = await page.evaluate(async (id) => {
+      const sale = { id: 'sale-1', number: 'B-0001', at: Date.now(), subtotal: 998, discount: 0, tax: 47.52, total: 998, balance: 0, customer: { name: 'Asha' }, payments: [{ mode: 'cash', amount: 998 }], lines: [{ name: 'Cotton shirt', colour: 'Blue', size: 'M', qty: 2, price: 499, mrp: 599, net: 998 }] };
+      const sent = []; const orig = hardware.print.submit; hardware.print.submit = async (a) => { sent.push(a); return { state: 'handed_to_browser' }; };
+      hwBillSet(null); window.__std = 0; const stdPrint = window.print; window.print = () => { window.__std++; };
+      await printReceipt(sale); const std = window.__std; const noCustom = sent.length;
+      hwBillSet({ id }); await printReceipt(sale); window.print = stdPrint; hardware.print.submit = orig;
+      return { std, noCustom, n: sent.length, key: sent[0] && sent[0].idempotencyKey, data: sent[0] && sent[0].data, pages: sent[0] ? hardware.render(sent[0].template, sent[0].data).length : 0 };
+    }, pub.id);
+    assert(r.std === 1 && r.noCustom === 0, 'standard bill did not print when no design is chosen: ' + JSON.stringify(r));
+    assert(r.n === 1 && /^bill-sale-1-/.test(r.key) && r.data.total === '998.00' && r.data.lines[0].name === 'Cotton shirt (Blue, M)' && r.pages === 1, JSON.stringify(r));
+    assert(!errs.length, errs.join('|')); await c.close();
+  }, 'major');
   return s.done();
 }

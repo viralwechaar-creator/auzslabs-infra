@@ -28,10 +28,10 @@ const PRESETS = {
     T('to', 5, 5, 90, 'To: {{customer.name}}\n{{customer.address}}', { size: 12, bold: 1 }), { id: 'bc', type: 'barcode', x: 5, y: 110, w: 90, h: 28, value: '{{no}}' }] },
 };
 function T(id, x, y, w, text, o) { return Object.assign({ id, type: 'text', x, y, w, text }, o); }
-const SAMPLE = { shop: { name: 'Sample Store' }, no: 'INV-0001', date: '04 Dec 2026', customer: { name: 'Asha Verma', address: '12 MG Road, Jodhpur' }, total: '1,299.00',
+const SAMPLE = { shop: { name: 'Sample Store', address: '12 MG Road, Jodhpur', phone: '98765 43210', gstin: '08ABCDE1234F1Z5', footer: 'Thank you, visit again' }, subtotal: '1,299.00', discount: '', tax: '61.86', balance: '', payments: 'CASH 1,299.00', no: 'INV-0001', date: '04 Dec 2026', customer: { name: 'Asha Verma', address: '12 MG Road, Jodhpur' }, total: '1,299.00',
   lines: [{ name: 'Cotton shirt', qty: 2, rate: '499.00', amt: '998.00' }, { name: 'Belt', qty: 1, rate: '301.00', amt: '301.00' }],
   items: [{ name: 'Cotton shirt', barcode: '8901234567890', price: '499', qty: 12 }], item: { name: 'Cotton shirt', barcode: '8901234567890', price: '499' } };
-const FIELDS = ['{{shop.name}}', '{{no}}', '{{date}}', '{{customer.name}}', '{{customer.address}}', '{{total}}', '{{item.name}}', '{{item.barcode}}', '{{item.price}}'];
+const FIELDS = ['{{shop.name}}', '{{shop.address}}', '{{shop.phone}}', '{{shop.gstin}}', '{{shop.footer}}', '{{no}}', '{{date}}', '{{customer.name}}', '{{customer.phone}}', '{{customer.address}}', '{{customer.gstin}}', '{{subtotal}}', '{{discount}}', '{{tax}}', '{{total}}', '{{balance}}', '{{payments}}', '{{item.name}}', '{{item.barcode}}', '{{item.price}}'];
 const ADD = { Text: () => T('', 5, 5, 40, 'Text', { size: 10 }), Barcode: () => ({ type: 'barcode', x: 5, y: 5, w: 40, h: 12, value: '{{item.barcode}}' }), 'QR code': () => ({ type: 'qr', x: 5, y: 5, w: 20, h: 20, value: '{{no}}' }),
   Line: () => ({ type: 'line', x: 5, y: 5, w: 40, h: 0 }), Rectangle: () => ({ type: 'rect', x: 5, y: 5, w: 30, h: 15, stroke: 0.3 }), Circle: () => ({ type: 'circle', x: 5, y: 5, w: 15, h: 15, stroke: 0.3 }),
   Table: () => ({ type: 'table', x: 5, y: 20, w: 70, rows: 'lines', size: 8, cols: [{ label: 'Item', field: 'name', w: 45 }, { label: 'Amt', field: 'amt', w: 25, align: 'right' }] }),
