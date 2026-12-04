@@ -26,6 +26,11 @@ const TAG_DESIGNS = [
       h('div', { class: 'tg-cn' }, [x.style.name.slice(0, 26), x.size].filter(Boolean).join(' · ')),
       h('div', { class: 'tg-cb' }, barcodeSvg(x.barcode, { height: 30, width: 160 })),
       h('div', { class: 'tg-cf' }, h('span', null, x.barcode), h('b', null, inr(x.price)))) },
+  { id: 'smallbc', name: 'Small label (large, scan-friendly barcode)', build: (x, shop) => h('div', { class: 'tag-sb' },
+      h('div', { class: 'sb-top' }, h('span', null, (shop || '').toUpperCase().slice(0, 16)), h('span', null, x.size || '')),
+      h('div', { class: 'sb-nm' }, [x.style.name.slice(0, 28), x.colour].filter(Boolean).join(' · ')),
+      h('div', { class: 'sb-bc' }, barcodeSvg(x.barcode, { width: 140 })),
+      h('div', { class: 'sb-ft' }, h('span', null, x.barcode), h('b', null, inr(x.price)))) },
 ];
 function tagDesignId() {
   try { const k = localStorage.getItem('sty.tagDesign'); if (TAG_DESIGNS.some((d) => d.id === k)) return k; } catch (e) {}
