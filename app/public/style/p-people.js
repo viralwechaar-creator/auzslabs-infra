@@ -144,9 +144,19 @@ async function customerSheet(c0, done) {
   const noteLabel = (k) => ({ credit: t('Credit note'), debit: t('Debit note') }[k]);
   const refresh = () => { s.close(); customerSheet(c, done); };
   const notes = (det && det.accountNotes) || [];
-  const body = h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('Spent'), inr(c.spent, 0), c.visits + ' ' + t('visits')), kpi(t('Points'), c.points || 0), kpi(t('Store credit'), inr(c.credit, 0)),
+  const extra = [c.usualSize ? t('Usual size') + ' ' + c.usualSize : '', c.birthday ? t('Birthday') + ' ' + fmtDay(c.birthday) : '', c.anniversary ? t('Anniversary') + ' ' + fmtDay(c.anniversary) : ''].filter(Boolean);
+  const body = h('div', { class: 'grid' },
+    h('div', { class: 'card grid', style: { gap: '10px' } },
+      h('div', { class: 'row sp wrap' },
+        h('div', null,
+          c.gstin ? h('div', { class: 'mono' }, c.gstin) : h('div', { class: 'muted' }, t('Individual customer')),
+          h('div', { class: 'small muted' }, [c.phone, c.email, c.tier].filter(Boolean).join(' · '))),
+        c.status === 'lapsed' ? badge(t('Lapsed')) : null),
+      (c.address || c.city) ? h('div', { class: 'small' }, [c.address, c.city].filter(Boolean).join(', ')) : null,
+      extra.length ? h('div', { class: 'small muted' }, extra.join(' · ')) : null,
+      c.notes ? h('div', { class: 'small muted' }, c.notes) : null),
+    h('div', { class: 'kpis' }, kpi(t('Spent'), inr(c.spent, 0), c.visits + ' ' + t('visits')), kpi(t('Points'), c.points || 0), kpi(t('Store credit'), inr(c.credit, 0)),
       det && det.due ? kpi(t('Due'), inr(det.due, 0), '', null, det.due > 0 ? 'neg' : '') : null),
-    h('div', { class: 'muted' }, [c.tier, c.status === 'lapsed' ? t('Lapsed') : '', c.phone, c.email, c.gstin, c.address, c.city, c.usualSize ? t('Usual size') + ' ' + c.usualSize : '', c.birthday ? t('Birthday') + ' ' + fmtDay(c.birthday) : '', c.anniversary ? t('Anniversary') + ' ' + fmtDay(c.anniversary) : '', c.notes].filter(Boolean).join(' · ')),
     det && det.openingBalance ? h('div', { class: 'muted small' }, t('Opening balance') + ' ' + inr(det.openingBalance, 0) + (det.openingBalanceAt ? ' · ' + t('as of') + ' ' + fmtDay(det.openingBalanceAt) : '')) : null,
     det && det.visits ? h('div', { class: 'muted small' }, [t('Average bill') + ' ' + inr(det.avgBill, 0), det.due > 0 ? t('Due') + ' ' + inr(det.due, 0) : '', det.sizes && det.sizes.length ? t('Sizes') + ': ' + names(det.sizes) : '', det.colours && det.colours.length ? t('Colours') + ': ' + names(det.colours) : '', det.likes && det.likes.length ? t('Buys') + ': ' + names(det.likes) : ''].filter(Boolean).join(' · ')) : null,
     det && det.bills && det.bills.length ? h('div', { class: 'list' }, det.bills.slice(0, 5).map((b) => liRow({ icon: 'tag', title: b.number, sub: fmtDay(b.at) + (b.status === 'due' ? ' · ' + t('Balance') + ' ' + inr(b.balance, 0) + (b.dueDate ? ' · ' + t('Due') + ' ' + fmtDay(b.dueDate) : '') : ''), value: inr(b.total, 0), chevron: true, onclick: () => { s.close(); go('bills?customer=' + c.id); } }))) : null,

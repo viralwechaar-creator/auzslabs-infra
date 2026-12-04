@@ -187,12 +187,19 @@ page('supplier', {
       { label: t('Pay supplier'), icon: 'cash', run: () => supplierSheet(supplier, v.refresh) },
       { label: t('Edit supplier'), icon: 'edit', run: () => supplierForm(supplier, v.refresh) },
     ] });
-    const fields = [supplier.contact, supplier.phone, supplier.email, supplier.gstin, supplier.address].filter(Boolean);
-    v.root.append(h('div', { class: 'card grid' },
-      h('strong', null, t('Supplier account')),
-      fields.length ? h('div', { class: 'muted small' }, fields.join(' · ')) : null,
-      h('div', { class: 'muted small' }, t('Payment terms') + ' · ' + (supplier.creditDays || 0) + ' ' + t('days') +
+    v.root.append(h('div', { class: 'card grid', style: { gap: '10px' } },
+      h('div', { class: 'row sp wrap' },
+        h('div', null,
+          supplier.gstin ? h('div', { class: 'mono' }, supplier.gstin) : h('div', { class: 'muted' }, t('Unregistered')),
+          h('div', { class: 'small muted' }, [supplier.contact, supplier.phone, supplier.email].filter(Boolean).join(' · '))),
+        supplier.active === false ? badge(t('Inactive')) : null),
+      supplier.address ? h('div', { class: 'small' }, supplier.address) : null,
+      h('div', { class: 'small muted' }, t('Payment terms') + ' · ' + (supplier.creditDays || 0) + ' ' + t('days') +
         (supplier.creditLimit > 0 ? ' · ' + t('Credit limit') + ' ' + inr(supplier.creditLimit) : ''))));
+    v.root.append(h('div', { class: 'kpis' },
+      kpi(t('Bought'), inr(supplier.bought || 0, 0)),
+      kpi(t('Paid'), inr(supplier.paid || 0, 0)),
+      kpi(t('Due'), inr(Math.max(supplier.due || 0, 0), 0), '', null, supplier.due > 0 ? 'neg' : '')));
     const host = h('div', { class: 'grid style-party-detail' });
     v.root.append(host);
     await renderSupplierAccount(host, supplier, () => active);
