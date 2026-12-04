@@ -25,7 +25,7 @@
     add('', 'Standard (built in)');
     rpc(sb, 'hw_templates_list').then((l) => { l.filter((x) => kinds.includes(x.kind)).forEach((x) => add(x.id, x.name + ' (' + x.kind + ')')); const p = pref(app); sel.value = p ? p.id : ''; if (sel.value !== (p ? p.id : '')) sel.value = ''; }).catch(() => { note.textContent = 'Sign in and connect to the internet to choose a custom design.'; });
     sel.onchange = () => { setPref(app, sel.value ? { id: sel.value } : null); note.textContent = 'Saved for this computer.'; };
-    const a = document.createElement('a'); a.href = '/hw-studio.html'; a.textContent = 'Open Template Studio'; a.className = 'btn'; const a2 = document.createElement('a'); a2.href = '/hw-setup.html'; a2.textContent = 'Hardware setup (printers)'; a2.className = 'btn';
+    const a = document.createElement('a'); a.href = '/hw.html#/designs'; a.textContent = 'Open Template Studio'; a.className = 'btn'; const a2 = document.createElement('a'); a2.href = '/hw.html#/setup'; a2.textContent = 'Hardware setup (printers)'; a2.className = 'btn';
     const t = document.createElement('div'); t.className = 'muted small'; t.textContent = 'Print with a design made in the Template Studio (any paper size).';
     box.append(t, sel, note, a, a2); return box;
   }

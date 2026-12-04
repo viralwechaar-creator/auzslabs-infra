@@ -8,7 +8,7 @@ const agent = spawn('agent/target/debug/auzslab-agent', [], { env: { ...process.
 let code = ''; agent.stdout.on('data', (d) => { const m = /code: (\d{6})/.exec(String(d)); if (m) code = m[1]; });
 await new Promise((r) => setTimeout(r, 800)); const results = []; const ok = (n, c, d) => { results.push([n, !!c, c ? '' : d]); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + d)); };
 const b = await pw.chromium.launch(); const pg = await b.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-await pg.goto(`http://127.0.0.1:${srv.address().port}/hw-studio.html`); // loads core, raw and sdk
+await pg.goto(`http://127.0.0.1:${srv.address().port}/hw.html`); await pg.waitForSelector('.shell'); // loads core, raw and sdk
 await pg.evaluate((p) => { window.__p = p; }, port);
 const L = (s) => pg.evaluate(s);
 // point the SDK at this agent port

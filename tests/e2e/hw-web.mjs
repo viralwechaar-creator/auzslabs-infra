@@ -10,12 +10,12 @@ await pg.addInitScript(() => {
 });
 const res = []; const ok = (n, c, d) => { res.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + d)); };
 const base = `http://127.0.0.1:${srv.address().port}`;
-await pg.goto(base + '/hw.html'); ok('landing page lists setup, studio, status', (await pg.locator('.cards a').count()) === 3 && !!(await pg.locator('link[rel=manifest]').count()));
-await pg.goto(base + '/hw-setup.html'); await pg.waitForTimeout(400);
+await pg.goto(base + '/hw.html'); await pg.waitForSelector('.shell'); ok('home lists printers, designs and status and has a manifest', (await pg.locator('.page .li').count()) === 3 && !!(await pg.locator('link[rel=manifest]').count()) && (await pg.locator('.side .nav-i').count()) === 4);
+await pg.goto(base + '/hw-setup.html'); await pg.waitForSelector('.hw-steps'); await pg.waitForTimeout(500);
 await pg.getByRole('button', { name: 'Add USB printer' }).click(); await pg.waitForTimeout(300);
-ok('the USB printer appears in the list', /Fake Receipt Printer/.test(await pg.locator('#body').innerText()));
+ok('the USB printer appears in the list', /Fake Receipt Printer/.test(await pg.locator('main').innerText()));
 await pg.click('#next'); await pg.waitForTimeout(300);
-const sels = pg.locator('#body select'); await sels.nth(0).selectOption({ index: 1 }); await sels.nth(1).selectOption('escpos');
+const sels = pg.locator('main select'); await sels.nth(0).selectOption({ index: 1 }); await sels.nth(1).selectOption('escpos');
 for (let i = 0; i < 6; i++) { await pg.click('#next'); await pg.waitForTimeout(150); }
 await pg.fill('#wsn', 'Counter 1'); await pg.getByRole('button', { name: 'Save settings' }).click(); await pg.waitForTimeout(600);
 const asg = await pg.evaluate(() => hardware.assignments.get());

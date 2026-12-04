@@ -15,9 +15,10 @@ Limits of the web app: a USB printer that Windows runs with its own driver canno
 | Browser devices | `app/public/hw/webdev.js` | WebUSB / Web Serial / Web Bluetooth printers, remembered per computer, no agent. |
 | SDK | `app/public/hw/sdk.js` (`window.hardware`) | `devices.*`, `print.submit/status/history`, `scanners.subscribe`, `diagnostics.get`, `agent.*`, `assignments.*`. Browser print always works; with the agent, raw printing too. |
 | App helper | `app/public/hw/appprint.js` | "Design on this computer" picker and print call for AUZsLedger and AUZsMob. AUZsStyle has `style/hwprint.js`. |
-| Template Studio | `/hw-studio.html` | Drag-and-drop editor, presets, undo/redo, preview, test print, export/import, saves versions to the account. |
-| Setup wizard | `/hw-setup.html` | Agent check, pairing, printers, languages, DPI, designs, tests, save. |
-| Status | `/hw-admin.html` | Computers, jobs, retry/cancel, support details. |
+| App shell | `/hw.html` (`hw/app.js`) | One installable web app in the same look as AUZsStyle (it loads AUZsStyle's own stylesheets and UI kit): Home, Printers (setup wizard), Designs (Template Studio), Status. `/hw-setup.html`, `/hw-studio.html`, `/hw-admin.html` forward to the matching page. |
+| Template Studio | Designs page (`hw/studio.js`) | Drag-and-drop editor, presets, undo/redo, preview, test print, export/import, saves versions to the account. |
+| Setup wizard | Printers page | Agent check, pairing, printers, languages, DPI, designs, tests, save. |
+| Status | Status page | Computers, jobs, retry/cancel, support details. |
 | Agent | `agent/` (Rust) | Local API on 127.0.0.1:47821, pairing, persistent queue, network/system printers. |
 | Cloud | `db/499_hardware_hub.sql` | Templates (immutable versions), workstations, devices, per-workstation assignments, job log. All `hw_*` functions are registered in `server/src/data/rpc-registry.js`. |
 

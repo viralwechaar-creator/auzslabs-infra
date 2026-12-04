@@ -171,15 +171,15 @@
         handle /app-icon/* {
             reverse_proxy api:3000
         }
-        import one_app /index.html /index.html /dashboard.html /backoffice.html /pos/* /console/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/*
+        import one_app /index.html /index.html /dashboard.html /backoffice.html /pos/* /console/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
     }
     @a_style host auzsstyle.{$DOMAIN}
     handle @a_style {
-        import one_app /style.html /style.html /style/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/*
+        import one_app /style.html /style.html /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
     }
     @a_ledger host auzsledger.{$DOMAIN}
     handle @a_ledger {
-        import one_app /accounts.html /accounts.html /accounts/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/*
+        import one_app /accounts.html /accounts.html /accounts/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
     }
     # the AUZslab storefront platform's owner hub (catalog, collections, orders, theme, domains) -- a new,
     # separate product from AUZsStyle/Ledger/Salon (db/372). The public storefront it builds is NOT here:
@@ -197,7 +197,7 @@
         route {
             redir / https://{$DOMAIN}/signup.html permanent
             redir /start.html https://{$DOMAIN}/signup.html permanent
-            import one_app /my.html /verify.html /my.js /my.css /admin/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /chapterone/logo-full.png /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/*
+            import one_app /my.html /verify.html /my.js /my.css /admin/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /chapterone/logo-full.png /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
         }
     }
 

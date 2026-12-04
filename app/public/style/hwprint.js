@@ -10,7 +10,7 @@ async function hwCustomTags(vs, copies) {
       try { const r = await rawApi('hw_template_get', { p_id: x.id, p_version: null }); const j = await hardware.print.submit({ template: r.doc, data: { items }, idempotencyKey: 'tags-' + x.id, role: 'label' });
         toast(j.state === 'failed' ? j.error : t('Sent to the print dialog'), { err: j.state === 'failed' }); } catch (e) { toast(e.message, { err: true }); }
     } }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, x.kind === 'sheet' ? t('Label sheet') : t('Roll label')))))) : h('div', { class: 'muted' }, t('No custom label designs yet. Open the Template Studio to make one.'));
-  sheet({ title: t('Print with a custom design'), body: h('div', { class: 'grid' }, body, h('a', { class: 'btn', href: '/hw-studio.html' }, t('Open Template Studio'))) });
+  sheet({ title: t('Print with a custom design'), body: h('div', { class: 'grid' }, body, h('a', { class: 'btn', href: '/hw.html#/designs' }, t('Open Template Studio'))) });
 }
 
 // ---- bills and receipts: a custom design chosen for THIS computer (so two counters can use different printers/designs) ----
@@ -43,5 +43,5 @@ function hwBillCard() {
     sel.innerHTML = ''; opts.forEach(([v, n]) => sel.append(h('option', { value: v }, n))); const p = hwBillPref(); sel.value = p && opts.some((o) => o[0] === p.id) ? p.id : '';
   }).catch(() => { note.textContent = t('Sign in and connect to the internet to choose a custom design.'); });
   sel.onchange = () => { hwBillSet(sel.value ? { id: sel.value } : null); toast(t('Saved for this computer')); };
-  return h('div', { class: 'card grid' }, h('div', { class: 'muted small' }, t('Print bills with a design made in the Template Studio (any paper size: 58 mm, 80 mm, A5, A4).')), field(t('Design on this computer'), sel), note, h('a', { class: 'btn', href: '/hw-studio.html' }, t('Open Template Studio')), h('a', { class: 'btn', href: '/hw-setup.html' }, t('Hardware setup (printers)')));
+  return h('div', { class: 'card grid' }, h('div', { class: 'muted small' }, t('Print bills with a design made in the Template Studio (any paper size: 58 mm, 80 mm, A5, A4).')), field(t('Design on this computer'), sel), note, h('a', { class: 'btn', href: '/hw.html#/designs' }, t('Open Template Studio')), h('a', { class: 'btn', href: '/hw.html#/setup' }, t('Hardware setup (printers)')));
 }

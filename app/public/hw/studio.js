@@ -1,6 +1,7 @@
 /* Template Studio: drag-and-drop editor for the Hardware Hub template JSON (hw/core.js). All units are millimetres.
    Preview = the real renderer, so it matches printing. Storage here is this browser (key hw.tpl.*); cloud sync comes with the templates API. */
 'use strict';
+(function () {
 const core = auzHw; const $ = (s) => document.querySelector(s);
 const PRESETS = {
   'Receipt 80 mm': { kind: 'receipt', page: { w: 80, h: null, margin: { t: 4, b: 4 } }, elements: [
@@ -95,10 +96,10 @@ document.addEventListener('change', async (ev) => {
 });
 // drag and resize (pointer events work with mouse, pen and touch)
 let drag = null;
-$('#stage').addEventListener('pointerdown', (ev) => {
+function stageDown(ev) {
   const id = ev.target.dataset && ev.target.dataset.id; if (!id) { sel = null; draw(); return; }
   sel = id; const e = el(); drag = { id, rz: !!ev.target.dataset.rz, sx: ev.clientX, sy: ev.clientY, x: e.x, y: e.y, w: e.w, h: e.h, moved: false }; ev.target.setPointerCapture && ev.target.setPointerCapture(ev.pointerId); draw();
-});
+}
 window.addEventListener('pointermove', (ev) => {
   if (!drag) return; const e = tpl.elements.find((x) => x.id === drag.id); if (!e) return; const px = $('#stage').getBoundingClientRect().width / tpl.page.w; const snap = $('#snap').checked ? (v) => Math.round(v) : (v) => Math.round(v * 10) / 10;
   if (!drag.moved) { push(); drag.moved = true; } const dx = (ev.clientX - drag.sx) / px, dy = (ev.clientY - drag.sy) / px;
@@ -111,7 +112,7 @@ const undo = () => { if (!hist.length) return; fut.push(JSON.stringify(tpl)); tp
 const redo = () => { if (!fut.length) return; hist.push(JSON.stringify(tpl)); tpl = JSON.parse(fut.pop()); draw(); };
 function del() { push(); tpl.elements = tpl.elements.filter((e) => e.id !== sel); sel = null; draw(); }
 function dlg(html) { const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = '<div>' + html + '<p><button data-x>Close</button></p></div>'; d.addEventListener('click', (e) => { if (e.target === d || e.target.dataset.x != null) d.remove(); }); document.body.appendChild(d); return d; }
-const sb = window.supabase && window.CFG ? window.supabase.createClient(CFG.url, CFG.key) : null; let cloudId = null, cloudList = [], cloudOk = false;
+let cloudId = null, cloudList = [], cloudOk = false;
 async function rpc(fn, args) { if (!sb) throw new Error('Not signed in'); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
 async function save(as) {
   const errs = core.validate(tpl); if (errs.length) return msg('Not saved: ' + errs[0]);
@@ -143,8 +144,13 @@ document.addEventListener('click', (ev) => {
   else if (a === 'export') { const blob = new Blob([JSON.stringify(tpl, null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = tpl.name.replace(/[^\w-]+/g, '_') + '.auztpl.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
   else if (a === 'import') $('#file').click();
 });
-$('#file').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; try { const t = JSON.parse(await f.text()); const errs = core.validate(t); if (errs.length) return msg('Import refused: ' + errs[0]); tplId = null; cloudId = null; setTpl(t); refreshPick(); msg('Imported'); } catch { msg('That file is not a template'); } ev.target.value = ''; });
+async function fileChosen(ev) { const f = ev.target.files[0]; if (!f) return; try { const t = JSON.parse(await f.text()); const errs = core.validate(t); if (errs.length) return msg('Import refused: ' + errs[0]); tplId = null; cloudId = null; setTpl(t); refreshPick(); msg('Imported'); } catch { msg('That file is not a template'); } ev.target.value = ''; }
+function boot() {
+$('#stage').addEventListener('pointerdown', stageDown); $('#file').addEventListener('change', fileChosen);
 $('#palette').innerHTML = Object.keys(ADD).map((k) => '<button data-add="' + k + '">' + k + '</button>').join('');
 $('#fields').innerHTML = FIELDS.map((f) => '<button data-field="' + f + '">' + f.slice(2, -2) + '</button>').join('');
 refreshPick(); setTpl(fresh('Receipt 80 mm'));
+}
+window.hwStudio = { boot, ready: false };
 window.__studio = { get tpl() { return tpl; }, save, load, get cloudId() { return cloudId; } };
+})();
