@@ -31,7 +31,7 @@ function tagDesignId() {
   try { const k = localStorage.getItem('sty.tagDesign'); if (TAG_DESIGNS.some((d) => d.id === k)) return k; } catch (e) {}
   return /genx/i.test((S.ctx.settings || {}).shopName || '') ? 'genx' : 'classic';
 }
-function tagSizePref() { try { const k = localStorage.getItem('sty.tagSize'); if (['50x25', '2up', '38x25', 'a4'].includes(k)) return k; } catch (e) {} return '50x25'; }
+function tagSizePref() { try { const k = localStorage.getItem('sty.tagSize'); if (['50x25', '2up', '38x25', 'a4', 'a4-65'].includes(k)) return k; } catch (e) {} return '50x25'; }
 function tagGeo() { let g = { gap: 3, left: 0, top: 0, pitch: 25, height: 25 }; try { g = { ...g, ...JSON.parse(localStorage.getItem('sty.tagGeo') || '{}') }; } catch (e) {} g.gap = Math.max(0, Math.min(20, +g.gap || 0)); g.left = Math.max(-10, Math.min(20, +g.left || 0)); g.top = Math.max(-10, Math.min(10, +g.top || 0)); g.pitch = Math.max(20, Math.min(32, +g.pitch || 25)); g.height = Math.max(14, Math.min(25, +g.height || 25)); return g; }
 function tagsSheet(styles, onlyVariant, preset) {
   const vs = styles.flatMap((s) => s.variants.filter((x) => x.active !== false && (!onlyVariant || [].concat(onlyVariant).includes(x.id))).map((x) => ({ ...x, style: s })));
@@ -39,11 +39,11 @@ function tagsSheet(styles, onlyVariant, preset) {
   const copies = {}; const setStock = () => vs.forEach((x) => { copies[x.id] = Math.max(1, x.stock > 0 ? x.stock : 1); }); setStock();
   if (preset) vs.forEach((x) => { if (preset[x.id] > 0) copies[x.id] = preset[x.id]; });
   const inputs = {}; const total = h('b'); const prev = h('div', { class: 'tagprev' });
-  let design = tagDesignId(); const size = selectEl([['50x25', '50 × 25 mm'], ['2up', '2 across (50 × 25 mm each)'], ['38x25', '38 × 25 mm'], ['a4', 'A4 sheet (4 × 10)']], tagSizePref());
+  let design = tagDesignId(); const size = selectEl([['50x25', '50 × 25 mm'], ['2up', '2 across (50 × 25 mm each)'], ['38x25', '38 × 25 mm'], ['a4', 'A4 sheet (4 × 10)'], ['a4-65', 'A4 label sheet (5 × 13, 65 tags)']], tagSizePref());
   const dsel = selectEl(TAG_DESIGNS.map((d) => [d.id, d.name]), design);
   const note = h('div', { class: 'muted small' });
   let paintAll = null;
-  const sum = () => { if (paintAll) paintAll(); const n = Object.values(copies).reduce((a, b) => a + b, 0); total.textContent = n; note.textContent = size.value === '2up' ? t('Prints') + ' ' + n + ' ' + t('labels, two across, so') + ' ' + Math.ceil(n / 2) + ' ' + t('rows (pages)') + '.' : size.value === 'a4' ? t('Prints on') + ' ' + Math.ceil(n / 40) + ' ' + t('A4 sheets, 40 tags each') : t('Prints') + ' ' + n + ' ' + t('labels, one label per page. The print window shows page 1 of') + ' ' + n + '.'; };
+  const sum = () => { if (paintAll) paintAll(); const n = Object.values(copies).reduce((a, b) => a + b, 0); total.textContent = n; note.textContent = size.value === '2up' ? t('Prints') + ' ' + n + ' ' + t('labels, two across, so') + ' ' + Math.ceil(n / 2) + ' ' + t('rows (pages)') + '.' : size.value === 'a4' ? t('Prints on') + ' ' + Math.ceil(n / 40) + ' ' + t('A4 sheets, 40 tags each') : size.value === 'a4-65' ? t('Prints on') + ' ' + Math.ceil(n / 65) + ' ' + t('A4 label sheets, 65 tags each. Print one test sheet first and adjust the shift/height below to line up with your real labels before printing all of them.') : t('Prints') + ' ' + n + ' ' + t('labels, one label per page. The print window shows page 1 of') + ' ' + n + '.'; };
   const paintPrev = () => { if (paintAll) paintAll(); clear(prev); const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0]; if (vs[0]) prev.append(h('div', { class: 'tags tags-' + size.value + ' tagbox' }, d.build(vs[0], shop))); };
   const setAll = (fn) => { vs.forEach((x) => { copies[x.id] = fn(x); inputs[x.id].value = copies[x.id]; }); sum(); };
   const row = (x) => {
@@ -65,8 +65,20 @@ function tagsSheet(styles, onlyVariant, preset) {
   const geo = tagGeo(); const gapI = input({ type: 'number', mode: 'decimal', value: geo.gap }); const leftI = input({ type: 'number', mode: 'decimal', value: geo.left }); const topI = input({ type: 'number', mode: 'decimal', value: geo.top }); const pitchI = input({ type: 'number', mode: 'decimal', value: geo.pitch }); const heightI = input({ type: 'number', mode: 'decimal', value: geo.height });
   const geoBox = h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Gap between the two labels (mm)'), gapI)), h('div', { class: 'grow' }, field(t('Shift right (mm, negative = left)'), leftI)), h('div', { class: 'grow' }, field(t('Shift down (mm, negative = up)'), topI)), h('div', { class: 'grow' }, field(t('Row step (mm, keep equal to the printer paper height)'), pitchI)), h('div', { class: 'grow' }, field(t('Tag height (mm, smaller if the top or bottom is cut)'), heightI)));
   const saveGeo = () => { try { localStorage.setItem('sty.tagGeo', JSON.stringify({ gap: N(gapI.value), left: N(leftI.value), top: N(topI.value), pitch: N(pitchI.value), height: N(heightI.value) })); } catch (e) {} }; heightI.oninput = saveGeo; gapI.oninput = saveGeo; leftI.oninput = saveGeo; topI.oninput = saveGeo; pitchI.oninput = saveGeo;
-  const showGeo = () => { geoBox.style.display = size.value === '2up' ? '' : 'none'; };
-  size.onchange = () => { try { localStorage.setItem('sty.tagSize', size.value); } catch (e) {} showGeo(); paintPrev(); sum(); }; showGeo(); paintPrev(); sum();
+  const showGeo = () => {
+    geoBox.style.display = (size.value === '2up' || size.value === 'a4-65') ? '' : 'none';
+    // gap and row-step only mean anything for the 2-across roll (a discrete page per pair of
+    // labels); the 65-tag A4 sheet is one continuous grid, so only shift/height apply to it.
+    const onlyFor2up = size.value === 'a4-65' ? 'none' : '';
+    gapI.closest('.grow').style.display = onlyFor2up; pitchI.closest('.grow').style.display = onlyFor2up;
+  };
+  size.onchange = () => {
+    try { localStorage.setItem('sty.tagSize', size.value); } catch (e) {}
+    // 65-tag labels are ~21.2mm tall -- if the height field is still at the shared 25mm
+    // default (never customised), nudge it once so a first test print is closer to right.
+    if (size.value === 'a4-65' && N(heightI.value) === 25) { heightI.value = 21.2; saveGeo(); }
+    showGeo(); paintPrev(); sum();
+  }; showGeo(); paintPrev(); sum();
   sheet({ title: t('Print tags'), full: true, body: h('div', { class: 'grid' },
       prev, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), geoBox,
       h('div', { class: 'muted small' }, t('Set how many tags to print for each item. Every item has its own barcode. Tags print item by item, in this list order.')), h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted small' }, t('Total tags')), total), note, quick, all, rows),
@@ -79,7 +91,9 @@ function printTags(vs, copies, size, designId) {
   const made = []; vs.forEach((x) => { for (let i = 0; i < (copies[x.id] || 0); i++) made.push(d.build(x, shop)); });
   if (size === '2up') { for (let i = 0; i < made.length; i += 2) { const pg = h('div', { class: 'tagpage' }); pg.append(made[i]); if (made[i + 1]) pg.append(made[i + 1]); wrap.append(pg); } } else made.forEach((n) => wrap.append(n));
   if (!wrap.childNodes.length) return toast(t('Nothing to print'), { err: true });
-  const g = tagGeo(); wrap.style.setProperty('--top', g.top + 'mm'); wrap.style.setProperty('--pitch', g.pitch + 'mm'); wrap.style.setProperty('--tagh', g.height + 'mm'); if (size === '2up') { wrap.style.setProperty('--gap', g.gap + 'mm'); wrap.style.setProperty('--left', g.left + 'mm'); }
-  const st = document.createElement('style'); st.textContent = '@media print{@page{size:' + (size === 'a4' ? 'A4;margin:8mm' : size === '2up' ? (100 + g.gap) + 'mm ' + g.pitch + 'mm;margin:0' : size.replace('x', 'mm ') + 'mm;margin:0') + '}}'; document.head.append(st);
+  const g = tagGeo(); wrap.style.setProperty('--top', g.top + 'mm'); wrap.style.setProperty('--pitch', g.pitch + 'mm'); wrap.style.setProperty('--tagh', g.height + 'mm');
+  if (size === '2up') { wrap.style.setProperty('--gap', g.gap + 'mm'); wrap.style.setProperty('--left', g.left + 'mm'); }
+  if (size === 'a4-65') wrap.style.setProperty('--left', g.left + 'mm');
+  const st = document.createElement('style'); st.textContent = '@media print{@page{size:' + (size === 'a4' || size === 'a4-65' ? 'A4;margin:8mm' : size === '2up' ? (100 + g.gap) + 'mm ' + g.pitch + 'mm;margin:0' : size.replace('x', 'mm ') + 'mm;margin:0') + '}}'; document.head.append(st);
   document.body.append(wrap); window.print(); setTimeout(() => { wrap.remove(); st.remove(); }, 1000);
 }
