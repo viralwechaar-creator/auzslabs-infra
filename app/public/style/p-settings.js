@@ -268,6 +268,17 @@ page('settings', {
         S.ctx = await api('sty_save_settings', { p }); S.perms = S.ctx.perms; toast(t('Saved')); setTimeout(() => location.reload(), 350);
       } catch (e) { fail(e); } finally { ev.currentTarget && (ev.currentTarget.disabled = false); }
     } }, t('Save settings'));
+    function resetDataSheet(shopName) {
+      const i = input({ placeholder: shopName });
+      sheet({ title: t('Reset all data?'), body: h('div', { class: 'grid' },
+        banner('warn', 'alert', t('This cannot be undone. Every product, bill, purchase, customer, supplier, payment, quotation, hold and expense is deleted for good.')),
+        field(t('Type') + ' "' + shopName + '" ' + t('to confirm'), i)),
+        actions: [{ label: t('Delete everything, permanently'), danger: true, onclick: async (close) => {
+          if (i.value.trim().toLowerCase() !== shopName.trim().toLowerCase()) { toast(t('Type the shop name exactly to confirm'), { err: true }); return false; }
+          try { await api('sty_reset_data', { p_confirm_name: i.value }); } catch (e) { return fail(e); }
+          close(); toast(t('All data has been reset')); setTimeout(() => location.reload(), 500);
+        } }] });
+    }
     v.root.append(h('div', { class: 'grid setg' },
       section(t('Shop'), h('div', { class: 'card grid' }, h('div', { class: 'logo-row' }, logoImg, h('div', { class: 'grow' }, h('div', { class: 'cap' }, t('Shop logo') + ' · ' + t('used for the home-screen icon')), logoBtns)), h('div', { class: 'logo-row' }, iconImg, h('div', { class: 'grow' }, h('div', { class: 'cap' }, t('App icon (home screen)') + ' · ' + t('fills the whole icon')), iconBtns)), field(t('Shop name'), F.shopName), field(t('Address'), F.address), h('div', { class: 'two' }, field(t('Phone'), F.phone), field('GSTIN', F.gstin)), h('div', { class: 'two' }, field(t('Bill prefix'), F.billPrefix), field(t('Bill footer'), F.billFooter)))),
       section(t('Bill template'), h('div', { class: 'card grid' }, h('div', { class: 'muted small' }, t('Switch the look of every printed/shared bill. Turn it on here -- nothing else to install.')), field(t('Design'), billTplSel), billPrev)),
@@ -327,6 +338,9 @@ page('settings', {
       section(t('Backup'), h('div', { class: 'card grid' },
         h('p', { class: 'muted small' }, t('Download everything -- your inventory, customers and bills -- as one Excel file you can open directly in Excel or Google Sheets. It is a real spreadsheet, not a code file; keep a copy somewhere safe (a pendrive, email, cloud drive).')),
         (() => { const out = h('div', { class: 'muted small' }); const b = h('button', { class: 'btn fill', type: 'button', onclick: async () => { b.disabled = true; out.textContent = t('Preparing…'); try { await backupExcel(); out.textContent = t('Downloaded'); } catch (e) { out.textContent = ''; fail(e); } b.disabled = false; } }, icon('download', 18), t('Download Excel backup')); return h('div', { class: 'grid' }, b, out); })())),
+      section(t('Danger zone'), h('div', { class: 'card grid' },
+        h('p', { class: 'muted small' }, t('Permanently deletes every product, bill, purchase, customer, supplier, payment, quotation, hold and expense -- for good, with no undo. Your shop settings, branding, branches, staff logins and uploaded photos are kept, so the shop is ready to use again right after. Download a backup first if you might want this data later.')),
+        h('button', { class: 'btn danger', type: 'button', onclick: () => resetDataSheet(st.shopName || '') }, icon('trash', 18), t('Reset all data')))),
       section(t('Add photos from your phone'), phoneUploadCard()),
       section(t('Remote access'), remoteAccessCard()),
       section(t('Licence'), licenceCard()),

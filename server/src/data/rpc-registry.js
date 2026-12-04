@@ -700,6 +700,7 @@ export const RPC = {
   sty_hold_close: { params: ['p_id'], auth: true },
   sty_set_target: { params: ['p'], jsonb: ['p'], auth: true },
   sty_day_close: { params: ['p_date'], auth: true },
+  sty_reset_data: { params: ['p_confirm_name'], auth: true },
   fin_bootstrap: { params: [], auth: true },
   fin_save_account: { params: ['p'], jsonb: ['p'], auth: true },
   fin_save_person: { params: ['p'], jsonb: ['p'], auth: true },
