@@ -1,0 +1,29 @@
+name: AUZslab Agent
+on:
+  workflow_dispatch:
+  push:
+    paths: ['agent/**', '.github/workflows/agent.yml']
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64, bin: auzslab-agent.exe }
+          - { os: macos-latest, name: macos-universal-arm64, bin: auzslab-agent }
+          - { os: macos-13, name: macos-x64, bin: auzslab-agent }
+          - { os: ubuntu-latest, name: linux-x64, bin: auzslab-agent }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test
+        working-directory: agent
+        run: cargo test --release
+      - name: Build
+        working-directory: agent
+        run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auzslab-agent-${{ matrix.name }}
+          path: agent/target/release/${{ matrix.bin }}

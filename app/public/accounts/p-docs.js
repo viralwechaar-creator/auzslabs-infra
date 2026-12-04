@@ -407,7 +407,7 @@ async function printDoc(r) {
       customer: { name: c, gstin: d.party_gstin || '', address: d.billing_address || '', phone: (r.party || {}).phone || '' },
       lines: data.lines.map((l) => ({ name: l.description, hsn: l.hsn || '', qty: l.qty, unit: l.unit || '', rate: m(l.rate), tax_rate: l.tax_rate, amt: m(l.total) })),
       subtotal: m(d.taxable), cgst: m(d.cgst), sgst: m(d.sgst), igst: m(d.igst), discount: Number(d.discount) > 0 ? m(d.discount) : '', total: m(d.total), paid: m(d.paid), balance: bal > 0.005 ? m(bal) : '', notes: d.notes || '', terms: d.terms || '' };
-    if (await auzHw.appprint.print('ledger', sb, hwData, 'doc-' + d.id + '-' + (d.number || ''))) return;
+    if (await auzHw.appprint.print('ledger', sb, hwData, 'doc-' + d.id + '-' + (d.number || ''), 'invoice')) return;
   }
   let ps = $('#printSheet'); if (!ps) { ps = h('div', { id: 'printSheet', class: 'print-only' }); document.body.append(ps); }
   const node = invoiceSheetNode(data);

@@ -31,25 +31,61 @@
     return new Promise((res) => { const done = () => { setTimeout(() => f.remove(), 1000); res(); }; f.contentWindow.addEventListener('afterprint', done); setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { done(); } }, 150); setTimeout(done, 120000); });
   }
 
+  // ---- AUZslab Agent (optional): talks to 127.0.0.1 only; the pairing token is stored per website in this browser ----
+  const AGENT = 'http://127.0.0.1:47821'; let agentSt = { installed: false, paired: false }; let cloud = null;
+  const tokKey = 'hw.agent.token'; const getTok = () => { try { return localStorage.getItem(tokKey) || ''; } catch { return ''; } };
+  async function ag(method, path, body) {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 4000);
+    try { const r = await fetch(AGENT + path, { method, signal: ac.signal, headers: { 'Content-Type': 'application/json', ...(getTok() ? { Authorization: 'Bearer ' + getTok() } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || 'Agent error'); e.status = r.status; throw e; } return j; }
+    catch (e) { if (e.status) throw e; const x = new Error('The AUZslab Agent is not running on this computer.'); x.code = 'NO_AGENT'; throw x; } finally { clearTimeout(t); }
+  }
+  async function probe() { try { const j = await ag('GET', '/v1/status'); let paired = false; if (getTok()) { try { await ag('GET', '/v1/devices'); paired = true; } catch (e) { if (e.status === 401) { try { localStorage.removeItem(tokKey); } catch (x) {} } } } agentSt = { installed: true, paired, version: j.version, os: j.os }; } catch { agentSt = { installed: false, paired: false }; } return agentSt; }
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const assign = () => { try { return JSON.parse(localStorage.getItem('hw.assign') || '{}'); } catch { return {}; } };
+  const lastKey = new Map();
   const sdk = {
-    version: 1,
-    agent: { available: () => false, status: () => ({ installed: false, paired: false }) },
+    version: 2,
+    attach(sb) { cloud = sb; }, // optional: lets the SDK write the print history to the account
+    agent: { available: () => agentSt.installed && agentSt.paired, status: () => ({ ...agentSt }), probe,
+      pair: { start: () => ag('POST', '/v1/pair/start', {}), confirm: async (code) => { const r = await ag('POST', '/v1/pair/confirm', { code }); try { localStorage.setItem(tokKey, r.token); } catch (e) {} return probe(); }, unpair: async () => { try { await ag('POST', '/v1/unpair', {}); } catch (e) {} try { localStorage.removeItem(tokKey); } catch (e) {} return probe(); } },
+      addNetworkPrinter: (name, host, port) => ag('POST', '/v1/devices/manual', { type: 'network', name, host, port: port || 9100 }), removeDevice: (id) => ag('DELETE', '/v1/devices/' + encodeURIComponent(id)),
+      jobs: () => ag('GET', '/v1/jobs'), retry: (id, force) => ag('POST', '/v1/jobs/' + id + '/retry', { force: !!force }), cancel: (id) => ag('POST', '/v1/jobs/' + id + '/cancel', {}) },
+    assignments: { get: assign, set(role, v) { const a = assign(); if (v) a[role] = v; else delete a[role]; try { localStorage.setItem('hw.assign', JSON.stringify(a)); } catch (e) {} return a; } },
     render: pagesOf,
     validate: core.validate,
     devices: {
-      list: async () => [], // browser mode has no device list: the OS dialog chooses the printer
-      discover: async () => { throw NEEDS_AGENT(); }, capabilities: async () => { throw NEEDS_AGENT(); }, test: async () => { throw NEEDS_AGENT(); },
+      // with the agent: system printers plus the ones added by hand. Without it: empty (the browser print dialog chooses).
+      list: async () => { if (!agentSt.paired) await probe(); if (!agentSt.paired) return []; return (await ag('GET', '/v1/devices')).devices; },
+      discover: async () => { await probe(); if (!agentSt.paired) throw NEEDS_AGENT(); return (await ag('GET', '/v1/devices')).devices; },
+      // the agent cannot read a printer's real capabilities (DPI, languages); what you set for a device is what is used
+      capabilities: async (id) => { const a = assign(); return Object.values(a).filter((x) => x.deviceId === id).map((x) => ({ lang: x.lang, dpi: x.dpi })); },
+      // prints a short test in the language chosen for the device; nothing is claimed beyond "sent"
+      test: async (id, lang, opts) => { const t = { v: 1, kind: lang === 'escpos' ? 'receipt' : 'label', name: 'Test', page: { w: lang === 'escpos' ? 80 : 50, h: lang === 'escpos' ? null : 25 }, elements: [{ id: 'a', type: 'text', x: 2, y: 2, w: 40, text: 'AUZslab test', size: 10, bold: 1 }, { id: 'b', type: 'barcode', x: 2, y: 9, w: 40, h: 10, value: 'AUZ12345' }] }; return sdk.print.submit({ template: t, data: {}, deviceId: id, lang, dpi: (opts || {}).dpi, idempotencyKey: 'test-' + id }); },
     },
     print: {
       // Returns a job record. A browser job is 'handed_to_browser' only: the browser cannot confirm paper came out.
-      async submit({ template, data, idempotencyKey, copies }) {
-        const key = idempotencyKey || 'j' + Date.now() + '-' + (++seq);
-        const dup = jobs.find((j) => j.key === key); if (dup) return { ...dup, duplicate: true };
-        const job = { id: 'job_' + seq, key, state: 'queued', transport: 'browser', created: new Date().toISOString(), template: template.name, error: null };
-        jobs.unshift(job); if (jobs.length > 100) jobs.pop();
-        try { for (let i = 0; i < Math.max(1, Math.min(50, copies || 1)); i++) await browserPrint(template, data); job.state = 'handed_to_browser'; }
-        catch (e) { job.state = 'failed'; job.error = String(e.message || e); }
-        return { ...job };
+      // options: role (use this computer's saved printer for that role) or deviceId + lang ('escpos'|'tspl'|'zpl'); otherwise the browser print dialog.
+      // The same key within 5 seconds is a double tap and prints once; pressing Print again later prints again.
+      async submit({ template, data, idempotencyKey, copies, role, deviceId, lang, dpi, cols }) {
+        const asg = role ? assign()[role] : null; deviceId = deviceId || (asg && asg.deviceId); lang = lang || (asg && asg.lang); dpi = dpi || (asg && asg.dpi); cols = cols || (asg && asg.cols);
+        const base = idempotencyKey || 'j' + Date.now() + '-' + (++seq); const now = Date.now(); const prev = lastKey.get(base);
+        if (prev && now - prev.t < 5000) return { ...prev.job, duplicate: true };
+        const key = base + '@' + now;
+        const job = { id: 'job_' + (++seq), key, state: 'queued', transport: 'browser', created: new Date().toISOString(), template: template.name, error: null };
+        lastKey.set(base, { t: now, job }); jobs.unshift(job); if (jobs.length > 100) jobs.pop();
+        let cj = null; if (cloud) { try { const r = await cloud.rpc('hw_job_start', { p: { idemKey: key, templateId: null, source: (template.kind || '') } }); cj = r && r.data; } catch (e) { /* history is best effort */ } }
+        const done = (state, err) => { job.state = state; job.error = err || null; if (cj && cj.id && cloud) { cloud.rpc('hw_job_update', { p_id: cj.id, p_state: state === 'sent_to_agent' ? 'sent_to_spooler' : state, p_note: err || null }).catch(() => {}); } return { ...job }; };
+        const raw = root.auzHw.raw;
+        if (deviceId && lang && raw && raw.supports(lang, template.kind)) {
+          if (!agentSt.paired) await probe();
+          if (agentSt.paired) {
+            try { const bytes = raw.encode(template, data || {}, { lang, dpi, cols }); const r = await ag('POST', '/v1/print', { deviceId, idemKey: key, format: 'raw', data: b64(bytes) }); job.transport = 'agent'; job.agentJob = r.id; return done('sent_to_agent'); }
+            catch (e) { if (e.code !== 'NO_AGENT') return done('failed', e.message); /* agent went away: use the browser */ }
+          }
+        }
+        try { for (let i = 0; i < Math.max(1, Math.min(50, copies || 1)); i++) await browserPrint(template, data); return done('handed_to_browser'); }
+        catch (e) { return done('failed', String(e.message || e)); }
       },
       status: async (id) => { const j = jobs.find((x) => x.id === id); return j ? { ...j } : null; },
       history: () => jobs.map((j) => ({ ...j })),
@@ -66,7 +102,7 @@
         document.addEventListener('keydown', on, true); return () => document.removeEventListener('keydown', on, true);
       },
     },
-    diagnostics: { get: async () => ({ mode: 'browser', agent: false, userAgent: navigator.userAgent, screen: [screen.width, screen.height], time: new Date().toISOString() }) },
+    diagnostics: { get: async () => ({ mode: agentSt.paired ? 'agent' : 'browser', agent: agentSt, userAgent: navigator.userAgent, screen: [screen.width, screen.height], time: new Date().toISOString() }) },
   };
   root.auzHw = Object.assign(root.auzHw || {}, { sdk });
   root.hardware = sdk;

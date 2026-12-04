@@ -9,11 +9,11 @@
   const money = (n) => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2);
   async function rpc(sb, fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
   // true when the custom design handled the job; false means "print the app's standard document"
-  async function print(app, sb, data, idemKey) {
+  async function print(app, sb, data, idemKey, role) {
     const p = pref(app); if (!p || !root.hardware) return false;
     try {
       const r = await rpc(sb, 'hw_template_get', { p_id: p.id, p_version: null });
-      const j = await root.hardware.print.submit({ template: r.doc, data, idempotencyKey: idemKey + '-' + r.version });
+      const j = await root.hardware.print.submit({ template: r.doc, data, idempotencyKey: idemKey + '-' + r.version, role });
       return j.state !== 'failed';
     } catch (e) { return false; }
   }
@@ -25,9 +25,9 @@
     add('', 'Standard (built in)');
     rpc(sb, 'hw_templates_list').then((l) => { l.filter((x) => kinds.includes(x.kind)).forEach((x) => add(x.id, x.name + ' (' + x.kind + ')')); const p = pref(app); sel.value = p ? p.id : ''; if (sel.value !== (p ? p.id : '')) sel.value = ''; }).catch(() => { note.textContent = 'Sign in and connect to the internet to choose a custom design.'; });
     sel.onchange = () => { setPref(app, sel.value ? { id: sel.value } : null); note.textContent = 'Saved for this computer.'; };
-    const a = document.createElement('a'); a.href = '/hw-studio.html'; a.textContent = 'Open Template Studio'; a.className = 'btn';
+    const a = document.createElement('a'); a.href = '/hw-studio.html'; a.textContent = 'Open Template Studio'; a.className = 'btn'; const a2 = document.createElement('a'); a2.href = '/hw-setup.html'; a2.textContent = 'Hardware setup (printers)'; a2.className = 'btn';
     const t = document.createElement('div'); t.className = 'muted small'; t.textContent = 'Print with a design made in the Template Studio (any paper size).';
-    box.append(t, sel, note, a); return box;
+    box.append(t, sel, note, a, a2); return box;
   }
   root.auzHw = Object.assign(root.auzHw || {}, { appprint: { pref, setPref, print, picker, money } });
 })(self);

@@ -1,0 +1,57 @@
+# AUZslab Hardware Hub
+
+One way for every AUZslab app to print and read devices, with designs the customer makes themselves.
+
+## Parts
+| Part | Where | What it does |
+|---|---|---|
+| Template core | `app/public/hw/core.js` | Template JSON (schema v1, millimetres, no code) -> SVG pages. Code 128, QR, tables, receipt rolls, A4/A5 invoices, roll and sheet labels. Used by preview, browser print and the agent. |
+| Raw languages | `app/public/hw/raw.js` | ESC/POS (receipts), TSPL, ZPL from the same template, injection-safe. |
+| SDK | `app/public/hw/sdk.js` (`window.hardware`) | `devices.*`, `print.submit/status/history`, `scanners.subscribe`, `diagnostics.get`, `agent.*`, `assignments.*`. Browser print always works; with the agent, raw printing too. |
+| App helper | `app/public/hw/appprint.js` | "Design on this computer" picker and print call for AUZsLedger and AUZsMob. AUZsStyle has `style/hwprint.js`. |
+| Template Studio | `/hw-studio.html` | Drag-and-drop editor, presets, undo/redo, preview, test print, export/import, saves versions to the account. |
+| Setup wizard | `/hw-setup.html` | Agent check, pairing, printers, languages, DPI, designs, tests, save. |
+| Status | `/hw-admin.html` | Computers, jobs, retry/cancel, support details. |
+| Agent | `agent/` (Rust) | Local API on 127.0.0.1:47821, pairing, persistent queue, network/system printers. |
+| Cloud | `db/499_hardware_hub.sql` | Templates (immutable versions), workstations, devices, per-workstation assignments, job log. All `hw_*` functions are registered in `server/src/data/rpc-registry.js`. |
+
+## Template schema v1 (summary)
+`{ v:1, kind: receipt|invoice|label|sheet|shipping|report, name, page:{w,h|null,margin}, sheet?:{cols,rows,lw,lh,gx,gy,mt,ml,start}, elements:[{id,type,x,y,w,h,rot,...}] }`
+Element types: text, image, barcode, qr, line, rect, circle, table. Values use `{{path}}` bindings (paths only, never evaluated). `if:{path,op,value}` makes an element conditional. Images must be embedded PNG/JPEG/WebP or `/uploads/...`. A height of `null` is a receipt roll that grows. A published version never changes (database trigger); an edit makes a new version.
+
+## Agent API (127.0.0.1 only)
+`GET /v1/status` (open) - `POST /v1/pair/start`, `POST /v1/pair/confirm {code}` -> token - then with `Authorization: Bearer`: `GET /v1/devices`, `POST /v1/devices/manual`, `DELETE /v1/devices/:id`, `POST /v1/print {deviceId,idemKey,format:raw|pdf,data(base64)}`, `GET /v1/jobs`, `GET /v1/jobs/:id`, `POST /v1/jobs/:id/cancel|retry`, `GET /v1/diagnostics`, `POST /v1/unpair`.
+Job states: queued, sending, sent (accepted by the printer or spooler), failed, cancelled. **"sent" is never "printed": the agent cannot confirm paper came out.**
+
+## Security
+- Only `https://auzslab.in` and `https://*.auzslab.in` may call the agent (plus localhost in dev builds). Any other Origin is refused; a call with no Origin can only read `/v1/status`.
+- Pairing: a 6-digit code shown on the computer, 5 attempts, 5 minutes, bound to the website that asked. The token is stored hashed (SHA-256), and only works from the website it was issued to.
+- Network printers must be an IP address on the local network (no internet addresses, no host names). Printer names are passed as arguments, never through a shell, and limited to harmless characters.
+- Requests over 2 MB are refused. Raw bytes are produced in the browser from a validated template; every value is cleaned (control characters, quotes, `^`, `~`) before it enters a printer command. The agent has no endpoint that runs commands.
+- Retry rules: only a failure where nothing reached the printer is retried automatically (3 tries). If bytes may have been sent, or the agent stopped mid-send, the job is failed and needs a person to choose Retry after checking the printer. The same idempotency key never creates a second job; a double tap within 5 seconds prints once.
+- Cloud: every `hw_*` function resolves the business from the login, writes need owner or manager, a workstation's devices and assignments cannot be used by another workstation or business.
+- Not done: signed auto-update, OS keychain for the token (stored in the local database), TLS on the local port (browsers allow http to 127.0.0.1 from https pages; Safari does not, so Safari uses browser printing).
+
+## Compatibility matrix (what is claimed)
+| Capability | Windows | macOS | Linux |
+|---|---|---|---|
+| Browser printing of any design (any paper size, one page per label) | Yes (Chrome, Edge) | Yes | Yes |
+| Agent: list system printers | Code written, not tested on Windows | Code written (CUPS), not tested on a Mac | Code written (CUPS), simulated only |
+| Agent: raw to a network printer (port 9100) | Tested (simulated printer, any OS the agent builds on) | same | same |
+| Agent: raw to a driver-installed/USB printer | Code written (winspool), **not tested** | `lp -o raw`, not tested | `lp -o raw`, not tested |
+| Agent: PDF to a system printer | No | `lp`, not tested | `lp`, not tested |
+| Keyboard-wedge barcode scanners | Browser, brand independent | same | same |
+| Serial/HID/network scanners, document scanners (WIA/TWAIN/SANE/ImageCapture) | **Not built** | Not built | Not built |
+| Bluetooth printers | Not built (the older ESC/POS Web Bluetooth path in `ds/escpos.js` still exists in Chrome/Edge) | | |
+| Tray icon, start-on-login, signed installers, auto-update | **Not built** (the agent is a console program; CI builds it for 4 targets) | | |
+Printer languages are chosen by the person who sets the printer up; the agent cannot read a printer's real capabilities.
+
+## Tests
+`node --test tests/unit/*.test.mjs` (renderer, raw languages) - `cd agent && cargo test` (API, pairing, isolation of origins, queue, crash recovery) - `node tests/run-local.mjs hwhub` (cloud isolation, versions, AUZsStyle integration) - `node tests/e2e/hw-agent.mjs` (real agent + real browser SDK + simulated printer).
+
+## Physical tests still required
+Each row needs a real device and a person with the printer: 58 mm and 80 mm thermal (alignment, cut, text width), TSC/TVS roll labels (gap sensor, DPI, label size, barcode scan with a scanner), Zebra ZPL, Canon/HP/Epson A4 and A5 invoices (margins, scale 100%), A4 sheet labels (position of row 1 and column 1: use "Shift"/start slot), network printer on port 9100, Windows driver printer through the agent, macOS and Linux CUPS printers, USB scanner into AUZsStyle Sell, unplug/replug, offline use, two computers with different printers.
+
+## Install and deploy
+- Agent: `cd agent && cargo build --release`; the "AUZslab Agent" workflow builds Windows, macOS (arm64, x64) and Linux binaries. Run `auzslab-agent`; it prints a pairing code when the web app asks to pair. `AUZ_AGENT_DIR` changes where it keeps its data.
+- Server: `bash tools/migrate.sh apply` (db/499), `docker compose up -d --build api` (RPC registry), `docker compose restart caddy` (routes for `/hw/*`, `/hw-studio.html`, `/hw-setup.html`, `/hw-admin.html` on the app addresses).

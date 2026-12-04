@@ -289,8 +289,8 @@ async function printSale(s) {
   const data = { shop: { name: st.shopName || '', address: st.address || '', phone: st.phone || '', footer: st.billFooter || t('thankYou') }, no: s.bill_no || '', date: new Date(s.created_at || s.at || Date.now()).toLocaleString('en-GB'),
     customer: { name: s.customer_name || '', phone: s.customer_phone || '' }, lines: (s.items || []).map((it) => ({ name: it.name, qty: it.qty, rate: m(it.price), amt: m(it.price * it.qty) })), total: m(s.total) };
   const key = 'mobsale-' + (s.id || s.bill_no);
-  if (await auzHw.appprint.print('mob', sb, data, key)) return;
-  const j = await hardware.print.submit({ template: MOB_RECEIPT, data, idempotencyKey: key + '-std' });
+  if (await auzHw.appprint.print('mob', sb, data, key, 'receipt')) return;
+  const j = await hardware.print.submit({ template: MOB_RECEIPT, data, idempotencyKey: key + '-std', role: 'receipt' });
   if (j.state === 'failed') toast(j.error || t('Could not print'));
 }
 function saleDetailSheet(v, s) {

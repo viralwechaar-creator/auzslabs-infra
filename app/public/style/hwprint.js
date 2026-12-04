@@ -7,7 +7,7 @@ async function hwCustomTags(vs, copies) {
   if (!items.length) return toast(t('Nothing to print'), { err: true });
   let list; try { list = (await rawApi('hw_templates_list')).filter((x) => x.kind === 'label' || x.kind === 'sheet'); } catch (e) { return toast(e.message, { err: true }); }
   const body = list.length ? h('div', { class: 'list' }, list.map((x) => h('button', { class: 'li', type: 'button', onclick: async () => {
-      try { const r = await rawApi('hw_template_get', { p_id: x.id, p_version: null }); const j = await hardware.print.submit({ template: r.doc, data: { items }, idempotencyKey: 'tags-' + x.id + '-' + Date.now() });
+      try { const r = await rawApi('hw_template_get', { p_id: x.id, p_version: null }); const j = await hardware.print.submit({ template: r.doc, data: { items }, idempotencyKey: 'tags-' + x.id, role: 'label' });
         toast(j.state === 'failed' ? j.error : t('Sent to the print dialog'), { err: j.state === 'failed' }); } catch (e) { toast(e.message, { err: true }); }
     } }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, x.kind === 'sheet' ? t('Label sheet') : t('Roll label')))))) : h('div', { class: 'muted' }, t('No custom label designs yet. Open the Template Studio to make one.'));
   sheet({ title: t('Print with a custom design'), body: h('div', { class: 'grid' }, body, h('a', { class: 'btn', href: '/hw-studio.html' }, t('Open Template Studio'))) });
@@ -31,7 +31,7 @@ async function hwPrintSale(sale) {
   const pref = hwBillPref(); if (!pref || !window.hardware) return false;
   try {
     const r = await rawApi('hw_template_get', { p_id: pref.id, p_version: null });
-    const j = await hardware.print.submit({ template: r.doc, data: hwSaleData(sale), idempotencyKey: 'bill-' + sale.id + '-' + r.version });
+    const j = await hardware.print.submit({ template: r.doc, data: hwSaleData(sale), idempotencyKey: 'bill-' + sale.id + '-' + r.version, role: 'receipt' });
     if (j.state === 'failed') { toast(j.error || t('Could not print'), { err: true }); return false; }
     return true;
   } catch (e) { toast(t('Custom bill design not available, printing the standard bill'), { err: true }); return false; }
@@ -43,5 +43,5 @@ function hwBillCard() {
     sel.innerHTML = ''; opts.forEach(([v, n]) => sel.append(h('option', { value: v }, n))); const p = hwBillPref(); sel.value = p && opts.some((o) => o[0] === p.id) ? p.id : '';
   }).catch(() => { note.textContent = t('Sign in and connect to the internet to choose a custom design.'); });
   sel.onchange = () => { hwBillSet(sel.value ? { id: sel.value } : null); toast(t('Saved for this computer')); };
-  return h('div', { class: 'card grid' }, h('div', { class: 'muted small' }, t('Print bills with a design made in the Template Studio (any paper size: 58 mm, 80 mm, A5, A4).')), field(t('Design on this computer'), sel), note, h('a', { class: 'btn', href: '/hw-studio.html' }, t('Open Template Studio')));
+  return h('div', { class: 'card grid' }, h('div', { class: 'muted small' }, t('Print bills with a design made in the Template Studio (any paper size: 58 mm, 80 mm, A5, A4).')), field(t('Design on this computer'), sel), note, h('a', { class: 'btn', href: '/hw-studio.html' }, t('Open Template Studio')), h('a', { class: 'btn', href: '/hw-setup.html' }, t('Hardware setup (printers)')));
 }
