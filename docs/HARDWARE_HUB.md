@@ -2,11 +2,17 @@
 
 One way for every AUZslab app to print and read devices, with designs the customer makes themselves.
 
+## Two ways to connect: web app (no download) and the optional Agent
+**Web app (default, nothing to install).** `/hw.html` is an installable web app (same as other AUZslab products). It connects printers from the browser itself: USB (WebUSB), serial and Bluetooth-serial (Web Serial) and Bluetooth LE (Web Bluetooth), in Chrome and Edge on a computer or Android. It sends the same ESC/POS, TSPL and ZPL bytes. Several printers are remembered per computer. Normal office printers (Canon, HP, Epson; A4/A5; A4 label sheets) need no connection at all: they print through the normal browser print dialog with any design.
+Limits of the web app: a USB printer that Windows runs with its own driver cannot be opened by the browser (WebUSB needs the WinUSB driver; the app says so); network printers (IP) and driver-only printers need the Agent; Safari and Firefox have no WebUSB/Serial/Bluetooth, so they use the print dialog; Bluetooth must be set up again after a page reload. The Caddy `Permissions-Policy` was `usb=()` (blocked); it is now `usb=(self), serial=(self), bluetooth=(self)`, so the older ESC/POS USB path in `ds/escpos.js` was also dead before.
+**Agent (optional download).** Only for network printers and driver-only printers (see below).
+
 ## Parts
 | Part | Where | What it does |
 |---|---|---|
 | Template core | `app/public/hw/core.js` | Template JSON (schema v1, millimetres, no code) -> SVG pages. Code 128, QR, tables, receipt rolls, A4/A5 invoices, roll and sheet labels. Used by preview, browser print and the agent. |
 | Raw languages | `app/public/hw/raw.js` | ESC/POS (receipts), TSPL, ZPL from the same template, injection-safe. |
+| Browser devices | `app/public/hw/webdev.js` | WebUSB / Web Serial / Web Bluetooth printers, remembered per computer, no agent. |
 | SDK | `app/public/hw/sdk.js` (`window.hardware`) | `devices.*`, `print.submit/status/history`, `scanners.subscribe`, `diagnostics.get`, `agent.*`, `assignments.*`. Browser print always works; with the agent, raw printing too. |
 | App helper | `app/public/hw/appprint.js` | "Design on this computer" picker and print call for AUZsLedger and AUZsMob. AUZsStyle has `style/hwprint.js`. |
 | Template Studio | `/hw-studio.html` | Drag-and-drop editor, presets, undo/redo, preview, test print, export/import, saves versions to the account. |
@@ -41,6 +47,7 @@ Job states: queued, sending, sent (accepted by the printer or spooler), failed, 
 | Agent: raw to a network printer (port 9100) | Tested (simulated printer, any OS the agent builds on) | same | same |
 | Agent: raw to a driver-installed/USB printer | Code written (winspool), **not tested** | `lp -o raw`, not tested | `lp -o raw`, not tested |
 | Agent: PDF to a system printer | No | `lp`, not tested | `lp`, not tested |
+| Web app (no download): USB / serial / Bluetooth printers opened by the browser | Chrome/Edge: works only if the printer is not claimed by a Windows driver (WinUSB) - **tested with fake devices only** | Chrome/Edge: USB and serial; tested with fake devices only | Chrome/Edge: USB and serial; fake devices only |
 | Keyboard-wedge barcode scanners | Browser, brand independent | same | same |
 | Serial/HID/network scanners, document scanners (WIA/TWAIN/SANE/ImageCapture) | **Not built** | Not built | Not built |
 | Bluetooth printers | Not built (the older ESC/POS Web Bluetooth path in `ds/escpos.js` still exists in Chrome/Edge) | | |
@@ -50,7 +57,7 @@ Job states: queued, sending, sent (accepted by the printer or spooler), failed, 
 Printer languages are chosen by the person who sets the printer up; the agent cannot read a printer's real capabilities.
 
 ## Tests
-`node --test tests/unit/*.test.mjs` (renderer, raw languages) - `cd agent && cargo test` (API, pairing, isolation of origins, queue, crash recovery) - `node tests/run-local.mjs hwhub` (cloud isolation, versions, AUZsStyle integration) - `node tests/e2e/hw-agent.mjs` (real agent + real browser SDK + simulated printer).
+`node --test tests/unit/*.test.mjs` (renderer, raw languages) - `cd agent && cargo test` (API, pairing, isolation of origins, queue, crash recovery) - `node tests/run-local.mjs hwhub` (cloud isolation, versions, AUZsStyle integration) - `node tests/e2e/hw-agent.mjs` (real agent + real browser SDK + simulated printer) - `node tests/e2e/hw-web.mjs` (web app wizard + fake WebUSB printer, no agent).
 
 ## Physical tests still required
 Each row needs a real device and a person with the printer: 58 mm and 80 mm thermal (alignment, cut, text width), TSC/TVS roll labels (gap sensor, DPI, label size, barcode scan with a scanner), Zebra ZPL, Canon/HP/Epson A4 and A5 invoices (margins, scale 100%), A4 sheet labels (position of row 1 and column 1: use "Shift"/start slot), network printer on port 9100, Windows driver printer through the agent, macOS and Linux CUPS printers, USB scanner into AUZsStyle Sell, unplug/replug, offline use, two computers with different printers.

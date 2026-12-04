@@ -3,7 +3,7 @@
 const $ = (s) => document.querySelector(s); const hw = window.hardware;
 const sb = window.supabase && window.CFG ? window.supabase.createClient(window.CFG.url, window.CFG.key) : null; if (sb) hw.attach(sb);
 const rpc = async (fn, a) => { if (!sb) throw new Error('Not signed in'); const { data, error } = await sb.rpc(fn, a || {}); if (error) throw new Error(error.message); return data; };
-const STEPS = ['Agent', 'Pair', 'Devices', 'Bill printer', 'Label printer', 'Scanner', 'Paper', 'Designs', 'Test', 'Save'];
+const STEPS = ['Connect', 'Bill printer', 'Label printer', 'Scanner', 'Paper', 'Designs', 'Test', 'Save'];
 const LANGS = [['', 'Normal printing (browser dialog)'], ['escpos', 'Thermal receipt printer (ESC/POS)'], ['tspl', 'Label printer (TSPL: TSC, TVS and similar)'], ['zpl', 'Label printer (ZPL: Zebra and similar)']];
 const st = { i: 0, devices: [], templates: [], a: hw.assignments.get(), msg: '', wsName: localStorage.getItem('hw.wsName') || '' };
 const el = (t, p, ...k) => { const e = document.createElement(t); Object.entries(p || {}).forEach(([a, v]) => { if (a === 'class') e.className = v; else if (a.startsWith('on')) e[a] = v; else if (v != null) e.setAttribute(a, v); }); k.flat().forEach((c) => e.append(c == null ? '' : c)); return e; };
@@ -17,22 +17,27 @@ const devOpts = () => [['', 'None (use the browser print dialog)'], ...st.device
 function roleStep(role, title, note, langs) {
   const cur = st.a[role] || {}; const set = (k, v) => { st.a[role] = { ...(st.a[role] || {}), [k]: v }; if (!st.a[role].deviceId && !st.a[role].lang) delete st.a[role]; };
   const out = [el('h2', null, title), el('p', { class: 'mut' }, note)];
-  if (!paired()) out.push(el('p', { class: 'mut' }, 'Without the agent, printing uses the normal browser print dialog. You can skip this step.'));
+  if (!st.devices.length) out.push(el('p', { class: 'mut' }, 'No printer added, so the normal print dialog is used. You can skip this step.'));
   else out.push(el('label', { class: 'lbl' }, 'Printer', sel(devOpts(), cur.deviceId, (v) => set('deviceId', v))), el('label', { class: 'lbl' }, 'Printer language', sel(LANGS.filter((l) => !l[0] || langs.includes(l[0])), cur.lang, (v) => set('lang', v))),
     el('div', { class: 'mut' }, 'Choose the language from your printer\'s manual. If unsure, choose normal printing.'));
   return out;
 }
 const PAGES = [
-  () => [el('h2', null, 'AUZslab Agent'), el('p', null, hw.agent.status().installed ? el('span', { class: 'okc' }, 'The agent is running on this computer (version ' + hw.agent.status().version + ').') : el('span', { class: 'err' }, 'The agent is not running on this computer.')),
-    el('p', { class: 'mut' }, 'The agent lets AUZslab print straight to thermal and label printers and remember which printer each job uses. It is optional: without it, printing uses the normal browser print dialog and every design still works.'),
-    el('button', { onclick: async () => { await hw.agent.probe(); say(hw.agent.status().installed ? 'Agent found' : 'Agent not found. Install it, start it, then check again.', !hw.agent.status().installed); } }, 'Check again')],
-  () => !hw.agent.status().installed ? [el('h2', null, 'Pair this computer'), el('p', { class: 'mut' }, 'Skipped: no agent. Continue with browser printing, or go back to install it.')]
-    : paired() ? [el('h2', null, 'Pair this computer'), el('p', { class: 'okc' }, 'This computer is paired with your account.'), el('button', { onclick: async () => { await hw.agent.pair.unpair(); draw(); } }, 'Unpair')]
-    : [el('h2', null, 'Pair this computer'), el('p', null, 'Press Start. The agent shows a 6-digit code on this computer. Type it here.'), el('button', { onclick: async () => { try { await hw.agent.pair.start(); say('Look at the agent window on this computer for the code.'); } catch (e) { say(e.message, true); } } }, 'Start pairing'),
-        el('input', { id: 'code', class: 'code', inputmode: 'numeric', maxlength: '6', placeholder: '000000', autocomplete: 'one-time-code' }), el('button', { class: 'pri', onclick: async () => { try { await hw.agent.pair.confirm($('#code').value.trim()); await loadDevices(); say('Paired'); } catch (e) { say(e.message, true); } } }, 'Pair')],
-  () => [el('h2', null, 'Printers on this computer'), paired() ? el('div', null, st.devices.length ? st.devices.map((d) => el('div', { class: 'dev' }, el('span', null, d.name), el('span', { class: 'mut' }, d.connection || d.source))) : el('p', { class: 'mut' }, 'No printers found yet. Add a network printer below.'),
-    el('div', { class: 'row' }, el('input', { id: 'pn', placeholder: 'Name' }), el('input', { id: 'ph', placeholder: 'Printer IP, e.g. 192.168.1.50' }), el('button', { onclick: async () => { try { await hw.agent.addNetworkPrinter($('#pn').value, $('#ph').value, 9100); await loadDevices(); say('Printer added'); } catch (e) { say(e.message, true); } } }, 'Add network printer')),
-    el('button', { onclick: async () => { await loadDevices(); draw(); } }, 'Scan again')) : el('p', { class: 'mut' }, 'Device scanning needs the agent. Browser printing uses the printer chosen in the print dialog.')],
+  () => {
+    const sup = hw.devices.web.supported(); const any = sup.usb || sup.serial || sup.bluetooth; const ag = hw.agent.status();
+    const btn = (kind, label) => el('button', { disabled: sup[kind] ? null : 'disabled', onclick: async () => { try { await hw.devices.web.pair(kind); await loadDevices(); say('Printer added'); } catch (e) { if (e.name !== 'NotFoundError') say(e.message, true); } } }, label);
+    return [el('h2', null, 'Connect your printers'),
+      el('p', { class: 'mut' }, 'Nothing to install. Plug in the printer, press the button for how it connects, and choose it in the browser window that opens. Normal office printers (Canon, HP, Epson on A4 or A5, and A4 label sheets) need no setup: they print from the normal print dialog.'),
+      any ? el('div', { class: 'row' }, btn('usb', 'Add USB printer'), btn('serial', 'Add serial / Bluetooth-COM printer'), btn('bluetooth', 'Add Bluetooth printer')) : el('p', { class: 'err' }, 'This browser cannot connect printers directly. Use Chrome or Edge on a computer or Android phone. Printing with the normal print dialog still works.'),
+      st.devices.length ? el('div', null, st.devices.map((d) => el('div', { class: 'dev' }, el('span', null, d.name), el('span', { class: 'row' }, el('span', { class: 'mut' }, d.connection || d.source), d.source === 'web' ? el('button', { onclick: async () => { hw.devices.web.remove(d.id); await loadDevices(); draw(); } }, 'Remove') : '')))) : el('p', { class: 'mut' }, 'No printers added yet.'),
+      el('p', { class: 'mut' }, 'A USB printer that Windows already runs with its own printer driver cannot be opened by the browser. For those, use the normal print dialog, or the optional AUZslab Agent below.'),
+      el('details', null, el('summary', null, 'Advanced: AUZslab Agent (optional download)'),
+        el('p', { class: 'mut' }, 'Needed only for printers that use a Windows or Mac driver, or network printers. ' + (ag.installed ? 'The agent is running (version ' + ag.version + ').' : 'The agent is not running on this computer.')),
+        el('div', { class: 'row' }, el('button', { onclick: async () => { await hw.agent.probe(); await loadDevices(); say(hw.agent.status().installed ? 'Agent found' : 'Agent not found', !hw.agent.status().installed); } }, 'Check for agent'),
+          ag.installed && !paired() ? el('button', { onclick: async () => { try { await hw.agent.pair.start(); say('Look at the agent tray menu for the 6-digit code.'); } catch (e) { say(e.message, true); } } }, 'Start pairing') : ''),
+        ag.installed && !paired() ? el('div', { class: 'row' }, el('input', { id: 'code', class: 'code', inputmode: 'numeric', maxlength: '6', placeholder: '000000' }), el('button', { class: 'pri', onclick: async () => { try { await hw.agent.pair.confirm($('#code').value.trim()); await loadDevices(); say('Paired'); } catch (e) { say(e.message, true); } } }, 'Pair')) : '',
+        paired() ? el('div', { class: 'row' }, el('input', { id: 'pn', placeholder: 'Name' }), el('input', { id: 'ph', placeholder: 'Printer IP, e.g. 192.168.1.50' }), el('button', { onclick: async () => { try { await hw.agent.addNetworkPrinter($('#pn').value, $('#ph').value, 9100); await loadDevices(); say('Printer added'); } catch (e) { say(e.message, true); } } }, 'Add network printer'), el('button', { onclick: async () => { await hw.agent.pair.unpair(); draw(); } }, 'Unpair')) : '')];
+  },
   () => roleStep('receipt', 'Bill printer', 'The printer for customer bills and receipts.', ['escpos']),
   () => roleStep('label', 'Barcode label printer', 'The printer for product barcode labels (roll labels). For A4 label sheets use normal printing and your Canon or HP printer.', ['tspl', 'zpl']),
   () => [el('h2', null, 'Barcode scanner'), el('p', { class: 'mut' }, 'USB scanners that type like a keyboard need no setup. Scan any barcode now to test.'), el('div', { id: 'scanout', class: 'mut' }, 'Waiting for a scan...')],
@@ -59,6 +64,6 @@ function draw() {
   $('#back').disabled = st.i === 0; $('#next').textContent = st.i === STEPS.length - 1 ? 'Done' : 'Next'; $('#next').hidden = false;
 }
 $('#back').onclick = () => { st.i = Math.max(0, st.i - 1); st.msg = ''; draw(); };
-$('#next').onclick = async () => { if (st.i === STEPS.length - 1) { location.href = '/'; return; } st.i++; st.msg = ''; if (st.i === 2) await loadDevices(); if (st.i === 7) await loadTemplates(); draw(); };
+$('#next').onclick = async () => { if (st.i === STEPS.length - 1) { location.href = '/'; return; } st.i++; st.msg = ''; if (st.i === 1) await loadDevices(); if (st.i === 5) await loadTemplates(); draw(); };
 let scanOff = hw.scanners.subscribe((e) => { const o = $('#scanout'); if (o) o.textContent = 'Scanned ' + e.value + ' (' + e.symbology + '). The scanner works.'; });
 (async () => { await hw.agent.probe(); await loadDevices(); draw(); })();

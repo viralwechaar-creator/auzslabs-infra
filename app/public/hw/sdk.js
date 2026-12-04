@@ -56,8 +56,9 @@
     validate: core.validate,
     devices: {
       // with the agent: system printers plus the ones added by hand. Without it: empty (the browser print dialog chooses).
-      list: async () => { if (!agentSt.paired) await probe(); if (!agentSt.paired) return []; return (await ag('GET', '/v1/devices')).devices; },
-      discover: async () => { await probe(); if (!agentSt.paired) throw NEEDS_AGENT(); return (await ag('GET', '/v1/devices')).devices; },
+      list: async () => { const web = (root.auzHw.webdev ? root.auzHw.webdev.list() : []); if (!agentSt.paired) await probe(); if (!agentSt.paired) return web; return [...(await ag('GET', '/v1/devices')).devices, ...web]; },
+      discover: async () => { await probe(); const web = (root.auzHw.webdev ? root.auzHw.webdev.list() : []); if (!agentSt.paired) return web; return [...(await ag('GET', '/v1/devices')).devices, ...web]; },
+      web: { supported: () => (root.auzHw.webdev ? root.auzHw.webdev.supported() : {}), pair: (kind, o) => root.auzHw.webdev.pair(kind, o), remove: (id) => root.auzHw.webdev.remove(id) },
       // the agent cannot read a printer's real capabilities (DPI, languages); what you set for a device is what is used
       capabilities: async (id) => { const a = assign(); return Object.values(a).filter((x) => x.deviceId === id).map((x) => ({ lang: x.lang, dpi: x.dpi })); },
       // prints a short test in the language chosen for the device; nothing is claimed beyond "sent"
@@ -75,9 +76,13 @@
         const job = { id: 'job_' + (++seq), key, state: 'queued', transport: 'browser', created: new Date().toISOString(), template: template.name, error: null };
         lastKey.set(base, { t: now, job }); jobs.unshift(job); if (jobs.length > 100) jobs.pop();
         let cj = null; if (cloud) { try { const r = await cloud.rpc('hw_job_start', { p: { idemKey: key, templateId: null, source: (template.kind || '') } }); cj = r && r.data; } catch (e) { /* history is best effort */ } }
-        const done = (state, err) => { job.state = state; job.error = err || null; if (cj && cj.id && cloud) { cloud.rpc('hw_job_update', { p_id: cj.id, p_state: state === 'sent_to_agent' ? 'sent_to_spooler' : state, p_note: err || null }).catch(() => {}); } return { ...job }; };
+        const done = (state, err) => { job.state = state; job.error = err || null; if (cj && cj.id && cloud) { cloud.rpc('hw_job_update', { p_id: cj.id, p_state: state === 'sent_to_agent' || state === 'sent_to_printer' ? 'sent_to_spooler' : state, p_note: err || null }).catch(() => {}); } return { ...job }; };
         const raw = root.auzHw.raw;
-        if (deviceId && lang && raw && raw.supports(lang, template.kind)) {
+        if (deviceId && lang && raw && raw.supports(lang, template.kind) && String(deviceId).startsWith('web:') && root.auzHw.webdev) { // printer opened by the browser itself: no agent needed
+          try { const bytes = raw.encode(template, data || {}, { lang, dpi, cols }); await root.auzHw.webdev.write(deviceId, bytes); job.transport = 'web'; return done('sent_to_printer'); }
+          catch (e) { if (e.code === 'DEVICE_BUSY') return done('failed', e.message); return done('failed', e.message); }
+        }
+        if (deviceId && lang && raw && raw.supports(lang, template.kind) && !String(deviceId).startsWith('web:')) {
           if (!agentSt.paired) await probe();
           if (agentSt.paired) {
             try { const bytes = raw.encode(template, data || {}, { lang, dpi, cols }); const r = await ag('POST', '/v1/print', { deviceId, idemKey: key, format: 'raw', data: b64(bytes) }); job.transport = 'agent'; job.agentJob = r.id; return done('sent_to_agent'); }
