@@ -119,11 +119,12 @@ function printTags(vs, copies, size, designId) {
   if (size === '2up') wrap.style.setProperty('--left', g.left + 'mm');
   if (size === '2up' || size === 'a4-65' || size === 'a4-48') wrap.style.setProperty('--gap', g.gap + 'mm');
   if (size === 'a4-65' || size === 'a4-48') wrap.style.setProperty('--left', g.left + 'mm');
-  // The Oddy ST-48 sheet (a4-48) has a printed header strip above row 1 (measured by a real client against a
-  // real sheet: roughly 15-20mm before the first label actually begins, not the plain 8mm every other A4 sheet
-  // here uses) -- a bigger default top page margin so a first test print lands much closer to right; the "Shift
-  // down" field is still there on top of this for the last bit of per-printer calibration.
-  const pageRule = size === 'a4-48' ? 'A4;margin:18mm 8mm 8mm 8mm' : (size === 'a4' || size === 'a4-65') ? 'A4;margin:8mm' : size === '2up' ? (100 + g.gap) + 'mm ' + g.pitch + 'mm;margin:0' : size.replace('x', 'mm ') + 'mm;margin:0';
+  // The Oddy ST-48 sheet (a4-48) has a printed header strip above row 1 and a matching blank footer strip below
+  // the last row -- measured by the client directly against a real sheet: the header and footer are each the
+  // same height as one tag (21.1mm), not the plain 8mm every other A4 sheet here uses, and labels run edge to
+  // edge top-to-bottom with only a real left/right margin (handled by row-gap:0 above). The "Shift down" field
+  // is still there on top of this for the last bit of per-printer calibration.
+  const pageRule = size === 'a4-48' ? 'A4;margin:' + g.height + 'mm 8mm ' + g.height + 'mm 8mm' : (size === 'a4' || size === 'a4-65') ? 'A4;margin:8mm' : size === '2up' ? (100 + g.gap) + 'mm ' + g.pitch + 'mm;margin:0' : size.replace('x', 'mm ') + 'mm;margin:0';
   const st = document.createElement('style'); st.textContent = '@media print{@page{size:' + pageRule + '}}'; document.head.append(st);
   document.body.append(wrap); window.print(); setTimeout(() => { wrap.remove(); st.remove(); }, 1000);
 }
