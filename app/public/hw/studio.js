@@ -111,18 +111,31 @@ const undo = () => { if (!hist.length) return; fut.push(JSON.stringify(tpl)); tp
 const redo = () => { if (!fut.length) return; hist.push(JSON.stringify(tpl)); tpl = JSON.parse(fut.pop()); draw(); };
 function del() { push(); tpl.elements = tpl.elements.filter((e) => e.id !== sel); sel = null; draw(); }
 function dlg(html) { const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = '<div>' + html + '<p><button data-x>Close</button></p></div>'; d.addEventListener('click', (e) => { if (e.target === d || e.target.dataset.x != null) d.remove(); }); document.body.appendChild(d); return d; }
-function save(as) {
+const sb = window.supabase && window.CFG ? window.supabase.createClient(CFG.url, CFG.key) : null; let cloudId = null, cloudList = [], cloudOk = false;
+async function rpc(fn, args) { if (!sb) throw new Error('Not signed in'); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
+async function save(as) {
   const errs = core.validate(tpl); if (errs.length) return msg('Not saved: ' + errs[0]);
-  if (as) { tpl.name = tpl.name.replace(/( copy)*$/, '') + ' copy'; tplId = null; }
-  tplId = tplId || 't' + Date.now().toString(36); tpl.rev = (tpl.rev || 0) + 1; tpl.fp = undefined; localStorage.setItem('hw.tpl.' + tplId, JSON.stringify(tpl)); refreshPick(); draw(); msg('Saved');
+  if (as) { tpl.name = tpl.name.replace(/( copy)*$/, '') + ' copy'; tplId = null; cloudId = null; }
+  try { const r = await rpc('hw_template_publish', { p_id: cloudId, p: { name: tpl.name, kind: tpl.kind, doc: tpl } }); cloudId = r.id; tplId = null; await refreshPick(); draw(); msg('Saved to your account as version ' + r.version); return; }
+  catch (e) { if (!/sign|authentication|Not signed|reach|connection|offline/i.test(e.message)) return msg('Not saved: ' + e.message); }
+  tplId = tplId || 't' + Date.now().toString(36); tpl.rev = (tpl.rev || 0) + 1; localStorage.setItem('hw.tpl.' + tplId, JSON.stringify(tpl)); await refreshPick(); draw(); msg('Saved on this device only (sign in to save to your account)');
 }
-function load(id) { const raw = localStorage.getItem('hw.tpl.' + id); if (!raw) return; tplId = id; setTpl(JSON.parse(raw)); }
-function refreshPick() { $('#pick').innerHTML = '<option value="">Unsaved</option>' + keys().map((k) => { const id = k.slice(7); let n = id; try { n = JSON.parse(localStorage[k]).name; } catch {} return '<option value="' + id + '"' + (id === tplId ? ' selected' : '') + '>' + n.replace(/</g, '&lt;') + '</option>'; }).join(''); }
+async function load(v) {
+  if (v.startsWith('c:')) { try { const r = await rpc('hw_template_get', { p_id: v.slice(2), p_version: null }); cloudId = r.id; tplId = null; setTpl(r.doc); } catch (e) { msg(e.message); } return; }
+  const raw = localStorage.getItem('hw.tpl.' + v.slice(2)); if (!raw) return; tplId = v.slice(2); cloudId = null; setTpl(JSON.parse(raw));
+}
+async function refreshPick() {
+  try { cloudList = await rpc('hw_templates_list'); cloudOk = true; } catch { cloudList = []; cloudOk = false; }
+  const esc = (x) => String(x).replace(/</g, '&lt;');
+  $('#pick').innerHTML = '<option value="">Unsaved</option>' + (cloudList.length ? '<optgroup label="Your account">' + cloudList.map((t) => '<option value="c:' + t.id + '"' + (t.id === cloudId ? ' selected' : '') + '>' + esc(t.name) + ' (' + t.kind + ', v' + t.latest + ')</option>').join('') + '</optgroup>' : '')
+    + (keys().length ? '<optgroup label="This device only">' + keys().map((k) => { const id = k.slice(7); let n = id; try { n = JSON.parse(localStorage[k]).name; } catch {} return '<option value="l:' + id + '"' + (id === tplId ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup>' : '');
+  $('#msg').title = cloudOk ? '' : 'Not signed in: templates are kept on this device';
+}
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return; const a = b.dataset.a;
   if (b.dataset.add) { push(); const e = ADD[b.dataset.add](); e.id = nid(); tpl.elements.push(e); sel = e.id; draw(); }
   else if (b.dataset.field) { const e = el(); if (e && (e.type === 'text' || e.type === 'barcode' || e.type === 'qr')) { push(); const k = e.type === 'text' ? 'text' : 'value'; e[k] = (e[k] || '') + b.dataset.field; draw(); } else msg('Select a text, barcode or QR element first'); }
-  else if (a === 'new') { const d = dlg('<h3>New template</h3>' + Object.keys(PRESETS).map((n) => '<p><button data-p="' + n + '">' + n + '</button></p>').join('')); d.addEventListener('click', (e) => { const n = e.target.dataset.p; if (n) { tplId = null; setTpl(fresh(n)); refreshPick(); d.remove(); } }); }
+  else if (a === 'new') { const d = dlg('<h3>New template</h3>' + Object.keys(PRESETS).map((n) => '<p><button data-p="' + n + '">' + n + '</button></p>').join('')); d.addEventListener('click', (e) => { const n = e.target.dataset.p; if (n) { tplId = null; cloudId = null; setTpl(fresh(n)); refreshPick(); d.remove(); } }); }
   else if (a === 'save') save(false); else if (a === 'saveas') save(true); else if (a === 'undo') undo(); else if (a === 'redo') redo();
   else if (a === 'del') del(); else if (a === 'dup' || a === 'dupel') { if (!sel) return msg('Select an element'); push(); const c = JSON.parse(JSON.stringify(el())); c.id = nid(); c.x += 3; c.y += 3; tpl.elements.push(c); sel = c.id; draw(); }
   else if (a === 'preview') { try { dlg('<div style="background:#ddd;padding:10px">' + core.render(tpl, SAMPLE, { qr: (t) => { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); return Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (q.isDark(y, x) ? 1 : 0))); } }).map((s) => '<div style="margin-bottom:8px;box-shadow:0 1px 6px #0004">' + s.replace(/width="([\d.]+)mm" height="[\d.]+mm"/, (m, w) => 'style="display:block;height:auto;width:' + Math.min(w * 3.78, 700) + 'px"') + '</div>').join('') + '</div>'); } catch (e) { msg(e.message); } }
@@ -130,8 +143,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'export') { const blob = new Blob([JSON.stringify(tpl, null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = tpl.name.replace(/[^\w-]+/g, '_') + '.auztpl.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
   else if (a === 'import') $('#file').click();
 });
-$('#file').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; try { const t = JSON.parse(await f.text()); const errs = core.validate(t); if (errs.length) return msg('Import refused: ' + errs[0]); tplId = null; setTpl(t); refreshPick(); msg('Imported'); } catch { msg('That file is not a template'); } ev.target.value = ''; });
+$('#file').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; try { const t = JSON.parse(await f.text()); const errs = core.validate(t); if (errs.length) return msg('Import refused: ' + errs[0]); tplId = null; cloudId = null; setTpl(t); refreshPick(); msg('Imported'); } catch { msg('That file is not a template'); } ev.target.value = ''; });
 $('#palette').innerHTML = Object.keys(ADD).map((k) => '<button data-add="' + k + '">' + k + '</button>').join('');
 $('#fields').innerHTML = FIELDS.map((f) => '<button data-field="' + f + '">' + f.slice(2, -2) + '</button>').join('');
 refreshPick(); setTpl(fresh('Receipt 80 mm'));
-window.__studio = { get tpl() { return tpl; }, save, load };
+window.__studio = { get tpl() { return tpl; }, save, load, get cloudId() { return cloudId; } };

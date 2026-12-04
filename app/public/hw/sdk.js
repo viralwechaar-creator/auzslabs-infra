@@ -11,7 +11,14 @@
   const jobs = []; let seq = 0;
   const NEEDS_AGENT = () => { const e = new Error('This needs the AUZslab Agent on this computer. It is not installed or not paired yet.'); e.code = 'NO_AGENT'; return e; };
 
-  function pagesOf(template, data) { return core.render(template, data, deps); }
+  // Roll labels and shipping labels: one page per item (repeated qty times). Sheet labels are laid out by the renderer itself.
+  function pagesOf(template, data) {
+    if ((template.kind === 'label' || template.kind === 'shipping') && data && Array.isArray(data.items)) {
+      const out = []; for (const it of data.items) for (let i = 0; i < Math.max(1, Math.min(1000, it.qty || 1)); i++) out.push(...core.render(template, { ...data, ...it, item: it }, deps));
+      return out.length ? out : core.render(template, { ...data, item: {} }, deps);
+    }
+    return core.render(template, data, deps);
+  }
   function paper(t) { return { w: t.page.w, h: t.page.h }; }
 
   // Print through the browser dialog. One hidden frame, exact @page size, one SVG per printed page.

@@ -3,7 +3,9 @@ import { suite, assert } from '../../lib/harness.mjs';
 import { rpc } from '../../lib/api.mjs';
 import { q, USERS, PASSWORD } from '../../lib/db.mjs';
 
-export default async function run({ stack }) {
+import { newCtx } from '../../lib/common.mjs';
+
+export default async function run({ stack, browser }) {
   const s = suite('Hardware Hub', 'Templates keep every published version, other businesses see nothing, workstations never share settings, a print job is created once.');
   const login = async (email) => (await (await fetch(stack.apiBase + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: PASSWORD }) })).json()).access_token;
   const owner = await login(USERS.cafeOwner), other = await login(USERS.retailOwner), cashier = await login(USERS.acctCashier);
@@ -59,5 +61,17 @@ export default async function run({ stack }) {
     assert((await call('hw_job_update', { p_id: a.id, p_state: 'failed', p_note: 'late' })).state === 'printed_confirmed', 'final state changed');
     assert(!text(await call('hw_jobs_list', { p_limit: 10 }, other)).includes(a.id), 'job visible to another business');
   }, 'critical');
+  await s.check('AUZsStyle prints its tags with a saved custom design: one label per copy, barcode and price filled in', async () => {
+    const styOwner = await login(USERS.styOwner);
+    const label = { v: 1, kind: 'label', name: 'Custom tag', page: { w: 50, h: 25 }, elements: [{ id: 'n', type: 'text', x: 1, y: 1, w: 40, text: '{{item.name}}' }, { id: 'b', type: 'barcode', x: 1, y: 6, w: 40, h: 10, value: '{{item.barcode}}' }, { id: 'p', type: 'text', x: 1, y: 19, w: 40, text: 'Rs {{item.price}}' }] };
+    const pub = await call('hw_template_publish', { p_id: null, p: { name: 'Custom tag', kind: 'label', doc: label } }, styOwner);
+    const c = await newCtx(browser, stack, { w: 1280, h: 800 }); const page = await c.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(stack.url('teststyle', '/style.html')); await page.waitForSelector('input[type=password]', { timeout: 20000 });
+    await page.fill('input[type=email]', USERS.styOwner); await page.fill('input[type=password]', PASSWORD);
+    await page.locator('button:not(.auth-pill):not(.login2-pill)', { hasText: /sign in/i }).last().click(); await page.waitForSelector('.shell', { timeout: 20000 });
+    const r = await page.evaluate(async (id) => { const t = await rawApi('hw_template_get', { p_id: id, p_version: null }); const pages = hardware.render(t.doc, { items: [{ name: 'Test tee', barcode: 'SKU1001', price: '499', qty: 3 }, { name: 'Other', barcode: 'SKU1002', price: '99', qty: 1 }] }); return { n: pages.length, first: pages[0], has: typeof hwCustomTags }; }, pub.id);
+    assert(r.has === 'function' && r.n === 4 && /Test tee/.test(r.first) && /Rs 499/.test(r.first) && /<path d="M/.test(r.first), JSON.stringify({ n: r.n, has: r.has }));
+    assert(!errs.length, errs.join('|')); await c.close();
+  }, 'major');
   return s.done();
 }
