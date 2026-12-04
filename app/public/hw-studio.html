@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Template Studio</title>
+<link rel="stylesheet" href="/ds/auz.css"><link rel="stylesheet" href="/hw/studio.css?v=1">
+<script src="/config.js"></script><script src="/vendor/qrcode.js"></script><script src="/hw/core.js?v=1"></script><script src="/hw/sdk.js?v=1"></script></head>
+<body><div id="app" class="st">
+<header class="tb">
+  <b class="ttl">Template Studio</b>
+  <select id="pick" aria-label="Template"></select>
+  <button data-a="new">New</button><button data-a="save">Save</button><button data-a="saveas">Save as</button>
+  <span class="sp"></span>
+  <button data-a="undo" title="Undo">Undo</button><button data-a="redo" title="Redo">Redo</button><button data-a="dup">Duplicate</button>
+  <button data-a="preview">Preview</button><button data-a="print" class="pri">Test print</button>
+  <button data-a="export">Export</button><button data-a="import">Import</button><input id="file" type="file" accept="application/json" hidden>
+</header>
+<aside class="lp"><h3>Add</h3><div id="palette"></div><h3>Data fields</h3><div id="fields"></div></aside>
+<main class="cv"><div class="bar"><label>Zoom <input id="zoom" type="range" min="1" max="8" step="0.25" value="3"></label><label><input id="grid" type="checkbox" checked> Grid</label><label><input id="snap" type="checkbox" checked> Snap to 1 mm</label><span id="msg" role="status"></span></div>
+<div class="scroll"><div id="stage"></div></div></main>
+<aside class="rp"><h3>Template</h3><div id="tplprops"></div><h3>Element</h3><div id="props"><p class="mut">Select something on the page.</p></div></aside>
+</div><script src="/hw/studio.js?v=1"></script></body></html>
