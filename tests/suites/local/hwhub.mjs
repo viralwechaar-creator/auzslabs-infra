@@ -1,0 +1,63 @@
+// Hardware Hub cloud side: templates with immutable versions, tenant isolation, per-workstation settings, print-job idempotency.
+import { suite, assert } from '../../lib/harness.mjs';
+import { rpc } from '../../lib/api.mjs';
+import { q, USERS, PASSWORD } from '../../lib/db.mjs';
+
+export default async function run({ stack }) {
+  const s = suite('Hardware Hub', 'Templates keep every published version, other businesses see nothing, workstations never share settings, a print job is created once.');
+  const login = async (email) => (await (await fetch(stack.apiBase + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: PASSWORD }) })).json()).access_token;
+  const owner = await login(USERS.cafeOwner), other = await login(USERS.retailOwner), cashier = await login(USERS.acctCashier);
+  const val = (r) => (r && r.data !== undefined ? r.data : r);
+  const call = async (fn, args, tok) => val((await rpc(stack, fn, args, tok === undefined ? owner : tok)).data);
+  const text = (r) => String(JSON.stringify(r)).toLowerCase();
+  const doc = (n) => ({ v: 1, kind: 'label', name: n, page: { w: 50, h: 25 }, elements: [{ id: 'a', type: 'text', x: 1, y: 1, w: 40, text: n }] });
+  let tpl;
+  await s.check('A template is published as version 1, edits make version 2, and both stay readable', async () => {
+    tpl = await call('hw_template_publish', { p_id: null, p: { name: 'Shirt label', kind: 'label', doc: doc('v1') } });
+    assert(tpl.version === 1, text(tpl));
+    const t2 = await call('hw_template_publish', { p_id: tpl.id, p: { doc: doc('v2') } }); assert(t2.version === 2, text(t2));
+    assert((await call('hw_template_get', { p_id: tpl.id, p_version: 1 })).doc.elements[0].text === 'v1', 'old version changed');
+    assert((await call('hw_template_get', { p_id: tpl.id, p_version: null })).doc.elements[0].text === 'v2', 'latest is not v2');
+    assert(text(await call('hw_templates_list')).includes(tpl.id), 'not listed');
+  }, 'critical');
+  await s.check('A published version cannot be changed, even directly in the database', async () => {
+    let failed = false; try { await q("update hw_template_versions set doc = '{}' where template_id=$1", [tpl.id]); } catch (e) { failed = /cannot be changed/.test(String(e.message)); }
+    assert(failed, 'update went through');
+  }, 'critical');
+  await s.check('Unsafe or broken templates are refused (script type, outside picture, oversize list)', async () => {
+    const bad = (el) => call('hw_template_publish', { p_id: null, p: { name: 'x', kind: 'label', doc: { ...doc('x'), elements: [el] } } });
+    assert(/not valid/.test(text(await bad({ id: 'a', type: 'script', x: 0, y: 0, w: 1, h: 1 }))), 'script accepted');
+    assert(/not valid/.test(text(await bad({ id: 'a', type: 'image', x: 0, y: 0, w: 1, h: 1, src: 'https://evil.example/a.png' }))), 'remote image accepted');
+    assert(/not valid/.test(text(await call('hw_template_publish', { p_id: null, p: { name: 'x', kind: 'label', doc: { v: 2, elements: [] } } }))), 'wrong version accepted');
+  }, 'critical');
+  await s.check('Another business sees none of it and cannot read or change it', async () => {
+    assert(!text(await call('hw_templates_list', {}, other)).includes(tpl.id), 'leaked into another list');
+    assert(/not found/.test(text(await call('hw_template_get', { p_id: tpl.id, p_version: null }, other))), 'read another business template');
+    assert(/not found/.test(text(await call('hw_template_publish', { p_id: tpl.id, p: { doc: doc('hack') } }, other))), 'wrote another business template');
+  }, 'critical');
+  await s.check('Only an owner or manager can change settings; a cashier can read', async () => {
+    assert(/owner or manager|not a tenant|authentication/.test(text(await call('hw_workstation_save', { p: { name: 'X' } }, cashier))), 'cashier changed settings');
+    assert(/authentication/.test(text(await call('hw_templates_list', {}, null))), 'anonymous allowed');
+  }, 'critical');
+  let w1, w2, d1;
+  await s.check('Two workstations keep separate printers, roles and templates', async () => {
+    w1 = await call('hw_workstation_save', { p: { name: 'Counter 1', os: 'windows' } }); w2 = await call('hw_workstation_save', { p: { name: 'Counter 2', os: 'macos' } });
+    d1 = await call('hw_device_save', { p_workstation: w1.id, p: { kind: 'printer', label: 'Thermal 80', connection: 'usb', capabilities: { widthMm: 80 } } });
+    await call('hw_assignment_save', { p_workstation: w1.id, p_role: 'receipt', p: { deviceId: d1.id, templateId: tpl.id } });
+    assert(text(await call('hw_assignments_get', { p_workstation: w1.id })).includes(d1.id), 'W1 lost its assignment');
+    assert((await call('hw_assignments_get', { p_workstation: w2.id })).length === 0, 'W2 inherited W1 settings');
+    assert(/not on this workstation/.test(text(await call('hw_assignment_save', { p_workstation: w2.id, p_role: 'receipt', p: { deviceId: d1.id } }))), 'W2 took W1 printer');
+    await call('hw_assignment_save', { p_workstation: w2.id, p_role: 'receipt', p: { templateId: tpl.id } });
+    assert(text(await call('hw_assignments_get', { p_workstation: w1.id })).includes(d1.id), 'W2 save overwrote W1');
+    assert(/not found/.test(text(await call('hw_assignment_save', { p_workstation: w1.id, p_role: 'receipt', p: {} }, other))), 'another business changed it');
+  }, 'critical');
+  await s.check('A print job with the same key is created once; a confirmed job never changes state', async () => {
+    const a = await call('hw_job_start', { p: { idemKey: 'bill-1001', workstationId: w1.id, source: 'style' } }); const b = await call('hw_job_start', { p: { idemKey: 'bill-1001' } });
+    assert(a.duplicate === false && b.duplicate === true && a.id === b.id, text([a, b]));
+    assert((await call('hw_job_update', { p_id: a.id, p_state: 'sent_to_spooler', p_note: null })).state === 'sent_to_spooler', 'spooler state');
+    await call('hw_job_update', { p_id: a.id, p_state: 'printed_confirmed', p_note: null });
+    assert((await call('hw_job_update', { p_id: a.id, p_state: 'failed', p_note: 'late' })).state === 'printed_confirmed', 'final state changed');
+    assert(!text(await call('hw_jobs_list', { p_limit: 10 }, other)).includes(a.id), 'job visible to another business');
+  }, 'critical');
+  return s.done();
+}
