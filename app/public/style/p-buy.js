@@ -33,28 +33,30 @@ page('buy', {
       const paintReg = () => clear(host).append(h('div', { class: 'grid' },
         h('div', { class: 'kpis' }, kpi(t('Taxable value'), inr(reg.totals.taxable || 0, 0)), kpi('CGST', inr(reg.totals.cgst || 0, 0)), kpi('SGST', inr(reg.totals.sgst || 0, 0)), kpi('IGST', inr(reg.totals.igst || 0, 0)), kpi(t('Input tax credit'), inr(reg.totals.itc || 0, 0), (reg.totals.bills || 0) + ' ' + t('purchases'))),
         h('button', { class: 'btn', type: 'button', onclick: () => csvDownload('purchase-register-' + BR.from + '-' + BR.to + '.csv', [['Date', 'Invoice', 'Supplier', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total', 'Status']].concat((reg.bills || []).map((x) => [fmtDT(x.at), x.invoiceNo || '', x.supplier || '', x.taxableValue, x.cgst, x.sgst, x.igst, x.total, x.status]))) }, icon('download', 18), t('Export CSV')),
-        h('div', { class: 'list' }, (reg.bills || []).length ? reg.bills.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + t('Taxable') + ' ' + inr(p.taxableValue, 0) + ' · ' + t('ITC') + ' ' + inr(p.cgst + p.sgst + p.igst, 0), value: inr(p.total), valueSub: p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet({ id: p.id }) })) : [empty('box', t('No purchases in this period'))])));
+        h('div', { class: 'list' }, (reg.bills || []).length ? reg.bills.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + t('Taxable') + ' ' + inr(p.taxableValue, 0) + ' · ' + t('ITC') + ' ' + inr(p.cgst + p.sgst + p.igst, 0), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet({ id: p.id }, () => v.refresh()) })) : [empty('box', t('No purchases in this period'))])));
       root.insertBefore(rangePicker(BR, async () => { Object.assign(reg, await api('sty_purchase_register', { p: { from: BR.from, to: BR.to } }) || { bills: [], totals: {} }); paintReg(); }, ['week', 'month', '30', '90', 'custom']), host);
       paintReg();
     } else {
       const list = await api('sty_list_purchases', { p_limit: 60 }) || [];
       const total = list.reduce((a, p) => a + p.total, 0), unpaid = list.reduce((a, p) => a + (p.total - p.paid), 0);
       clear(host).append(h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('Bought'), inr(total, 0), list.length + ' ' + t('purchases')), kpi(t('Unpaid'), inr(unpaid, 0), '', null, unpaid > 0 ? 'neg' : '')),
-        h('div', { class: 'list' }, list.length ? list.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + p.units + ' ' + t('Units'), value: inr(p.total), valueSub: p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet(p) })) : [empty('box', t('No purchases yet'), t('Receive stock to see it here.'))])));
+        h('div', { class: 'list' }, list.length ? list.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + p.units + ' ' + t('Units'), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet(p, () => v.refresh()) })) : [empty('box', t('No purchases yet'), t('Receive stock to see it here.'))])));
     }
   },
 });
 // A formal GST purchase bill: fetched fresh from sty_purchase_detail so the HSN/tax breakup is always
 // correct, even from a list row (sty_list_purchases/sty_purchase_register) that only carries a summary.
-async function purchaseSheet(p0) {
+async function purchaseSheet(p0, done) {
   let p;
   try {
     p = await api('sty_purchase_detail', { p_id: p0.id });
     if (!p) throw new Error(t('Purchase not found'));
   } catch (e) { return fail(e); }
   const gstSplit = (p.cgst > 0 || p.sgst > 0 || p.igst > 0);
-  sheet({ title: (p.supplier?.name || t('Purchase')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), closeLabel: t('Done'), body: h('div', { class: 'grid' },
-    h('div', { class: 'muted small' }, [fmtDT(p.at), t(p.status === 'paid' ? 'Paid' : p.status === 'part' ? 'Part paid' : 'Unpaid')].join(' · ')),
+  const cancelled = p.status === 'cancelled';
+  const s = sheet({ title: (p.supplier?.name || t('Purchase')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), closeLabel: t('Done'), body: h('div', { class: 'grid' },
+    h('div', { class: 'muted small' }, [fmtDT(p.at), cancelled ? t('Cancelled') : t(p.status === 'paid' ? 'Paid' : p.status === 'part' ? 'Part paid' : 'Unpaid')].join(' · ')),
+    cancelled ? h('div', { class: 'muted small' }, t('Cancelled') + (p.cancelledAt ? ' ' + fmtDT(p.cancelledAt) : '') + (p.cancelReason ? ' · ' + p.cancelReason : '')) : null,
     p.note ? h('p', { class: 'muted small' }, p.note) : null,
     p.supplier && p.supplier.gstin ? h('div', { class: 'muted small' }, t('Supplier GSTIN') + ' ' + p.supplier.gstin) : null,
     p.buyerGstin ? h('div', { class: 'muted small' }, t('Your GSTIN') + ' ' + p.buyerGstin) : null,
@@ -64,7 +66,23 @@ async function purchaseSheet(p0) {
     gstSplit && p.igst <= 0 ? h('div', { class: 'kv' }, h('span', null, 'CGST'), h('b', { class: 'num' }, inr(p.cgst))) : null,
     gstSplit && p.igst <= 0 ? h('div', { class: 'kv' }, h('span', null, 'SGST'), h('b', { class: 'num' }, inr(p.sgst))) : null,
     gstSplit && p.igst > 0 ? h('div', { class: 'kv' }, h('span', null, 'IGST'), h('b', { class: 'num' }, inr(p.igst))) : null,
-    h('div', { class: 'kv' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(p.total))), h('div', { class: 'kv' }, h('span', null, t('Paid')), h('b', { class: 'num' }, inr(p.paid)))) });
+    h('div', { class: 'kv' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(p.total))), h('div', { class: 'kv' }, h('span', null, t('Paid')), h('b', { class: 'num' }, inr(p.paid))),
+    !cancelled && can('sty_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+      if (p.paid > 0) { toast(t('This purchase has payments recorded against it; record a refund or adjust the payment first'), { err: true }); return; }
+      const r = await cancelPurchaseSheet(); if (!r) return;
+      try { await api('sty_cancel_purchase', { p_id: p.id, p_reason: r.reason, p_restock: r.restock }); } catch (e) { return fail(e); }
+      s.close(); toast(r.restock ? t('Purchase cancelled, stock taken back out') : t('Purchase cancelled')); done && done();
+    } }, icon('trash', 18), t('Cancel purchase')) : null) });
+}
+// cancel a purchase: a reason, and whether the stock it added should be taken back out (leave it unticked if the
+// stock has already moved on, e.g. sold or transferred, so cancelling doesn't push it negative).
+function cancelPurchaseSheet() {
+  return new Promise((res) => {
+    const i = input({ placeholder: t('Reason') }); const back = h('input', { type: 'checkbox', checked: true });
+    sheet({ title: t('Cancel this purchase?'), onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid' }, field(t('Reason'), i),
+      h('label', { class: 'swrow' }, h('div', { class: 'grow' }, h('div', null, t('Take the stock it added back out')), h('div', { class: 'muted small' }, t('Untick if that stock has already been sold or moved on'))), back)),
+      actions: [{ label: t('Confirm'), danger: true, onclick: (close) => { res({ reason: i.value.trim(), restock: back.checked }); close('ok'); } }] });
+  });
 }
 function supplierForm(s, done) {
   const f = { name: input({ value: s ? s.name : '' }), phone: input({ value: s ? s.phone || '' : '', mode: 'tel' }), gstin: input({ value: s ? s.gstin || '' : '' }), contact: input({ value: s ? s.contact || '' : '' }),
