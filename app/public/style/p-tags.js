@@ -76,14 +76,17 @@ function tagsSheet(styles, onlyVariant, preset) {
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll(() => 0) }, t('Clear')), seeAll);
   dsel.onchange = () => { try { localStorage.setItem('sty.tagDesign', dsel.value); } catch (e) {} paintPrev(); };
   const geo = tagGeo(); const gapI = input({ type: 'number', mode: 'decimal', value: geo.gap }); const leftI = input({ type: 'number', mode: 'decimal', value: geo.left }); const topI = input({ type: 'number', mode: 'decimal', value: geo.top }); const pitchI = input({ type: 'number', mode: 'decimal', value: geo.pitch }); const heightI = input({ type: 'number', mode: 'decimal', value: geo.height });
-  const geoBox = h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Gap between the two labels (mm)'), gapI)), h('div', { class: 'grow' }, field(t('Shift right (mm, negative = left)'), leftI)), h('div', { class: 'grow' }, field(t('Shift down (mm, negative = up)'), topI)), h('div', { class: 'grow' }, field(t('Row step (mm, keep equal to the printer paper height)'), pitchI)), h('div', { class: 'grow' }, field(t('Tag height (mm, smaller if the top or bottom is cut)'), heightI)));
+  const gapField = field(t('Gap between labels (mm)'), gapI);
+  const geoBox = h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, gapField), h('div', { class: 'grow' }, field(t('Shift right (mm, negative = left)'), leftI)), h('div', { class: 'grow' }, field(t('Shift down (mm, negative = up)'), topI)), h('div', { class: 'grow' }, field(t('Row step (mm, keep equal to the printer paper height)'), pitchI)), h('div', { class: 'grow' }, field(t('Tag height (mm, smaller if the top or bottom is cut)'), heightI)));
   const saveGeo = () => { try { localStorage.setItem('sty.tagGeo', JSON.stringify({ gap: N(gapI.value), left: N(leftI.value), top: N(topI.value), pitch: N(pitchI.value), height: N(heightI.value) })); } catch (e) {} }; heightI.oninput = saveGeo; gapI.oninput = saveGeo; leftI.oninput = saveGeo; topI.oninput = saveGeo; pitchI.oninput = saveGeo;
   const showGeo = () => {
-    geoBox.style.display = (size.value === '2up' || size.value === 'a4-65' || size.value === 'a4-48') ? '' : 'none';
-    // gap and row-step only mean anything for the 2-across roll (a discrete page per pair of
-    // labels); the 65-tag and 48-tag A4 sheets are each one continuous grid, so only shift/height apply to them.
-    const onlyFor2up = (size.value === 'a4-65' || size.value === 'a4-48') ? 'none' : '';
-    gapI.closest('.grow').style.display = onlyFor2up; pitchI.closest('.grow').style.display = onlyFor2up;
+    const isGrid = size.value === 'a4-65' || size.value === 'a4-48';
+    geoBox.style.display = (size.value === '2up' || isGrid) ? '' : 'none';
+    // Row step only means anything for the 2-across roll (a discrete page per pair of labels, where the
+    // printer's own paper-feed step matters); the 65-tag and 48-tag A4 sheets are one continuous grid, where
+    // the gap still means something real (spacing between adjacent labels) but row step does not.
+    pitchI.closest('.grow').style.display = isGrid ? 'none' : '';
+    gapField.closest('.grow').style.display = '';
   };
   // 65-tag labels are ~21.2mm tall, 48-tag (Oddy ST-48) labels are ~21.1mm tall -- if the height
   // field is still at the shared 25mm default (never customised), nudge it once so a first test
@@ -113,7 +116,8 @@ function printTags(vs, copies, size, designId) {
   if (size === '2up') { for (let i = 0; i < made.length; i += 2) { const pg = h('div', { class: 'tagpage' }); pg.append(made[i]); if (made[i + 1]) pg.append(made[i + 1]); wrap.append(pg); } } else made.forEach((n) => wrap.append(n));
   if (!wrap.childNodes.length) return toast(t('Nothing to print'), { err: true });
   const g = tagGeo(); wrap.style.setProperty('--top', g.top + 'mm'); wrap.style.setProperty('--pitch', g.pitch + 'mm'); wrap.style.setProperty('--tagh', g.height + 'mm');
-  if (size === '2up') { wrap.style.setProperty('--gap', g.gap + 'mm'); wrap.style.setProperty('--left', g.left + 'mm'); }
+  if (size === '2up') wrap.style.setProperty('--left', g.left + 'mm');
+  if (size === '2up' || size === 'a4-65' || size === 'a4-48') wrap.style.setProperty('--gap', g.gap + 'mm');
   if (size === 'a4-65' || size === 'a4-48') wrap.style.setProperty('--left', g.left + 'mm');
   // The Oddy ST-48 sheet (a4-48) has a printed header strip above row 1 (measured by a real client against a
   // real sheet: roughly 15-20mm before the first label actually begins, not the plain 8mm every other A4 sheet
