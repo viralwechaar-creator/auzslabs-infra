@@ -113,7 +113,13 @@
 .rc-pwr{text-align:center;margin-top:8px;font-size:10px;opacity:.6}.rc-pwr a{color:inherit;text-decoration:underline}
 /* Formal tax-invoice template: item-wise grid + a signatory line, bigger box than a thermal receipt */
 .rc-formal{max-width:420px;font-size:12px}.rc-tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut,#888);margin-top:3px}
-.rc-thead,.rc-tr{display:grid;grid-template-columns:1fr 40px 32px 60px 50px 64px;gap:6px;align-items:baseline}
+.rc-thead{display:grid;grid-template-columns:1fr 40px 32px 60px 50px 64px;gap:6px;align-items:baseline}
+/* end, not baseline: a line with a struck MRP makes the Rate cell two lines tall (MRP above, the bold rate
+   below) -- baseline aligned every other single-line cell (Qty/Tax/Amount) to that first, small MRP line,
+   floating the actual bold rate on its own row with nothing lined up against it. Aligning to the end of the
+   row instead puts Qty/Tax/Amount level with the rate that matters, which is also right for an ordinary
+   single-line row (end and baseline look the same there). */
+.rc-tr{display:grid;grid-template-columns:1fr 40px 32px 60px 50px 64px;gap:6px;align-items:end}
 .rc-thead{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut,#888);padding-bottom:3px;border-bottom:1px solid var(--sep,#ddd)}
 .rc-tr{padding:2px 0}.rc-tr .num{text-align:right}
 .rc-sig{margin-top:14px;text-align:right;font-size:11px}
