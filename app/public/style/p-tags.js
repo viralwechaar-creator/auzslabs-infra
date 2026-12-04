@@ -74,11 +74,34 @@ function tagsSheet(styles, onlyVariant, preset) {
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll(() => 1) }, t('1 each')),
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll((x) => (copies[x.id] || 0) + 1) }, '+1 ' + t('all')),
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll(() => 0) }, t('Clear')), seeAll);
-  dsel.onchange = () => { try { localStorage.setItem('sty.tagDesign', dsel.value); } catch (e) {} paintPrev(); };
+  dsel.onchange = () => { try { localStorage.setItem('sty.tagDesign', dsel.value); } catch (e) {} paintPrev(); paintSheet(); };
   const geo = tagGeo(); const gapI = input({ type: 'number', mode: 'decimal', value: geo.gap }); const leftI = input({ type: 'number', mode: 'decimal', value: geo.left }); const topI = input({ type: 'number', mode: 'decimal', value: geo.top }); const pitchI = input({ type: 'number', mode: 'decimal', value: geo.pitch }); const heightI = input({ type: 'number', mode: 'decimal', value: geo.height });
   const gapField = field(t('Gap between labels (mm)'), gapI);
   const geoBox = h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, gapField), h('div', { class: 'grow' }, field(t('Shift right (mm, negative = left)'), leftI)), h('div', { class: 'grow' }, field(t('Shift down (mm, negative = up)'), topI)), h('div', { class: 'grow' }, field(t('Row step (mm, keep equal to the printer paper height)'), pitchI)), h('div', { class: 'grow' }, field(t('Tag height (mm, smaller if the top or bottom is cut)'), heightI)));
-  const saveGeo = () => { try { localStorage.setItem('sty.tagGeo', JSON.stringify({ gap: N(gapI.value), left: N(leftI.value), top: N(topI.value), pitch: N(pitchI.value), height: N(heightI.value) })); } catch (e) {} }; heightI.oninput = saveGeo; gapI.oninput = saveGeo; leftI.oninput = saveGeo; topI.oninput = saveGeo; pitchI.oninput = saveGeo;
+  // A scaled, on-screen mimic of the whole printed sheet -- built from the exact same grid CSS and geometry
+  // (--gap/--left/--top/--tagh) printing itself uses, with a dashed outline added to each tag purely for this
+  // preview (real print has no such outline) so the label's own box, the shift, and the page margins can all be
+  // checked and adjusted here with no printer and no paper, before committing to a real print.
+  const sheetHost = h('div', { style: { display: 'none', justifyContent: 'center', margin: '10px 0', overflow: 'auto' } });
+  let showSheet = false;
+  const paintSheet = () => {
+    clear(sheetHost);
+    if (!showSheet) return;
+    const isGrid = size.value === 'a4-65' || size.value === 'a4-48';
+    if (!isGrid) { sheetHost.append(h('div', { class: 'muted small' }, t('Full sheet preview is only available for the A4 label sheets.'))); return; }
+    if (!vs.length) { sheetHost.append(h('div', { class: 'muted small' }, t('Nothing to preview'))); return; }
+    const g2 = tagGeo();
+    const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0];
+    const n = size.value === 'a4-48' ? 48 : 65;
+    const topBottom = size.value === 'a4-48' ? g2.height : 8;
+    const page = h('div', { style: { width: '210mm', height: '297mm', background: '#fff', boxShadow: '0 0 0 1px var(--sep2, rgba(0,0,0,.25)), 0 2px 14px rgba(0,0,0,.18)', flex: 'none', zoom: '0.42', boxSizing: 'border-box', padding: topBottom + 'mm 8mm', overflow: 'hidden' } });
+    const grid = h('div', { class: 'tags tags-' + size.value });
+    grid.style.setProperty('--tagh', g2.height + 'mm'); grid.style.setProperty('--gap', g2.gap + 'mm'); grid.style.setProperty('--left', g2.left + 'mm'); grid.style.setProperty('--top', g2.top + 'mm');
+    for (let i = 0; i < n; i++) { const node = d.build(vs[i % vs.length], shop); node.style.outline = '.4mm dashed #c00'; node.style.outlineOffset = '-.2mm'; grid.append(node); }
+    page.append(grid); sheetHost.append(page);
+  };
+  const sheetBtn = h('button', { class: 'btn sm', type: 'button', onclick: () => { showSheet = !showSheet; sheetBtn.textContent = showSheet ? t('Hide full sheet preview') : t('Preview full sheet (no printer needed)'); sheetHost.style.display = showSheet ? 'flex' : 'none'; paintSheet(); } }, t('Preview full sheet (no printer needed)'));
+  const saveGeo = () => { try { localStorage.setItem('sty.tagGeo', JSON.stringify({ gap: N(gapI.value), left: N(leftI.value), top: N(topI.value), pitch: N(pitchI.value), height: N(heightI.value) })); } catch (e) {} paintSheet(); }; heightI.oninput = saveGeo; gapI.oninput = saveGeo; leftI.oninput = saveGeo; topI.oninput = saveGeo; pitchI.oninput = saveGeo;
   const showGeo = () => {
     const isGrid = size.value === 'a4-65' || size.value === 'a4-48';
     geoBox.style.display = (size.value === '2up' || isGrid) ? '' : 'none';
@@ -87,6 +110,8 @@ function tagsSheet(styles, onlyVariant, preset) {
     // the gap still means something real (spacing between adjacent labels) but row step does not.
     pitchI.closest('.grow').style.display = isGrid ? 'none' : '';
     gapField.closest('.grow').style.display = '';
+    sheetBtn.style.display = isGrid ? '' : 'none';
+    if (!isGrid && showSheet) { showSheet = false; sheetHost.style.display = 'none'; sheetBtn.textContent = t('Preview full sheet (no printer needed)'); }
   };
   // 65-tag labels are ~21.2mm tall, 48-tag (Oddy ST-48) labels are ~21.1mm tall -- if the height
   // field is still at the shared 25mm default (never customised), nudge it once so a first test
@@ -101,10 +126,11 @@ function tagsSheet(styles, onlyVariant, preset) {
   size.onchange = () => {
     try { localStorage.setItem('sty.tagSize', size.value); } catch (e) {}
     nudgeHeight();
-    showGeo(); paintPrev(); sum();
-  }; nudgeHeight(); showGeo(); paintPrev(); sum();
+    showGeo(); paintPrev(); paintSheet(); sum();
+  }; nudgeHeight(); showGeo(); paintPrev(); paintSheet(); sum();
   sheet({ title: t('Print tags'), full: true, body: h('div', { class: 'grid' },
       prev, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), geoBox,
+      sheetBtn, sheetHost,
       h('div', { class: 'muted small' }, t('Set how many tags to print for each item. Every item has its own barcode. Tags print item by item, in this list order.')), h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted small' }, t('Total tags')), total), note, quick, all, rows),
     actions: [{ label: t('Print'), primary: true, onclick: () => { printTags(vs, copies, size.value, dsel.value); return false; } }] });
 }
