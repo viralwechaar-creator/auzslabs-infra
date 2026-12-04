@@ -535,7 +535,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .tag-sb .sb-top{display:flex;justify-content:space-between;align-items:baseline;font-size:5.6pt;font-weight:700;letter-spacing:.03em;line-height:1;flex:0 0 auto;white-space:nowrap;overflow:hidden}
 .tag-sb .sb-nm{font-size:5pt;font-weight:500;line-height:1.1;flex:0 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.2mm}
 .tag-sb .sb-bc{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;margin:.4mm 0}
-.tag-sb .sb-bc svg{max-width:100%;max-height:100%;width:auto;height:100%;display:block}
+.tag-sb .sb-bc svg{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
 .tag-sb .sb-ft{display:flex;justify-content:space-between;align-items:baseline;font-size:4.6pt;line-height:1;flex:0 0 auto}
 .tag-sb .sb-ft b{font-size:9.5pt;font-weight:700}
 .tags-38x25 .tag-sb{width:38mm}.tags-a4 .tag-sb{width:auto;height:27mm;page-break-after:auto;break-after:auto;border:.2mm dashed #ccc}
