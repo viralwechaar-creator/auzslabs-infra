@@ -401,6 +401,14 @@ async function printDoc(r) {
     doc: { type: d.doc_type, number: d.number.startsWith('DRAFT') ? 'DRAFT' : d.number, date: d.doc_date, due_date: d.due_date, party_name: d.party_name, party_gstin: d.party_gstin, billing_address: d.billing_address, place_of_supply: d.place_of_supply, reverse_charge: d.reverse_charge, discount: d.discount, party_phone: (r.party || {}).phone || '',
       taxable: d.taxable, cgst: d.cgst, sgst: d.sgst, igst: d.igst, cess: d.cess, roundoff: d.roundoff, total: d.total, paid: d.paid, notes: d.notes, terms: d.terms, cancelled: d.status === 'cancelled' },
     lines: r.lines.map((l) => ({ n: l.line_no, description: l.description, hsn: l.hsn, qty: l.qty, unit: l.unit, rate: l.rate, disc_amt: l.disc_amt, tax_rate: l.tax_rate, taxable: l.taxable, tax: Number(l.cgst) + Number(l.sgst) + Number(l.igst) + Number(l.cess), total: l.total, mrp: (pm[l.product_id] || {}).mrp })), einvoice: r.einvoice && r.einvoice.status === 'generated' ? r.einvoice : null };
+  if (window.auzHw && window.auzHw.appprint) { // a design made in the Template Studio for this computer, if one is chosen
+    const m = auzHw.appprint.money, c = (d.party_name || ''); const bal = Number(d.total) - Number(d.paid || 0);
+    const hwData = { shop: { name: data.org.name, address: [o.address, o.city, o.pincode].filter(Boolean).join(', '), phone: o.phone || '', gstin: o.gstin || '', footer: o.invoice_footer || '' }, no: data.doc.number, date: d.doc_date, due: d.due_date || '',
+      customer: { name: c, gstin: d.party_gstin || '', address: d.billing_address || '', phone: (r.party || {}).phone || '' },
+      lines: data.lines.map((l) => ({ name: l.description, hsn: l.hsn || '', qty: l.qty, unit: l.unit || '', rate: m(l.rate), tax_rate: l.tax_rate, amt: m(l.total) })),
+      subtotal: m(d.taxable), cgst: m(d.cgst), sgst: m(d.sgst), igst: m(d.igst), discount: Number(d.discount) > 0 ? m(d.discount) : '', total: m(d.total), paid: m(d.paid), balance: bal > 0.005 ? m(bal) : '', notes: d.notes || '', terms: d.terms || '' };
+    if (await auzHw.appprint.print('ledger', sb, hwData, 'doc-' + d.id + '-' + (d.number || ''))) return;
+  }
   let ps = $('#printSheet'); if (!ps) { ps = h('div', { id: 'printSheet', class: 'print-only' }); document.body.append(ps); }
   const node = invoiceSheetNode(data);
   clear(ps).append(node);

@@ -278,6 +278,21 @@ async function waShareSale(s) {
   const url = 'https://wa.me/' + d + '?text=' + encodeURIComponent(text);
   if (tab) tab.location = url; else window.open(url, '_blank');
 }
+// Print the sale on the printer of this computer: the design chosen in Settings, else a built-in 80 mm receipt.
+const MOB_RECEIPT = { v: 1, kind: 'receipt', name: 'Receipt 80 mm', page: { w: 80, h: null, margin: { t: 3, b: 4 } }, elements: [
+  { id: 's', type: 'text', x: 4, y: 3, w: 72, text: '{{shop.name}}', size: 12, bold: 1, align: 'center' }, { id: 'a', type: 'text', x: 4, y: 9, w: 72, text: '{{shop.address}}', size: 7, align: 'center', maxLines: 2 },
+  { id: 'n', type: 'text', x: 4, y: 16, w: 72, text: 'Bill {{no}}  {{date}}', size: 8, align: 'center' },
+  { id: 't', type: 'table', x: 4, y: 23, w: 72, rows: 'lines', size: 8, cols: [{ label: 'Item', field: 'name', w: 40 }, { label: 'Qty', field: 'qty', w: 10, align: 'right' }, { label: 'Amt', field: 'amt', w: 22, align: 'right' }] },
+  { id: 'g', type: 'text', x: 4, y: 31, w: 72, text: 'TOTAL {{total}}', size: 11, bold: 1, align: 'right' }, { id: 'f', type: 'text', x: 4, y: 38, w: 72, text: '{{shop.footer}}', size: 8, align: 'center' }] };
+async function printSale(s) {
+  const st = (S.ctx && S.ctx.settings) || {}; const m = auzHw.appprint.money;
+  const data = { shop: { name: st.shopName || '', address: st.address || '', phone: st.phone || '', footer: st.billFooter || t('thankYou') }, no: s.bill_no || '', date: new Date(s.created_at || s.at || Date.now()).toLocaleString('en-GB'),
+    customer: { name: s.customer_name || '', phone: s.customer_phone || '' }, lines: (s.items || []).map((it) => ({ name: it.name, qty: it.qty, rate: m(it.price), amt: m(it.price * it.qty) })), total: m(s.total) };
+  const key = 'mobsale-' + (s.id || s.bill_no);
+  if (await auzHw.appprint.print('mob', sb, data, key)) return;
+  const j = await hardware.print.submit({ template: MOB_RECEIPT, data, idempotencyKey: key + '-std' });
+  if (j.state === 'failed') toast(j.error || t('Could not print'));
+}
 function saleDetailSheet(v, s) {
   sheet({
     title: s.bill_no || t('sell'),
@@ -287,7 +302,7 @@ function saleDetailSheet(v, s) {
       h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('b', null, t('total')), h('b', null, money(s.total)))),
       s.customer_name ? h('div', { class: 'small muted' }, s.customer_name + (s.customer_phone ? ' · ' + s.customer_phone : '')) : null,
     ),
-    actions: [!s.voided ? { label: t('shareWhatsApp'), onclick: async () => { await waShareSale(s); return false; } } : null].concat(can('mob_manage') && !s.voided ? [{ label: t('voidSale'), danger: true, onclick: async (close) => {
+    actions: [{ label: t('Print'), onclick: async () => { await printSale(s); return false; } }, !s.voided ? { label: t('shareWhatsApp'), onclick: async () => { await waShareSale(s); return false; } } : null].concat(can('mob_manage') && !s.voided ? [{ label: t('voidSale'), danger: true, onclick: async (close) => {
       const ok = await confirmBox(t('voidSale'), t('confirmVoid'), t('voidSale'), true);
       if (!ok) return false;
       await api('mob_void_sale', { p_sale_id: s.id, p_reason: null });

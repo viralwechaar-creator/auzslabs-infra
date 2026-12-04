@@ -16,6 +16,7 @@ async function renderSettings(v) {
     isOwner ? profitShareCard(v) : null,
     isOwner ? navCard(v) : null,
     isOwner ? receiptStyleCard(v) : null,
+    section(t('Printing on this computer'), auzHw.appprint.picker('mob', sb, ['receipt', 'invoice', 'label', 'sheet'], 'Design')),
     isOwner ? h('div', { class: 'list' }, liRow({ icon: 'gear', title: t('staffSeeRates'), right: h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: !!s.staffSeePurchaseRates, onchange: async (e) => { await api('mob_save_settings', { p: { staffSeePurchaseRates: e.target.checked } }); S.ctx = await api('mob_context'); toast(t('saved')); } })) })) : null,
     can('mob_reports') ? h('div', { id: 'staff-box' }, h('div', { class: 'skel', style: { height: '80px' } })) : null,
     can('mob_reports') ? h('div', { id: 'integrity-box' }) : null,
