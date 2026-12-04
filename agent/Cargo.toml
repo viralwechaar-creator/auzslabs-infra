@@ -12,6 +12,14 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 sha2 = "0.10"
 base64 = "0.22"
 rand = "0.8"
+tray-icon = { version = "0.19", optional = true }
+tao = { version = "0.30", optional = true }
+auto-launch = { version = "0.5", optional = true }
+open = { version = "5", optional = true }
+
+[features]
+default = ["tray"]
+tray = ["dep:tray-icon", "dep:tao", "dep:auto-launch", "dep:open"]
 
 [profile.release]
 opt-level = "s"

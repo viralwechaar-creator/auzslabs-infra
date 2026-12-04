@@ -30,6 +30,7 @@ Job states: queued, sending, sent (accepted by the printer or spooler), failed, 
 - Requests over 2 MB are refused. Raw bytes are produced in the browser from a validated template; every value is cleaned (control characters, quotes, `^`, `~`) before it enters a printer command. The agent has no endpoint that runs commands.
 - Retry rules: only a failure where nothing reached the printer is retried automatically (3 tries). If bytes may have been sent, or the agent stopped mid-send, the job is failed and needs a person to choose Retry after checking the printer. The same idempotency key never creates a second job; a double tap within 5 seconds prints once.
 - Cloud: every `hw_*` function resolves the business from the login, writes need owner or manager, a workstation's devices and assignments cannot be used by another workstation or business.
+- Start with the computer is only switched on by the person: a checkbox on the last installer page (Windows) or the tray item "Start when I sign in" (all systems). Nothing is registered otherwise.
 - Not done: signed auto-update, OS keychain for the token (stored in the local database), TLS on the local port (browsers allow http to 127.0.0.1 from https pages; Safari does not, so Safari uses browser printing).
 
 ## Compatibility matrix (what is claimed)
@@ -43,7 +44,9 @@ Job states: queued, sending, sent (accepted by the printer or spooler), failed, 
 | Keyboard-wedge barcode scanners | Browser, brand independent | same | same |
 | Serial/HID/network scanners, document scanners (WIA/TWAIN/SANE/ImageCapture) | **Not built** | Not built | Not built |
 | Bluetooth printers | Not built (the older ESC/POS Web Bluetooth path in `ds/escpos.js` still exists in Chrome/Edge) | | |
-| Tray icon, start-on-login, signed installers, auto-update | **Not built** (the agent is a console program; CI builds it for 4 targets) | | |
+| Tray icon (status, pairing code, open AUZslab, start-with-sign-in switch, quit) | Built, compiles; **not seen on a real desktop** | Built, not seen | Built; ran under a virtual display only (no tray host available) |
+| Installers | NSIS setup .exe built here, not run (SmartScreen warns: unsigned) | .app + .dmg script, CI only, unsigned unless secrets set | .deb built, installed and removed here |
+| Signed installers, auto-update | **Not built** | Not built (hooks for signing and notarizing are in the script) | Not built |
 Printer languages are chosen by the person who sets the printer up; the agent cannot read a printer's real capabilities.
 
 ## Tests
@@ -53,5 +56,6 @@ Printer languages are chosen by the person who sets the printer up; the agent ca
 Each row needs a real device and a person with the printer: 58 mm and 80 mm thermal (alignment, cut, text width), TSC/TVS roll labels (gap sensor, DPI, label size, barcode scan with a scanner), Zebra ZPL, Canon/HP/Epson A4 and A5 invoices (margins, scale 100%), A4 sheet labels (position of row 1 and column 1: use "Shift"/start slot), network printer on port 9100, Windows driver printer through the agent, macOS and Linux CUPS printers, USB scanner into AUZsStyle Sell, unplug/replug, offline use, two computers with different printers.
 
 ## Install and deploy
-- Agent: `cd agent && cargo build --release`; the "AUZslab Agent" workflow builds Windows, macOS (arm64, x64) and Linux binaries. Run `auzslab-agent`; it prints a pairing code when the web app asks to pair. `AUZ_AGENT_DIR` changes where it keeps its data.
+- Agent: the "AUZslab Agent" workflow tests and builds Windows (`AUZslab-Agent-Setup-windows-x64.exe`), macOS (`.dmg`, arm64 and x64) and Linux (`.deb`) installers and publishes them as the pre-release `agent-latest`. Local builds: `cd agent && cargo build --release` then `sh installers/build-deb.sh` (Linux), `sh installers/build-macos.sh target/release/auzslab-agent` (Mac), `makensis installers/windows.nsi` (Windows installer, can be built from Linux with the mingw target). Linux build needs `libgtk-3-dev libayatana-appindicator3-dev libxdo-dev`; `--no-default-features` builds a console-only agent. The pairing code is shown in the tray menu (and printed in console mode). `AUZ_AGENT_DIR` changes where it keeps its data; `AUZ_AGENT_NOTRAY=1` forces console mode.
+- Unsigned installers: Windows SmartScreen and macOS Gatekeeper will warn. To sign, add repository secrets `MAC_SIGN_ID`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (Mac, notarized) and a code-signing certificate step for Windows (not wired: needs a certificate).
 - Server: `bash tools/migrate.sh apply` (db/499), `docker compose up -d --build api` (RPC registry), `docker compose restart caddy` (routes for `/hw/*`, `/hw-studio.html`, `/hw-setup.html`, `/hw-admin.html` on the app addresses).

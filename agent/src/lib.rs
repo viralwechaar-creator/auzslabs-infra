@@ -16,6 +16,11 @@ const MAX_BODY: usize = 2 * 1024 * 1024;
 
 pub struct Config { pub dev: bool, pub test_devices: bool, pub on_code: Box<dyn Fn(&str) + Send + Sync> }
 struct Pending { code: String, origin: String, made: Instant, tries: u32 }
+impl State {
+    pub fn paired(&self) -> bool { self.db.lock().unwrap().paired() }
+    pub fn waiting_jobs(&self) -> usize { self.db.lock().unwrap().jobs(200).iter().filter(|j| j["state"] == "queued" || j["state"] == "sending").count() }
+    pub fn failed_jobs(&self) -> usize { self.db.lock().unwrap().jobs(50).iter().filter(|j| j["state"] == "failed").count() }
+}
 pub struct State { db: Mutex<Db>, cfg: Config, pending: Mutex<Option<Pending>> }
 
 fn sha(s: &str) -> String { Sha256::digest(s.as_bytes()).iter().map(|b| format!("{b:02x}")).collect() }
