@@ -285,14 +285,17 @@ function customerForm(c, onSaved) {
   const email = input({ type: 'email', value: c ? c.email || '' : '', placeholder: t('Optional') }), pan = input({ value: c ? c.pan || '' : '', placeholder: t('Optional') });
   const creditLimit = input({ type: 'number', mode: 'decimal', value: c && c.creditLimit ? c.creditLimit : '', placeholder: '0 = ' + t('no limit') });
   const creditDays = input({ type: 'number', mode: 'numeric', value: c && c.creditDays ? c.creditDays : '', placeholder: '0' });
+  const openingBalance = input({ type: 'number', mode: 'decimal', value: c && c.openingBalance ? c.openingBalance : '', placeholder: '0' });
+  const openingBalanceAt = input({ type: 'date', value: c && c.openingBalanceAt ? String(c.openingBalanceAt).slice(0, 10) : rangeFor('today').to });
   const gstRow = gstFetchRow(gstin, (d) => { if (!name.value.trim()) name.value = d.trade_name || d.legal_name || ''; if (d.address) addr.value = d.address; if (d.city && !city.value.trim()) city.value = d.city; });
   sheet({ title: c ? t('Edit customer') : t('New customer'), body: h('div', { class: 'grid' }, field(t('Name'), name), field(t('Phone'), ph), field(t('Email'), email), field('GSTIN', gstin), gstRow, field(t('Address'), addr), field('PAN', pan),
     h('div', { class: 'two' }, field(t('Credit limit') + ' ₹', creditLimit), field(t('Payment due in (days)'), creditDays)),
+    h('div', { class: 'two' }, field(t('Opening balance') + ' ₹ (' + t('what they already owed you') + ')', openingBalance), field(t('As of'), openingBalanceAt)),
     h('div', { class: 'two' }, field(t('Usual size'), size), field(t('Gender'), gender)), h('div', { class: 'two' }, field(t('Birthday'), bday), field(t('Anniversary'), anni)), field(t('City'), city), field(t('Notes'), notes),
     h('label', { class: 'swrow' }, h('div', { class: 'grow' }, h('div', null, t('Send WhatsApp messages')), h('div', { class: 'muted small' }, t('Bill link, birthday wishes and offers'))), wa)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
       if (!name.value.trim()) { toast(t('Enter a name'), { err: true }); return false; }
-      const r = await api('sty_save_customer', { p: { id: c && c.id, newId: c ? undefined : uid(), name: name.value, phone: ph.value, usualSize: size.value, birthday: bday.value || null, anniversary: anni.value || null, gender: gender.value, city: city.value, gstin: gstin.value.trim().toUpperCase(), address: addr.value, email: email.value, pan: pan.value.trim().toUpperCase(), creditLimit: N(creditLimit.value), creditDays: Math.round(N(creditDays.value)), waOptin: wa.checked, notes: notes.value } });
+      const r = await api('sty_save_customer', { p: { id: c && c.id, newId: c ? undefined : uid(), name: name.value, phone: ph.value, usualSize: size.value, birthday: bday.value || null, anniversary: anni.value || null, gender: gender.value, city: city.value, gstin: gstin.value.trim().toUpperCase(), address: addr.value, email: email.value, pan: pan.value.trim().toUpperCase(), creditLimit: N(creditLimit.value), creditDays: Math.round(N(creditDays.value)), openingBalance: N(openingBalance.value), openingBalanceAt: openingBalanceAt.value || null, waOptin: wa.checked, notes: notes.value } });
       close(); onSaved && onSaved(r);
     } }] });
 }
