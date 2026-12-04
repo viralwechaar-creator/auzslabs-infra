@@ -151,7 +151,7 @@ page('sell', {
         h('div', { class: 'grow', onclick: () => lineSheet(i) }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, [l.colour, l.size].filter(Boolean).join(' · ') + (l.discPct ? ' · -' + l.discPct + '%' : l.discAmt ? ' · -' + inr(l.discAmt) : ''))),
         h('div', { class: 'stp' }, h('button', { type: 'button', 'aria-label': '-', onclick: () => { if (l.qty > 1) l.qty--; else BILL.lines.splice(i, 1); paintCart(); inSheet && inSheet(); } }, icon('minus', 16)), h('b', { class: 'num' }, l.qty),
           h('button', { type: 'button', 'aria-label': '+', onclick: () => { const vv = allVariants().find((x) => x.id === l.variantId); if (vv && addLine(vv.style, vv)) { paintCart(); inSheet && inSheet(); } } }, icon('plus', 16))),
-        h('div', { class: 'amt num' }, inr(c.lines[i].net))));
+        h('div', { class: 'amt num' }, l.mrp > l.price ? h('s', { class: 'muted small', style: { marginRight: '5px' } }, inr(l.mrp)) : null, inr(c.lines[i].net))));
       return h('div', { class: 'bill' },
         h('section', { class: 'bill-card bill-customer', 'aria-label': t('Customer') },
         !BILL.customer ? h('button', { class: 'cust bill-walkin', type: 'button', onclick: () => customerPicker((cu) => {
@@ -170,7 +170,9 @@ page('sell', {
         h('div', { class: 'bill-h' }, h('b', null, t('Bill')), h('span', { class: 'muted small' }, unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), BILL.lines.length ? h('button', { class: 'btn plain sm', type: 'button', onclick: async () => { if (await confirmBox(t('Clear'), t('Remove everything from this bill?'), t('Clear'), true)) { newBill(); paintCart(); inSheet && inSheet(true); } } }, t('Clear')) : null),
         BILL.exchange > 0 ? h('div', { class: 'exbar' }, icon('swap', 16), t('Exchange credit') + ' ' + inr(BILL.exchange)) : null,
         BILL.lines.length ? h('div', { class: 'blines' }, lines, inSheet ? null : quickAdd()) : h('div', { class: 'bempty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a style or scan a tag'))),
-        BILL.lines.length ? h('button', { class: 'btn wide sm', type: 'button', onclick: () => discountSheet(() => { paintCart(); inSheet && inSheet(); }) }, icon('tag', 16), t('Discount')) : null,
+        BILL.lines.length ? h('div', { class: 'row', style: { gap: '8px' } },
+          h('button', { class: 'btn wide sm grow', type: 'button', onclick: () => discountSheet(() => { paintCart(); inSheet && inSheet(); }) }, icon('tag', 16), t('Discount')),
+          h('button', { class: 'btn wide sm grow', type: 'button', onclick: () => previewInvoice(c) }, icon('eye', 18), t('Preview invoice'))) : null,
         h('div', { class: 'tot' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(c.total)))),
         h('section', { class: 'bill-card bill-payment', 'aria-label': t('Payment') },
           h('b', null, t('Payment')),
@@ -455,6 +457,15 @@ async function resolveTypedCustomer() {
 function provisional(p, c) {
   return { number: 'WAITING', at: new Date().toISOString(), customer: BILL.customer, lines: c.lines.map((l, i) => ({ name: BILL.lines[i].name, colour: BILL.lines[i].colour, size: BILL.lines[i].size, mrp: BILL.lines[i].mrp, qty: l.qty, price: l.unit, net: l.net })),
     subtotal: c.subtotal, discount: c.discount, tax: c.tax, rounding: c.rounding, total: c.total, payments: p.payments, balance: Math.max(0, c.total - p.payments.reduce((a, x) => a + x.amount, 0)) };
+}
+// Shows the bill exactly as it will print/share, before payment is taken -- lets the cashier (or the
+// customer) see the MRP-vs-selling-price discount and the total before the sale is actually created.
+function previewInvoice(c) {
+  if (!BILL.lines.length) { toast(t('Cart is empty'), { err: true }); return; }
+  const sale = { number: t('Preview'), at: new Date().toISOString(), customer: BILL.customer,
+    lines: c.lines.map((l, i) => ({ name: BILL.lines[i].name, colour: BILL.lines[i].colour, size: BILL.lines[i].size, mrp: BILL.lines[i].mrp, hsn: BILL.lines[i].hsn, qty: l.qty, price: l.unit, net: l.net, tax: l.tax })),
+    subtotal: c.subtotal, discount: c.discount, tax: c.tax, rounding: c.rounding, total: c.total, payments: [], balance: c.total };
+  sheet({ title: t('Invoice preview'), closeLabel: t('Close'), body: receiptNode(sale) });
 }
 function successSheet(sale, queued) {
   const cashPay = (sale.payments || []).find((x) => x.mode === 'cash' && x.denoms);
