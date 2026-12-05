@@ -183,3 +183,7 @@ function header(o, root) {
   if (!desk && root && !o.noLarge) root.prepend(h('h1', { class: 'large-title' }, o.title));
 }
 document.addEventListener('DOMContentLoaded', () => { boot(); });
+
+// Safety net: an unexpected script error never shows its raw text to the user.
+window.addEventListener('error', (ev) => { console.error(ev.error || ev.message); if (typeof toast === 'function') toast('Something went wrong. Please try again.', { err: true }); });
+window.addEventListener('unhandledrejection', (ev) => { console.error(ev.reason); if (typeof fail === 'function') fail(ev.reason); });

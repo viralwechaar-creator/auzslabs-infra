@@ -118,7 +118,7 @@ async function api(fn, args) {
     try { r = await sb.rpc(fn, args || {}); } catch (e) { throw new Error(navigator.onLine === false ? 'You are offline. AUZsDance needs a connection to save.' : 'Could not reach the server. Check your connection and try again.'); }
     const { data, error } = r;
     if (error) {
-      const e = new Error(error.message || 'Something went wrong'); e.status = error.status;
+      console.error('[AUZsDance] ' + fn, error); const e = new Error(friendlyError({ message: error.message || 'Something went wrong' })); e.detail = error.message; e.status = error.status;
       if (error.status === 401 && !sessionExpiredShown && window.showLogin) { sessionExpiredShown = true; showLogin('Your session has expired. Please sign in again.'); }
       throw e;
     }
@@ -134,7 +134,16 @@ function toast(msg, o = {}) {
   document.body.append(toastEl);
   const el = toastEl; setTimeout(() => el.remove(), o.err ? 6000 : 2600);
 }
-const fail = (e) => { console.error(e); toast(e && e.message ? e.message : String(e), { err: true }); };
+// Business messages (written for people, like "Give the student a name") are shown as they are; anything that looks
+// like a code or database error is replaced by a plain sentence, and the detail stays in the console.
+function friendlyError(e) {
+  const m = String((e && e.message) || e || '');
+  if (/duplicate key|already exists/i.test(m)) return 'That already exists. Check the details and try again.';
+  if (/permission denied|not allowed|not authori[sz]ed|row-level security/i.test(m)) return 'You do not have permission to do that.';
+  if (/cannot read|undefined|is not a function|is not defined|typeerror|referenceerror|syntaxerror|violates|relation "|column "|function .*does not exist|invalid input syntax|null value|stack|timeout|ECONN|failed to fetch|networkerror|something went wrong on our side/i.test(m)) return 'Something went wrong on our side. Please try again in a moment. If it keeps happening, contact support.';
+  return m || 'Something went wrong. Please try again.';
+}
+const fail = (e) => { console.error(e); toast(friendlyError(e), { err: true }); };
 function trap(root, onEsc) {
   const key = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); onEsc(); }
