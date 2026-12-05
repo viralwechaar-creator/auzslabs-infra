@@ -18,7 +18,13 @@
 
 -- ---------- niche preset ----------
 alter table tenants drop constraint if exists tenants_niche_check;
-alter table tenants add constraint tenants_niche_check check (niche in ('cafe', 'salon', 'gym', 'retail', 'general', 'mobile', 'dance'));
+-- db/181 had already narrowed this list to ('cafe','salon','retail','mobile','custom') on the live
+-- database (dropping 'gym'/'general' that db/080/125 once allowed); rebuilding the list from db/080's
+-- stale version here instead of extending db/181's real one silently dropped 'custom' -- and a real
+-- custom-build tenant on the live database made the ADD CONSTRAINT itself fail outright ("violated by
+-- some row"), leaving the table with no niche check at all until this is fixed and re-applied. Keep
+-- every value any shipped migration has ever allowed, not just the one file this happened to start from.
+alter table tenants add constraint tenants_niche_check check (niche in ('cafe', 'salon', 'gym', 'retail', 'general', 'mobile', 'custom', 'dance'));
 
 insert into niche_presets (niche, default_features, default_labels, default_business_rules) values
   ('dance', '{"dance": true}'::jsonb, '{}'::jsonb, '{"currency": "INR", "bizType": "dance"}'::jsonb)
