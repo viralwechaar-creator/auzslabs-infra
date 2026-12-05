@@ -715,3 +715,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .ed-cards{grid-template-columns:minmax(0,1fr);gap:12px}
 .ed-card{padding:14px;gap:12px 14px}
 .ed-h{font-size:13px;font-weight:600;grid-column:1/-1}
+
+/* Per-product discount chip on each bill line */
+.bl .ldisc{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:3px 9px;min-height:26px;border:1px dashed var(--sep,#c9c9c9);border-radius:999px;background:transparent;font-size:11px;color:var(--label2,#666)}
+.bl .ldisc.on{border-style:solid;background:var(--accent);color:#fff;border-color:var(--accent)}
