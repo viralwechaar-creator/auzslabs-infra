@@ -19,7 +19,7 @@ function studentSheet(existing, onSaved) {
     field('Name', name), h('div', { class: 'two' }, field('Phone', phone), field('Email', email)),
     h('div', { class: 'two' }, field('Date of birth', dob), field('Gender', gender)), field('Experience level', level),
     banner('info', 'info', 'Fill in parent/guardian and emergency contact details, especially for students under 18.'), guardianBox,
-    consent.querySelector('input'), consent, field('Notes', notes));
+    consent, field('Notes', notes));
   sheet({
     title: existing ? 'Edit student' : 'New student', closeLabel: 'Cancel',
     body,
@@ -29,7 +29,7 @@ function studentSheet(existing, onSaved) {
         id: s.id, name: name.value, phone: phone.value, email: email.value, dob: dob.value, gender: gender.value,
         experienceLevel: level.value, parentName: parentName.value, parentPhone: parentPhone.value,
         emergencyContactName: emName.value, emergencyContactPhone: emPhone.value,
-        consentMedia: consent.querySelector('input').checked, notes: notes.value,
+        consentMedia: !!(consent.querySelector('input') || {}).checked, notes: notes.value,
       } });
       toast('Student saved'); close(); onSaved && onSaved(r);
     } }],
