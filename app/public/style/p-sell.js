@@ -148,7 +148,8 @@ page('sell', {
     }
     function billPanel(c, inSheet) {
       const lines = BILL.lines.map((l, i) => h('div', { class: 'bl' },
-        h('div', { class: 'grow', onclick: () => lineSheet(i) }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, [l.colour, l.size].filter(Boolean).join(' · ') + (l.discPct ? ' · -' + l.discPct + '%' : l.discAmt ? ' · -' + inr(l.discAmt) : ''))),
+        h('div', { class: 'grow', onclick: () => lineSheet(i) }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, [l.colour, l.size].filter(Boolean).join(' · ')),
+          h('button', { class: 'chip ldisc' + (l.discPct || l.discAmt ? ' on' : ''), type: 'button', onclick: (e) => { e.stopPropagation(); lineSheet(i); } }, icon('tag', 12), l.discPct ? '-' + l.discPct + '%' : l.discAmt ? '-' + inr(l.discAmt) : t('Discount'))),
         h('div', { class: 'stp' }, h('button', { type: 'button', 'aria-label': '-', onclick: () => { if (l.qty > 1) l.qty--; else BILL.lines.splice(i, 1); paintCart(); inSheet && inSheet(); } }, icon('minus', 16)), h('b', { class: 'num' }, l.qty),
           h('button', { type: 'button', 'aria-label': '+', onclick: () => { const vv = allVariants().find((x) => x.id === l.variantId); if (vv && addLine(vv.style, vv)) { paintCart(); inSheet && inSheet(); } } }, icon('plus', 16))),
         h('div', { class: 'amt num' }, l.mrp > l.price ? h('s', { class: 'muted small', style: { marginRight: '5px' } }, inr(l.mrp)) : null, inr(c.lines[i].net))));
@@ -200,6 +201,7 @@ page('sell', {
       const pr = input({ type: 'number', value: l.price, mode: 'decimal' }), dp = input({ type: 'number', value: l.discPct || '', mode: 'decimal', placeholder: '%' }), da = input({ type: 'number', value: l.discAmt || '', mode: 'decimal', placeholder: '₹' });
       const sh = sheet({ title: l.name, body: h('div', { class: 'grid' }, h('div', { class: 'muted' }, [l.colour, l.size].filter(Boolean).join(' · ')),
         can('sty_manage') ? field(t('Price'), pr) : null, h('div', { class: 'two' }, field(t('Discount') + ' %', dp), field(t('Discount') + ' ₹', da)),
+        can('sty_manage') ? null : h('div', { class: 'muted small' }, t('Above') + ' ' + st.maxDiscountPct + '% ' + t('needs a manager')),
         h('button', { class: 'btn danger wide', type: 'button', onclick: () => { BILL.lines.splice(i, 1); sh.close(); window.dispatchEvent(new Event('sty:cartchanged')); } }, icon('trash', 18), t('Remove'))),
         actions: [{ label: t('Save'), primary: true, onclick: (close) => { if (can('sty_manage')) l.price = N(pr.value) || l.price; l.discPct = N(dp.value); l.discAmt = l.discPct ? 0 : N(da.value); close(); window.dispatchEvent(new Event('sty:cartchanged')); } }] });
     }
