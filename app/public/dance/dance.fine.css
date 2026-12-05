@@ -49,3 +49,14 @@
   .tabbar button span:not(.ic){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .page{padding-left:12px;padding-right:12px}
 }
+
+/* Colour: trend lines and accents are blue (like the storefront), not grey. */
+:root{--chart:#2f6fed;--chart-soft:rgba(47,111,237,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--chart:#6c9bff;--chart-soft:rgba(108,155,255,.16)}}
+:root[data-theme=dark]{--chart:#6c9bff;--chart-soft:rgba(108,155,255,.16)}
+.kpi .sparkline{color:var(--chart);height:26px}
+.kpi .sparkline *{stroke:var(--chart)}
+.brandpill{display:inline-flex;align-items:center;gap:8px;min-height:36px;max-width:64vw;padding:0 14px 0 10px;border-radius:22px;background:var(--glass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandpill b{font-size:15px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis}
+.brandpill svg{color:var(--chart)}
+@media (max-width:899px){.kpi{box-shadow:0 0 0 .5px var(--sep)}.kpi .n{color:var(--label)}}
