@@ -1,0 +1,19 @@
+/* Hardware Hub: uses AUZsStyle's own stylesheets; only what is specific to the designer and the wizard is here. */
+.hw-steps{display:flex;gap:6px;flex-wrap:wrap}.hw-steps .chip{cursor:default}
+.hw-note{color:var(--label2)}.hw-code{font-size:26px;letter-spacing:.3em;text-align:center}
+.page.hw-studio-page{max-width:none;padding:0;gap:0}
+/* Template Studio */
+.st{display:grid;grid-template-columns:190px minmax(0,1fr) 250px;grid-template-rows:auto minmax(0,1fr);height:calc(100vh - 56px);min-height:520px;background:var(--bg)}
+.st .tb{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--sep);flex-wrap:wrap}.st .tb .sp{flex:1}
+.st .lp,.st .rp{padding:10px;overflow:auto;border-right:1px solid var(--sep)}.st .rp{border-right:0;border-left:1px solid var(--sep)}
+.st h3{margin:10px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--label2);font-weight:600}
+.st #palette,.st #fields{display:flex;flex-wrap:wrap;gap:5px}.st #palette button,.st #fields button{min-height:30px;padding:0 10px;border-radius:99px;border:0;background:var(--card);color:var(--label);font:inherit;font-size:13px;cursor:pointer}
+.st .cv{display:flex;flex-direction:column;min-width:0}.st .bar{display:flex;gap:14px;align-items:center;padding:6px 12px;font-size:13px}.st .bar #msg{margin-left:auto;color:var(--label2)}
+.st .scroll{flex:1;overflow:auto;padding:22px;background:var(--bg2)}.st #stage{position:relative;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.2);background:#fff;touch-action:none}
+.st #stage svg.ov{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.st .prow{display:grid;grid-template-columns:78px 1fr;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}.st .prow label{color:var(--label2)}
+.st .prow input,.st .prow select,.st .prow textarea{width:100%;box-sizing:border-box;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--sep);border-radius:9px;background:var(--card);color:var(--label)}
+.st select,.st input[type=text],.st input[type=number]{font:inherit}
+.st .tb select{min-height:34px;border:1px solid var(--sep);border-radius:9px;background:var(--card);color:var(--label);padding:0 8px;max-width:210px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:60}.dlg>div{background:var(--card);padding:16px;border-radius:16px;max-height:88vh;overflow:auto;max-width:92vw}
+@media(max-width:899px){.st{grid-template-columns:1fr;height:auto}.st .lp,.st .rp{border:0}.st .scroll{min-height:360px}}

@@ -177,7 +177,8 @@ function receiptNode(sale, templateId) {
   const tpl = RECEIPT_TEMPLATES.find((q) => q.id === (templateId || (sale.customer?.gstin ? 'formal' : receiptTemplateId()))) || RECEIPT_TEMPLATES[0];
   return tpl.build(sale, sh, d, row);
 }
-function printReceipt(sale) {
+async function printReceipt(sale) {
+  if (typeof hwPrintSale === 'function' && await hwPrintSale(sale)) return;
   const wrap = h('div', { class: 'print-only' }, receiptNode(sale));
   document.body.append(wrap); window.print(); setTimeout(() => wrap.remove(), 800);
 }

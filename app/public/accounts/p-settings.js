@@ -16,6 +16,7 @@ page('invoicelayout', {
     const f = invoiceLayoutField(br.invoiceStyle, previewData);
     v.header({ title: 'Invoice layout' });
     v.root.append(h('div', { class: 'card grid' }, h('p', { class: 'muted small' }, 'Choose how invoices, bills and receipts look for this business. This is shared with AUZsLedger if you use it too.'), f.row, f.previewBtn),
+      (window.auzHw && auzHw.appprint) ? auzHw.appprint.picker('ledger', sb, ['invoice', 'receipt', 'report'], 'Design on this computer') : null,
       h('div', { class: 'dock' }, h('button', { class: 'btn fill', onclick: async (e) => { const btn = e.currentTarget; btn.disabled = true; try { br.invoiceStyle = f.lay.value; const r = await api('acc_save_org', { p: { settings: { brand: br } } }); S.org = r; toast('Saved'); } catch (x) { fail(x); } btn.disabled = false; } }, 'Save')));
   },
 });

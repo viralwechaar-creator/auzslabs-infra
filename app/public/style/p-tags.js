@@ -139,7 +139,7 @@ function tagsSheet(styles, onlyVariant, preset) {
   }; nudgeHeight(); showGeo(); paintPrev(); paintSheet(); sum();
   sheet({ title: t('Print tags'), full: true, body: h('div', { class: 'grid' },
       prev, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), geoBox,
-      sheetBtn, sheetHost,
+      sheetBtn, sheetHost, h('button', { class: 'btn', type: 'button', onclick: () => hwCustomTags(vs, copies) }, t('Print with a custom design')),
       h('div', { class: 'muted small' }, t('Set how many tags to print for each item. Every item has its own barcode. Tags print item by item, in this list order.')), h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted small' }, t('Total tags')), total), note, quick, all, rows),
     actions: [{ label: t('Print'), primary: true, onclick: () => { printTags(vs, copies, size.value, dsel.value); return false; } }] });
 }

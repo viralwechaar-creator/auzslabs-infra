@@ -29,7 +29,7 @@
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
         X-Content-Type-Options "nosniff"
         Referrer-Policy "strict-origin-when-cross-origin"
-        Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), geolocation=(self)"
+        Permissions-Policy "camera=(), microphone=(), payment=(), usb=(self), serial=(self), bluetooth=(self), magnetometer=(), gyroscope=(), geolocation=(self)"
         # frame-ancestors: nobody else may frame us. object-src: no plugins. base-uri: a injected <base> tag cannot redirect our relative links.
         # script-src: every page here relies on inline <script> blocks (no build step, no nonces), so 'unsafe-inline' stays --
         # the real value of this directive is blocking an XSS payload from pulling in an ATTACKER'S external script, which is
@@ -171,15 +171,15 @@
         handle /app-icon/* {
             reverse_proxy api:3000
         }
-        import one_app /index.html /index.html /dashboard.html /backoffice.html /pos/* /console/*
+        import one_app /index.html /index.html /dashboard.html /backoffice.html /pos/* /console/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
     }
     @a_style host auzsstyle.{$DOMAIN}
     handle @a_style {
-        import one_app /style.html /style.html /style/*
+        import one_app /style.html /style.html /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
     }
     @a_ledger host auzsledger.{$DOMAIN}
     handle @a_ledger {
-        import one_app /accounts.html /accounts.html /accounts/*
+        import one_app /accounts.html /accounts.html /accounts/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
     }
     # the AUZslab storefront platform's owner hub (catalog, collections, orders, theme, domains) -- a new,
     # separate product from AUZsStyle/Ledger/Salon (db/372). The public storefront it builds is NOT here:
@@ -197,7 +197,7 @@
         route {
             redir / https://{$DOMAIN}/signup.html permanent
             redir /start.html https://{$DOMAIN}/signup.html permanent
-            import one_app /my.html /verify.html /my.js /my.css /admin/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /chapterone/logo-full.png
+            import one_app /my.html /verify.html /my.js /my.css /admin/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /chapterone/logo-full.png /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
         }
     }
 

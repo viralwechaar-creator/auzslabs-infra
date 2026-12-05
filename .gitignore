@@ -20,3 +20,4 @@ service-account*.json
 !native/*/android/app/test-release.jks
 env-backups/
 *.sql.gz
+agent/target/
