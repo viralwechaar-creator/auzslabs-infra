@@ -41,12 +41,13 @@ page('leads', {
       const stage = stageTabs.querySelector('[aria-selected="true"]')?.dataset.v || '';
       try {
         const rows = await api('dance_list_leads', { p: { stage: stage || undefined } });
-        clear(list).append(dataView([
+        const cnt = (st) => rows.filter((r) => r.stage === st).length;
+        clear(list).append(stage ? null : figStrip([{ label: 'Open inquiries', value: rows.filter((r) => r.stage !== 'lost' && r.stage !== 'completed').length }, { label: 'New', value: cnt('new') }, { label: 'Quote sent', value: cnt('quote_sent') }, { label: 'Confirmed', value: cnt('confirmed') }]), dataView([
           { label: 'Client', title: true, key: 'clientName' },
           { label: 'Event', sub: true, render: (r) => cap1(r.eventType) + (r.eventDate ? ' · ' + fmtD(r.eventDate) : '') },
           { label: 'Phone', render: (r) => r.phone },
           { label: '', badge: true, render: (r) => badge(cap1(r.stage), r.stage === 'confirmed' ? 'green' : r.stage === 'lost' ? 'red' : 'blue') },
-        ], rows, { onRow: (r) => go('leads/' + r.id) }));
+        ], rows, { onRow: (r) => go('leads/' + r.id), people: true }));
       } catch (e) { clear(list).append(empty('alert', 'Could not load', e.message)); }
     }
     load();

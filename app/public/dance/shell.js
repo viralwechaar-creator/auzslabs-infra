@@ -179,8 +179,9 @@ function header(o, root) {
     acts.push({ label: 'More', icon: 'more', run: () => { const sh = sheet({ title: o.title || 'More', closeLabel: 'Done', body: h('div', { class: 'list' }, extra.map((a) => liRow({ icon: a.icon, title: a.label, chevron: true, onclick: () => { sh.close(); a.run(); } }))) }); } });
   }
   acts.forEach((a) => r.append(h('button', { class: 'btn ' + (desk ? (a.primary ? 'fill' : '') : 'plain') + (!desk ? ' icon' : ''), type: 'button', 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, desk ? a.label : null)));
-  if (root) { const old = root.querySelector(':scope > .large-title'); if (old) old.remove(); }
-  if (!desk && root && !o.noLarge) root.prepend(h('h1', { class: 'large-title' }, o.title));
+  // The big title sits next to the page root (not inside it), so a page can clear its own root without losing it.
+  if (root && root.parentNode) { root.parentNode.querySelectorAll(':scope > .large-title').forEach((x) => x.remove()); }
+  if (!desk && root && root.parentNode && !o.noLarge) root.parentNode.insertBefore(h('h1', { class: 'large-title' }, o.title), root);
 }
 document.addEventListener('DOMContentLoaded', () => { boot(); });
 

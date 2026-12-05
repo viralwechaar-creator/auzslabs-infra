@@ -254,6 +254,13 @@ function liRow(o) {
   return o.onclick ? h('button', { class: 'li' + (o.sel ? ' sel' : ''), type: 'button', onclick: o.onclick }, inner) : h('div', { class: 'li' }, inner);
 }
 function section(title, ...kids) { return h('div', { class: 'sec' }, title ? h('div', { class: 'sec-h' }, typeof title === 'string' ? h('h3', null, title) : title) : null, ...kids); }
+// ---- list redesign helpers: monogram avatars and a ruled figures strip (same look as the dashboard) ----
+const _hue = (str) => { let n = 0; for (const ch of String(str || '')) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return n % 6; };
+function avatar(name, sz) { const w = String(name || '?').trim().split(/\s+/); const ini = ((w[0] || '')[0] || '?') + (w.length > 1 ? (w[w.length - 1][0] || '') : ''); return h('span', { class: 'av c' + _hue(name) + (sz ? ' ' + sz : ''), 'aria-hidden': 'true' }, ini.toUpperCase()); }
+function figStrip(items) {
+  return h('div', { class: 'dx-figs fs' }, items.filter(Boolean).map((f) => h(f.onclick ? 'button' : 'div', { class: 'dx-fig', type: f.onclick ? 'button' : undefined, onclick: f.onclick },
+    h('div', { class: 'dx-fl' }, f.label), h('div', { class: 'dx-fv num' }, f.value), f.hint ? h('div', { class: 'dx-fh' }, f.hint) : null)));
+}
 function dataView(columns, rows, o = {}) {
   if (!rows.length) return o.empty || empty('box', 'Nothing here yet', o.emptyText);
   const wrap = h('div');
@@ -264,11 +271,12 @@ function dataView(columns, rows, o = {}) {
       const cols = columns.filter((c) => !c.hideDesk);
       const thead = h('tr', null, cols.map((c) => h('th', { class: c.r ? 'r' : '' }, c.label)));
       const tbody = h('tbody', null, rows.map((r) => h('tr', { class: o.onRow ? 'click' : '', onclick: (e) => { if (!e.target.closest('input,button,a,select')) o.onRow && o.onRow(r); } },
-        cols.map((c) => h('td', { class: c.r ? 'r' : '' }, cellVal(c, r))))));
-      wrap.append(h('div', { class: 'card flush' }, h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, thead), tbody))));
+        cols.map((c) => h('td', { class: (c.r ? 'r' : '') + (c.title && o.people ? ' who' : '') }, c.title && o.people ? h('div', { class: 'who-i' }, avatar(r.name || r.clientName), h('span', null, cellVal(c, r))) : cellVal(c, r))))));
+      wrap.append(h('div', { class: 'dtbl' }, h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, thead), tbody))));
     } else {
       const T = columns.find((c) => c.title) || columns[0], Sb = columns.find((c) => c.sub), V = columns.find((c) => c.value), B = columns.find((c) => c.badge);
       wrap.append(h('div', { class: 'list' }, rows.map((r) => h(o.onRow ? 'button' : 'div', { class: 'li', type: o.onRow ? 'button' : null, onclick: o.onRow ? () => o.onRow(r) : null },
+        o.people ? avatar(r.name || r.clientName) : null,
         h('div', { class: 'grow' }, h('div', { class: 't' }, cellVal(T, r)), Sb ? h('div', { class: 's' }, cellVal(Sb, r)) : null),
         h('div', { class: 'v' }, V ? h('div', { class: 't' }, cellVal(V, r)) : null, B ? h('div', { style: { marginTop: '3px' } }, cellVal(B, r)) : null),
         o.onRow ? h('span', { class: 'chev' }, icon('chevR', 18)) : null))));
