@@ -25,6 +25,10 @@ const go = (path) => { const tgt = '#/' + path.replace(/^#?\/?/, ''); if (locati
 const allowed = (def) => !!def && (!def.perm || can(def.perm));
 
 // ---------- login / boot ----------
+// Same "login2" split photo/form UI as AUZsStyle/Accounting's own shell.js, trimmed to just
+// email+password (no staff PIN, Google or language toggle -- dance.html loads none of those
+// scripts): a desktop split photo/form card, a mobile full-bleed photo entry screen whose one
+// "Sign in" button opens this same form as a bottom sheet.
 function showLogin(msg) {
   const e = h('input', { class: 'input', type: 'email', placeholder: 'Email', autocomplete: 'username', 'aria-label': 'Email' });
   const p = h('input', { class: 'input', type: 'password', placeholder: 'Password', autocomplete: 'current-password', 'aria-label': 'Password' });
@@ -50,9 +54,21 @@ function showLogin(msg) {
     setTimeout(() => btn.onclick({ preventDefault: () => {} }), 30);
   }
   const form = h('form', { class: 'card', onsubmit: (ev) => ev.preventDefault() },
-    h('h1', null, 'Sign in'), h('p', { class: 'muted' }, 'Use the email and password you use for your AUZslab account.'),
-    e, p, forgot, btn, m);
-  clear($('#app')).append(h('div', { class: 'login' }, form));
+    h('h1', null, 'Sign in'), e, p, forgot, btn, m);
+
+  const closeBtn = h('button', { type: 'button', class: 'login2-close', 'aria-label': 'Close' }, '×');
+  const grab = h('div', { class: 'login2-grab', 'aria-hidden': 'true' });
+  const formPane = h('div', { class: 'login2-form' }, closeBtn, grab, form);
+  const photo = h('aside', { class: 'login2-photo' },
+    h('div', { class: 'login2-mark' }, 'AUZs', h('span', null, 'Dance')),
+    h('div', { class: 'login2-foot' }, h('p', { class: 'login2-eyebrow' }, 'Classes & event choreography'), h('h2', { class: 'login2-headline' }, 'Run your studio, floor to stage.')));
+  const scrim = h('div', { class: 'login2-scrim' });
+  const entryBtn = h('button', { type: 'button', class: 'login2-pill' }, 'Sign in');
+  const entry = h('div', { class: 'login2-entry' }, entryBtn);
+  const openSheet = () => { formPane.classList.add('open'); scrim.classList.add('show'); };
+  const closeSheet = () => { formPane.classList.remove('open'); scrim.classList.remove('show'); };
+  entryBtn.onclick = openSheet; closeBtn.onclick = closeSheet; scrim.onclick = closeSheet;
+  clear($('#app')).append(h('div', { class: 'login2' }, h('div', { class: 'login2-frame' }, photo, formPane, entry, scrim)));
   e.focus();
 }
 function blocked(title, text) {
