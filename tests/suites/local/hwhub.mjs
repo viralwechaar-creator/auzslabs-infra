@@ -93,5 +93,18 @@ export default async function run({ stack, browser }) {
     assert(r.n === 1 && /^bill-sale-1-/.test(r.key) && r.data.total === '998.00' && r.data.lines[0].name === 'Cotton shirt (Blue, M)' && r.pages === 1, JSON.stringify(r));
     assert(!errs.length, errs.join('|')); await c.close();
   }, 'major');
+  await s.check('AUZsStyle has a small Printers button (desktop header, phone More list) that opens the Hardware app with a way back', async () => {
+    for (const [w, h] of [[1280, 800], [390, 800]]) {
+      const c = await newCtx(browser, stack, { w, h, mobile: w < 600 }); const page = await c.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+      await page.goto(stack.url('teststyle', '/style.html')); await page.waitForSelector('input[type=password]', { timeout: 20000 });
+      await page.fill('input[type=email]', USERS.styOwner); await page.fill('input[type=password]', PASSWORD);
+      await page.locator('button:not(.auth-pill):not(.login2-pill)', { hasText: /sign in/i }).last().click(); await page.waitForSelector('.shell', { timeout: 20000 });
+      if (w > 600) assert(await page.locator('.topbar a[href="/hw.html?from=style"]').count() === 1, 'no header button on desktop');
+      else { await page.locator('.tabbar button[data-tab=more]').click(); await page.waitForSelector('.sheet'); await page.locator('.sheet .li', { hasText: 'Printers and label designs' }).click(); await page.waitForURL(/hw\.html/, { timeout: 8000 }); }
+      if (w > 600) { await page.locator('.topbar a[href="/hw.html?from=style"]').click(); await page.waitForURL(/hw\.html/, { timeout: 8000 }); }
+      await page.waitForSelector('.shell'); assert(/Hardware|Printers/.test(await page.locator('body').innerText()), 'hardware app did not open');
+      if (w > 600) assert(await page.locator('.side a[href="/style.html"]').count() === 1, 'no way back to AUZsStyle'); assert(!errs.length, errs.join('|')); await c.close();
+    }
+  }, 'minor');
   return s.done();
 }
