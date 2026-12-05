@@ -1,3 +1,19 @@
+// Mobile gallery auto-slide: --slide-dist feeds the CSS scroll-linked animation (ah-gallery-slide,
+// animation-timeline:view()) in a-home.css. Measured once on load/resize, never on scroll -- the
+// project's own history (see CLAUDE.md) is that a JS scroll handler here caused real iPhone jank;
+// this distance depends only on layout (how much wider the track is than the viewport), not on
+// scroll position, so there is nothing for a scroll listener to add.
+(function () {
+  const grid = document.querySelector('.ah-gallery-grid');
+  if (!grid) return;
+  const measure = () => {
+    grid.style.setProperty('--slide-dist', Math.max(0, grid.scrollWidth - grid.clientWidth) + 'px');
+  };
+  measure();
+  window.addEventListener('resize', measure);
+  window.addEventListener('pageshow', measure);
+})();
+
 document.querySelectorAll('[data-rotating-previews]').forEach(services => {
   const rail = services.querySelector('.ah-service-rail');
   const cards = [...rail.querySelectorAll('a')];
