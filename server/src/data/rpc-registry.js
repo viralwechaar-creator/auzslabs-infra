@@ -216,6 +216,7 @@ export const RPC = {
   admin_set_order_status: { params: ['p_id', 'p_status', 'p_note'], defaults: { p_note: null }, auth: true },
   admin_update_client_order: { params: ['p_id', 'p'], jsonb: ['p'], auth: true },
   admin_save_order_quote: { params: ['p_id', 'p_quote'], jsonb: ['p_quote'], auth: true },
+  admin_order_mark_cash: { params: ['p_id'], auth: true },
   admin_confirm_order_payment: { params: ['p_id', 'p_paid_on', 'p_utr'], defaults: { p_paid_on: null, p_utr: null }, auth: true },
   admin_approve_order: { params: ['p_id'], auth: true },
   admin_mark_order_bill_sent: { params: ['p_id'], auth: true },
