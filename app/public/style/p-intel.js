@@ -13,6 +13,7 @@ const TREND = { up: '▲', down: '▼', flat: '▬' };
 page('intel', {
   title: 'Buying intelligence', perm: 'sty_reports',
   async render(v) {
+    if (!(await overviewGate(v, t('Buying intelligence')))) return;
     IN.tab = v.q.get('tab') || IN.tab;
     if (!IN.from) Object.assign(IN, rangeFor('30'));
     v.header({ title: t('Buying intelligence') });

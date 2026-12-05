@@ -4,12 +4,12 @@
 const OVP = { on: false, t: 0 };
 function pinInput(ph) { return h('input', { class: 'input pinbox', type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: '4', pattern: '[0-9]*', placeholder: ph || '••••', 'aria-label': ph || 'PIN' }); }
 // Returns true when the page may show; otherwise draws the PIN screen into v.root and returns false.
-async function overviewGate(v) {
+async function overviewGate(v, title) {
   clearTimeout(OVP.t);
   if (OVP.on) { v.onLeave(() => { OVP.t = setTimeout(() => { OVP.on = false; }, 800); }); return true; }
   let st; try { st = await api('sty_overview_pin_status'); } catch (e) { return true; }   // no connection or no PIN function yet: do not lock anyone out
   if (!st || !st.set) return true;
-  v.header({ title: t('Overview') });
+  v.header({ title: title || t('Overview') });
   const pin = pinInput(), msg = h('div', { class: 'small', role: 'alert', style: { color: 'var(--red)', minHeight: '20px', textAlign: 'center' } }, '');
   let busy = false;
   async function check() {
@@ -23,7 +23,7 @@ async function overviewGate(v) {
     busy = false; pin.focus();
   }
   pin.oninput = () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); if (pin.value.length === 4) check(); };
-  clear(v.root).append(h('div', { class: 'pinlock' }, icon('lock', 34), h('h2', null, t('Overview is locked')), h('p', { class: 'muted' }, t('Enter the 4-digit PIN to open it.')), pin, msg,
+  clear(v.root).append(h('div', { class: 'pinlock' }, icon('lock', 34), h('h2', null, (title || t('Overview')) + ' ' + t('is locked')), h('p', { class: 'muted' }, t('Enter the 4-digit PIN to open it.')), pin, msg,
     h('button', { class: 'btn fill', type: 'button', onclick: check }, t('Open'))));
   setTimeout(() => pin.focus(), 50);
   return false;
@@ -34,7 +34,7 @@ function overviewPinCard() {
   async function paint() {
     let st; try { st = await api('sty_overview_pin_status'); } catch (e) { return clear(host).append(h('div', { class: 'muted small' }, t('Needs a connection.'))); }
     clear(host);
-    host.append(h('div', { class: 'muted small' }, t('A 4-digit PIN that is asked every time someone opens the Overview tab. Only the owner can set or change it.')),
+    host.append(h('div', { class: 'muted small' }, t('A 4-digit PIN that is asked every time someone opens a tab that shows sales or earnings: Overview, Buying intelligence, GST, Accounts, Money received and Expenses. Only the owner can set or change it.')),
       h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, icon('lock', 18), h('b', null, st.set ? t('PIN is on') : t('No PIN set'))));
     if (!st.canManage) { host.append(h('div', { class: 'muted small' }, t('Ask the owner to set or change the PIN.'))); return; }
     host.append(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },

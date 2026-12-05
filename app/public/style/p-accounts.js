@@ -125,6 +125,7 @@ function bsView() {
 page('accounts', {
   title: 'Accounts', perm: 'sty_reports',
   async render(v) {
+    if (!(await overviewGate(v, t('Accounts')))) return;
     v.header({ title: t('Accounts') });
     ACU.tab = v.q.get('tab') || ACU.tab;
     const go1 = (tab, rtab) => go('accounts?tab=' + tab + (rtab ? '&rtab=' + rtab : ''));

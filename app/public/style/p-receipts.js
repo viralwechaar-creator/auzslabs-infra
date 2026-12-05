@@ -4,6 +4,7 @@
 page('receipts', {
   title: 'Money received', perm: 'sty_view',
   async render(v) {
+    if (!(await overviewGate(v, t('Money received')))) return;
     const root = v.root;
     const list = h('div', { class: 'grid' });
     const history = h('div', { class: 'people-cards' });
