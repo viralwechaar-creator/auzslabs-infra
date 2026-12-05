@@ -116,3 +116,40 @@
 .brandpill svg{color:var(--chart)}
 @media (max-width:899px){.kpi{box-shadow:0 0 0 .5px var(--sep)}.kpi .n{color:var(--label)}}
 .dlogo{flex:none;border-radius:9px;display:block}.brandpill .dlogo{border-radius:6px}
+
+/* ===== List pages (every tab except the dashboard): ruled rows, monogram avatars, no boxed lists ===== */
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;letter-spacing:.02em;background:var(--chart-soft);color:var(--chart)}
+.av.c1{background:rgba(224,138,30,.16);color:#b86a08}.av.c2{background:rgba(138,86,224,.16);color:#6d3fc2}.av.c3{background:rgba(26,143,90,.16);color:#14774a}.av.c4{background:rgba(209,69,59,.14);color:#b53026}.av.c5{background:rgba(20,150,170,.16);color:#0f7d90}
+.fs{margin-bottom:14px}.fs .dx-fig{padding-top:10px;padding-bottom:10px}
+.list{background:none;box-shadow:none;border-radius:0;overflow:visible}
+.list>.li,.list>button.li{background:none;border-radius:0;box-shadow:none;border-top:.5px solid var(--sep);padding:11px 2px;min-height:56px;gap:12px}
+.list>.li:first-child,.list>button.li:first-child{border-top:.5px solid var(--sep)}
+.list>.li:last-child{border-bottom:.5px solid var(--sep)}
+.list>.li:active,.list>button.li:active{background:var(--fill3)}
+.li .t{font-size:14.5px;font-weight:600;letter-spacing:-.005em}.li .s{font-size:12px;color:var(--label2)}
+.li .v .t{font-weight:700}
+.li .tile{width:36px;height:36px;border-radius:50%;background:var(--chart-soft);color:var(--chart)}
+.li .tile svg{width:18px;height:18px}
+.li .chev{color:var(--label3)}
+/* desktop table */
+.dtbl{background:none}
+.dtbl .tbl{border-collapse:collapse;width:100%}
+.dtbl .tbl th{font-size:11.5px;font-weight:600;color:var(--label2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--sep2);background:none;text-transform:none;letter-spacing:0}
+.dtbl .tbl th.r,.dtbl .tbl td.r{text-align:right}
+.dtbl .tbl td{padding:11px 10px;border-bottom:.5px solid var(--sep);font-size:14px;background:none}
+.dtbl .tbl tr.click{cursor:pointer}.dtbl .tbl tr.click:hover td{background:var(--fill3)}
+.dtbl .tbl td.who{font-weight:600}.who-i{display:flex;align-items:center;gap:12px}
+/* sections, toolbars, search, segmented tabs */
+.sec{margin-top:18px}.sec-h h3,.sec>.sec-h{font-size:13px;font-weight:700;color:var(--label);margin-bottom:6px}
+.card:not(.kpi){background:none;box-shadow:none;border-radius:0;padding:12px 0;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep)}
+.search{background:var(--fill2);border-radius:999px;box-shadow:none}
+.toolbar .btn,.row .btn.sm{border-radius:999px}
+.seg{background:none;border-radius:0;border-bottom:.5px solid var(--sep);padding:0;gap:18px;display:flex;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg>button{flex:none;background:none!important;box-shadow:none!important;border-radius:0;padding:9px 2px;min-height:38px;font-size:13.5px;font-weight:600;color:var(--label2);border-bottom:2px solid transparent;margin-bottom:-.5px}
+.seg>button[aria-selected=true]{color:var(--label);border-bottom-color:var(--chart)}
+.seg.full{display:flex}.seg.full>button{flex:none}
+.empty{padding:36px 12px}.empty .ic{background:var(--chart-soft);color:var(--chart);border-radius:50%}
+.badge{border-radius:999px;font-size:11px;font-weight:700}
+@media (max-width:899px){.fs{margin-left:0;margin-right:0}.fs.dx-figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;padding:0;margin:0 0 14px}.fs .dx-fig{flex:none;border-left:0;padding-left:2px;border-bottom:.5px solid var(--sep)}.fs .dx-fig:nth-child(2n){border-left:.5px solid var(--sep);padding-left:14px}}
+@media (max-width:899px){.fs.dx-figs:has(.dx-fig:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.fs.dx-figs:has(.dx-fig:nth-child(3):last-child) .dx-fig:nth-child(2n){border-left:0}.fs.dx-figs:has(.dx-fig:nth-child(3):last-child) .dx-fig+.dx-fig{border-left:.5px solid var(--sep);padding-left:12px}.fs .dx-fv{font-size:21px}}
+@media (max-width:899px){main>.large-title{padding:2px 14px 4px}}

@@ -86,8 +86,8 @@ page('batches', {
     v.header({ title: 'Batches', actions: can('dance_manage') ? [{ label: 'New batch', icon: 'plus', primary: true, run: () => batchSheet(null, () => v.refresh()) }] : [] });
     let rows;
     try { rows = await api('dance_list_batches', { p: {} }); } catch (e) { clear(v.root).append(empty('alert', 'Could not load', e.message)); return; }
-    clear(v.root).append(dataView([
-      { label: 'Batch', title: true, key: 'name' },
+    const act = rows.filter((r) => r.status === 'active'), seats = sum2(act.map((r) => r.capacity)), taken = sum2(act.map((r) => r.enrolled));
+    clear(v.root).append(figStrip([{ label: 'Active batches', value: act.length }, { label: 'Students enrolled', value: taken }, { label: 'Seats filled', value: seats ? Math.round(taken * 100 / seats) + '%' : '0%', hint: taken + ' of ' + seats }, { label: 'Open seats', value: Math.max(0, seats - taken) }]), dataView([
       { label: 'Course / instructor', sub: true, render: (r) => [r.courseName, r.instructorName, (r.weekdays || []).map((d) => WEEKDAYS[d]).join(',') + ' ' + (r.sessionTime || '').slice(0, 5)].filter(Boolean).join(' · ') },
       { label: 'Enrolled', value: true, render: (r) => r.enrolled + '/' + r.capacity },
       { label: '', badge: true, render: (r) => badge(cap1(r.status), r.status === 'active' ? 'green' : 'gray') },
@@ -264,3 +264,5 @@ function rosterSheet(batch, r, onSaved) {
       toast('Fee saved'); close(); onSaved && onSaved();
     } }] : [] });
 }
+
+const sum2 = (a) => a.reduce((x, y) => x + Number(y || 0), 0);

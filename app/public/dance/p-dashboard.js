@@ -73,7 +73,7 @@
       const coming = (d.upcomingEvents || []).slice(0, 4);
       const f = x.fees || {};
       const cap = (x.capacity || []).slice(0, 6);
-      clear(root); if (!isDesk()) root.append(h('h1', { class: 'large-title' }, 'Dashboard'));
+      clear(root);
       root.append(h('div', { class: 'dx' },
         h('div', { class: 'dx-figs' },
           figure('Attendance rate', pct(present, total) + '%', att.map((a) => a.present), present + ' of ' + total + ' marks, 14 days', () => go('attendance')),

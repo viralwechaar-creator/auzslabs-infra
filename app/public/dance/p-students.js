@@ -48,13 +48,14 @@ page('students', {
       clear(list).append(h('div', { class: 'skel', style: { height: '200px' } }));
       try {
         const rows = await api('dance_list_students', { p: { q } });
-        clear(list).append(dataView([
+        const enrolledN = rows.filter((r) => r.activeEnrollments > 0).length;
+        clear(list).append(q ? null : figStrip([{ label: 'Students', value: rows.length }, { label: 'In a class', value: enrolledN }, { label: 'Not in any class', value: rows.length - enrolledN, hint: rows.length - enrolledN ? 'follow up' : '' }]), dataView([
           { label: 'Name', title: true, key: 'name' },
           { label: 'Phone', sub: true, key: 'phone' },
           { label: 'Level', render: (r) => r.experienceLevel ? cap1(r.experienceLevel) : '' },
           { label: 'Enrolled', value: true, render: (r) => r.activeEnrollments },
           { label: '', badge: true, render: (r) => r.active ? null : badge('Inactive', 'gray') },
-        ], rows, { onRow: (r) => go('students/' + r.id) }));
+        ], rows, { onRow: (r) => go('students/' + r.id), people: true }));
       } catch (e) { clear(list).append(empty('alert', 'Could not load', e.message)); }
     }
     load('');
@@ -125,7 +126,7 @@ page('instructors', {
       { label: 'Contact', sub: true, render: (r) => [r.phone, r.email].filter(Boolean).join(' · ') },
       { label: 'Batches', value: true, key: 'batches' },
       { label: '', badge: true, render: (r) => r.active ? null : badge('Inactive', 'gray') },
-    ], rows, { onRow: can('dance_manage') ? (r) => instructorSheet(r, () => v.refresh()) : null }));
+    ], rows, { onRow: can('dance_manage') ? (r) => instructorSheet(r, () => v.refresh()) : null, people: true }));
   },
 });
 
