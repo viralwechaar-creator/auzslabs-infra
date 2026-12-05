@@ -1,0 +1,147 @@
+document.addEventListener("gesturestart",e=>e.preventDefault());document.addEventListener("dblclick",e=>e.preventDefault());
+/* AUZsDance: shell (sign in, navigation, router). Pages register with page(). Same shape as Accounting/AUZsMob's own shell.js. */
+'use strict';
+const PAGES = {};
+const page = (id, def) => { PAGES[id] = def; };
+const BRAND = { name: 'Dance', title: 'AUZsDance' };
+const NAV = [
+  { group: '', items: ['dashboard'] },
+  { group: 'Classes', items: ['students', 'instructors', 'courses', 'batches', 'enrollments', 'attendance'] },
+  { group: 'Events', items: ['leads', 'performances', 'rehearsals', 'contracts'] },
+  { group: 'Finance', items: ['invoices', 'payments'] },
+  { group: 'Website', items: ['widgets'] },
+  { group: 'Reports & settings', items: ['reports', 'settings'] },
+];
+const TABS = ['dashboard', 'students', 'leads', 'invoices'];
+let route = { id: 'dashboard', args: [], q: new URLSearchParams() };
+let cleanup = [];
+function parseHash() {
+  const raw = (location.hash || '#/dashboard').replace(/^#\/?/, '');
+  const [path, qs] = raw.split('?');
+  const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+  return { id: parts[0] || 'dashboard', args: parts.slice(1), q: new URLSearchParams(qs || '') };
+}
+const go = (path) => { const tgt = '#/' + path.replace(/^#?\/?/, ''); if (location.hash === tgt) route_(); else location.hash = tgt; };
+const allowed = (def) => !!def && (!def.perm || can(def.perm));
+
+// ---------- login / boot ----------
+function showLogin(msg) {
+  const e = h('input', { class: 'input', type: 'email', placeholder: 'Email', autocomplete: 'username', 'aria-label': 'Email' });
+  const p = h('input', { class: 'input', type: 'password', placeholder: 'Password', autocomplete: 'current-password', 'aria-label': 'Password' });
+  const m = h('div', { class: 'small', role: 'alert', style: { color: 'var(--red)', minHeight: '18px' } }, msg || '');
+  const btn = h('button', { class: 'btn fill wide', type: 'submit' }, 'Sign in');
+  const forgot = h('button', { type: 'button', class: 'btn plain small', style: { justifySelf: 'end', color: 'var(--red)', fontWeight: '700' } }, 'Forgot password?');
+  forgot.onclick = async () => {
+    const email = e.value.trim();
+    if (!email) { m.textContent = 'Enter your email above first.'; return; }
+    m.style.color = ''; m.textContent = 'Sending…';
+    const { error } = await sb.auth.forgotPassword(email, 'https://auzslab.in/signup.html');
+    m.style.color = error ? 'var(--red)' : ''; m.textContent = error ? error.message : 'If that email has an account, a reset link is on its way.';
+  };
+  btn.onclick = async (ev) => {
+    ev.preventDefault(); btn.disabled = true; m.textContent = '';
+    const r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
+    btn.disabled = false;
+    if (r.error) { m.style.color = 'var(--red)'; m.textContent = r.error.message; } else boot();
+  };
+  if (!msg && !window.AUZ_DEMO_TRIED && new URLSearchParams(location.search).get('demo') === '1') {
+    window.AUZ_DEMO_TRIED = true;
+    e.value = 'demo-dance@auzslab.in'; p.value = 'Auzslab@Demo';
+    setTimeout(() => btn.onclick({ preventDefault: () => {} }), 30);
+  }
+  const form = h('form', { class: 'card', onsubmit: (ev) => ev.preventDefault() },
+    h('h1', null, 'Sign in'), h('p', { class: 'muted' }, 'Use the email and password you use for your AUZslab account.'),
+    e, p, forgot, btn, m);
+  clear($('#app')).append(h('div', { class: 'login' }, form));
+  e.focus();
+}
+function blocked(title, text) {
+  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Dance')), h('h1', null, title), h('p', { class: 'muted' }, text),
+    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'Sign out'))));
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+async function boot() {
+  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'spin', style: { color: 'var(--tint)', width: '28px', height: '28px' } })));
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return showLogin();
+  let dash;
+  try { dash = await api('my_dashboard'); } catch (e) {
+    if (e.status === 401) return showLogin('Your session ended. Please sign in again.');
+    return blocked('Could not load', e.message);
+  }
+  const slug = window.TENANT_SLUG;
+  if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
+  if (!(dash.features || {}).dance || (dash.enabled_features || {}).dance === false) return blocked('AUZsDance', 'AUZsDance is not part of your plan. Ask us to add it.');
+  S.dash = dash; S.user = { email: dash.my_email, role: dash.my_role };
+  try { S.ctx = await api('dance_context'); S.perms = S.ctx.perms || {}; } catch (e) { return blocked('Could not open AUZsDance', e.message); }
+  buildShell();
+  if (window.auzBrandLoad) auzBrandLoad(sb);
+  window.addEventListener('hashchange', route_);
+  route_();
+}
+function navItem(id) {
+  const p = PAGES[id]; if (!allowed(p)) return null;
+  return h('a', { href: '#/' + id, 'data-nav': id, class: 'nav-i', title: p.title }, icon(p.icon, 20), h('span', { class: 'lbl-t' }, p.title));
+}
+function signOut() { sb.auth.signOut().then(() => location.reload()); }
+function buildShell() {
+  const side = h('aside', { class: 'side', 'aria-label': 'Sections' },
+    h('div', { class: 'brand' }, icon('bolt', 28), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZsDance'), h('span', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : ''))),
+      h('button', { class: 'side-tg', type: 'button', 'aria-label': 'Toggle sidebar', onclick: () => $('#shell').classList.toggle('min') }, icon('sidebar', 20))),
+    NAV.map((g) => [g.group ? h('div', { class: 'gh' }, h('span', { class: 'lbl-t' }, g.group)) : null, g.items.map((i) => navItem(i))]),
+    h('div', { class: 'foot' }, S.ctx.tenant && S.ctx.tenant.is_demo ? h('span', { class: 'badge orange' }, 'Demo data') : null, h('span', null, S.user.email), h('span', null, cap1(S.user.role)),
+      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v), { full: true }),
+      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' Sign out'))));
+  const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l', id: 'tb-l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r', id: 'tb-r' }));
+  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Main' },
+    TABS.filter((id) => allowed(PAGES[id])).map((id) => h('button', { type: 'button', 'data-tab': id, 'aria-label': PAGES[id].title, title: PAGES[id].title, onclick: () => go(id) }, icon(PAGES[id].icon, 24), h('span', null, PAGES[id].title))),
+    h('button', { type: 'button', 'data-tab': 'more', 'aria-label': 'More', title: 'More', onclick: moreSheet }, icon('more', 24), h('span', null, 'More')));
+  clear($('#app')).append(h('div', { class: 'shell', id: 'shell' }, side, h('div', { class: 'main' }, topbar, h('main', { id: 'main', tabindex: '-1' })), tabbar));
+  matchMedia('(min-width:900px)').addEventListener('change', () => route_());
+}
+function moreSheet() {
+  const tabs = TABS.filter((id) => allowed(PAGES[id])); const rest = NAV.flatMap((g) => g.items).filter((id) => allowed(PAGES[id]) && !tabs.includes(id));
+  const body = h('div', { class: 'grid' },
+    h('div', { class: 'list' }, rest.map((id) => liRow({ icon: PAGES[id].icon, title: PAGES[id].title, chevron: true, onclick: () => { s.close(); go(id); } }))),
+    h('div', { class: 'list' },
+      liRow({ icon: 'moon', tone: 'gray', title: 'Appearance', badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); s.close(); }) }),
+      liRow({ icon: 'user', tone: 'gray', title: S.user.email, sub: cap1(S.user.role) }),
+      liRow({ icon: 'logout', tone: 'gray', title: 'Sign out', onclick: signOut })));
+  const s = sheet({ title: 'More', closeLabel: 'Done', body });
+}
+async function route_() {
+  closeMenus();
+  cleanup.forEach((f) => { try { f(); } catch { /* ignore */ } }); cleanup = [];
+  route = parseHash();
+  let def = PAGES[route.id];
+  if (!def) { route = { id: 'dashboard', args: [], q: new URLSearchParams() }; def = PAGES.dashboard; }
+  const main = $('#main'); if (!main) return;
+  const root = h('div', { class: 'page', 'data-p': route.id });
+  clear(main).append(root);
+  $$('[data-nav]').forEach((a) => a.removeAttribute('aria-current')); $$('[data-tab]').forEach((a) => a.removeAttribute('aria-current'));
+  $(`[data-nav="${route.id}"]`)?.setAttribute('aria-current', 'page');
+  const tab = TABS.includes(route.id) ? route.id : 'more'; $(`[data-tab="${tab}"]`)?.setAttribute('aria-current', 'page');
+  if (def.perm && !can(def.perm)) { header({ title: def.title }, root); clear(root).append(empty('lock', 'No access', 'Your role does not include ' + def.title.toLowerCase() + '. Ask the studio owner to change your role.')); return; }
+  const view = { id: route.id, args: route.args, q: route.q, root, header: (o) => header(o, root), refresh: () => route_(), onLeave: (f) => cleanup.push(f) };
+  try { header({ title: def.title }, root); await def.render(view); } catch (e) {
+    console.error(e); clear(root).append(empty('alert', 'Something went wrong', e.message, h('button', { class: 'btn fill', onclick: route_ }, 'Try again')));
+  }
+  main.focus({ preventScroll: true }); window.scrollTo(0, 0);
+}
+function header(o, root) {
+  const l = $('#tb-l'), t_ = $('#tb-t'), r = $('#tb-r'); if (!l) return;
+  clear(l); clear(r);
+  t_.textContent = o.title || '';
+  document.title = (o.title ? o.title + ' · ' : '') + 'AUZsDance';
+  if (o.back) l.append(h('button', { class: 'btn plain', type: 'button', 'aria-label': 'Back', onclick: () => go(o.back) }, icon('chevL', 22)));
+  const desk = isDesk();
+  let acts = (o.actions || []).filter(Boolean);
+  if (!desk && acts.length > 2) {
+    const extra = acts.slice(1); acts = [acts[0]];
+    acts.push({ label: 'More', icon: 'more', run: () => { const sh = sheet({ title: o.title || 'More', closeLabel: 'Done', body: h('div', { class: 'list' }, extra.map((a) => liRow({ icon: a.icon, title: a.label, chevron: true, onclick: () => { sh.close(); a.run(); } }))) }); } });
+  }
+  acts.forEach((a) => r.append(h('button', { class: 'btn ' + (desk ? (a.primary ? 'fill' : '') : 'plain') + (!desk ? ' icon' : ''), type: 'button', 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, desk ? a.label : null)));
+  if (root) { const old = root.querySelector(':scope > .large-title'); if (old) old.remove(); }
+  if (!desk && root && !o.noLarge) root.prepend(h('h1', { class: 'large-title' }, o.title));
+}
+document.addEventListener('DOMContentLoaded', () => { boot(); });

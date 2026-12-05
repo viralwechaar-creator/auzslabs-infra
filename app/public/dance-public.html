@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a class or plan your event</title>
+<style>
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f7f5f3;color:#222}
+  .wrap{max-width:720px;margin:0 auto;padding:24px 18px 60px}
+  header.studio{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+  header.studio img{width:56px;height:56px;border-radius:12px;object-fit:cover}
+  header.studio h1{font-size:22px;margin:0}
+  header.studio p{margin:2px 0 0;color:#666;font-size:14px}
+  .tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+  .tabs button{padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;font-size:14px;cursor:pointer}
+  .tabs button[aria-selected=true]{background:#800020;color:#fff;border-color:#800020}
+  .panel{display:none}
+  .panel.show{display:block}
+  footer{margin-top:30px;font-size:13px;color:#888;text-align:center}
+  #err{padding:40px;text-align:center;color:#888}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header class="studio" id="studioHead" hidden></header>
+  <div class="tabs" id="tabs" hidden>
+    <button type="button" data-t="trial" aria-selected="true">Book a trial</button>
+    <button type="button" data-t="classes" aria-selected="false">Classes</button>
+    <button type="button" data-t="event" aria-selected="false">Plan an event</button>
+  </div>
+  <div class="panel show" id="p-trial"><div id="auzsdance-trial"></div></div>
+  <div class="panel" id="p-classes"><div id="auzsdance-classes"></div></div>
+  <div class="panel" id="p-event"><div id="auzsdance-event"></div></div>
+  <footer id="foot" hidden></footer>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var slug = q.get('studio');
+  var embed = q.get('embed') === '1';
+  if (!slug) { document.getElementById('wrap').innerHTML = '<div id="err">No studio specified.</div>'; return; }
+  fetch(location.origin + '/rpc/public_dance_studio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenant_slug: slug }) })
+    .then(function (r) { return r.json(); }).then(function (j) {
+      var studio = j.data;
+      if (!studio) { document.getElementById('wrap').innerHTML = '<div id="err">This studio could not be found.</div>'; return; }
+      document.title = (studio.studioName || 'Studio') + ' — book a class or plan an event';
+      if (!embed) {
+        var head = document.getElementById('studioHead'); head.hidden = false;
+        if (studio.logoUrl) head.appendChild(Object.assign(document.createElement('img'), { src: studio.logoUrl }));
+        var t = document.createElement('div');
+        t.innerHTML = '<h1></h1><p></p>';
+        t.querySelector('h1').textContent = studio.studioName || 'Dance studio';
+        t.querySelector('p').textContent = [studio.address, studio.phone].filter(Boolean).join(' · ');
+        head.appendChild(t);
+        if (studio.brandPrimary) document.querySelectorAll('.tabs button[aria-selected=true]').forEach(function (b) { b.style.background = studio.brandPrimary; b.style.borderColor = studio.brandPrimary; });
+        var foot = document.getElementById('foot'); foot.hidden = false;
+        foot.textContent = studio.policyUrl ? '' : 'Powered by AUZsDance';
+        if (studio.policyUrl) { var a = document.createElement('a'); a.href = studio.policyUrl; a.textContent = 'Policies'; a.style.color = '#888'; foot.appendChild(a); }
+      }
+      var tabs = document.getElementById('tabs'); if (!embed) tabs.hidden = false;
+      tabs.querySelectorAll('button').forEach(function (b) {
+        b.onclick = function () {
+          tabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+          document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('show', p.id === 'p-' + b.dataset.t); });
+        };
+      });
+      ['trial', 'classes', 'event'].forEach(function (kind) {
+        var s = document.createElement('script'); s.src = '/dance/widget.js'; s.async = true; s.setAttribute('data-studio', slug); s.setAttribute('data-kind', kind);
+        document.getElementById('auzsdance-' + kind).parentNode.appendChild(s);
+      });
+    }).catch(function () { document.getElementById('wrap').innerHTML = '<div id="err">Could not load this page right now.</div>'; });
+})();
+</script>
+</body>
+</html>

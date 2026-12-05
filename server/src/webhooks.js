@@ -58,19 +58,33 @@ function post(urlStr, body, headers) {
   });
 }
 
+// Sources this worker drains, each a {claim, result, header} triple: `claim` returns up to N due
+// deliveries (locking them with a lease so two worker ticks never double-send one), `result` records the
+// outcome, `header` names the event/delivery/timestamp/signature headers so a receiver can tell which
+// product's webhook this is. AUZsDance reuses this exact worker (db/510's dance_webhook_claim/_result
+// mirror sfx_webhook_claim/_result on purpose) rather than running a second poller.
+const SOURCES = [
+  { claim: 'sfx_webhook_claim', result: 'sfx_webhook_result', prefix: 'storefront' },
+  { claim: 'dance_webhook_claim', result: 'dance_webhook_result', prefix: 'dance' },
+];
+
 export async function processWebhooks() {
-  const { rows } = await pool.query('select sfx_webhook_claim($1) as r', [20]);
-  const list = rows[0]?.r || [];
-  for (const e of list) {
-    const body = JSON.stringify(e.payload);
-    const ts = String(Math.floor(Date.now() / 1000));
-    const r = await post(e.url, body, {
-      'content-type': 'application/json', 'user-agent': 'AUZslab-Webhooks/1',
-      'x-storefront-event': e.event, 'x-storefront-delivery': String(e.id), 'x-storefront-timestamp': ts, 'x-storefront-signature': signBody(e.secret, ts, body),
-    });
-    await pool.query('select sfx_webhook_result($1, $2, $3, $4)', [e.id, r.ok, r.status || null, r.error]).catch(() => {});
+  let total = 0;
+  for (const src of SOURCES) {
+    const { rows } = await pool.query(`select ${src.claim}($1) as r`, [20]);
+    const list = rows[0]?.r || [];
+    for (const e of list) {
+      const body = JSON.stringify(e.payload);
+      const ts = String(Math.floor(Date.now() / 1000));
+      const r = await post(e.url, body, {
+        'content-type': 'application/json', 'user-agent': 'AUZslab-Webhooks/1',
+        [`x-${src.prefix}-event`]: e.event, [`x-${src.prefix}-delivery`]: String(e.id), [`x-${src.prefix}-timestamp`]: ts, [`x-${src.prefix}-signature`]: signBody(e.secret, ts, body),
+      });
+      await pool.query(`select ${src.result}($1, $2, $3, $4)`, [e.id, r.ok, r.status || null, r.error]).catch(() => {});
+    }
+    total += list.length;
   }
-  return list.length;
+  return total;
 }
 
 let timer = null;

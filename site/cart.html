@@ -180,7 +180,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // only the restaurant POS (and its QR ordering) can be bought monthly; every other service is a yearly plan
 const MONTHLY_OK = ['pos', 'self_order'];
-const NAME = { pos: 'AUZsPOS', self_order: 'AUZsPOS QR', payroll: 'AUZsPay', accounting: 'AUZsLedger', scan: 'AUZsScan', mobile: 'AUZsMob', style: 'AUZsStyle', finance: 'AUZsFinance', salon: 'AUZslab Salon' };
+const NAME = { pos: 'AUZsPOS', self_order: 'AUZsPOS QR', payroll: 'AUZsPay', accounting: 'AUZsLedger', scan: 'AUZsScan', mobile: 'AUZsMob', style: 'AUZsStyle', finance: 'AUZsFinance', salon: 'AUZslab Salon', dance: 'AUZsDance' };
 const KEY = 'auz_cart';
 const getSel = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
 const setSel = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} };

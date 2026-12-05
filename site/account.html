@@ -179,6 +179,7 @@ input:disabled+.slider{opacity:.4;cursor:default}
       <a href="#" id="openPosAppLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsPOS</span></a>
       <a href="#" id="openAccountsLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open Accounting</span></a>
       <a href="#" id="openMobLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsMob</span></a>
+      <a href="#" id="openDanceLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsDance</span></a>
     </nav>
       <section class="ac-body" id="tabsSection" style="display:none">
         <div class="section-pane" id="pane-profile"></div>
@@ -208,7 +209,7 @@ input:disabled+.slider{opacity:.4;cursor:default}
 const sb = supabase.createClient(CFG.url, CFG.key);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PERM_KEYS = [['pos','Sell (POS)'],['orders','Orders'],['kitchen','Kitchen Display'],['reports','Reports'],['staff','Staff (view)'],['inventory','Stock'],['crm','Customers'],['menu','Menu'],['settings','Business Settings'],['billing','Billing / Refunds'],['acc_view','Accounting: view'],['acc_sales','Accounting: sales and receipts'],['acc_purchase','Accounting: purchases and payments'],['acc_inventory','Accounting: products and stock'],['acc_banking','Accounting: banking'],['acc_post','Accounting: journals and assets'],['acc_approve','Accounting: approve documents'],['acc_cancel','Accounting: cancel and reverse'],['acc_reports','Accounting: reports and GST'],['acc_import','Accounting: import'],['acc_admin','Accounting: settings'],['acc_audit','Accounting: audit log'],['pay_view','Payroll: view people'],['pay_people','Payroll: add and edit people'],['pay_time','Payroll: attendance and leave'],['pay_salary','Payroll: salaries and bank details'],['pay_run','Payroll: calculate payroll'],['pay_approve','Payroll: approve payroll'],['pay_pay','Payroll: pay salaries'],['pay_reports','Payroll: reports'],['pay_admin','Payroll: settings'],['pay_audit','Payroll: change history'],['mob_view','AUZsMob: view'],['mob_sell','AUZsMob: sell'],['mob_purchase','AUZsMob: purchase / buy used'],['mob_repair','AUZsMob: repairs'],['mob_reports','AUZsMob: reports (see all staff data)'],['mob_manage','AUZsMob: catalog, vendors, settings, void, adjust'],['sty_view','AUZsStyle: view'],['sty_sell','AUZsStyle: sell and take returns'],['sty_stock','AUZsStyle: adjust and move stock'],['sty_purchase','AUZsStyle: buy stock, suppliers'],['sty_reports','AUZsStyle: reports and analytics'],['sty_manage','AUZsStyle: styles, prices, settings, cancel bills']];
+const PERM_KEYS = [['pos','Sell (POS)'],['orders','Orders'],['kitchen','Kitchen Display'],['reports','Reports'],['staff','Staff (view)'],['inventory','Stock'],['crm','Customers'],['menu','Menu'],['settings','Business Settings'],['billing','Billing / Refunds'],['acc_view','Accounting: view'],['acc_sales','Accounting: sales and receipts'],['acc_purchase','Accounting: purchases and payments'],['acc_inventory','Accounting: products and stock'],['acc_banking','Accounting: banking'],['acc_post','Accounting: journals and assets'],['acc_approve','Accounting: approve documents'],['acc_cancel','Accounting: cancel and reverse'],['acc_reports','Accounting: reports and GST'],['acc_import','Accounting: import'],['acc_admin','Accounting: settings'],['acc_audit','Accounting: audit log'],['pay_view','Payroll: view people'],['pay_people','Payroll: add and edit people'],['pay_time','Payroll: attendance and leave'],['pay_salary','Payroll: salaries and bank details'],['pay_run','Payroll: calculate payroll'],['pay_approve','Payroll: approve payroll'],['pay_pay','Payroll: pay salaries'],['pay_reports','Payroll: reports'],['pay_admin','Payroll: settings'],['pay_audit','Payroll: change history'],['mob_view','AUZsMob: view'],['mob_sell','AUZsMob: sell'],['mob_purchase','AUZsMob: purchase / buy used'],['mob_repair','AUZsMob: repairs'],['mob_reports','AUZsMob: reports (see all staff data)'],['mob_manage','AUZsMob: catalog, vendors, settings, void, adjust'],['sty_view','AUZsStyle: view'],['sty_sell','AUZsStyle: sell and take returns'],['sty_stock','AUZsStyle: adjust and move stock'],['sty_purchase','AUZsStyle: buy stock, suppliers'],['sty_reports','AUZsStyle: reports and analytics'],['sty_manage','AUZsStyle: styles, prices, settings, cancel bills'],['dance_view','AUZsDance: view'],['dance_front','AUZsDance: front desk (students, enrollments, attendance, payments)'],['dance_teach','AUZsDance: instructor (progress notes)'],['dance_manage','AUZsDance: catalog, batches, website integration, settings'],['dance_reports','AUZsDance: reports']];
 
 let DASH = null, ROLES = [], STAFF = [], NOTIFS = [], IS_ADMIN = false;
 
@@ -239,7 +240,7 @@ function visiblePermKeys() {
   });
 }
 
-const PRODUCT_CHOICES = [['accounting', 'AUZsLedger (accounting and GST)'], ['mobile', 'AUZsMob (mobile shop)'], ['style', 'AUZsStyle (clothing and footwear shop)'], ['salon', 'AUZslab Salon (booking, billing, website)'], ['whatsapp', 'WhatsApp automation (add-on)'], ['aggregators', 'Zomato / Swiggy orders (add-on)'], ['custom', 'Custom software']];
+const PRODUCT_CHOICES = [['accounting', 'AUZsLedger (accounting and GST)'], ['mobile', 'AUZsMob (mobile shop)'], ['style', 'AUZsStyle (clothing and footwear shop)'], ['salon', 'AUZslab Salon (booking, billing, website)'], ['dance', 'AUZsDance (dance studio and event choreography)'], ['whatsapp', 'WhatsApp automation (add-on)'], ['aggregators', 'Zomato / Swiggy orders (add-on)'], ['custom', 'Custom software']];
 const BIZ_TYPES = ['Cafe / restaurant / bar', 'Salon / spa', 'Retail shop', 'Clothing / boutique', 'Mobile phone shop', 'Office / services', 'Other'];
 const START_WHEN = [['', 'Choose'], ['now', 'As soon as possible'], ['month', 'Within a month'], ['quarter', 'In 2 to 3 months'], ['exploring', 'Just exploring']];
 let PROFILE = null, LOGIN_EMAIL = '';
@@ -600,6 +601,8 @@ async function boot() {
   if (accountingOn) { $('#openAccountsLink').style.display = ''; $('#openAccountsLink').href = 'https://auzsledger.auzslab.in/accounts.html'; }
   const mobileOn = (DASH.features || {}).mobile === true && (DASH.enabled_features || {}).mobile !== false;
   if (mobileOn) { $('#openMobLink').style.display = ''; $('#openMobLink').href = 'https://auzsmob.auzslab.in/mob.html'; }
+  const danceOn = (DASH.features || {}).dance === true && (DASH.enabled_features || {}).dance !== false;
+  if (danceOn) { $('#openDanceLink').style.display = ''; $('#openDanceLink').href = 'https://auzsdance.auzslab.in/dance.html'; }
 
   await loadRoles();
   if (DASH.my_role === 'owner') await loadStaff();
@@ -654,6 +657,7 @@ function renderAccount() {
     : own('style') ? { name: 'AUZsStyle', host: 'auzsstyle', path: '/style.html' }
     : own('accounting') ? { name: 'AUZsLedger', host: 'auzsledger', path: '/accounts.html' }
     : own('scan') ? { name: 'AUZsScan', host: 'auzsscan', path: '/scan.html' }
+    : own('dance') ? { name: 'AUZsDance', host: 'auzsdance', path: '/dance.html' }
     : own('payroll') ? { name: 'AUZsPay', host: 'auzspay', path: '/payroll.html' } : null;
   // each app has ONE address for everyone; only a salon's console lives on the shop's own address
   const staffUrl = isSalon ? 'https://' + t.slug + '.auzslab.in/salon/admin/' : (mainApp && mainApp.host ? 'https://' + mainApp.host + '.auzslab.in' + mainApp.path : 'https://auzspos.auzslab.in');
@@ -977,6 +981,7 @@ const SALON_SERVICE_GROUPS = [
   ['AUZsMob', ['mobile']],
   ['AUZsStyle', ['style']],
   ['AUZsScan', ['scan']],
+  ['AUZsDance', ['dance']],
 ];
 const SERVICE_GROUPS = [
   ['AUZsPOS', ['pos', 'self_order', 'inventory', 'crm', 'kds', 'billing', 'reports', 'booking', 'expenses', 'membership', 'helpdesk', 'tasks', 'purchases']],
@@ -985,6 +990,7 @@ const SERVICE_GROUPS = [
   ['AUZsMob', ['mobile']],
   ['AUZsStyle', ['style']],
   ['AUZsScan', ['scan']],
+  ['AUZsDance', ['dance']],
 ];
 function renderServices() {
   const entitled = DASH.features || {}, enabled = DASH.enabled_features || {};
