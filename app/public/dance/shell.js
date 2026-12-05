@@ -44,7 +44,8 @@ function showLogin(msg) {
   };
   btn.onclick = async (ev) => {
     ev.preventDefault(); btn.disabled = true; m.textContent = '';
-    const r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
+    let r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
+    if (window.auz2fa) r = await auz2fa.resolve(sb, r);
     btn.disabled = false;
     if (r.error) { m.style.color = 'var(--red)'; m.textContent = r.error.message; } else boot();
   };
@@ -53,8 +54,19 @@ function showLogin(msg) {
     e.value = 'demo@auzslab.in'; p.value = 'Auzslab@Demo';
     setTimeout(() => btn.onclick({ preventDefault: () => {} }), 30);
   }
+  const emailWrap = h('div', { style: { display: 'grid', gap: '10px' } }, e, p, forgot, btn);
+  const staffWrap = window.auzStaffPinForm ? auzStaffPinForm(sb, () => boot()) : h('div');
+  staffWrap.style.display = 'none';
+  const bE = h('button', { type: 'button', 'aria-selected': 'true' }, 'Email'), bS = h('button', { type: 'button', 'aria-selected': 'false' }, 'Staff');
+  const setM = (w) => { emailWrap.style.display = w === 'email' ? 'grid' : 'none'; staffWrap.style.display = w === 'staff' ? 'grid' : 'none'; bE.setAttribute('aria-selected', String(w === 'email')); bS.setAttribute('aria-selected', String(w === 'staff')); m.textContent = ''; };
+  bE.onclick = () => setM('email'); bS.onclick = () => setM('staff');
+  const googleHost = h('div');
+  const hasG = !!(window.CFG && CFG.googleClientId && window.auzGoogleLink);
+  const social = h('div', { style: { display: hasG ? 'grid' : 'none', gap: '10px' } }, googleHost, h('div', { class: 'small muted', style: { textAlign: 'center' } }, 'or'));
+  const demoBtn = h('button', { type: 'button', class: 'btn plain small', style: { justifySelf: 'center' } }, 'Try the demo studio');
+  demoBtn.onclick = () => { e.value = 'demo@auzslab.in'; p.value = 'Auzslab@Demo'; setM('email'); btn.onclick({ preventDefault: () => {} }); };
   const form = h('form', { class: 'card', onsubmit: (ev) => ev.preventDefault() },
-    h('h1', null, 'Sign in'), e, p, forgot, btn, m);
+    h('h1', null, 'Sign in'), social, h('div', { class: 'seg full' }, bE, bS), emailWrap, staffWrap, m, demoBtn);
 
   const closeBtn = h('button', { type: 'button', class: 'login2-close', 'aria-label': 'Close' }, '×');
   const grab = h('div', { class: 'login2-grab', 'aria-hidden': 'true' });
@@ -70,6 +82,7 @@ function showLogin(msg) {
   entryBtn.onclick = openSheet; closeBtn.onclick = closeSheet; scrim.onclick = closeSheet;
   clear($('#app')).append(h('div', { class: 'login2' }, h('div', { class: 'login2-frame' }, photo, formPane, entry, scrim)));
   e.focus();
+  if (hasG) auzGoogleLink(googleHost, 'dance');
 }
 function blocked(title, text) {
   clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Dance')), h('h1', null, title), h('p', { class: 'muted' }, text),
