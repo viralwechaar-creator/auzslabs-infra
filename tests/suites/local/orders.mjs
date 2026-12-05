@@ -157,7 +157,7 @@ export default async function run({ browser, stack }) {
     await p.locator('#ordersList tr[data-oid]').first().locator('[data-oopen]').click();
     await p.waitForSelector('#cfPay', { timeout: 10000 });
     const txt = await p.locator('#ordBody').innerText();
-    for (const w of ['Quote', 'Payment link', 'Message to send on WhatsApp', 'Confirm payment', '1,758.00', 'cash in hand']) assert(txt.toLowerCase().includes(w.toLowerCase()), 'admin order screen is missing: ' + w);
+    for (const w of ['Price', 'Payment link', 'Message to send on WhatsApp', 'Confirm payment', '1,758.00', 'cash in hand']) assert(txt.toLowerCase().includes(w.toLowerCase()), 'admin order screen is missing: ' + w);
     const msg = await p.locator('#waPay').inputValue(); assert(/pay\.html\?t=[a-f0-9]{32}/.test(msg) && /Team AUZslab/.test(msg) && /1,758.00/.test(msg), 'payment link message: ' + msg.slice(0, 200));
     await s.shot(p, 'order-admin-quote');
     // quote builder: add a branding charge, the total follows live

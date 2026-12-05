@@ -521,6 +521,7 @@ body.admin-shell .bn-in input{border:none!important;background:none!important;bo
 .web-prev img{width:100%;height:100%;object-fit:cover}
 .web-act{display:flex;gap:8px;flex-wrap:wrap}.web-act .btn{font-size:11px;padding:6px 12px}
 .web-save{position:sticky;bottom:70px;display:flex;gap:12px;align-items:center;padding:10px 0}
+  .pay-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px}.pay-opt{border:1px solid var(--line,#0002);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}.pay-opt p{margin:0;font-size:12.5px;color:var(--ink-faint)}
 </style>
 <style>
 .ord-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px}
@@ -2916,7 +2917,7 @@ document.getElementById('userSearch').addEventListener('input', (e) => {
 let webCache = {};
 const inr = (n) => '&#8377;' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
-const ORD_STATUS = { requested: 'New request', verifying: 'Under verification', confirmed: 'Confirmed', link_sent: 'Payment link sent', payment_submitted: 'Payment to confirm', paid: 'Paid', active: 'Active (no bill yet)', rejected: 'Rejected' };
+const ORD_STATUS = { requested: 'New request', verifying: 'New request', confirmed: 'New request', link_sent: 'Waiting for payment', payment_submitted: 'Payment to confirm', paid: 'Active', active: 'Active (no bill yet)', rejected: 'Rejected' };
 const ORD_PRODUCTS = [['pos', 'AUZsPOS'], ['accounting', 'AUZsLedger'], ['style', 'AUZsStyle'], ['salon', 'AUZslab Salon'], ['mobile', 'AUZsMob']]; // AUZsPOS and AUZsMob were both missing here (neither could actually be quoted by the admin, even though AUZsMob is selectable on cart.html and is the OFFLINE_CAPABLE reference example) -- added for both, not just the one the owner flagged
 const ORD_NICHES = [['cafe', 'Cafe / restaurant'], ['retail', 'Retail / General'], ['salon', 'Salon / spa']];
 const ORD_STATES = { '01': 'Jammu and Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh', '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh', '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur', '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal', '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat', '26': 'Dadra and Nagar Haveli and Daman and Diu', '27': 'Maharashtra', '29': 'Karnataka', '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry', '35': 'Andaman and Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh' };
@@ -3050,10 +3051,7 @@ function renderOrder() {
   const proof = o.payment && o.payment.proof;
   body.innerHTML = `
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${ordPill(o.status)}<span style="color:var(--ink-faint)">${esc(String(o.created_at).slice(0, 10))} &middot; ${o.kind === 'addon' ? 'add-on to ' + esc(o.tenant_slug || 'existing business') : 'new business'}${o.user_email ? ' &middot; ' + esc(o.user_email) : ''}</span></div>
-  ${locked ? '' : `<div class="label" style="margin-top:14px">Status</div><div class="row-actions" style="gap:8px;flex-wrap:wrap;margin-top:6px">
-    <button class="btn ${o.status === 'verifying' ? 'btn-primary' : 'btn-ghost'}" data-ost="verifying" type="button">Under verification</button>
-    <button class="btn ${o.status === 'confirmed' ? 'btn-primary' : 'btn-ghost'}" data-ost="confirmed" type="button">Confirmed</button>
-    <button class="btn btn-ghost" data-ost="rejected" type="button" style="color:var(--accent);border-color:var(--accent)">Reject</button></div>`}
+  ${locked ? '' : `<div class="row-actions" style="gap:8px;margin-top:10px"><button class="btn btn-ghost" data-ost="rejected" type="button" style="color:var(--accent);border-color:var(--accent)">Reject this request</button></div>`}
   <div class="label" style="margin-top:16px">Client details</div>
   <div class="ord-grid">${f('odName', 'Name', o.contact_name)}${f('odPhone', 'Mobile / WhatsApp', o.phone)}${f('odEmail', 'Email', o.email)}${f('odBiz', 'Business name', o.business_name)}${f('odGstin', 'GSTIN', o.gstin, 'maxlength="15"')}
     <label class="lbl">State${sel('odState', stOpts, o.state_code)}</label><label class="lbl">Business type${sel('odNiche', ORD_NICHES, o.niche)}</label>${o.kind === 'new' ? f('odSlug', 'Address (.auzslab.in)', o.slug) : ''}
@@ -3062,11 +3060,11 @@ function renderOrder() {
   ${(o.products || []).length ? `<p class="p"><b>Picked:</b> ${(o.products || []).map((k) => esc(PROD_NAME[k] || k)).join(', ')}</p>` : ''}
   ${locked ? '' : `<div class="row-actions" style="margin-top:8px"><button class="btn btn-ghost" id="odSave" type="button">Save details</button></div>`}
   ${['requested', 'verifying', 'confirmed', 'link_sent', 'payment_submitted'].includes(o.status) ? `
-  <div class="row-actions" style="margin-top:14px"><button class="btn btn-primary" id="odApprove" type="button">Approve &amp; activate</button></div>
+  <div class="row-actions" style="margin-top:14px"><button class="btn btn-ghost" id="odApprove" type="button">Activate without payment (collect later)</button></div>
   <p class="p" style="font-size:12px;color:var(--ink-faint);margin-top:4px">Switches on the picked products for this client right away. No bill is made here -- collect payment yourself &amp; bills (or build a formal GST bill below any time).</p>` : ''}
   ${o.status === 'active' ? `<p class="p" style="margin-top:14px;color:var(--ink-faint)">Active since ${esc(String(o.updated_at || '').slice(0, 10))}${o.tenant_slug ? ' &middot; access: <b>' + esc(o.tenant_slug) + '.auzslab.in</b>' : ''}. Collect the payment yourself, or build a formal GST bill below.</p>` : ''}
   ${o.status === 'rejected' ? '' : `
-  <div class="label" style="margin-top:20px">${o.status === 'paid' ? 'Bill' : 'Quote: products, price, GST, discount'}</div>
+  <div class="label" style="margin-top:20px">${o.status === 'paid' ? 'Bill' : 'Price: products, GST, discount'}</div>
   ${o.status === 'paid' ? '' : `<div id="qItems">${(ordQ.items || []).map(prodRow).join('')}</div>
   <div class="row-actions" style="margin-top:8px"><button class="btn btn-ghost" id="qAdd" type="button">+ Product</button></div>
   <label class="chk-row"><input type="checkbox" id="qOnbOn" ${ordQ.onboarding && ordQ.onboarding.on ? 'checked' : ''}> Onboarding fee (every new client)</label>
@@ -3079,17 +3077,20 @@ function renderOrder() {
   <div class="row-actions" style="margin-top:8px;flex-wrap:wrap"><button class="btn btn-ghost" id="qCAdd" type="button">+ Other charge</button><button class="btn btn-ghost" id="qBrand" type="button">+ Customised branding setup &#8377;2,910</button></div>
   <label class="lbl" style="margin-top:10px">Note on the bill (optional)<input id="qNote" class="inp" value="${esc(ordQ.note || '')}"></label>`}
   <div class="ord-tot" id="qTot"></div>
-  ${o.status === 'paid' ? '' : `<div class="row-actions" style="margin-top:10px"><button class="btn btn-primary" id="qSend" type="button">${o.status === 'link_sent' || o.status === 'payment_submitted' ? 'Save changes' : 'Save and send to client on WhatsApp'}</button><button class="btn btn-ghost" id="qSave" type="button">Save as draft only</button></div><p class="p" style="margin-top:6px;font-size:12px">Sending uses the AUZslab WhatsApp number and puts the quote on the client's payment page. A repeat send is not possible once the link has gone.</p>`}`}
-  ${(['confirmed', 'link_sent', 'payment_submitted', 'active'].includes(o.status) && o.totals) ? `
-  <div class="label" style="margin-top:20px">Payment link</div>
+  ${o.status === 'paid' ? '' : `<div class="label" style="margin-top:18px">Collect payment</div>
+  <div class="pay-two"><div class="pay-opt"><b>Online</b><p>The client gets a payment link on WhatsApp. Their account switches on by itself when they pay.</p><button class="btn btn-primary" id="qSend" type="button">${o.status === 'link_sent' || o.status === 'payment_submitted' ? 'Save price changes' : 'Send payment link'}</button></div>
+  <div class="pay-opt"><b>Cash</b><p>You received the cash. Their account switches on right now.</p><button class="btn btn-primary" id="qCash" type="button">Cash received: activate account</button></div></div>
+  <div class="row-actions" style="margin-top:8px"><button class="btn btn-ghost" id="qSave" type="button">Save price only</button></div>`}
+  ${(['link_sent', 'payment_submitted'].includes(o.status) && o.totals) ? `
+  <div class="label" style="margin-top:20px">Payment link sent</div>
   <label class="lbl">Message to send on WhatsApp<textarea id="waPay" class="inp" rows="9">${esc(payMessage(o))}</textarea></label>
   <div class="row-actions" style="margin-top:8px;flex-wrap:wrap"><button class="btn btn-primary" id="waSendPay" type="button">Send payment link on WhatsApp</button><button class="btn btn-ghost" id="copyPay" type="button">Copy link</button></div>` : ''}
-  ${(['link_sent', 'payment_submitted', 'confirmed', 'active'].includes(o.status) && o.totals) ? `
-  <div class="label" style="margin-top:20px">Payment</div>
+  ${(o.status === 'payment_submitted' && o.totals) ? `
+  <div class="label" style="margin-top:20px">Client says they paid</div>
   <p class="p">${o.payment && o.payment.method === 'cash' ? `The client chose <b>cash in hand</b>. Confirm the payment when you have received the cash.` : o.payment && o.payment.submitted_at ? `The client says they paid. Terms accepted ${esc(String(o.payment.terms_accepted_at || '').slice(0, 16).replace('T', ' '))}.${o.payment.utr ? ' UTR: <b>' + esc(o.payment.utr) + '</b>.' : ''}` : 'Nothing submitted by the client yet.'}</p>
   <div id="proofBox">${proof ? 'Loading screenshot&hellip;' : (o.payment && o.payment.method === 'cash' ? '' : '<p class="p" style="color:var(--ink-faint)">No screenshot yet.</p>')}</div>
   <div class="ord-grid" style="margin-top:8px"><label class="lbl">Paid on<input id="cfDate" class="inp" type="date" value="${new Date().toISOString().slice(0, 10)}"></label><label class="lbl">UTR / reference<input id="cfUtr" class="inp" value="${esc((o.payment && o.payment.utr) || '')}"></label></div>
-  <div class="row-actions" style="margin-top:8px"><button class="btn btn-primary" id="cfPay" type="button">Confirm payment: switch on access and make the bill</button></div>
+  <div class="row-actions" style="margin-top:8px"><button class="btn btn-primary" id="cfPay" type="button">Confirm payment and activate account</button></div>
   <p class="pay-note" style="font-size:12px;color:var(--ink-faint);margin-top:6px">Confirming switches on the products above for this client, gives the bill its number and fixes each renewal date from today's payment date. It cannot be undone.</p>` : ''}
   ${o.status === 'paid' ? `
   <div class="label" style="margin-top:20px">Bill sent to the client</div>
@@ -3150,6 +3151,15 @@ function wireOrder() {
     g('qBrand').onclick = () => { ordQ = readQuote(); ordQ.custom.push({ label: 'Customised branding setup', amount: 2910, gst: num(o.default_gst) }); renderOrder(); };
     g('qOnbOn').onchange = () => { g('qOnb').style.display = g('qOnbOn').checked ? '' : 'none'; paintTotals(); };
     g('qSetupOn').onchange = () => { g('qSetup').style.display = g('qSetupOn').checked ? '' : 'none'; paintTotals(); };
+    g('qCash').onclick = async () => {
+      ordQ = readQuote(); const t = calcQuote(ordQ, document.getElementById('odState') ? document.getElementById('odState').value : o.state_code);
+      if (!(Number(t.total) > 0)) { document.getElementById('ordErr').textContent = 'Enter the price first.'; return; }
+      if (!confirm('Cash received: ' + Number(t.total).toLocaleString('en-IN') + ' rupees from ' + (o.business_name || 'this client') + '?\n\nTheir account switches on now. It cannot be undone.')) return;
+      if (!(await ordAct('admin_save_order_quote', { p_id: o.id, p_quote: ordQ }))) return;
+      if (!(await ordAct('admin_order_mark_cash', { p_id: o.id }))) return;
+      const r = await ordAct('admin_confirm_order_payment', { p_id: o.id, p_paid_on: null, p_utr: null }, reloadOrder);
+      if (r) { sectionLoadedAt.clientPay = 0; refreshOrdersBadge(); }
+    };
     g('qSave').onclick = () => { ordQ = readQuote(); ordAct('admin_save_order_quote', { p_id: o.id, p_quote: ordQ }, reloadOrder); };
     g('qSend').onclick = async () => {
       ordQ = readQuote();
