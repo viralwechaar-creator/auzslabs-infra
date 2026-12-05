@@ -153,3 +153,38 @@
 @media (max-width:899px){.fs{margin-left:0;margin-right:0}.fs.dx-figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;padding:0;margin:0 0 14px}.fs .dx-fig{flex:none;border-left:0;padding-left:2px;border-bottom:.5px solid var(--sep)}.fs .dx-fig:nth-child(2n){border-left:.5px solid var(--sep);padding-left:14px}}
 @media (max-width:899px){.fs.dx-figs:has(.dx-fig:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.fs.dx-figs:has(.dx-fig:nth-child(3):last-child) .dx-fig:nth-child(2n){border-left:0}.fs.dx-figs:has(.dx-fig:nth-child(3):last-child) .dx-fig+.dx-fig{border-left:.5px solid var(--sep);padding-left:12px}.fs .dx-fv{font-size:21px}}
 @media (max-width:899px){main>.large-title{padding:2px 14px 4px}}
+
+/* ===== Compact detail pages and a tile-grid menu (phone): no tall single-column label/value stacks ===== */
+.more{display:grid;gap:18px;padding-bottom:6px}
+.mh{font-size:11.5px;font-weight:700;color:var(--label2);margin:0 2px 8px;text-transform:uppercase;letter-spacing:.06em}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mtile{display:grid;justify-items:center;align-content:center;gap:6px;min-height:84px;padding:10px 6px;border-radius:16px;background:var(--card);box-shadow:0 0 0 .5px var(--sep);color:var(--label);text-align:center}
+.mtile:active{background:var(--fill3)}
+.mi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--chart-soft);color:var(--chart)}
+.ml{font-size:12px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.mfoot{display:grid;gap:10px;padding-top:14px;border-top:.5px solid var(--sep)}
+.mwho{display:flex;align-items:center;gap:10px}.mwho .t{font-size:14px;font-weight:600}.mwho .s{font-size:12px;color:var(--label2)}
+@media (max-width:899px){
+  main>.large-title,.large-title{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.025em}
+  .page{padding-top:2px}
+  /* detail cards: label above value, two to a row */
+  .card>.two,.card .two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px 16px}
+  .card .muted.small{font-size:11.5px;margin-bottom:1px}
+  .card .two>div>div:not(.muted){font-size:14.5px;overflow-wrap:anywhere}
+  .sec{gap:2px;margin-top:14px}.sec>.sec-h{padding:0 2px}
+  .sec-h h3{font-size:12.5px;margin:0}
+  .card{padding:10px 0}
+  .toolbar{margin:0 0 4px}
+  .li .v{display:grid;justify-items:end;gap:2px;text-align:right;min-width:0;flex:none}
+  .li .btn.plain.sm,.li .btn.sm{min-height:30px;padding:0 10px}
+  .empty{padding:22px 12px}
+}
+@media (max-width:899px){
+  /* forms on a page (Settings etc.): two short fields per row instead of one tall stack */
+  .page .card.grid,.page .grid.cols2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start}
+  .page .card.grid>:is(.banner,.hint,h3,h2,.row,.toolbar,.seg,.sec,textarea,.field:has(textarea),.field:has(.chips),.field:has(.check),button,.empty){grid-column:1/-1}
+  .field>label{font-size:11.5px;margin-bottom:3px}
+  .input,.select{min-height:42px;padding-top:0;padding-bottom:0}
+  textarea.input{min-height:0;padding-top:10px}
+}
+@media (max-width:899px){.page .two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 12px}.sec>.field,.sec>.two{margin-top:6px}}
