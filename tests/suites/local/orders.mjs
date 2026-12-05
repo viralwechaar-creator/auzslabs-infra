@@ -157,7 +157,7 @@ export default async function run({ browser, stack }) {
     await p.locator('#ordersList tr[data-oid]').first().locator('[data-oopen]').click();
     await p.waitForSelector('#cfPay', { timeout: 10000 });
     const txt = await p.locator('#ordBody').innerText();
-    for (const w of ['Quote', 'Payment link', 'Message to send on WhatsApp', 'Confirm payment', '1,758.00', 'cash in hand']) assert(txt.toLowerCase().includes(w.toLowerCase()), 'admin order screen is missing: ' + w);
+    for (const w of ['Price', 'Payment link', 'Message to send on WhatsApp', 'Confirm payment', '1,758.00', 'cash in hand']) assert(txt.toLowerCase().includes(w.toLowerCase()), 'admin order screen is missing: ' + w);
     const msg = await p.locator('#waPay').inputValue(); assert(/pay\.html\?t=[a-f0-9]{32}/.test(msg) && /Team AUZslab/.test(msg) && /1,758.00/.test(msg), 'payment link message: ' + msg.slice(0, 200));
     await s.shot(p, 'order-admin-quote');
     // quote builder: add a branding charge, the total follows live
@@ -212,6 +212,24 @@ export default async function run({ browser, stack }) {
     const c = await call('admin_confirm_order_payment', { p_id: id }, adm); assert(c.status === 200, 'confirm failed ' + JSON.stringify(c.raw));
     assert((await q("select mode from client_payments order by created_at desc limit 1"))[0].mode === 'cash', 'not recorded as cash');
     assert((await q("select order_product_label('addon_hardware') l, order_product_label('style') s"))[0].l === 'Hardware integration', 'add-on label missing');
+  }, 'critical');
+  await s.check('Simple flow: after checking a request the admin picks Online (payment link) or Cash; cash activates the account at once and is recorded as cash', async () => {
+    const r = await call('submit_client_order', { p: { contact_name: 'Simple Owner', phone: '9812345672', business_name: 'Simple Cafe', requirement: 'x', products: ['pos'] } }, other);
+    assert(r.status === 200, 'request refused: ' + JSON.stringify(r.raw)); const id = r.data.id;
+    assert((await call('admin_order_mark_cash', { p_id: id }, other)).status >= 400, 'a customer could mark cash');
+    const c = await newCtx(browser, stack, { w: 1280, h: 1000 }); const p = await c.newPage(); const errs = watch(p);
+    await p.goto(stack.url('', '/admin.html')); await p.waitForTimeout(800); await p.fill('#email', USERS.admin); await p.fill('#password', PASSWORD); await p.click('#signin'); await p.waitForTimeout(2500);
+    await p.click('.a-side-btn[data-section=orders]'); await p.waitForSelector('#ordersList tr[data-oid]', { timeout: 10000 });
+    await p.evaluate((i) => openOrder(i), id); await p.waitForSelector('#qCash', { timeout: 10000 });
+    const t = (await p.locator('#ordBody').innerText()).toLowerCase();
+    for (const w of ['collect payment', 'send payment link', 'cash received: activate account']) assert(t.includes(w), 'missing: ' + w);
+    assert(!/under verification/.test(t), 'old status buttons are still there');
+    await p.fill('#qr0', '1000'); p.once('dialog', (d) => d.accept()); await p.click('#qCash'); await p.waitForSelector('#waSendBill', { timeout: 10000 });
+    const row = (await q("select status, tenant_id, payment->>'mode' m from client_orders where id=$1", [id]))[0];
+    assert(row.status === 'paid' && row.tenant_id && row.m === 'cash', JSON.stringify(row));
+    assert((await q("select mode from client_payments order by created_at desc limit 1"))[0].mode === 'cash', 'not recorded as cash');
+    assert((await q("select status from tenants where id=$1", [row.tenant_id]))[0].status === 'active', 'account not active');
+    assert(!errs.some((e) => /JS error/.test(e)), errs.join(' | ')); await c.close();
   }, 'critical');
   s.done();
 }
