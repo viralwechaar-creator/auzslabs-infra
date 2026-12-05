@@ -137,14 +137,17 @@ function buildShell() {
   matchMedia('(min-width:900px)').addEventListener('change', () => route_());
 }
 function moreSheet() {
-  const tabs = TABS.filter((id) => allowed(PAGES[id])); const rest = NAV.flatMap((g) => g.items).filter((id) => allowed(PAGES[id]) && !tabs.includes(id));
-  const body = h('div', { class: 'grid' },
-    h('div', { class: 'list' }, rest.map((id) => liRow({ icon: PAGES[id].icon, title: PAGES[id].title, chevron: true, onclick: () => { s.close(); go(id); } }))),
-    h('div', { class: 'list' },
-      liRow({ icon: 'moon', tone: 'gray', title: 'Appearance', badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); s.close(); }) }),
-      liRow({ icon: 'user', tone: 'gray', title: S.user.email, sub: cap1(S.user.role) }),
-      liRow({ icon: 'logout', tone: 'gray', title: 'Sign out', onclick: signOut })));
-  const s = sheet({ title: 'More', closeLabel: 'Done', body });
+  const tabs = TABS.filter((id) => allowed(PAGES[id]));
+  // Everything that is not in the bottom bar, grouped like the desktop menu, as a grid of tiles.
+  const groups = NAV.map((g) => ({ name: g.group, ids: g.items.filter((id) => allowed(PAGES[id]) && !tabs.includes(id)) })).filter((g) => g.ids.length);
+  const tile = (id) => h('button', { class: 'mtile', type: 'button', onclick: () => { s.close(); go(id); } }, h('span', { class: 'mi' }, icon(PAGES[id].icon, 22)), h('span', { class: 'ml' }, PAGES[id].title));
+  const body = h('div', { class: 'more' },
+    h('div', { class: 'mgrid' }, groups.flatMap((g) => g.ids).map(tile)),
+    h('div', { class: 'mfoot' },
+      h('div', { class: 'mwho' }, avatar(S.user.email), h('div', { class: 'grow' }, h('div', { class: 't' }, S.user.email), h('div', { class: 's' }, cap1(S.user.role)))),
+      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); }, { full: true }),
+      h('button', { class: 'btn wide', type: 'button', onclick: signOut }, icon('logout', 16), ' Sign out')));
+  const s = sheet({ title: 'Menu', closeLabel: 'Done', body });
 }
 async function route_() {
   closeMenus();

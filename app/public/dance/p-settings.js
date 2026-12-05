@@ -32,7 +32,7 @@ page('settings', {
     clear(v.root).append(
       S.ctx.tenant && S.ctx.tenant.is_demo ? banner('warn', 'alert', 'This is demo data. Changes here are safe to try but will be reset periodically.') : null,
       section('Studio', field('Studio name', studioName), h('div', { class: 'two' }, field('Phone', phone), field('Email', email)), field('Address', address), field('Brand colour', brandPrimary)),
-      section('Billing', field('Currency', currency), field('GSTIN', gstin), field('GST %', gstPct), field('Invoice number prefix', billPrefix), field('Policy page link', policyUrl)),
+      section('Billing', h('div', { class: 'two' }, field('Currency', currency), field('GST %', gstPct)), h('div', { class: 'two' }, field('GSTIN', gstin), field('Invoice number prefix', billPrefix)), field('Policy page link', policyUrl)),
       h('button', { class: 'btn fill wide', onclick: async () => {
         try {
           await api('dance_save_settings', { p: { studioName: studioName.value, address: address.value, phone: phone.value, email: email.value, brandPrimary: brandPrimary.value, currency: currency.value, gstin: gstin.value, gstPct: gstPct.value, billPrefix: billPrefix.value, policyUrl: policyUrl.value } });
