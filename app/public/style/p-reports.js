@@ -22,6 +22,7 @@ const delta = (a, b) => { const d = pct(a, b); return h('span', { class: 'dl ' +
 page('home', {
   title: 'Overview', perm: 'sty_reports',
   async render(v) {
+    if (!(await overviewGate(v))) return;
     const view = v.q.get('view');
     const sectionId = view === 'analytics' ? 'analytics' : view === 'payments' ? 'payments' : 'overview';
     v.root.append(seg([['overview', t('Overview')], ['payments', t('Payments')], ['analytics', t('Analytics')]], sectionId,
