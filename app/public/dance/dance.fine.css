@@ -115,3 +115,4 @@
 .brandpill b{font-size:15px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis}
 .brandpill svg{color:var(--chart)}
 @media (max-width:899px){.kpi{box-shadow:0 0 0 .5px var(--sep)}.kpi .n{color:var(--label)}}
+.dlogo{flex:none;border-radius:9px;display:block}.brandpill .dlogo{border-radius:6px}
