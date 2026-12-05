@@ -138,15 +138,14 @@ function buildShell() {
 }
 function moreSheet() {
   const tabs = TABS.filter((id) => allowed(PAGES[id]));
-  // Everything that is not in the bottom bar, grouped like the desktop menu, as a grid of tiles.
+  // Compact grouped list (like the AUZsPOS More menu): small group heading, plain rows, hairlines. Everything that is not in the bottom bar.
   const groups = NAV.map((g) => ({ name: g.group, ids: g.items.filter((id) => allowed(PAGES[id]) && !tabs.includes(id)) })).filter((g) => g.ids.length);
-  const tile = (id) => h('button', { class: 'mtile', type: 'button', onclick: () => { s.close(); go(id); } }, h('span', { class: 'mi' }, icon(PAGES[id].icon, 22)), h('span', { class: 'ml' }, PAGES[id].title));
+  const row = (id) => h('button', { class: 'mrow', type: 'button', onclick: () => { s.close(); go(id); } }, icon(PAGES[id].icon, 18), h('span', { class: 'grow' }, PAGES[id].title), icon('chevR', 16));
   const body = h('div', { class: 'more' },
-    h('div', { class: 'mgrid' }, groups.flatMap((g) => g.ids).map(tile)),
+    groups.map((g) => h('div', { class: 'mg' }, g.name ? h('div', { class: 'mh' }, g.name) : null, h('div', { class: 'mlist' }, g.ids.map(row)))),
     h('div', { class: 'mfoot' },
-      h('div', { class: 'mwho' }, avatar(S.user.email), h('div', { class: 'grow' }, h('div', { class: 't' }, S.user.email), h('div', { class: 's' }, cap1(S.user.role)))),
-      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); }, { full: true }),
-      h('button', { class: 'btn wide', type: 'button', onclick: signOut }, icon('logout', 16), ' Sign out')));
+      h('div', { class: 'mwho' }, h('div', { class: 'grow' }, h('div', { class: 't' }, S.user.email), h('div', { class: 's' }, cap1(S.user.role))), h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' Sign out')),
+      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); }, { full: true })));
   const s = sheet({ title: 'Menu', closeLabel: 'Done', body });
 }
 async function route_() {

@@ -188,3 +188,12 @@
   textarea.input{min-height:0;padding-top:10px}
 }
 @media (max-width:899px){.page .two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 12px}.sec>.field,.sec>.two{margin-top:6px}}
+/* Menu: compact grouped list (replaces the tile grid) */
+.more{gap:14px}.mgrid,.mtile,.mi,.ml{display:none}
+.mg{display:grid;gap:2px}
+.mh{font-size:11px;font-weight:700;color:var(--label3);text-transform:uppercase;letter-spacing:.07em;margin:0 2px 2px}
+.mlist{display:grid}
+.mrow{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 2px;border-top:.5px solid var(--sep);background:none;color:var(--label);font-size:14.5px;font-weight:500;text-align:left;width:100%}
+.mrow:first-child{border-top:0}.mrow svg:first-child{color:var(--label2)}.mrow svg:last-child{color:var(--label3)}
+.mrow:active{background:var(--fill3)}
+.mwho{display:flex;align-items:center;gap:10px;justify-content:space-between}
