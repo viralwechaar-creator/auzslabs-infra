@@ -13,14 +13,22 @@
 
 insert into product_prices (key, label) values ('dance', 'AUZsDance') on conflict (key) do update set label = 'AUZsDance';
 
+-- The reserved-slug check forbids ANY future row with these slugs, including the migration's own
+-- insert below -- unlike 'auzspos'/'auzsmob'/etc., which were grandfathered in only because their
+-- placeholder tenant rows pre-date their own reservation (db/112's "not valid" skips validating
+-- EXISTING rows, it does not exempt new inserts). So the placeholder tenant must be inserted first,
+-- with the old (not-yet-widened) constraint still in effect or dropped outright, then the constraint
+-- re-added afterward -- never the other order, or this migration blocks its own insert. Drop first so
+-- this is safe to re-run however far a previous attempt got.
 alter table tenants drop constraint if exists tenants_slug_not_reserved;
-alter table tenants add constraint tenants_slug_not_reserved check (slug not in ('app','www','api','status','admin','mail','auth','login','start','go','auzspos','auzsmob','auzspay','auzsledger','auzsscan','auzsstyle','auzsfinance','auzsdance','auzsqr','auzslab','hub','agents')) not valid;
 alter table signup_requests drop constraint if exists signup_requests_slug_not_reserved;
-alter table signup_requests add constraint signup_requests_slug_not_reserved check (slug not in ('app','www','api','status','admin','mail','auth','login','start','go','auzspos','auzsmob','auzspay','auzsledger','auzsscan','auzsstyle','auzsfinance','auzsdance','auzsqr','auzslab','hub','agents')) not valid;
 
 insert into tenants (slug, name, niche, plan, status, is_demo)
 values ('auzsdance', 'AUZsDance (app address)', 'dance', 'pro', 'active', true)
 on conflict (slug) do nothing;
+
+alter table tenants add constraint tenants_slug_not_reserved check (slug not in ('app','www','api','status','admin','mail','auth','login','start','go','auzspos','auzsmob','auzspay','auzsledger','auzsscan','auzsstyle','auzsfinance','auzsdance','auzsqr','auzslab','hub','agents')) not valid;
+alter table signup_requests add constraint signup_requests_slug_not_reserved check (slug not in ('app','www','api','status','admin','mail','auth','login','start','go','auzspos','auzsmob','auzspay','auzsledger','auzsscan','auzsstyle','auzsfinance','auzsdance','auzsqr','auzslab','hub','agents')) not valid;
 
 create or replace function site_access(p_slug text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare t tenants; feat jsonb; en jsonb; kind text := 'none'; app text := 'app';
