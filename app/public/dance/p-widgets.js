@@ -37,17 +37,17 @@ page('widgets', {
       section('Webhook (optional)',
         banner('info', 'info', 'When someone submits a form, AUZsDance can POST the details to your own system. Leave this blank if you don\'t use one.'),
         field('Webhook URL', webhookUrl), field('Webhook secret', webhookSecret, 'Used to sign the request so you can verify it came from AUZsDance.'),
-        h('div', { class: 'toolbar' }, h('button', { class: 'btn sm', onclick: async () => { try { const r = await api('dance_test_webhook'); toast(r.message); loadLists(); } catch (e) { fail(e); } } }, 'Send test webhook'))),
+        h('div', { class: 'toolbar' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: async () => { try { const r = await api('dance_test_webhook'); toast(r.message); loadLists(); } catch (e) { fail(e); } } }, 'Send test webhook')))),
       section('Notifications', field('Notify by email', notifyEmail), field('Notify by WhatsApp', notifyWhatsapp)),
       field('Widget intro text', introText),
-      h('div', { class: 'dock' }, h('button', { class: 'btn fill', onclick: async () => {
+      h('button', { class: 'btn fill wide', onclick: async () => {
         try {
           await api('dance_save_settings', { p: { allowedDomains: domains.value.split(',').map((x) => x.trim()).filter(Boolean), webhookUrl: webhookUrl.value, webhookSecret: webhookSecret.value || undefined, widgetIntroText: introText.value, notifyEmail: notifyEmail.value, notifyWhatsapp: notifyWhatsapp.value } });
           S.ctx = await api('dance_context'); toast('Saved');
         } catch (e) { fail(e); }
-      } }, 'Save integration settings')),
+      } }, 'Save integration settings'),
       section('Recent website submissions', submissionsBody),
       section('Webhook delivery log', deliveriesBody),
-      section('Test your setup', h('div', { class: 'toolbar' }, h('button', { class: 'btn', onclick: async () => { try { const r = await api('public_dance_widget_test', { tenant_slug: slug }); toast(r.message); loadLists(); } catch (e) { fail(e); } } }, 'Send a test submission'))));
+      section('Test your setup', h('div', { class: 'toolbar' }, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: async () => { try { const r = await api('public_dance_widget_test', { tenant_slug: slug }); toast(r.message); loadLists(); } catch (e) { fail(e); } } }, 'Send a test submission')))));
   },
 });

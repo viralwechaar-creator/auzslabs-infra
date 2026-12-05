@@ -74,11 +74,11 @@ async function renderLeadDetail(v) {
         h('div', null, h('div', { class: 'muted small' }, 'Event date'), h('div', null, d.eventDate ? fmtD(d.eventDate) : 'TBD')),
         h('div', null, h('div', { class: 'muted small' }, 'Venue'), h('div', null, [d.venue, d.location].filter(Boolean).join(', ') || '—')),
         h('div', null, h('div', { class: 'muted small' }, 'Budget'), h('div', null, (d.budgetMin || d.budgetMax) ? (inr(d.budgetMin || 0) + ' – ' + inr(d.budgetMax || 0)) : '—')))),
-    section('Quick links', h('div', { class: 'toolbar' },
+    section('Quick links', h('div', { class: 'toolbar' }, h('div', { class: 'row wrap' },
       h('button', { class: 'btn', onclick: () => go('performances/' + d.id) }, icon('music', 18), 'Performances'),
       h('button', { class: 'btn', onclick: () => go('rehearsals/' + d.id) }, icon('clock', 18), 'Rehearsals'),
       h('button', { class: 'btn', onclick: () => go('contracts/' + d.id) }, icon('book', 18), 'Quote & contract'),
-      h('button', { class: 'btn', onclick: () => go('contracts/' + d.id + '/runsheet') }, icon('calendar', 18), 'Run sheet'))),
+      h('button', { class: 'btn', onclick: () => go('contracts/' + d.id + '/runsheet') }, icon('calendar', 18), 'Run sheet')))),
     section('Invoices', !d.invoices.length ? empty('cash', 'No invoices yet') : h('div', { class: 'list' }, d.invoices.map((i) => liRow({ icon: 'cash', title: i.number || i.description, sub: cap1(i.status), value: inr(i.total), onclick: () => go('invoices/' + i.id) })))),
     section('Activity',
       h('div', { class: 'row', style: { gap: '8px' } }, activityInput, h('button', { class: 'btn', onclick: async () => {

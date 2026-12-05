@@ -52,5 +52,5 @@ page('reports', {
   },
 });
 function csvRow(filename, header, rows) {
-  return h('div', { class: 'toolbar' }, h('button', { class: 'btn sm', onclick: () => csvDownload(filename, [header, ...rows]) }, icon('download', 16), 'Export CSV'));
+  return h('div', { class: 'toolbar' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => csvDownload(filename, [header, ...rows]) }, icon('download', 16), 'Export CSV')));
 }

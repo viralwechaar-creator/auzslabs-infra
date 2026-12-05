@@ -82,7 +82,7 @@ async function renderDetail(v) {
     section('Fees', !d.invoices.length ? empty('cash', 'No invoices yet') :
       h('div', { class: 'list' }, d.invoices.map((i) => liRow({ icon: 'cash', title: i.number || i.description, sub: cap1(i.status), value: inr(i.total), valueSub: i.paid < i.total ? 'Due ' + inr(i.total - i.paid) : 'Paid', onclick: () => go('invoices/' + i.id) })))),
     can('dance_teach') ? section('Progress notes',
-      h('div', { class: 'toolbar' }, h('button', { class: 'btn sm', onclick: () => progressNoteSheet(d.id, () => v.refresh()) }, icon('plus', 16), 'Add note')),
+      h('div', { class: 'toolbar' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => progressNoteSheet(d.id, () => v.refresh()) }, icon('plus', 16), 'Add note'))),
       !d.progressNotes.length ? empty('edit', 'No notes yet') :
         h('div', { class: 'list' }, d.progressNotes.map((n) => liRow({ title: n.level ? cap1(n.level) : 'Note', sub: n.note, value: fmtD(n.at) })))) : null);
 }

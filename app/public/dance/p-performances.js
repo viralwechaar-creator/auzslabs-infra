@@ -44,7 +44,7 @@ page('performances', {
       section('Performances', !d.performances.length ? empty('music', 'No performances yet') :
         h('div', { class: 'list' }, d.performances.map((p) => liRow({ icon: 'music', title: p.song || '(untitled)', sub: 'Order ' + p.order + ' · ' + cap1(p.status), chevron: true, onclick: () => performanceSheet(leadId, p, instructors, () => v.refresh()) })))),
       section('Participants',
-        h('div', { class: 'toolbar' }, h('button', { class: 'btn sm', onclick: () => participantSheet(leadId, d.performances, null, () => v.refresh()) }, icon('plus', 16), 'Add participant')),
+        h('div', { class: 'toolbar' }, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => participantSheet(leadId, d.performances, null, () => v.refresh()) }, icon('plus', 16), 'Add participant'))),
         !d.participants.length ? empty('users', 'No participants yet') :
           h('div', { class: 'list' }, d.participants.map((p) => liRow({ icon: 'user', title: p.name, sub: p.phone, badge: badge(cap1(p.communicationStatus || 'pending')), onclick: () => participantSheet(leadId, d.performances, p, () => v.refresh()) })))));
   },

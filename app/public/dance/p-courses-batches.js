@@ -88,8 +88,7 @@ page('batches', {
     try { rows = await api('dance_list_batches', { p: {} }); } catch (e) { clear(v.root).append(empty('alert', 'Could not load', e.message)); return; }
     clear(v.root).append(dataView([
       { label: 'Batch', title: true, key: 'name' },
-      { label: 'Course / instructor', sub: true, render: (r) => [r.courseName, r.instructorName].filter(Boolean).join(' · ') },
-      { label: 'When', render: (r) => (r.weekdays || []).map((d) => WEEKDAYS[d]).join(',') + ' ' + (r.sessionTime || '').slice(0, 5) },
+      { label: 'Course / instructor', sub: true, render: (r) => [r.courseName, r.instructorName, (r.weekdays || []).map((d) => WEEKDAYS[d]).join(',') + ' ' + (r.sessionTime || '').slice(0, 5)].filter(Boolean).join(' · ') },
       { label: 'Enrolled', value: true, render: (r) => r.enrolled + '/' + r.capacity },
       { label: '', badge: true, render: (r) => badge(cap1(r.status), r.status === 'active' ? 'green' : 'gray') },
     ], rows, { onRow: (r) => go('batches/' + r.id) }));

@@ -23,20 +23,20 @@ page('dashboard', {
       ...(d.upcomingEvents || []).map((e) => ({ when: fmtD(e.eventDate), what: cap1(e.eventType || 'Event'), label: e.clientName })),
     ];
     clear(root).append(
-      h('div', { class: 'kpis k3' },
+      h('div', { class: 'kpis' },
         kpi('Classes today', (d.todaysClasses || []).length, null, () => go('batches')),
         kpi('Rehearsals today', (d.todaysRehearsals || []).length, null, () => go('rehearsals')),
         kpi('New inquiries', d.newInquiries ?? 0, null, () => go('leads')),
         kpi('Upcoming trials', (d.upcomingTrials || []).length, (d.pendingTrialFollowups || 0) ? (d.pendingTrialFollowups + ' need follow-up') : 'Last 7 days of bookings below', () => go('enrollments'), null, trialSpark),
         kpi('Overdue fees', inr(d.overdueAmount || 0), (d.overdueCount || 0) + ' invoice' + ((d.overdueCount || 0) === 1 ? '' : 's'), () => go('invoices')),
         kpi('Open event leads', d.openLeads ?? 0, null, () => go('leads'))),
-      section('Quick actions', h('div', { class: 'toolbar' },
+      section('Quick actions', h('div', { class: 'toolbar' }, h('div', { class: 'row wrap' },
         can('dance_front') ? h('button', { class: 'btn', onclick: () => go('enrollments') }, icon('plus', 18), 'Book a trial') : null,
         can('dance_front') ? h('button', { class: 'btn', onclick: () => go('attendance') }, icon('check', 18), 'Mark attendance') : null,
         can('dance_front') ? h('button', { class: 'btn', onclick: () => go('invoices') }, icon('cash', 18), 'Check fees') : null,
-        can('dance_front') ? h('button', { class: 'btn', onclick: () => go('leads') }, icon('tag', 18), 'New event inquiry') : null)),
+        can('dance_front') ? h('button', { class: 'btn', onclick: () => go('leads') }, icon('tag', 18), 'New event inquiry') : null))),
       section('Today & coming up', !upcoming.length ? empty('calendar', 'Nothing scheduled', 'Classes, rehearsals and events will show up here.') :
-        dataView([{ label: 'When', title: true, key: 'when' }, { label: 'What', sub: true, key: 'what' }, { label: 'Details', value: true, key: 'label' }], upcoming)),
+        dataView([{ label: 'Details', title: true, key: 'label' }, { label: 'What', sub: true, key: 'what' }, { label: 'When', value: true, key: 'when' }], upcoming)),
       can('dance_manage') ? section('Studio', h('div', { class: 'two' },
         h('div', { class: 'card' }, h('div', { class: 'k' }, 'Active students'), h('div', { class: 'n num' }, d.activeStudents ?? 0)),
         h('div', { class: 'card' }, h('div', { class: 'k' }, 'Active batches'), h('div', { class: 'n num' }, d.activeBatches ?? 0)))) : null);
