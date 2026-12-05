@@ -221,8 +221,20 @@ function searchField(placeholder, onInput, value = '') {
   const wrap = h('div', { class: 'search' }, icon('search', 18), i, cl); wrap.input = i; return wrap;
 }
 function empty(ic, title, text, action) { return h('div', { class: 'empty' }, h('div', { class: 'ic' }, icon(ic, 28)), h('h3', null, title), text ? h('p', null, text) : null, action || null); }
-function kpi(label, value, sub, onclick, tone) {
-  const inner = [h('div', { class: 'k' }, label), h('div', { class: 'n num' + (tone ? ' ' + tone : '') }, value), sub ? h('div', { class: 'd' }, sub) : null];
+// A small trailing-values line, the same recipe as the storefront dashboard's own summary-cell
+// sparklines: a 64x24 polyline in currentColor, scaled to the series' own peak.
+function sparkline(values) {
+  if (!values || values.length < 2) return null;
+  const peak = Math.max(1, ...values);
+  const pts = values.map((v, i) => (i * 64 / (values.length - 1)).toFixed(1) + ',' + (22 - 20 * v / peak).toFixed(1)).join(' ');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'sparkline'); svg.setAttribute('viewBox', '0 0 64 24'); svg.setAttribute('aria-hidden', 'true');
+  const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  poly.setAttribute('points', pts); poly.setAttribute('fill', 'none'); poly.setAttribute('stroke', 'currentColor'); poly.setAttribute('stroke-width', '1.6'); poly.setAttribute('stroke-linejoin', 'round'); poly.setAttribute('stroke-linecap', 'round');
+  svg.append(poly); return svg;
+}
+function kpi(label, value, sub, onclick, tone, spark) {
+  const inner = [h('div', { class: 'k' }, label), h('div', { class: 'n num' + (tone ? ' ' + tone : '') }, value), sub ? h('div', { class: 'd' }, sub) : null, sparkline(spark)];
   return onclick ? h('button', { class: 'kpi', type: 'button', onclick }, inner) : h('div', { class: 'kpi' }, inner);
 }
 function liRow(o) {
