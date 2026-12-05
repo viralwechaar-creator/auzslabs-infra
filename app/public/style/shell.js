@@ -271,6 +271,7 @@ function moreSheet() {
     h('div', { class: 'list' },
       liRow({ icon: 'plus', title: t('Customer request'), chevron: true, onclick: () => { s.close(); requestSheet({}); } }),
        liRow({ icon: 'cash', title: t('Shift'), chevron: true, onclick: () => { s.close(); shiftSheet(); } }),
+      liRow({ icon: 'print', title: t('Printers and label designs'), chevron: true, onclick: () => { s.close(); location.href = '/hw.html?from=style'; } }),
       storefrontOn() ? liRow({ icon: 'storefront', title: t('Storefront dashboard'), chevron: true, onclick: () => { s.close(); location.href = window.auzAppUrl('/storefront.html'); } }) : null,
       capOff('online_store') ? null : liRow({ icon: 'globe', title: t('Open my website'), chevron: true, onclick: () => { s.close(); window.open(billOrigin() + '/store.html', '_blank', 'noopener'); } })),
     rest.length ? section(t('More'), h('div', { class: 'list' }, rest.map(([id, l, ic]) => liRow({ icon: ic, title: t(l), chevron: true, onclick: () => { s.close(); go(id); } })))) : null,
@@ -363,6 +364,7 @@ function header(o, root) {
   acts.forEach((a) => r.append(h('button', { class: 'btn ' + (desk ? (a.primary ? 'fill' : '') : 'plain') + (!desk ? ' icon' : ''), type: 'button', 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, desk ? a.label : null)));
   if (route.id !== 'drawer' && allowed(PAGES.drawer)) r.append(h('button', { class: 'btn plain icon', type: 'button', 'aria-label': t('Cash drawer'), title: t('Cash drawer'), onclick: () => go('drawer') }, icon('cash', 20)));
   r.append(bellBtn());
+  r.append(!desk ? null : h('a', { class: 'btn plain icon', href: '/hw.html?from=style', 'aria-label': t('Printers and label designs'), title: t('Printers and label designs') }, icon('print', 20)));
   r.append(capOff('online_store') || !desk ? null : h('a', { class: 'btn plain icon', href: 'https://' + ((S.dash.tenant && S.dash.tenant.slug) || '') + '.auzslab.in/store.html', target: '_blank', rel: 'noopener', 'aria-label': 'Open my online store', title: 'Open my online store' }, icon('globe', 20)));
   if (root) { const old = root.querySelector(':scope > .large-title'); if (old) old.remove(); }
   if (!desk && root && !o.noLarge) root.prepend(h('h1', { class: 'large-title' }, o.title));

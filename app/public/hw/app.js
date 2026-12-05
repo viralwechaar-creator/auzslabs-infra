@@ -5,6 +5,8 @@
   const hw = window.hardware; hw.attach(sb);
   const NAV = [['home', 'Home', 'home'], ['setup', 'Printers', 'print'], ['designs', 'Designs', 'tag'], ['status', 'Status', 'chart']];
   const rpc = async (fn, a) => { const { data, error } = await sb.rpc(fn, a || {}); if (error) throw new Error(error.message); return data; };
+  try { if (/[?&]from=style\b/.test(location.search)) sessionStorage.setItem('hw.from', 'style'); } catch (e) { /* ignore */ }
+  const fromStyle = () => { try { return sessionStorage.getItem('hw.from') === 'style'; } catch (e) { return false; } };
   let user = null; const route = () => (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
   const go = (id) => { location.hash = '#/' + id; };
 
@@ -14,7 +16,7 @@
     const side = h('aside', { class: 'side', 'aria-label': 'Sections' },
       h('div', { class: 'brand' }, icon('print', 28), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZslab Hardware'), h('span', null, user ? user.email : 'Not signed in')),
         h('button', { class: 'side-tg', type: 'button', 'aria-label': 'Toggle sidebar', onclick: () => $('#shell').classList.toggle('min') }, icon('sidebar', 20))),
-      NAV.map(navItem),
+      NAV.map(navItem), fromStyle() ? h('a', { href: '/style.html', class: 'nav-i', title: 'Back to AUZsStyle' }, icon('shirt', 20), h('span', { class: 'lbl-t' }, 'Back to AUZsStyle')) : null,
       h('div', { class: 'foot' }, seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v), { full: true }),
         user ? h('button', { class: 'btn sm', type: 'button', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, icon('logout', 16), ' Sign out') : h('button', { class: 'btn sm fill', type: 'button', onclick: signIn }, 'Sign in')));
     const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r' }));
