@@ -723,3 +723,14 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .pinlock h2{margin:0;font-size:20px}.pinlock p{margin:0}
 .pinbox{text-align:center;font-size:26px;letter-spacing:.5em;max-width:200px;padding-left:.5em}
 .ic-s.upd{color:var(--chart,#2f6fed);font-weight:600}
+
+/* Menu sheet in the AUZsPOS style: section heading with a bar, white rounded card, tinted icon tiles, no arrows */
+.more{display:grid;gap:14px}
+.more .sec{margin-top:0;gap:6px}
+.more .sec-h{padding:0 4px;display:flex;align-items:center;gap:8px}
+.more .sec-h::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--accent,var(--label))}
+.more .sec-h h3{font-size:13px;font-weight:700;color:var(--label);margin:0}
+.more .list{background:var(--card);border-radius:18px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.more .li{min-height:50px}.more .li .t{font-size:15px;font-weight:600}
+.more .li .chev{display:none}
+.tile.red{background:var(--red,#d63a3a);color:#fff}.tile.purple{background:#7c5cd6;color:#fff}.tile.teal{background:#1f9aa5;color:#fff}
