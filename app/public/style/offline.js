@@ -59,6 +59,7 @@ const READS = new Set([
   'sty_intel_basket', 'sty_intel_assistant', 'sty_intel_settings', 'sty_integrity_check', 'wa_my_status',
   'sty_gst_summary', 'sty_gst_sales_register', 'sty_purchase_register', 'sty_dues_list', 'sty_recent_receipts', 'sty_purchase_detail',
   'sty_audit_list', 'sty_list_expenses', 'sty_quote_list', 'sty_quote_get', 'sty_list_parties', 'sty_party_statement', 'sty_gst_period_summary', 'sty_gst_period_checks',
+  'sty_list_accounts', 'sty_account_ledger', 'sty_trial_balance', 'sty_profit_and_loss', 'sty_balance_sheet', 'sty_ledger_integrity_check',
 ]);
 
 // ---------- the queue ----------
