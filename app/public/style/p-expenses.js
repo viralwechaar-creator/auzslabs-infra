@@ -6,6 +6,7 @@ const EXU = {}, AUU = {};
 page('expenses', {
   title: 'Expenses', perm: 'sty_manage',
   async render(v) {
+    if (!(await overviewGate(v, t('Expenses')))) return;
     const tab = v.q.get('tab') || 'expenses';
     v.header({ title: t(tab === 'audit' ? 'Audit log' : 'Expenses'), actions: tab === 'expenses' ? [
       { label: t('New expense'), icon: 'plus', primary: true, run: () => expenseForm(null, () => v.refresh()) },

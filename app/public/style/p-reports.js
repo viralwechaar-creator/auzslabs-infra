@@ -176,7 +176,8 @@ function styleGstRegisters(summary, purchases, salesRegister, month) {
 }
 page('gst', {
   title: 'GST', perm: 'sty_reports',
-  render(v) {
+  async render(v) {
+    if (!(await overviewGate(v, t('GST')))) return;
     v.header({ title: t('GST') });
     const host = h('div', { class: 'grid' });
     v.root.append(host);
