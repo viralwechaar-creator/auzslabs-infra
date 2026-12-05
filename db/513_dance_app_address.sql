@@ -1,34 +1,30 @@
--- AUZsDance as a sellable product: admin pricing row, a reserved/shared app address
--- (auzsdance.auzslab.in, same pattern as every other app -- db/112/185/218/251), and
--- site_access()'s app-mapping case statement (db/372) extended with the dance branch.
+-- AUZsDance as a sellable product: admin pricing row, reserving its shared app address
+-- (auzsdance.auzslab.in -- see the Caddyfile's new @a_dance block, which serves it exactly like
+-- @a_ledger/@a_style already do: a direct Caddy host match, never through the generic
+-- shop-address/site_access() fallback), and site_access()'s app-mapping case statement (db/372)
+-- extended with the dance branch (used to tell a real dance-niche tenant their own address, e.g.
+-- for sb-client.js's cross-app handoff -- unrelated to how auzsdance.auzslab.in itself is served).
 --
--- Every shared app address (auzspos, auzsstyle, auzsmob, ...) only resolves through Caddy's
--- generic shop-address fallback (site_access() looks it up as if it were a tenant's own slug;
--- see server/src/routes/sites.js's /site/check) if a real tenant row exists with that exact
--- slug, marked is_demo so site_access()'s caller takes the "serve every file" branch instead
--- of refusing because the page itself (dance.html) is an "app page". This is a placeholder
--- tenant -- nobody signs into it or stores data on it; every real studio signs in with their
--- own login and dance.html resolves their actual tenant from the session, exactly like
--- AUZsLedger/AUZsMob already do on their own shared addresses.
+-- An earlier version of this file inserted a placeholder tenant row named 'auzsdance' to make the
+-- address resolve via site_access(), the same way auzsmob/auzspay/auzsscan/auzsfinance apparently
+-- have to (no explicit Caddy block exists for any of them either). That is unnecessary extra state
+-- for no real benefit once a direct Caddy block exists -- AUZsLedger and AUZsStyle already prove the
+-- direct-block approach works with zero placeholder tenant, and it was also fragile in its own
+-- right (the earlier attempt to insert that row failed outright: reserving the slug before
+-- inserting a row with that exact slug blocks the insert itself, since "not valid" only skips
+-- validating pre-existing rows, never new ones). No placeholder tenant here; the live demo studios
+-- actually see is the real 'demo-dance' tenant (db/512), signed into from this address exactly like
+-- every other app's own demo account.
 
 insert into product_prices (key, label) values ('dance', 'AUZsDance') on conflict (key) do update set label = 'AUZsDance';
 
--- The reserved-slug check forbids ANY future row with these slugs, including the migration's own
--- insert below -- unlike 'auzspos'/'auzsmob'/etc., which were grandfathered in only because their
--- placeholder tenant rows pre-date their own reservation (db/112's "not valid" skips validating
--- EXISTING rows, it does not exempt new inserts). So the placeholder tenant must be inserted first,
--- with the old (not-yet-widened) constraint still in effect or dropped outright, then the constraint
--- re-added afterward -- never the other order, or this migration blocks its own insert. Drop first so
--- this is safe to re-run however far a previous attempt got.
 alter table tenants drop constraint if exists tenants_slug_not_reserved;
-alter table signup_requests drop constraint if exists signup_requests_slug_not_reserved;
-
-insert into tenants (slug, name, niche, plan, status, is_demo)
-values ('auzsdance', 'AUZsDance (app address)', 'dance', 'pro', 'active', true)
-on conflict (slug) do nothing;
-
 alter table tenants add constraint tenants_slug_not_reserved check (slug not in ('app','www','api','status','admin','mail','auth','login','start','go','auzspos','auzsmob','auzspay','auzsledger','auzsscan','auzsstyle','auzsfinance','auzsdance','auzsqr','auzslab','hub','agents')) not valid;
+alter table signup_requests drop constraint if exists signup_requests_slug_not_reserved;
 alter table signup_requests add constraint signup_requests_slug_not_reserved check (slug not in ('app','www','api','status','admin','mail','auth','login','start','go','auzspos','auzsmob','auzspay','auzsledger','auzsscan','auzsstyle','auzsfinance','auzsdance','auzsqr','auzslab','hub','agents')) not valid;
+
+-- undo the earlier attempt's placeholder insert, in case it partially landed on this database before this fix
+delete from tenants where slug = 'auzsdance' and is_demo and name = 'AUZsDance (app address)';
 
 create or replace function site_access(p_slug text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare t tenants; feat jsonb; en jsonb; kind text := 'none'; app text := 'app';
@@ -53,5 +49,6 @@ begin
     'demo', coalesce(t.is_demo, false),
     'style', (feat->>'style' = 'true' and coalesce(en->>'style', '') <> 'false'));
 end $$;
--- Rollback: delete from tenants where slug = 'auzsdance'; delete from product_prices where key = 'dance';
--- and re-run db/372_storefront_platform.sql's site_access() + the reserved-slug ALTERs without 'auzsdance'.
+-- Rollback: delete from product_prices where key = 'dance'; remove the @a_dance block from the
+-- Caddyfile; and re-run db/372_storefront_platform.sql's site_access() + the reserved-slug ALTERs
+-- without 'auzsdance'.

@@ -83,8 +83,14 @@
       const f = d.features || {}, en = d.enabled_features || {}, on = (k) => f[k] === true && en[k] !== false, slug = d.tenant.slug;
       const to = (u) => { location.href = window.auzHandoffUrl ? window.auzHandoffUrl(u) : u; return true; };
       const apps = [];
+      // Every niche/feature that has its own real app file goes here, or an owner with that product never sees it in this
+      // picker at all (found missing AUZsPOS, AUZsMob and AUZsDance -- this list had silently stopped growing after the
+      // first four products shipped; payroll.html/scan.html/finance.html are retired, so those stay out on purpose).
+      if (on('pos')) apps.push(['AUZsPOS', 'Billing, kitchen tickets and tables', 'https://auzspos.auzslab.in/index.html']);
       if (on('style')) apps.push(['AUZsStyle', 'Billing, stock and shop analytics', 'https://auzsstyle.auzslab.in/style.html']);
       if (on('accounting')) apps.push(['AUZsLedger', 'Accounting and GST books', 'https://auzsledger.auzslab.in/accounts.html']);
+      if (on('mobile')) apps.push(['AUZsMob', 'Sales, repairs, stock and dues', 'https://auzsmob.auzslab.in/mob.html']);
+      if (on('dance')) apps.push(['AUZsDance', 'Classes, batches and event choreography', 'https://auzsdance.auzslab.in/dance.html']);
       if (on('salon')) apps.push(['Salon console', 'Bookings, billing and your salon website', 'https://' + slug + '.auzslab.in/salon/admin/']);
       if (on('storefront')) apps.push(['Online store', 'Products, orders, themes and domains', 'https://auzslab.in/storefront.html']);
       if (apps.length === 1) return to(apps[0][2]);
@@ -93,12 +99,15 @@
         // Chooser sheet: a bottom sheet on phones, a centred card on larger screens; one tile per app with its own icon, a one-line
         // description and the app you used last on top. Plain DOM + one style tag (no innerHTML), light and dark, reduced-motion safe.
         const ICON = {
+          AUZsPOS: '<path d="M4 8h16l-1.5 11h-13z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/>',
           AUZsStyle: '<path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3a4 4 0 0 1-8 0z"/>',
           AUZsLedger: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+          AUZsMob: '<rect x="7" y="2.5" width="10" height="19" rx="2.3"/><path d="M10 5h4"/>',
+          AUZsDance: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v4M16 3v4"/>',
           'Salon console': '<circle cx="7" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><path d="M9 9l11 9M9 15l11-9"/>',
           'Online store': '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a3 3 0 0 1-5.3 1.9 3 3 0 0 1-4.7 0A3 3 0 0 1 4 11z"/><path d="M6 14v6h12v-6"/>',
         };
-        const TAG = { AUZsStyle: 'Shop till', AUZsLedger: 'Books', 'Salon console': 'Salon', 'Online store': 'Website' };
+        const TAG = { AUZsPOS: 'Till', AUZsStyle: 'Shop till', AUZsLedger: 'Books', AUZsMob: 'Mobile shop', AUZsDance: 'Studio', 'Salon console': 'Salon', 'Online store': 'Website' };
         const last = (() => { try { return localStorage.getItem('auz.lastApp'); } catch (e) { return null; } })();
         apps.sort((x, y) => (y[0] === last) - (x[0] === last));
         if (!document.getElementById('auzAppPickCss')) {

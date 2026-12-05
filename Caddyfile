@@ -181,6 +181,10 @@
     handle @a_ledger {
         import one_app /accounts.html /accounts.html /accounts/* /hw.html /hw-studio.html /hw-setup.html /hw-admin.html /hw/* /style/*
     }
+    @a_dance host auzsdance.{$DOMAIN}
+    handle @a_dance {
+        import one_app /dance.html /dance.html /dance-public.html /dance/*
+    }
     # the AUZslab storefront platform's owner hub (catalog, collections, orders, theme, domains) -- a new,
     # separate product from AUZsStyle/Ledger/Salon (db/372). The public storefront it builds is NOT here:
     # it is served on the tenant's own shop address, by the shared store.html/store/* block below, exactly
