@@ -108,6 +108,14 @@ async function boot() {
   window.addEventListener('hashchange', route_);
   route_();
 }
+function danceLogo(sz) {
+  const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const svg = mk('svg', { viewBox: '0 0 512 512', width: sz, height: sz, class: 'dlogo', 'aria-hidden': 'true' });
+  svg.append(mk('rect', { width: 512, height: 512, rx: 112, fill: '#111' }),
+    mk('path', { d: 'M190 120 L150 220 L230 220 L170 400', fill: 'none', stroke: '#fff', 'stroke-width': 34, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    mk('rect', { x: 330, y: 300, width: 46, height: 46, fill: '#9a9a9a' }), mk('rect', { x: 330, y: 366, width: 46, height: 46, fill: '#f2f2f2' }));
+  return svg;
+}
 function navItem(id) {
   const p = PAGES[id]; if (!allowed(p)) return null;
   return h('a', { href: '#/' + id, 'data-nav': id, class: 'nav-i', title: p.title }, icon(p.icon, 20), h('span', { class: 'lbl-t' }, p.title));
@@ -115,7 +123,7 @@ function navItem(id) {
 function signOut() { sb.auth.signOut().then(() => location.reload()); }
 function buildShell() {
   const side = h('aside', { class: 'side', 'aria-label': 'Sections' },
-    h('div', { class: 'brand' }, icon('bolt', 28), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZsDance'), h('span', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : ''))),
+    h('div', { class: 'brand' }, danceLogo(34), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZsDance'), h('span', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : ''))),
       h('button', { class: 'side-tg', type: 'button', 'aria-label': 'Toggle sidebar', onclick: () => $('#shell').classList.toggle('min') }, icon('sidebar', 20))),
     NAV.map((g) => [g.group ? h('div', { class: 'gh' }, h('span', { class: 'lbl-t' }, g.group)) : null, g.items.map((i) => navItem(i))]),
     h('div', { class: 'foot' }, S.ctx.tenant && S.ctx.tenant.is_demo ? h('span', { class: 'badge orange' }, 'Demo data') : null, h('span', null, S.user.email), h('span', null, cap1(S.user.role)),
@@ -162,7 +170,7 @@ function header(o, root) {
   clear(l); clear(r);
   t_.textContent = o.title || '';
   document.title = (o.title ? o.title + ' · ' : '') + 'AUZsDance';
-  if (!o.back && !isDesk()) l.append(h('button', { class: 'brandpill', type: 'button', onclick: moreSheet }, icon('bolt', 16), h('b', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : 'AUZsDance'))));
+  if (!o.back && !isDesk()) l.append(h('button', { class: 'brandpill', type: 'button', onclick: moreSheet }, danceLogo(22), h('b', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : 'AUZsDance'))));
   if (o.back) l.append(h('button', { class: 'btn plain', type: 'button', 'aria-label': 'Back', onclick: () => go(o.back) }, icon('chevL', 22)));
   const desk = isDesk();
   let acts = (o.actions || []).filter(Boolean);
