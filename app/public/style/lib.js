@@ -111,7 +111,10 @@ function calcBill(lines, o = {}) {
 // ---- receipt ----
 // Several bill/invoice designs (not just one): the owner picks one in Settings -> Bill template, stored in
 // settings.features.receiptTemplate (a business-wide choice, same as upiId -- not per-device like the tag design).
-function shopHeader() { const s = S.ctx.settings; return { name: s.shopName || (S.dash.tenant && S.dash.tenant.name) || 'Shop', address: s.address, phone: s.phone, gstin: s.gstin, footer: s.billFooter }; }
+function shopHeader() { const s = S.ctx.settings; return { name: s.shopName || (S.dash.tenant && S.dash.tenant.name) || 'Shop', address: s.address, phone: s.phone, gstin: s.gstin, footer: s.billFooter, returnDays: s.returnDays }; }
+// Same wording/logic as the public shared-bill page (stybill.js) -- kept in sync so a customer sees the same
+// return policy whether they're handed a printed copy or open the WhatsApp link.
+const returnLine = (sh) => h('div', { class: 'rc-f' }, sh.returnDays ? t('Exchange or return within') + ' ' + sh.returnDays + ' ' + t('days of purchase with this bill, tags intact.') : t('Please keep this bill for any exchange or return.'));
 function receiptTemplateId() { const k = (S.ctx.settings.features || {}).receiptTemplate; return RECEIPT_TEMPLATES.some((d) => d.id === k) ? k : 'classic'; }
 const poweredBy = () => h('div', { class: 'rc-pwr' }, 'Powered by ', h('a', { href: 'https://auzslab.in', target: '_blank', rel: 'noopener' }, 'auzslab.in'));
 const RECEIPT_TEMPLATES = [
@@ -131,7 +134,7 @@ const RECEIPT_TEMPLATES = [
       (sale.payments || []).map((p) => row(String(p.mode).toUpperCase(), inr(p.amount))),
       sale.balance > 0 ? row(t('Due'), inr(sale.balance), 'big') : null,
       sale.pointsEarned ? h('div', { class: 'rc-f' }, '+' + sale.pointsEarned + ' ' + t('Points')) : null,
-      h('div', { class: 'rc-f' }, sh.footer || 'Thank you, visit again'), poweredBy()) },
+      returnLine(sh), h('div', { class: 'rc-f' }, sh.footer || 'Thank you, visit again'), poweredBy()) },
   { id: 'compact', name: 'Compact (short, items on one line, total only)', build: (sale, sh, d, row) => h('div', { class: 'receipt rc-compact' },
       h('div', { class: 'rc-h' }, h('b', null, sh.name), sh.phone ? h('div', null, sh.phone) : null),
       h('div', { class: 'rc-sep' }),
@@ -141,7 +144,7 @@ const RECEIPT_TEMPLATES = [
       row(t('Total'), inr(sale.total), 'big'),
       (sale.payments || []).map((p) => row(String(p.mode).toUpperCase(), inr(p.amount))),
       sale.balance > 0 ? row(t('Due'), inr(sale.balance), 'big') : null,
-      h('div', { class: 'rc-f' }, sh.footer || 'Thank you, visit again'), poweredBy()) },
+      returnLine(sh), h('div', { class: 'rc-f' }, sh.footer || 'Thank you, visit again'), poweredBy()) },
   { id: 'formal', name: 'Formal tax invoice (GSTIN, item-wise tax, signatory line)', build: (sale, sh, d, row) => { const gstSplit = (sale.cgst > 0 || sale.sgst > 0 || sale.igst > 0); return h('div', { class: 'receipt rc-formal' },
       h('div', { class: 'rc-h' }, (S.ctx.settings && S.ctx.settings.logoUrl) ? h('img', { class: 'rc-logo', src: S.ctx.settings.logoUrl, alt: '' }) : null, h('b', null, sh.name), sh.address ? h('div', null, sh.address) : null, sh.phone ? h('div', null, sh.phone) : null, (sale.sellerGstin || sh.gstin) ? h('div', null, 'GSTIN: ' + (sale.sellerGstin || sh.gstin)) : null, h('div', { class: 'rc-tag' }, t('Tax invoice'))),
       h('div', { class: 'rc-sep' }),
@@ -153,7 +156,7 @@ const RECEIPT_TEMPLATES = [
       sale.dueDate ? row(t('Due date'), new Date(sale.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : null,
       h('div', { class: 'rc-sep' }),
       h('div', { class: 'rc-thead' }, h('span', null, t('Item')), h('span', { class: 'num' }, 'HSN'), h('span', null, t('Qty')), h('span', { class: 'num' }, t('Rate')), h('span', { class: 'num' }, t('Tax')), h('span', { class: 'num' }, t('Amount'))),
-      sale.lines.map((l) => h('div', { class: 'rc-tr' }, h('span', null, l.name + (l.colour ? ' · ' + l.colour : '') + (l.size ? ' · ' + l.size : '')), h('span', { class: 'num' }, l.hsn || '—'), h('span', null, l.qty), h('span', { class: 'num' }, l.mrp > l.price ? h('s', { class: 'muted', style: { marginRight: '4px' } }, inr(l.mrp)) : null, h('b', null, inr(l.price))), h('span', { class: 'num' }, inr(l.tax || 0)), h('span', { class: 'num' }, inr(l.net)))),
+      sale.lines.map((l) => h('div', { class: 'rc-tr' }, h('span', null, l.name + (l.colour ? ' · ' + l.colour : '') + (l.size ? ' · ' + l.size : '')), h('span', { class: 'num' }, l.hsn || '—'), h('span', null, l.qty), h('span', { class: 'num' }, l.mrp > l.price ? h('div', { style: { fontSize: '.82em' } }, h('s', { class: 'muted' }, inr(l.mrp))) : null, h('b', null, inr(l.price))), h('span', { class: 'num' }, inr(l.tax || 0)), h('span', { class: 'num' }, inr(l.net)))),
       h('div', { class: 'rc-sep' }),
       row(t('Subtotal'), inr(sale.subtotal)),
       sale.discount > 0 ? row(t('Discount'), '-' + inr(sale.discount)) : null,
@@ -166,7 +169,7 @@ const RECEIPT_TEMPLATES = [
       (sale.payments || []).map((p) => row(String(p.mode).toUpperCase(), inr(p.amount))),
       sale.balance > 0 ? row(t('Balance due'), inr(sale.balance), 'big') : null,
       sale.pointsEarned ? h('div', { class: 'rc-f' }, '+' + sale.pointsEarned + ' ' + t('Points')) : null,
-      h('div', { class: 'rc-sig' }, t('For') + ' ' + sh.name), h('div', { class: 'rc-f' }, sh.footer || 'Thank you, visit again'), poweredBy()); } },
+      h('div', { class: 'rc-sig' }, t('For') + ' ' + sh.name), returnLine(sh), h('div', { class: 'rc-f' }, sh.footer || 'Thank you, visit again'), poweredBy()); } },
 ];
 function receiptNode(sale, templateId) {
   const sh = shopHeader(), d = new Date(sale.at || Date.now());
