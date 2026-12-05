@@ -734,3 +734,17 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .more .li{min-height:50px}.more .li .t{font-size:15px;font-weight:600}
 .more .li .chev{display:none}
 .tile.red{background:var(--red,#d63a3a);color:#fff}.tile.purple{background:#7c5cd6;color:#fff}.tile.teal{background:#1f9aa5;color:#fff}
+
+/* Menu fix: heading left, no side bar, solid tinted tiles */
+.more .sec-h{justify-content:flex-start!important;gap:0;padding:0 6px}
+.more .sec-h::before{display:none!important;content:none!important}
+.more .sec-h h3{text-align:left;margin:0}
+.more .li{gap:12px;padding:0 14px}
+.more .li .tile{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.more .li .tile.blue{background:var(--blue,#2f6fe4)!important;color:#fff!important}
+.more .li .tile.green{background:var(--green,#2e9e5b)!important;color:#fff!important}
+.more .li .tile.orange{background:var(--orange,#f08a24)!important;color:#fff!important}
+.more .li .tile.purple{background:#7c5cd6!important;color:#fff!important}
+.more .li .tile.red{background:var(--red,#d63a3a)!important;color:#fff!important}
+.more .li .tile.teal{background:#1f9aa5!important;color:#fff!important}
+.more .li .tile.gray{background:var(--fill2)!important;color:var(--label2)!important}
