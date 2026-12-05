@@ -1948,7 +1948,7 @@ const NICHE_LABEL = { custom: 'Custom-built', cafe: 'Café / restaurant / bar / 
 // sage = money, slate = people/ops, amber = mobile shop.
 const TONE = { crm: 'wine', billing: 'wine', inventory: 'wine', purchases: 'wine', membership: 'wine', salon: 'sand', booking: 'sand', website_builder: 'sand', tasks: 'slate', helpdesk: 'slate', accounting: 'sage' };
 const featTone = (k) => 'tone-' + (TONE[k] || 'slate');
-const FEATURE_LABEL = { pos: 'AUZsPOS', self_order: 'QR ordering', salon: 'AUZslab Salon', crm: 'CRM', booking: 'Booking', billing: 'Billing', inventory: 'Inventory', website_builder: 'Website Builder', membership: 'Memberships', helpdesk: 'Helpdesk', tasks: 'Tasks', purchases: 'Purchases', accounting: 'AUZsLedger', style: 'AUZsStyle' };
+const FEATURE_LABEL = { pos: 'AUZsPOS', self_order: 'QR ordering', salon: 'AUZslab Salon', crm: 'CRM', booking: 'Booking', billing: 'Billing', inventory: 'Inventory', website_builder: 'Website Builder', membership: 'Memberships', helpdesk: 'Helpdesk', tasks: 'Tasks', purchases: 'Purchases', accounting: 'AUZsLedger', style: 'AUZsStyle', mobile: 'AUZsMob', dance: 'AUZsDance' };
 const PRODUCT_KEYS = new Set(['pos', 'accounting', 'style', 'salon']);
 
 
@@ -2918,7 +2918,7 @@ let webCache = {};
 const inr = (n) => '&#8377;' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 const ORD_STATUS = { requested: 'New request', verifying: 'New request', confirmed: 'New request', link_sent: 'Waiting for payment', payment_submitted: 'Payment to confirm', paid: 'Active', active: 'Active (no bill yet)', rejected: 'Rejected' };
-const ORD_PRODUCTS = [['pos', 'AUZsPOS'], ['accounting', 'AUZsLedger'], ['style', 'AUZsStyle'], ['salon', 'AUZslab Salon'], ['mobile', 'AUZsMob']]; // AUZsPOS and AUZsMob were both missing here (neither could actually be quoted by the admin, even though AUZsMob is selectable on cart.html and is the OFFLINE_CAPABLE reference example) -- added for both, not just the one the owner flagged
+const ORD_PRODUCTS = [['pos', 'AUZsPOS'], ['accounting', 'AUZsLedger'], ['style', 'AUZsStyle'], ['salon', 'AUZslab Salon'], ['mobile', 'AUZsMob'], ['dance', 'AUZsDance']]; // AUZsPOS and AUZsMob were both missing here (neither could actually be quoted by the admin, even though AUZsMob is selectable on cart.html and is the OFFLINE_CAPABLE reference example) -- added for both, not just the one the owner flagged
 const ORD_NICHES = [['cafe', 'Cafe / restaurant'], ['retail', 'Retail / General'], ['salon', 'Salon / spa']];
 const ORD_STATES = { '01': 'Jammu and Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh', '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh', '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur', '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal', '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat', '26': 'Dadra and Nagar Haveli and Daman and Diu', '27': 'Maharashtra', '29': 'Karnataka', '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry', '35': 'Andaman and Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh' };
 const SETUP_DEFAULT = 0;

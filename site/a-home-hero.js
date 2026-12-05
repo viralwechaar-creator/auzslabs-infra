@@ -40,7 +40,21 @@
       line.textContent = value;
       return;
     }
-    line.style.animation = 'none'; // release a.css's forwards-filled entrance animation's permanent hold on transform (see comment above) -- a no-op after the first call
+    // The very first rotation on each line blinked instead of sliding: releasing the held animation
+    // above drops `transform` back to the cascade's own value for `.aw>*`, which is the base rule's
+    // static `transform:translateY(105%)` (a.css), not the resting translateY(0) the finished entrance
+    // animation had been holding. That 105% snap happens before the transition below is even attached,
+    // so the OUT transition's "from" value is 105% instead of the visibly-resting 0% -- the line is
+    // already almost at its target and barely appears to move, instead of sliding away. Only the first
+    // call per line hits this (every later call finds `animation` already 'none', nothing to release),
+    // which matches "blinks once, rotates fine after that." Pinning the resting value inline, and
+    // committing it with a reflow, before any transition exists fixes the desync without changing the
+    // transition logic below at all.
+    if (line.style.animation !== 'none') {
+      line.style.animation = 'none';
+      line.style.transform = 'translateY(0)';
+      void line.offsetHeight; // eslint-disable-line no-unused-expressions -- commits the pin above as the real current state
+    }
 
     let done = false;
     const finishOut = () => {
