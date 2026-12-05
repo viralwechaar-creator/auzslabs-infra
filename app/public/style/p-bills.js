@@ -19,7 +19,7 @@ page('bills', {
       clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: r.status === 'void' ? 'x' : 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''),
         sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
-        value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? t('Due') + ' ' + inr(r.total - r.paid) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : ''),
+        value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? t('Due') + ' ' + inr(r.total - r.paid) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : payLabel(r)),
         chevron: !r.waiting, onclick: () => (r.waiting ? toast(t('This bill is saved on this device and will be sent when the connection is back.')) : billSheet(r.id, load)) })) : [empty('tag', t('No bills'), t('Bills show here as you sell.'))]));
     }
     async function loadQuotes() {
@@ -88,6 +88,14 @@ page('bills', {
     load();
   },
 });
+// Payment methods of a bill as short text for its card, e.g. "Cash 500 + UPI 700" (follows a payment-mode correction).
+function payLabel(r) {
+  const L = { cash: 'Cash', upi: 'UPI', card: 'Card', exchange: 'Exchange', credit: 'Store credit' };
+  const by = {}; (r.payments || []).forEach((p) => { by[p.mode] = (by[p.mode] || 0) + Number(p.amount || 0); });
+  const parts = Object.entries(by).filter(([, a]) => a > 0);
+  if (!parts.length) return '';
+  return parts.length === 1 ? t(L[parts[0][0]] || parts[0][0]) : parts.map(([m, a]) => t(L[m] || m) + ' ' + inr(a, 0)).join(' + ');
+}
 // Deliberately does not duplicate sty_sell's pricing/stock/tax logic: this just drops the quote's items into a
 // normal Sell cart and sends the cashier there -- the actual sale still goes through the one real sty_sell path.
 async function openQuoteInSell(quoteId) {

@@ -1,7 +1,8 @@
 /* AUZsStyle: Stock. Styles list -> a style opens its colour x size grid. Add/edit a style (variants are made from
    colours x sizes with barcodes), adjust or count stock, print barcode tags, move stock between branches. */
 'use strict';
-const SU = { q: '', cat: 'All', f: 'all' };
+const SU = { q: '', cat: 'All', f: 'all', dk: 'any', dFrom: '', dTo: '', dWhat: 'any', pmin: '', pmax: '', brand: '', sort: 'recent' };
+const SDATES = { map: null };
 const SEL = { on: false, ids: new Set() };
 page('stock', {
   title: 'Stock', perm: 'sty_view',
@@ -15,12 +16,17 @@ page('stock', {
     const root = v.root; root.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '30px auto' } }));
     try { await loadCatalog(true); } catch (e) { return clear(root).append(empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill', onclick: () => v.refresh() }, t('Try again')))); }
     await loadCollections();
+    try { const ds = await api('sty_style_dates') || []; SDATES.map = new Map(ds.map((d) => [d.id, d])); } catch (e) { SDATES.map = null; }
     const vs = allVariants().filter((x) => x.active !== false && x.style.active !== false);
     const units = vs.reduce((a, x) => a + Math.max(x.stock, 0), 0), cost = vs.reduce((a, x) => a + Math.max(x.stock, 0) * (x.cost || 0), 0), retail = vs.reduce((a, x) => a + Math.max(x.stock, 0) * x.price, 0);
     const lowN = vs.filter((x) => x.stock <= (x.reorderAt || 0)).length, outN = vs.filter((x) => x.stock <= 0).length;
     const cats = ['All', ...[...new Set(S.cat.map((s) => s.category))].sort()];
     const list = h('div', { class: 'igrid' }); const chips = h('div', { class: 'chips' });
     const filtHost = h('span'); const paintF = () => clear(filtHost).append(filterButton(() => { paintF(); paint(); }));
+    const xHost = h('span'); const dateRange = () => { const t0 = new Date(), d = (n) => { const x = new Date(t0); x.setDate(x.getDate() - n); return ymd(x); }; return SU.dk === 'today' ? [d(0), d(0)] : SU.dk === 'yesterday' ? [d(1), d(1)] : SU.dk === 'week' ? [d(6), d(0)] : SU.dk === 'month' ? [d(29), d(0)] : SU.dk === 'custom' ? [SU.dFrom || '', SU.dTo || ''] : ['', '']; };
+    const xCount = () => (SU.dk !== 'any' ? 1 : 0) + (SU.dWhat !== 'any' ? 1 : 0) + (SU.pmin !== '' || SU.pmax !== '' ? 1 : 0) + (SU.brand ? 1 : 0) + (SU.sort !== 'recent' ? 1 : 0);
+    const paintX = () => clear(xHost).append(h('button', { class: 'btn icon' + (xCount() ? ' fill' : ''), type: 'button', 'aria-label': t('Filters and sort'), onclick: () => stockFilters(SU, () => { paintX(); paint(); }, [...new Set(S.cat.map((x) => x.brand).filter(Boolean))].sort(), !!SDATES.map), }, icon('filter', 20), xCount() ? h('span', { class: 'fcount' }, xCount()) : null));
+    const lastChange = (s) => { const d = SDATES.map && SDATES.map.get(s.id); if (!d) return ''; const a = d.editedAt ? String(d.editedAt) : '', b = d.stockAt ? String(d.stockAt) : ''; return SU.dWhat === 'edited' ? a : SU.dWhat === 'stock' ? b : (a > b ? a : b); };
     const paintChips = () => clear(chips).append(...cats.map((c) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(SU.cat === c), onclick: () => { SU.cat = c; paintChips(); paint(); } }, c === 'All' ? t('All') : c)));
     const flt = seg([['all', t('All')], ['low', t('Low stock')], ['out', t('Out of stock')]], SU.f, (x) => { SU.f = x; paint(); }, { full: true });
     let CUR = []; const selH = h('div');
@@ -36,6 +42,17 @@ page('stock', {
     function paint() {
       const q = SU.q.trim().toLowerCase();
       let rows = S.cat.filter((s) => (SU.cat === 'All' || s.category === SU.cat) && styleMatches(s) && (!q || (s.name + ' ' + (s.brand || '') + ' ' + (s.code || '') + ' ' + (s.fabric || '') + ' ' + (s.collection || '')).toLowerCase().includes(q) || s.variants.some((x) => x.barcode === q || (x.sku || '').toLowerCase() === q)));
+      if (SDATES.map && SU.dk !== 'any') { const [f, to] = dateRange(); rows = rows.filter((s) => { const c = lastChange(s); if (!c) return false; const day = ymd(new Date(c)); return (!f || day >= f) && (!to || day <= to); }); }
+      if (SDATES.map && SU.dWhat !== 'any' && SU.dk === 'any') rows = rows.filter((s) => !!lastChange(s));
+      if (SU.pmin !== '') rows = rows.filter((s) => s.price >= N(SU.pmin));
+      if (SU.pmax !== '') rows = rows.filter((s) => s.price <= N(SU.pmax));
+      if (SU.brand) rows = rows.filter((s) => s.brand === SU.brand);
+      if (SU.sort === 'recent' && SDATES.map) rows = rows.slice().sort((a, b) => (lastChange(b) > lastChange(a) ? 1 : lastChange(b) < lastChange(a) ? -1 : 0));
+      else if (SU.sort === 'name') rows = rows.slice().sort((a, b) => a.name.localeCompare(b.name));
+      else if (SU.sort === 'stockLow') rows = rows.slice().sort((a, b) => styleStock(a) - styleStock(b));
+      else if (SU.sort === 'stockHigh') rows = rows.slice().sort((a, b) => styleStock(b) - styleStock(a));
+      else if (SU.sort === 'priceLow') rows = rows.slice().sort((a, b) => a.price - b.price);
+      else if (SU.sort === 'priceHigh') rows = rows.slice().sort((a, b) => b.price - a.price);
       if (SU.f === 'low') rows = rows.filter((s) => s.variants.some((x) => x.active !== false && x.stock > 0 && x.stock <= (x.reorderAt || 0)));
       if (SU.f === 'out') rows = rows.filter((s) => s.variants.some((x) => x.active !== false && x.stock <= 0));
       CUR = rows; paintSel();
@@ -49,6 +66,7 @@ page('stock', {
           h('div', { class: 'ic-b' },
             h('div', { class: 'ic-t' }, h('span', { class: 'ic-n' }, s.name), h('span', { class: 'ic-pr num' }, inr(s.price))),
             h('div', { class: 'ic-s' }, [s.category, s.fabric, cols + ' ' + t('colours'), sizes + ' ' + t('sizes')].filter(Boolean).join(' · ')),
+            (SU.dk !== 'any' || SU.dWhat !== 'any') && lastChange(s) ? h('div', { class: 'ic-s upd' }, t('Updated') + ' ' + fmtDT(lastChange(s))) : null,
             h('div', { class: 'ic-f' }, h('span', { class: 'ic-chip ' + (s.badge === 'soldout' ? 'z' : tone) }, st <= 0 || s.badge === 'soldout' ? t('Out of stock') : st + ' ' + t('in stock')), s.badge === 'limited' ? h('span', { class: 'ic-chip' }, t('Limited stock')) : null, s.active === false ? h('span', { class: 'ic-chip' }, t('Hidden')) : null,
               h('span', { class: 'ic-bar' }, h('i', { class: tone, style: { width: Math.max(4, Math.min(100, st / mx * 100)) + '%' } })))));
       }) : [empty('shirt', S.cat.length ? t('No match') : t('No styles yet'), S.cat.length ? '' : t('Add a style to start. You can also load a small sample to look around.'),
@@ -56,9 +74,9 @@ page('stock', {
     }
     clear(root); if (!isDesk()) root.append(h('h1', { class: 'large-title' }, t('Stock')));
     root.append(h('div', { class: 'kpis' }, kpi(t('Units'), nf0.format(units), `${S.cat.length} ${t('styles')}`), kpi(t('Stock value'), inr(cost, 0), t('at cost')), kpi(t('Retail value'), inr(retail, 0)), kpi(t('Low stock'), lowN, outN + ' ' + t('Out of stock'), null, lowN ? 'neg' : '')),
-      h('div', { class: 'toolbar' }, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, h('button', { class: 'btn icon', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list);
+      h('div', { class: 'toolbar' }, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, xHost, h('button', { class: 'btn icon', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list);
     list.before ? 0 : 0;
-    paintChips(); paintF(); paint();
+    paintChips(); paintF(); paintX(); paint();
   },
 });
 
@@ -369,4 +387,20 @@ function importInventorySheet(done) {
     done && done();
   };
   document.body.append(file); file.click(); setTimeout(() => file.remove(), 3000);
+}
+
+// Date-wise and other filters for the Stock tab: when a style was last edited or its stock last changed, price range, brand, sort.
+function stockFilters(st, onApply, brands, hasDates) {
+  const mk = (k, opts) => h('div', { class: 'chips' }, opts.map(([v, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(st[k] === v), onclick: (e) => { st[k] = v; [...e.currentTarget.parentNode.children].forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget))); custom.style.display = st.dk === 'custom' ? '' : 'none'; } }, t(l))));
+  const from = input({ type: 'date', value: st.dFrom }), to = input({ type: 'date', value: st.dTo });
+  const custom = h('div', { class: 'two' }, field(t('From'), from), field(t('To'), to)); custom.style.display = st.dk === 'custom' ? '' : 'none';
+  const pmin = input({ type: 'number', value: st.pmin, placeholder: t('Min') }), pmax = input({ type: 'number', value: st.pmax, placeholder: t('Max') });
+  const brand = selectEl([['', t('All brands')], ...brands.map((b) => [b, b])], st.brand);
+  sheet({ title: t('Filters and sort'), closeLabel: t('Cancel'), body: h('div', { class: 'grid' },
+    hasDates ? [field(t('Updated on'), mk('dk', [['any', 'Any date'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'Last 7 days'], ['month', 'Last 30 days'], ['custom', 'Pick dates']])), custom,
+      field(t('What was updated'), mk('dWhat', [['any', 'Anything'], ['edited', 'Product edited'], ['stock', 'Stock changed']]))] : h('div', { class: 'muted small' }, t('Date filters need a connection.')),
+    h('div', { class: 'two' }, field(t('Price from') + ' ₹', pmin), field(t('Price to') + ' ₹', pmax)), field(t('Brand'), brand),
+    field(t('Sort by'), mk('sort', [['recent', 'Recently updated'], ['name', 'Name'], ['stockLow', 'Stock: low first'], ['stockHigh', 'Stock: high first'], ['priceLow', 'Price: low first'], ['priceHigh', 'Price: high first']]))),
+    actions: [{ label: t('Clear all'), onclick: (close) => { Object.assign(st, { dk: 'any', dFrom: '', dTo: '', dWhat: 'any', pmin: '', pmax: '', brand: '', sort: 'recent' }); close(); onApply(); } },
+      { label: t('Show results'), primary: true, onclick: (close) => { st.dFrom = from.value; st.dTo = to.value; st.pmin = pmin.value; st.pmax = pmax.value; st.brand = brand.value; close(); onApply(); } }] });
 }
