@@ -222,3 +222,14 @@
 .more .li .tile.red{background:var(--red,#d63a3a)!important;color:#fff!important}
 .more .li .tile.teal{background:#1f9aa5!important;color:#fff!important}
 .more .li .tile.gray{background:var(--fill2)!important;color:var(--label2)!important}
+
+/* Menu alignment: even inner padding, inset separators, no doubled edge lines */
+.more .list>.li,.more .list>button.li{padding:8px 16px!important;min-height:48px!important;gap:14px!important;border:0!important;margin:0!important}
+.more .list>.li+.li::before{left:64px!important;right:0!important;top:0!important}
+.more .li .tile{width:32px!important;height:32px!important;border-radius:9px!important}
+.more .li .tile svg{width:17px;height:17px}
+.more .li .t{font-size:15px!important;font-weight:600!important}
+.more .li .s{font-size:12px!important}
+.more .li .grow{min-width:0;text-align:left}
+.more .sec-h{padding:0 8px 2px!important}
+.more .sec-h h3{font-size:12.5px!important;color:var(--label2)!important;letter-spacing:.02em}
