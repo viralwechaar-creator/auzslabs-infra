@@ -1084,6 +1084,7 @@ export const RPC = {
   dance_save_settings: { params: ['p'], jsonb: ['p'], auth: true },
   dance_integrity_check: { params: [], auth: true },
   dance_dashboard: { params: [], auth: true },
+  dance_dashboard_extra: { params: [], auth: true },
   // instructors
   dance_save_instructor: { params: ['p'], jsonb: ['p'], auth: true },
   dance_list_instructors: { params: [], auth: true },
