@@ -1108,6 +1108,7 @@ export const RPC = {
   // enrollments
   dance_book_trial: { params: ['p'], jsonb: ['p'], auth: true },
   dance_enroll: { params: ['p'], jsonb: ['p'], auth: true },
+  dance_set_enrollment_fee: { params: ['p_enrollment_id', 'p_fee', 'p_note'], defaults: { p_note: null }, auth: true },
   dance_convert_trial: { params: ['p_enrollment_id'], auth: true },
   dance_trial_followup: { params: ['p_enrollment_id', 'p_status'], auth: true },
   dance_pause_enrollment: { params: ['p'], jsonb: ['p'], auth: true },

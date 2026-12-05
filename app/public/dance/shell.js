@@ -161,7 +161,7 @@ async function route_() {
   if (def.perm && !can(def.perm)) { header({ title: def.title }, root); clear(root).append(empty('lock', 'No access', 'Your role does not include ' + def.title.toLowerCase() + '. Ask the studio owner to change your role.')); return; }
   const view = { id: route.id, args: route.args, q: route.q, root, header: (o) => header(o, root), refresh: () => route_(), onLeave: (f) => cleanup.push(f) };
   try { header({ title: def.title }, root); await def.render(view); } catch (e) {
-    console.error(e); clear(root).append(empty('alert', 'Something went wrong', e.message, h('button', { class: 'btn fill', onclick: route_ }, 'Try again')));
+    console.error(e); clear(root).append(empty('alert', 'Something went wrong', friendlyError(e), h('button', { class: 'btn fill', onclick: route_ }, 'Try again')));
   }
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }

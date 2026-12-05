@@ -23,7 +23,7 @@ async function invoiceSheet(existing, onSaved) {
   const taxPct = input({ value: s.taxPct, placeholder: 'Tax % (defaults to studio GST)', type: 'number' });
   const dueDate = input({ value: s.dueDate || today(), placeholder: 'Due date', type: 'date' });
   sheet({
-    title: existing ? 'Edit invoice' : 'New invoice', closeLabel: 'Cancel',
+    title: (existing && existing.id) ? 'Edit invoice' : 'New invoice', closeLabel: 'Cancel',
     body: h('div', { class: 'grid', style: { gap: '10px' } }, field('Kind', kind), pickerWrap, field('Description', desc),
       h('div', { class: 'two' }, field('Amount', amount), field('Discount', discount)), h('div', { class: 'two' }, field('Tax %', taxPct), field('Due date', dueDate))),
     actions: [{ label: 'Save', primary: true, onclick: async (close) => {

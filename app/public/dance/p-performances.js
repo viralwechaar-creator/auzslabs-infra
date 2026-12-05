@@ -37,6 +37,7 @@ page('performances', {
   title: 'Performances', icon: 'music', perm: 'dance_front', nav: false,
   async render(v) {
     const leadId = v.args[0];
+    if (!leadId) return pickEventFor(v, 'Performances', 'performances');
     let d, instructors;
     try { [d, instructors] = await Promise.all([api('dance_lead_detail', { p_id: leadId }), api('dance_list_instructors')]); } catch (e) { v.header({ title: 'Performances', back: 'leads' }); clear(v.root).append(empty('alert', 'Could not load', e.message)); return; }
     v.header({ title: 'Performances · ' + d.clientName, back: 'leads/' + leadId, actions: [{ label: 'Add performance', icon: 'plus', primary: true, run: () => performanceSheet(leadId, null, instructors, () => v.refresh()) }] });
@@ -105,4 +106,15 @@ async function renderRehearsalDetail(v) {
             await api('dance_mark_rehearsal_attendance', { p: { rehearsalId, rows: Object.entries(sel).map(([participantId, status]) => ({ participantId, status })) } });
             toast('Attendance saved');
           } }, 'Save attendance'))));
+}
+
+// Performances belong to an event, so with no event chosen show the events to pick from.
+async function pickEventFor(v, title, route) {
+  v.header({ title });
+  clear(v.root).append(h('div', { class: 'skel', style: { height: '120px' } }));
+  let rows;
+  try { rows = (await api('dance_list_leads', { p: {} })).filter((l) => l.stage !== 'lost'); } catch (e) { clear(v.root).append(empty('alert', 'Could not load', friendlyError(e))); return; }
+  clear(v.root).append(banner('info', 'info', 'Performances are planned per event. Pick an event to see or add its performances.'),
+    !rows.length ? empty('music', 'No events yet', 'Add an event inquiry first, then plan its performances here.', h('button', { class: 'btn fill', onclick: () => go('leads') }, 'Go to event inquiries')) :
+      h('div', { class: 'list' }, rows.map((l) => liRow({ icon: 'music', title: l.clientName, sub: cap1(l.eventType) + (l.eventDate ? ' · ' + fmtD(l.eventDate) : ''), badge: badge(cap1(l.stage), l.stage === 'confirmed' ? 'green' : 'blue'), chevron: true, onclick: () => go(route + '/' + l.id) }))));
 }
