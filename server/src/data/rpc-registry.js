@@ -701,6 +701,15 @@ export const RPC = {
   sty_set_target: { params: ['p'], jsonb: ['p'], auth: true },
   sty_day_close: { params: ['p_date'], auth: true },
   sty_reset_data: { params: ['p_confirm_name'], auth: true },
+  sty_list_accounts: { params: [], auth: true },
+  sty_account_ledger: { params: ['p_account_id', 'p_from', 'p_to'], defaults: { p_from: null, p_to: null }, auth: true },
+  sty_trial_balance: { params: ['p_to'], defaults: { p_to: null }, auth: true },
+  sty_profit_and_loss: { params: ['p_from', 'p_to'], auth: true },
+  sty_balance_sheet: { params: ['p_to'], defaults: { p_to: null }, auth: true },
+  sty_ledger_integrity_check: { params: [], auth: true },
+  // sty_post_journal/sty_reverse_journal are deliberately NOT registered here -- same discipline
+  // as Accounting's acc_post_journal: only the Phase 2 sale/purchase/payment functions (not yet
+  // built) should be able to post, never a direct client call that bypasses that business logic.
   fin_bootstrap: { params: [], auth: true },
   fin_save_account: { params: ['p'], jsonb: ['p'], auth: true },
   fin_save_person: { params: ['p'], jsonb: ['p'], auth: true },
