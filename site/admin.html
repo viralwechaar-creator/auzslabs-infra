@@ -3080,7 +3080,7 @@ function renderOrder() {
   ${o.status === 'paid' ? '' : `<div class="label" style="margin-top:18px">Collect payment</div>
   <div class="pay-two"><div class="pay-opt"><b>Online</b><p>The client gets a payment link on WhatsApp. Their account switches on by itself when they pay.</p><button class="btn btn-primary" id="qSend" type="button">${o.status === 'link_sent' || o.status === 'payment_submitted' ? 'Save price changes' : 'Send payment link'}</button></div>
   <div class="pay-opt"><b>Cash</b><p>You received the cash. Their account switches on right now.</p><button class="btn btn-primary" id="qCash" type="button">Cash received: activate account</button></div></div>
-  <div class="row-actions" style="margin-top:8px"><button class="btn btn-ghost" id="qSave" type="button">Save price only</button></div>`}
+  <div class="row-actions" style="margin-top:8px"><button class="btn btn-ghost" id="qSave" type="button">Save price only</button></div>`}`}
   ${(['link_sent', 'payment_submitted'].includes(o.status) && o.totals) ? `
   <div class="label" style="margin-top:20px">Payment link sent</div>
   <label class="lbl">Message to send on WhatsApp<textarea id="waPay" class="inp" rows="9">${esc(payMessage(o))}</textarea></label>
