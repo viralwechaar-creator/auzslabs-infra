@@ -140,12 +140,14 @@ function moreSheet() {
   const tabs = TABS.filter((id) => allowed(PAGES[id]));
   // Compact grouped list (like the AUZsPOS More menu): small group heading, plain rows, hairlines. Everything that is not in the bottom bar.
   const groups = NAV.map((g) => ({ name: g.group, ids: g.items.filter((id) => allowed(PAGES[id]) && !tabs.includes(id)) })).filter((g) => g.ids.length);
-  const row = (id) => h('button', { class: 'mrow', type: 'button', onclick: () => { s.close(); go(id); } }, icon(PAGES[id].icon, 18), h('span', { class: 'grow' }, PAGES[id].title), icon('chevR', 16));
+  const TONES = ['blue', 'green', 'orange', 'purple', 'red', 'teal'];
   const body = h('div', { class: 'more' },
-    groups.map((g) => h('div', { class: 'mg' }, g.name ? h('div', { class: 'mh' }, g.name) : null, h('div', { class: 'mlist' }, g.ids.map(row)))),
-    h('div', { class: 'mfoot' },
-      h('div', { class: 'mwho' }, h('div', { class: 'grow' }, h('div', { class: 't' }, S.user.email), h('div', { class: 's' }, cap1(S.user.role))), h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' Sign out')),
-      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); }, { full: true })));
+    groups.map((g, gi) => section(g.name || 'More', h('div', { class: 'list' }, g.ids.map((id) => liRow({ icon: PAGES[id].icon, tone: TONES[gi % TONES.length], title: PAGES[id].title, noChev: true, onclick: () => { s.close(); go(id); } }))))),
+    section('This device', h('div', { class: 'list' },
+      liRow({ icon: 'moon', tone: 'gray', title: 'Appearance', badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); }) }))),
+    section('Account', h('div', { class: 'list' },
+      liRow({ icon: 'user', tone: 'gray', title: S.user.email, sub: cap1(S.user.role) }),
+      liRow({ icon: 'logout', tone: 'red', title: 'Sign out', noChev: true, onclick: signOut }))));
   const s = sheet({ title: 'Menu', closeLabel: 'Done', body });
 }
 async function route_() {
