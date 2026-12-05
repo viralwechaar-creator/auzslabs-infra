@@ -5,6 +5,7 @@
 #     bash tools/migrate.sh status               show what is applied and what is waiting
 #     bash tools/migrate.sh baseline 241         FIRST TIME ONLY: mark every file up to number 241 as already applied
 #     bash tools/migrate.sh apply                run every waiting file, in order, stopping at the first error
+#     bash tools/migrate.sh mark <file>          record one file as applied WITHOUT running it (only when its tables already exist)
 #
 # Files 000-0xx (first-boot schema) and 999 are not managed here: 000-0xx only run on a brand-new database and 999 is the
 # blanket grants file, re-run by hand when needed. Settings for testing away from the server: PSQL_CMD, DB_DIR.
@@ -42,5 +43,9 @@ case "${1:-status}" in
       if $PSQL_CMD -v ON_ERROR_STOP=1 -q < "$DB_DIR/$b"; then psqlq -c "insert into schema_migrations(file) values ('$b')" >/dev/null; ran=$((ran+1)); else echo "STOPPED at $b. Fix it, then run apply again."; exit 1; fi
     done 3< <(managed)
     echo "Done. $ran file(s) applied.";;
-  *) echo "Use: status | baseline <number> | apply"; exit 1;;
+  mark)
+    f="${2:?Give the file name, for example: bash tools/migrate.sh mark 498_style_ledger_schema.sql}"
+    [ -f "$DB_DIR/$f" ] || { echo "No such file: $DB_DIR/$f"; exit 1; }
+    psqlq -c "insert into schema_migrations(file, note) values ('$f', 'marked by hand') on conflict do nothing" >/dev/null && echo "Marked $f as applied (it was NOT run).";;
+  *) echo "Use: status | baseline <number> | mark <file> | apply"; exit 1;;
 esac
