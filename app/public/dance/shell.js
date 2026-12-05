@@ -162,6 +162,7 @@ function header(o, root) {
   clear(l); clear(r);
   t_.textContent = o.title || '';
   document.title = (o.title ? o.title + ' · ' : '') + 'AUZsDance';
+  if (!o.back && !isDesk()) l.append(h('button', { class: 'brandpill', type: 'button', onclick: moreSheet }, icon('bolt', 16), h('b', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : 'AUZsDance'))));
   if (o.back) l.append(h('button', { class: 'btn plain', type: 'button', 'aria-label': 'Back', onclick: () => go(o.back) }, icon('chevL', 22)));
   const desk = isDesk();
   let acts = (o.actions || []).filter(Boolean);

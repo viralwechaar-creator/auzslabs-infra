@@ -22,7 +22,8 @@ page('dashboard', {
       ...(d.todaysEvents || []).map((e) => ({ when: 'Today', what: cap1(e.eventType || 'Event'), label: e.clientName + (e.venue ? ' · ' + e.venue : '') })),
       ...(d.upcomingEvents || []).map((e) => ({ when: fmtD(e.eventDate), what: cap1(e.eventType || 'Event'), label: e.clientName })),
     ];
-    clear(root).append(
+    clear(root); if (!isDesk()) root.append(h('h1', { class: 'large-title' }, 'Dashboard'));
+    root.append(
       h('div', { class: 'kpis' },
         kpi('Classes today', (d.todaysClasses || []).length, null, () => go('batches')),
         kpi('Rehearsals today', (d.todaysRehearsals || []).length, null, () => go('rehearsals')),
