@@ -50,7 +50,7 @@ function showLogin(msg) {
   };
   if (!msg && !window.AUZ_DEMO_TRIED && new URLSearchParams(location.search).get('demo') === '1') {
     window.AUZ_DEMO_TRIED = true;
-    e.value = 'demo-dance@auzslab.in'; p.value = 'Auzslab@Demo';
+    e.value = 'demo@auzslab.in'; p.value = 'Auzslab@Demo';
     setTimeout(() => btn.onclick({ preventDefault: () => {} }), 30);
   }
   const form = h('form', { class: 'card', onsubmit: (ev) => ev.preventDefault() },
