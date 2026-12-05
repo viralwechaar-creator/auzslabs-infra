@@ -233,3 +233,7 @@
 .more .li .grow{min-width:0;text-align:left}
 .more .sec-h{padding:0 8px 2px!important}
 .more .sec-h h3{font-size:12.5px!important;color:var(--label2)!important;letter-spacing:.02em}
+
+/* No flashing placeholder boxes: a loading box only appears if the wait is longer than ~0.5s, and it is a faint line, not a block */
+.skel{opacity:0;background:var(--fill3)!important;min-height:0!important;height:3px!important;border-radius:2px;animation:skdelay .2s .5s forwards,sk 1.3s ease infinite!important}
+@keyframes skdelay{to{opacity:1}}
