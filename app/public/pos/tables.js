@@ -102,6 +102,7 @@ function tableTile(t, s) {
     : s.st === 'res' ? [h('span', { class: 'tc' }, s.res.time.slice(0, 5) + ' · ' + s.res.customer_name)] : [];
   return h('button', { class: 'tbl-tile st-' + s.st + ((S.cur && S.cur.table === t.id) || S.tblSel === t.id ? ' sel' : ''), 'data-table': t.id, onclick: () => { if (tblWide()) { S.tblSel = t.id; render(); } else tableTap(t, s); } },
     h('div', { class: 'ttop' }, h('div', { class: 'tname' }, h('span', { class: 'tn' }, t.name), h('span', { class: 'tarea' }, t.sec || 'Main')), t.seats ? h('span', { class: 'seats' }, t.seats + ' seats') : null),
+    t.seats ? h('div', { class: 'seatdots' }, Array.from({ length: Math.min(+t.seats || 0, 10) }, () => h('i'))) : null,
     h('div', { class: 'tmeta' }, h('span', { class: 'tchip' }, lab), info.length ? h('div', { class: 'tinfo' }, info) : null));
 }
 async function tableTap(t, s) {
