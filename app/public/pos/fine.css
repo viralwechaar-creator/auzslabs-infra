@@ -701,3 +701,12 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .kpis[data-kg] .kpi:nth-child(6) span::before{background:var(--teal)}
 .kpis[data-kg] .kpi:nth-child(8) span::before{background:var(--label)}
 .tile:has(.qty) .ini{display:none}
+
+/* More colour in light mode: tinted page, white cards, wine accents (dark mode untouched) */
+:root[data-theme=light],:root:not([data-theme]){--bg:#ebe7e2;--bg2:#e2ddd7;--card:#fff;--card2:#f6f3ef;--chrome:#f3efea;--bar:rgba(243,239,234,.96)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#18181a;--bg2:#232325;--card:#242426;--card2:#29292c;--chrome:#202022;--bar:rgba(30,30,32,.96)}}
+:root[data-theme=light] .navbar,:root:not([data-theme]) .navbar{background:var(--chrome)}
+:root[data-theme=light] .chip.on,:root[data-theme=light] .chip[aria-pressed=true],:root[data-theme=light] .seg button[aria-selected=true],:root[data-theme=light] .btn.fill,:root[data-theme=light] .btn.pay,:root[data-theme=light] .btn.primary,:root[data-theme=light] .tile .qty,:root[data-theme=light] .badge,:root[data-theme=light] .iconbtn .dot{background:#800020;color:#fff}
+:root[data-theme=light] .sec-h::before{content:"";display:inline-block;width:3px;height:13px;border-radius:2px;background:#800020;margin-right:8px;vertical-align:-2px}
+:root[data-theme=light] .tile{box-shadow:0 1px 3px rgba(60,40,20,.08)}
+:root[data-theme=light] .tabbar [aria-current=page],:root[data-theme=light] .side [aria-current=page]{color:#800020}
