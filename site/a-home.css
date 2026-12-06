@@ -567,3 +567,38 @@ html body.a-home main.content .ah-faq h2,html body.a-home main.content .ah-faq .
   .ah-l2c{text-align:center;justify-items:center}
   .ah-l2c .ah-lt,.ah-l2c .ah-lp,.ah-l2c .ah-mono{text-align:center!important}
 }
+
+/* ===== calm pass: dark hero, then one quiet white page ===== */
+html body.a-home .ah{background:#fff!important;color:#111}
+html body.a-home main.content .ah-trustband,html body.a-home main.content .ah-gallery,html body.a-home main.content .ah-lead{background:#fff!important}
+html body.a-home main.content .ah-gallery{padding-bottom:clamp(24px,4vw,40px)!important}
+html body.a-home main.content .ah-lead{padding-bottom:clamp(48px,8vw,90px)!important;border-bottom:1px solid #eee;max-width:none}
+html body.a-home main.content .ah-lead .ah-lead-p{color:#8a8a8a!important}
+/* type scale: one headline size, one body size, one label size */
+html body.a-home main.content .ah-gallery header h2,html body.a-home main.content .ah-ai .ah-ai-h,html body.a-home main.content .ah-end h2{font-size:clamp(24px,6vw,36px)!important;font-weight:500!important;letter-spacing:-.04em!important;line-height:1.1!important}
+html body.a-home main.content .ah-gallery header p,html body.a-home main.content .ah-faq-list p{font-size:14px!important;line-height:1.55!important}
+/* FAQ: one quiet fold, no card */
+html body.a-home main.content .ah-faq{background:transparent!important;border:0!important;border-radius:0!important;padding:clamp(28px,5vw,48px) var(--pad)!important;margin:0 auto!important;max-width:820px}
+.ah-faq-fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:10px;font:500 13px/1 'Space Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#111}
+.ah-faq-fold>summary::-webkit-details-marker{display:none}
+.ah-faq-fold>summary span{font-size:16px;transition:transform .2s}
+.ah-faq-fold[open]>summary span{transform:rotate(45deg)}
+.ah-faq-fold .ah-faq-list{margin-top:22px}
+.ah-faq-fold .ah-faq-cta{margin-top:20px}
+/* AI: one quiet line */
+html body.a-home main.content .ah-ai{background:transparent!important;border:0!important;border-radius:0!important;padding:clamp(24px,4vw,40px) var(--pad)!important;margin:0 auto!important;max-width:720px}
+html body.a-home main.content .ah-ai .ah-ai-h{color:#111!important;font-size:clamp(20px,5vw,28px)!important}
+html body.a-home main.content .ah-ai .ah-ai-why,html body.a-home main.content .ah-ai .ah-ai-note{display:none!important}
+.ah-ai-logos{gap:22px!important;margin:16px 0 16px!important}
+.ah-ai-logos span{width:22px!important;height:22px!important}
+.ah-ai-logos .ai-m i{background:#111!important}
+html body.a-home main.content .ah-ai .ah-ai-btn{background:transparent!important;color:#111!important;border:0!important;box-shadow:none!important;min-height:auto!important;padding:0!important;font:500 13px/1 'Space Mono',ui-monospace,monospace!important;letter-spacing:.12em;text-transform:uppercase;text-decoration:underline;text-underline-offset:5px}
+/* closing line: no card */
+html body.a-home main.content .ah-end{background:transparent!important;border:0!important;border-radius:0!important;max-width:720px;margin:0 auto!important;padding:clamp(28px,5vw,48px) var(--pad)!important;justify-content:center!important;text-align:center;gap:18px}
+html body.a-home main.content .ah-end h2{color:#111!important;margin:0!important}
+.ah-ai{border-top:1px solid #eee!important}
+html body.a-home main.content .ah-faq-fold,html body.a-home main.content .ah-faq-fold>summary{background:transparent!important;color:#111!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body.a-home main.content .ah-faq-fold>summary{min-height:44px}
+html body.a-home main.content .ah-faq-fold>summary span{color:#111!important}
+html body.a-home main.content .ah-end{flex-direction:column!important;align-items:center!important}
+.ah-faq-fold>summary::after,.ah-faq-fold>summary::before{content:none!important}
