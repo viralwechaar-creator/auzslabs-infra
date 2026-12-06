@@ -787,3 +787,17 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile .tchip::before{width:7px;height:7px}
 .tbl-tile .tinfo{display:none}
 .tmid{font-size:12px;font-weight:700}
+
+/* ===== Tables: simple (big name, status dot, nothing else) ===== */
+.tables{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important;gap:10px!important}
+.tbl-tile{min-height:104px!important;justify-content:center;gap:6px!important;padding:14px 10px!important;border-radius:18px!important}
+.tbl-tile .tview{display:none!important}
+.tbl-tile .tarea{display:none!important}
+.tbl-tile .tn{font-size:28px!important;font-weight:700!important;letter-spacing:-.02em}
+.tbl-tile .tmeta{margin-top:0!important}
+.tbl-tile .tchip{font-size:12px!important}
+.tbl-tile.st-free{background:var(--card)!important}
+.tbl-tile:not(.st-free):not(.st-dirty){background:color-mix(in srgb,var(--sc) 9%,var(--card))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 45%,transparent)!important}
+.tbl-tile .tinfo{display:flex!important;justify-content:center}
+.tbl-tile .tinfo .tc{display:none}
+.tbl-tile .ta{font-size:13px;font-weight:700}
