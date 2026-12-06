@@ -513,3 +513,7 @@ html body.a-home main.content .ah-ai .ah-ai-h{color:#fff!important}
 .ah-ai{background:#141414;border:1px solid #262626}
 html body.a-home main.content .ah-ai .ah-ai-why{font-size:clamp(15px,4vw,18px)!important;line-height:1.4!important;color:#b9b9b9!important;margin:14px auto 0!important}
 html body.a-home main.content .ah-trustband .ah-trust-t{width:100%!important;max-width:none!important;justify-content:center!important;text-align:center!important}
+
+.ah-trust .man{flex-direction:column;align-items:center;gap:.3em;font-family:'Playfair Display',serif}
+.ah-trust .man em{font-style:italic;font-weight:600;font-size:clamp(17px,4.6vw,26px);letter-spacing:-.01em}
+.ah-trust .man small{font-family:Jost,sans-serif;font-weight:500;font-size:clamp(6px,1.6vw,9px);letter-spacing:.5em;text-transform:uppercase;padding-left:.5em}
