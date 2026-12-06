@@ -545,3 +545,9 @@ html body.a-home main.content .ah-ai .ah-ai-why{color:#4f565e!important}
 .ah-ai-logos .ai-m i{background:#0a0a0a!important}
 .ah-ai-btn{background:#0a0a0a!important;color:#fff!important;border-color:#0a0a0a!important}
 .ah-ai-note{color:#777!important}
+
+/* statement block: black headline sentence, grey follow-up */
+.ah-lead{position:relative;z-index:2;background:#f0f2f4;padding:clamp(8px,2vw,24px) var(--pad) clamp(30px,5vw,60px)}
+html body.a-home main.content .ah-lead .ah-lead-p{max-width:1040px;margin:0 auto!important;font:500 clamp(28px,7.6vw,44px)/1.14 Inter,system-ui,sans-serif!important;letter-spacing:-.035em!important;color:#6e6e6e!important;text-align:left}
+html body.a-home main.content .ah-lead .ah-lead-p strong{display:block;font-weight:500;color:#0a0a0a;margin-bottom:.55em}
+html body.a-home main.content .ah-lead .ah-lead-p span{display:block}
