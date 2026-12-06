@@ -866,3 +866,12 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 /* order and bill lists */
 .li .t{font-weight:600}
 .sec-h h3{font-weight:650}
+
+/* Table colours by status (must outrank the base square rule) */
+.tbl-tile.tbl-tile.st-placed:not(.x),.tbl-tile.tbl-tile.st-bill:not(.x){--tc:#cfe6ff}
+.tbl-tile.tbl-tile.st-kot:not(.x),.tbl-tile.tbl-tile.st-prep:not(.x){--tc:#fff0a6}
+.tbl-tile.tbl-tile.st-ready:not(.x){--tc:#c6f0c9}
+.tbl-tile.tbl-tile.st-res:not(.x){--tc:#e4d9fb}
+.tbl-tile.tbl-tile.st-dirty:not(.x){--tc:#e9e2d6}
+.tbl-tile.tbl-tile.st-free:not(.x){--tc:#f2f2f4}
+.tbl-tile.tbl-tile:not(.st-free):not(.st-dirty):not(.x){border-style:solid!important;border-color:transparent!important}
