@@ -517,3 +517,13 @@ html body.a-home main.content .ah-trustband .ah-trust-t{width:100%!important;max
 .ah-trust .man{flex-direction:column;align-items:center;gap:.3em;font-family:'Playfair Display',serif}
 .ah-trust .man em{font-style:italic;font-weight:600;font-size:clamp(17px,4.6vw,26px);letter-spacing:-.01em}
 .ah-trust .man small{font-family:Jost,sans-serif;font-weight:500;font-size:clamp(6px,1.6vw,9px);letter-spacing:.5em;text-transform:uppercase;padding-left:.5em}
+
+.ah-ai-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px!important;padding:0 16px!important;font-size:14px!important}
+.ah-ai-btn svg{width:17px;height:17px;flex:none}
+@media (min-width:700px){.ah-ai-btn{min-height:42px!important;padding:0 20px!important;font-size:15px!important}}
+.ah-ai-note{margin-top:42px!important}
+html body.a-home main.content .ah-ai .ah-ai-why{min-height:2.9em;display:block}
+.ah-ai-why .caret{display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-.12em;background:#b9b9b9;animation:ah-caret 1s steps(1) infinite}
+@keyframes ah-caret{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ah-ai-why .caret{display:none}}
+html body.a-home main.content .ah-ai .ah-ai-note{margin:42px 0 0!important}
