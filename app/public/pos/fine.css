@@ -704,14 +704,14 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 
 /* ===== POS visual refresh (light mode): cool slate canvas, crisp white cards, blue accent, softer shapes ===== */
 :root[data-theme=light],:root:not([data-theme]){
-  --bg:#eef1f6;--bg2:#e4e9f1;--card:#fff;--elev:#fff;--card2:#f5f7fb;--chrome:#f9fafd;--bar:rgba(249,250,253,.96);
-  --accent:#2f5bea;--on-accent:#fff;--accent-text:#2f5bea;--accent-soft:rgba(47,91,234,.1);--accent-soft2:rgba(47,91,234,.16);--accent-line:rgba(47,91,234,.35);
-  --label:#0f1b33;--label2:rgba(15,27,51,.62);--label3:rgba(15,27,51,.4);--sep:rgba(15,27,51,.09);
-  --sh1:0 1px 2px rgba(15,27,51,.05),0 4px 14px rgba(15,27,51,.06);--sh2:0 2px 4px rgba(15,27,51,.06),0 10px 26px rgba(15,27,51,.1)}
-@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#18181a;--bg2:#232325;--card:#242426;--card2:#29292c;--chrome:#202022;--bar:rgba(30,30,32,.96);--accent:#8aa4ff;--on-accent:#0b1020;--accent-text:#8aa4ff}}
+  --bg:#eeeeef;--bg2:#e4e4e6;--card:#fff;--elev:#fff;--card2:#f6f6f7;--chrome:#fafafa;--bar:rgba(250,250,250,.96);
+  --accent:#1d1d1f;--on-accent:#fff;--accent-text:#1d1d1f;--accent-soft:rgba(0,0,0,.07);--accent-soft2:rgba(0,0,0,.11);--accent-line:rgba(0,0,0,.3);
+  --label:#1d1d1f;--label2:rgba(0,0,0,.62);--label3:rgba(0,0,0,.4);--sep:rgba(0,0,0,.09);
+  --sh1:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.06);--sh2:0 2px 4px rgba(0,0,0,.06),0 10px 26px rgba(0,0,0,.1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#18181a;--bg2:#232325;--card:#242426;--card2:#29292c;--chrome:#202022;--bar:rgba(30,30,32,.96);--accent:#f2f2f2;--on-accent:#111;--accent-text:#f2f2f2}}
 :root[data-theme=light] .navbar,:root:not([data-theme]) .navbar{background:var(--chrome);box-shadow:0 1px 0 var(--sep)}
 :root[data-theme=light] .side,:root:not([data-theme]) .side{background:var(--chrome);box-shadow:1px 0 0 var(--sep)}
-:root[data-theme=light] .btn.fill,:root[data-theme=light] .btn.pay,:root[data-theme=light] .btn.primary,:root[data-theme=light] .chip.on,:root[data-theme=light] .chip[aria-pressed=true],:root[data-theme=light] .seg button[aria-selected=true],:root[data-theme=light] .cats button.on{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(47,91,234,.3)}
+:root[data-theme=light] .btn.fill,:root[data-theme=light] .btn.pay,:root[data-theme=light] .btn.primary,:root[data-theme=light] .chip.on,:root[data-theme=light] .chip[aria-pressed=true],:root[data-theme=light] .seg button[aria-selected=true],:root[data-theme=light] .cats button.on{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.22)}
 :root[data-theme=light] .badge,:root[data-theme=light] .tile .qty,:root[data-theme=light] .iconbtn .dot{background:var(--accent);color:#fff}
 :root[data-theme=light] .tile{border-radius:18px;box-shadow:var(--sh1);transition:transform .15s,box-shadow .15s}
 :root[data-theme=light] .tile:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
@@ -724,5 +724,5 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 :root[data-theme=light] .nav button[aria-current=page],:root[data-theme=light] .nav a[aria-current=page],:root[data-theme=light] .side .nav .on{background:var(--accent-soft);color:var(--accent-text);font-weight:650}
 :root[data-theme=light] .tabbar button.on{color:var(--accent-text)}
 :root[data-theme=light] .input,:root[data-theme=light] input[type=search]{background:var(--card);box-shadow:0 0 0 1px var(--sep)}
-:root[data-theme=light] .side .nav [aria-current=page],:root[data-theme=light] .side .nav .on,:root[data-theme=light] .seg button[aria-selected=true],:root[data-theme=light] .seg>button.on{background:var(--accent)!important;color:#fff!important;box-shadow:0 2px 8px rgba(47,91,234,.28)}
+:root[data-theme=light] .side .nav [aria-current=page],:root[data-theme=light] .side .nav .on,:root[data-theme=light] .seg button[aria-selected=true],:root[data-theme=light] .seg>button.on{background:var(--accent)!important;color:#fff!important;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 :root[data-theme=light] .side .nav [aria-current=page] svg,:root[data-theme=light] .side .nav [aria-current=page] .ic{color:#fff!important}
