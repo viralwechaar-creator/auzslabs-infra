@@ -875,3 +875,8 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile.tbl-tile.st-dirty:not(.x){--tc:#e9e2d6}
 .tbl-tile.tbl-tile.st-free:not(.x){--tc:#f2f2f4}
 .tbl-tile.tbl-tile:not(.st-free):not(.st-dirty):not(.x){border-style:solid!important;border-color:transparent!important}
+
+/* Light-mode background: neutral dot grid with a soft light fade (no colour tint) */
+:root[data-theme=light] .shell,:root:not([data-theme]) .shell{background-color:#ececee;background-image:radial-gradient(circle at 18% -10%,rgba(255,255,255,.95),transparent 46%),radial-gradient(circle at 100% 100%,rgba(255,255,255,.7),transparent 42%),radial-gradient(rgba(0,0,0,.11) 1px,transparent 1.2px);background-size:auto,auto,18px 18px;background-attachment:fixed}
+:root[data-theme=light] .shell>main,:root[data-theme=light] .main,:root:not([data-theme]) .shell>main{background:transparent}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .shell{background-image:none;background-color:var(--bg)}}
