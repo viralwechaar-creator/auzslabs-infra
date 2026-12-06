@@ -483,3 +483,8 @@ html body.a-home main.content .ah-trust .ah-trust-t{color:#000!important;justify
 html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home main.content .ah-trust .ah-trust-t::after{display:none!important}
 @media(max-width:700px){.ah-gallery-grid{scroll-snap-type:none!important;-webkit-overflow-scrolling:touch}}
 .ah-ai-note{margin-top:28px!important}
+/* phone: let the gallery row run edge to edge so slides pass fully off both sides */
+@media(max-width:700px){
+  .ah-gallery{overflow-x:clip}
+  .ah-gallery-grid{margin-inline:calc(50% - 50vw)!important;padding-inline:var(--pad,16px)!important;scroll-padding-inline:var(--pad,16px)}
+}
