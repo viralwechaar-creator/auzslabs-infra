@@ -557,3 +557,7 @@ html body.a-home main.content .ah-lead .ah-lead-p span{display:block}
 .ah-lead{background:transparent;max-width:1180px;margin:clamp(28px,4vw,52px) auto 0;padding:0 var(--pad)}
 .ah-lead::before{content:none}
 html body.a-home main.content .ah-lead .ah-lead-p{font-size:clamp(24px,6.4vw,38px)!important;background:#fff;border-radius:16px;padding:clamp(24px,4vw,44px) clamp(20px,3.4vw,44px);margin:0 auto!important}
+
+/* statement block: pale band right under the Explore-our-services slides */
+.ah-lead{background:#f0f2f4!important;max-width:none!important;margin:0!important;padding:clamp(6px,2vw,20px) var(--pad) calc(var(--home-panel-curve) + clamp(28px,4vw,52px))!important}
+html body.a-home main.content .ah-lead .ah-lead-p{background:transparent!important;border-radius:0!important;padding:0!important;max-width:1040px!important;margin:0 auto!important}
