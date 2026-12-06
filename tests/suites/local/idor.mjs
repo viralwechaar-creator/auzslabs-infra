@@ -75,4 +75,28 @@ export default async function run({ stack }) {
   await s.check('A visitor cannot send a huge request or flood order-writing calls', async () => {
     let big = { status: 0 }; try { big = await call('POST', '/rpc/place_order', { tenant_slug: 'testcafe', note: 'x'.repeat(300000) }); } catch { /* the connection was cut: also a refusal */ } assert(big.status === 413 || big.status === 400 || big.status === 0 || big.data === null, 'oversized anonymous body: ' + big.status);
   }, 'major');
+
+  await s.check('A push address must be on a browser vendor\'s push service (database and sender both refuse anything else)', async () => {
+    const { isSafePushEndpoint } = await import('../../../server/src/push.js');
+    for (const bad of ['https://169.254.169.254/latest', 'http://fcm.googleapis.com/x', 'https://internal.local/x', 'https://fcm.googleapis.com.evil.com/x', 'https://user@fcm.googleapis.com/x', 'https://127.0.0.1/x']) assert(!isSafePushEndpoint(bad), 'sender accepted ' + bad);
+    for (const good of ['https://fcm.googleapis.com/fcm/send/abc', 'https://web.push.apple.com/Qabc', 'https://updates.push.services.mozilla.com/wpush/v2/x']) assert(isSafePushEndpoint(good), 'sender refused ' + good);
+    let refused = false; try { await q("insert into push_subs (tenant_id, user_id, endpoint, p256dh, auth) select $1, id, 'https://169.254.169.254/x', 'k'||repeat('x',30), 'a'||repeat('x',12) from auth_users limit 1", [cafeId]); } catch (e) { refused = /invalid push address/.test(e.message); }
+    assert(refused, 'the database accepted an internal push address');
+  }, 'major');
+
+  await s.check('The live-update socket refuses other websites, accepts our own, and the token can travel outside the address', async () => {
+    const { default: WS } = await import('../../../server/node_modules/ws/wrapper.mjs');
+    const url = stack.apiBase.replace(/^http/, 'ws') + '/ws';
+    const tryOpen = (u, protos, origin) => new Promise((res) => { const w = new WS(u, protos, { headers: origin ? { origin } : {} }); const t = setTimeout(() => { try { w.terminate(); } catch {} res('timeout'); }, 4000); w.on('open', () => { clearTimeout(t); w.close(); res('open'); }); w.on('error', () => { clearTimeout(t); res('refused'); }); w.on('unexpected-response', () => { clearTimeout(t); res('refused'); }); });
+    assert(await tryOpen(url, ['auz.' + cafe], 'https://evil.example') === 'refused', 'a foreign website could open the socket');
+    assert(await tryOpen(url, ['auz.' + cafe], 'http://localhost') === 'open', 'our own site could not open the socket with the token as a subprotocol');
+    assert(await tryOpen(url + '?token=' + encodeURIComponent(cafe), undefined, undefined) === 'open', 'the older address form stopped working');
+    assert(await tryOpen(url, ['auz.not-a-token'], 'http://localhost') === 'refused', 'a bad token was accepted');
+  }, 'major');
+
+  await s.check('A token signed with another algorithm (or none) is refused', async () => {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const none = b64({ alg: 'none', typ: 'JWT' }) + '.' + b64({ sub: 'x', app_metadata: { tenant_id: cafeId }, exp: Math.floor(Date.now() / 1000) + 600 }) + '.';
+    const r = await call('POST', '/rpc/my_dashboard', {}, none); assert(r.status === 401, 'unsigned token gave ' + r.status);
+  }, 'critical');
 }

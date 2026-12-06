@@ -462,8 +462,8 @@
         on(_event, filter, cb) { handler = cb; wantedTable = filter?.table || null; return this; },
         subscribe() {
           if (!session?.access_token) return this;
-          const wsUrl = base.replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(session.access_token);
-          ws = new WebSocket(wsUrl);
+          const wsUrl = base.replace(/^http/, 'ws') + '/ws';
+          ws = new WebSocket(wsUrl, ['auz.' + session.access_token]); // the sign-in token travels as a subprotocol, not in the address (addresses end up in logs)
           ws.onmessage = (ev) => {
             try {
               const msg = JSON.parse(ev.data);
