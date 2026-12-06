@@ -813,3 +813,13 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile.st-free .tart .tb,.tbl-tile.st-free .tart .ch{stroke:var(--label3)}
 .tbl-tile:not(.st-free):not(.st-dirty) .tart .tb{stroke:var(--sc);fill:color-mix(in srgb,var(--sc) 14%,transparent)!important;stroke-width:1.4}
 .tbl-tile:not(.st-free):not(.st-dirty) .tart .ch{stroke:var(--sc)}
+
+/* ===== Tables: the picture is its own card; name and status sit below it, outside the card ===== */
+.tbl-tile,.tbl-tile:not(.st-free):not(.st-dirty),.tbl-tile.sel,.tbl-tile.st-free{background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;gap:8px!important;overflow:visible!important;transform:none!important}
+.tbl-tile .tview{height:104px;border-radius:20px;background:var(--card)!important;box-shadow:0 0 0 1px var(--sep2,rgba(0,0,0,.08));transition:box-shadow .15s}
+.tbl-tile:not(.st-free):not(.st-dirty) .tview{background:color-mix(in srgb,var(--sc) 8%,var(--card))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 40%,transparent)}
+.tbl-tile.sel .tview{box-shadow:0 0 0 2px var(--label)!important}
+@media (hover:hover){.tbl-tile:hover .tview{box-shadow:0 0 0 1px var(--label3)}}
+.tbl-tile .ttop,.tbl-tile .tmeta{text-align:center;padding:0 2px}
+.tbl-tile .tmeta{margin-top:0!important}
+.tables{gap:16px 12px!important;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important}
