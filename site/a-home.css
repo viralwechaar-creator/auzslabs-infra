@@ -482,3 +482,4 @@ html body.a-home main.content .ah-trust .ah-trust-t{margin-bottom:28px!important
 html body.a-home main.content .ah-trust .ah-trust-t{color:#000!important;justify-content:center}
 html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home main.content .ah-trust .ah-trust-t::after{display:none!important}
 @media(max-width:700px){.ah-gallery-grid{scroll-snap-type:none!important;-webkit-overflow-scrolling:touch}}
+.ah-ai-note{margin-top:28px!important}
