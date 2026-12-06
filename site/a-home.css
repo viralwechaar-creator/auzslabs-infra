@@ -387,3 +387,15 @@ html body.a-home main.content .ah-gallery-note-credit strong{color:#252831!impor
   .ah-trust .mav{font-size:13px}.ah-trust .zuk{font-size:19px}.ah-trust .ink i{width:46px}
   .ah-trust .tmc{font-size:25px}.ah-trust .gc{font-size:12px}.ah-trust .ecr em{font-size:20px}
 }
+
+/* two marks at a time, larger; caption set in a light neo-grotesque like the reference */
+.ah-trust .ah-trust-t{font:400 clamp(18px,5vw,21px)/1.3 'Instrument Sans',Inter,system-ui,sans-serif;letter-spacing:-.005em;color:#707070;margin-bottom:34px}
+.ah-trust .grp{gap:clamp(34px,10vw,80px)}
+.ah-trust-stage{min-height:84px}
+@media (max-width:480px){
+  .ah-trust .grp{gap:clamp(30px,10vw,52px)}
+  .ah-trust .mav{font-size:clamp(17px,5vw,22px)}.ah-trust .zuk{font-size:clamp(24px,7vw,30px)}.ah-trust .ink i{width:62px}
+  .ah-trust .tmc{font-size:clamp(30px,8.6vw,36px)}.ah-trust .gc{font-size:clamp(13px,3.8vw,16px)}.ah-trust .ecr em{font-size:clamp(24px,6.6vw,30px)}
+  .ah-trust .sid i{width:80px}.ah-trust .salon i{width:54px}
+}
+html body.a-home main.content .ah-trust .ah-trust-t{font:400 clamp(18px,5vw,21px)/1.3 'Instrument Sans',Inter,system-ui,sans-serif!important;letter-spacing:-.005em!important;color:#707070!important;text-transform:none!important;margin:0 0 34px!important}
