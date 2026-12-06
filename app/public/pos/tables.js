@@ -107,21 +107,21 @@ function tableTile(t, s) {
 }
 // Top-down picture of the table with its chairs (round for small tables, long for big ones)
 function tableArt(t, s) {
-  const n = Math.max(1, Math.min(+t.seats || 4, 12)), NS = 'http://www.w3.org/2000/svg';
+  const n = Math.max(1, Math.min(+t.seats || 4, 12)), NS = 'http://www.w3.org/2000/svg', round = t.shape === 'round';
   const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  const svg = el('svg', { viewBox: '0 0 140 96', class: 'tart', 'aria-hidden': 'true' });
-  const chair = (x, y, w, h_, r) => svg.append(el('rect', { x: x - w / 2, y: y - h_ / 2, width: w, height: h_, rx: r, class: 'ch' }));
-  if (n <= 4) {
-    const cx = 70, cy = 48;
-    const pos = n === 1 ? [[0, -1]] : n === 2 ? [[-1, 0], [1, 0]] : n === 3 ? [[0, -1], [-1, 0.6], [1, 0.6]] : [[0, -1], [1, 0], [0, 1], [-1, 0]];
-    pos.forEach(([dx, dy]) => { if (dx) chair(cx + dx * 40, cy + dy * 40, 10, 24, 5); else chair(cx, cy + dy * 38, 24, 10, 5); });
-    svg.append(el('circle', { cx, cy, r: 30, class: 'tb' }));
-  } else {
-    const top = Math.ceil((n - 2) / 2), bot = Math.floor((n - 2) / 2), w = Math.min(92, 18 * Math.max(top, 3) + 8), x0 = 70 - w / 2;
-    for (let i = 0; i < top; i++) chair(x0 + (w / top) * (i + 0.5), 12, Math.min(18, w / top - 5), 10, 5);
-    for (let i = 0; i < bot; i++) chair(x0 + (w / bot) * (i + 0.5), 84, Math.min(18, w / bot - 5), 10, 5);
-    chair(x0 - 10, 48, 10, 24, 5); chair(x0 + w + 10, 48, 10, 24, 5);
-    svg.append(el('rect', { x: x0, y: 22, width: w, height: 52, rx: 14, class: 'tb' }));
+  const svg = el('svg', { viewBox: '0 0 140 90', class: 'tart', 'aria-hidden': 'true' });
+  const chair = (x, y, w, hh) => svg.append(el('rect', { x: x - w / 2, y: y - hh / 2, width: w, height: hh, rx: 3, class: 'ch' }));
+  if (n <= 4) { // small table: square (or round) with chairs on its sides
+    const cx = 70, cy = 45, half = 17;
+    svg.append(round ? el('circle', { cx, cy, r: half + 1, class: 'tb' }) : el('rect', { x: cx - half, y: cy - half, width: half * 2, height: half * 2, rx: 4, class: 'tb' }));
+    const sides = n === 1 ? ['t'] : n === 2 ? ['l', 'r'] : n === 3 ? ['t', 'l', 'r'] : ['t', 'b', 'l', 'r'];
+    sides.forEach((d) => { if (d === 't') chair(cx, cy - half - 11, 15, 10); if (d === 'b') chair(cx, cy + half + 11, 15, 10); if (d === 'l') chair(cx - half - 11, cy, 10, 15); if (d === 'r') chair(cx + half + 11, cy, 10, 15); });
+  } else { // long table: chairs along both long sides, plus the ends for big ones
+    const ends = n >= 8 ? 2 : 0, per = Math.ceil((n - ends) / 2), bot = (n - ends) - per, w = Math.max(60, Math.min(96, per * 20 + 8)), x0 = 70 - w / 2;
+    svg.append(round ? el('rect', { x: x0, y: 30, width: w, height: 30, rx: 15, class: 'tb' }) : el('rect', { x: x0, y: 30, width: w, height: 30, rx: 4, class: 'tb' }));
+    for (let i = 0; i < per; i++) chair(x0 + (w / per) * (i + 0.5), 19, 15, 10);
+    for (let i = 0; i < bot; i++) chair(x0 + (w / bot) * (i + 0.5), 71, 15, 10);
+    if (ends) { chair(x0 - 11, 45, 10, 15); chair(x0 + w + 11, 45, 10, 15); }
   }
   const wrap = h('div', { class: 'tview' }, svg);
   if (s.o) wrap.append(h('span', { class: 'tmid' }, s.mins + 'm'));
