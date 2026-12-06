@@ -440,3 +440,21 @@ html body.a-home main.content .ah-ai .ah-ai-h{margin:0;color:#111!important;font
 .ah-ai-note{margin:19px 0 0;font:400 12.5px/1.3 'Instrument Sans',Inter,system-ui,sans-serif;color:#777}
 html body.a-home main.content .ah-ai .ah-ai-h{font-weight:500!important;line-height:1.12!important}
 @media (min-width:700px){.ah-ai-logos{gap:44px}.ah-ai-logos span{width:38px;height:38px}.ah-ai-btn{min-height:52px;padding:0 30px;font-size:18px}.ah-ai-note{font-size:14px}}
+
+/* trust strip: sits just under the header, compact */
+html body.a-home main.content .ah-trust{max-width:720px;margin:0 auto;padding:14px var(--pad,16px) 6px}
+html body.a-home main.content .ah-trust .ah-trust-t{display:flex!important;align-items:center;gap:12px;margin:0 0 6px!important;font:500 11px/1 'Instrument Sans',Inter,system-ui,sans-serif!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#8a8a8a!important}
+html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home main.content .ah-trust .ah-trust-t::after{content:"";flex:1;height:1px;background:rgba(0,0,0,.14)}
+.ah-trust-stage{min-height:34px!important}
+.ah-trust .grp{gap:clamp(18px,5vw,40px)!important}
+.ah-trust .tmc{font-size:clamp(17px,4.6vw,22px)!important}.ah-trust .gc{font-size:clamp(9px,2.5vw,11px)!important}
+.ah-trust .ecr em{font-size:clamp(14px,3.8vw,18px)!important}.ah-trust .ecr small{font-size:5px!important}
+.ah-trust .mav{font-size:clamp(11px,3.1vw,14px)!important}.ah-trust .zuk{font-size:clamp(14px,4vw,18px)!important}
+.ah-trust .sid i{width:clamp(44px,12vw,58px)!important}.ah-trust .salon i{width:clamp(30px,8vw,38px)!important}.ah-trust .ink i{width:clamp(38px,10vw,48px)!important}
+.ah-hero{min-height:calc(100svh - var(--hhs) - 70px)}
+html body.a-home main.content .ah-trust{padding-top:calc(var(--hhs,60px) + 14px);background:#fff;max-width:none}
+html body.a-home main.content .ah-trust>*{max-width:720px;margin-left:auto;margin-right:auto}
+.ah-hero{min-height:calc(100svh - var(--hhs,60px) - 70px)}
+html body.a-home main.content .ah-trust{background:#0a0a0a;--logo:#a8a8a8}
+html body.a-home main.content .ah-trust .ah-trust-t{color:#8c8c8c!important}
+html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home main.content .ah-trust .ah-trust-t::after{background:rgba(255,255,255,.16)}
