@@ -561,3 +561,9 @@ html body.a-home main.content .ah-lead .ah-lead-p{font-size:clamp(24px,6.4vw,38p
 /* statement block: pale band right under the Explore-our-services slides */
 .ah-lead{background:#f0f2f4!important;max-width:none!important;margin:0!important;padding:clamp(6px,2vw,20px) var(--pad) calc(var(--home-panel-curve) + clamp(28px,4vw,52px))!important}
 html body.a-home main.content .ah-lead .ah-lead-p{background:transparent!important;border-radius:0!important;padding:0!important;max-width:1040px!important;margin:0 auto!important}
+/* alignment mix: section headings centred, running text left */
+html body.a-home main.content .ah-faq h2,html body.a-home main.content .ah-faq .ah-faq-intro{text-align:center}
+@media (max-width:899px){
+  .ah-l2c{text-align:center;justify-items:center}
+  .ah-l2c .ah-lt,.ah-l2c .ah-lp,.ah-l2c .ah-mono{text-align:center!important}
+}
