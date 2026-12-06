@@ -156,7 +156,7 @@ export function refreshToken(user) {
 
 export function verifyToken(token) {
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     // A 2FA challenge token (sessionOrChallenge/verify2faChallenge above)
     // is signed with this same JWT_SECRET and carries a real `sub`, so
     // without this check it would pass as a normal Bearer token despite

@@ -899,3 +899,8 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 @media (max-width:899px){
   :root[data-theme=light] .navbar,:root:not([data-theme]) .navbar{border-radius:0 0 26px 26px;padding-bottom:14px;margin-bottom:6px;position:relative;z-index:2}
 }
+/* phone: nothing may push the page wider than the screen */
+.tgroups,.tgroup,.tbl-main{min-width:0;max-width:100%}
+.tbl-tile.sel{outline-offset:-2px}
+@media (max-width:899px){.tbl-bar{max-width:100%;overflow-x:auto}.tbl-bar .legend{flex-wrap:nowrap}}
+@media (max-width:899px){.tbl-bar .legend{flex-wrap:wrap!important;row-gap:4px}.tbl-bar{overflow:visible}}

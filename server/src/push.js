@@ -100,7 +100,17 @@ async function encryptPayload(payload, p256dhB64, authB64) {
   return concatBytes(header, ciphertext);
 }
 
+// Browsers only ever hand out push addresses on their vendor's push service. Anything else (an internal host, a raw IP,
+// a look-alike) is refused so a saved subscription can never make this server call an address of the sender's choosing.
+const PUSH_HOSTS = /(^|\.)(googleapis\.com|push\.apple\.com|notify\.windows\.com|push\.services\.mozilla\.com|mozilla\.com)$/;
+export function isSafePushEndpoint(endpoint) {
+  let u; try { u = new URL(String(endpoint)); } catch { return false; }
+  if (u.protocol !== 'https:' || u.port || u.username || u.password) return false;
+  return PUSH_HOSTS.test(u.hostname.toLowerCase());
+}
+
 export async function sendWebPush(endpoint, p256dh, authKey, payload) {
+  if (!isSafePushEndpoint(endpoint)) return new Response('blocked push address', { status: 400 });
   const body = await encryptPayload(new TextEncoder().encode(JSON.stringify(payload)), p256dh, authKey);
   const authHeader = await vapidAuthHeader(endpoint);
   return fetch(endpoint, {

@@ -58,7 +58,7 @@ export async function sessionOrChallenge(user, meta) {
 // means wrong credentials, no further detail" discipline as login().
 export async function verify2faChallenge(challenge, code, meta) {
   let payload;
-  try { payload = jwt.verify(challenge, JWT_SECRET); } catch { return null; }
+  try { payload = jwt.verify(challenge, JWT_SECRET, { algorithms: ['HS256'] }); } catch { return null; }
   if (payload.purpose !== '2fa' || !payload.sub) return null;
   const { rows } = await pool.query(
     `select au.id, au.email, au.app_metadata, au.user_metadata, t.secret, t.backup_codes
