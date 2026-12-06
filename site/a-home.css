@@ -432,3 +432,11 @@ html body.a-home main.content .ah-ai .ah-ai-h{margin:0;color:#111!important;font
 .ah-ai-btn:hover{background:#dfe2e6}.ah-ai-btn:active{transform:scale(.97)}
 .ah-ai-note{margin:16px 0 0;font:400 15px/1.3 'Instrument Sans',Inter,system-ui,sans-serif;color:#777}
 .ah-ai-btn{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 6px 16px -10px rgba(0,0,0,.25)}.ah-ai-btn:hover{background:#fafafa}
+
+/* match the reference proportions: 30px marks 29px apart, a 44px button with 16px text, small note */
+.ah-ai-logos{gap:29px;margin:44px 0 42px}
+.ah-ai-logos span{width:30px;height:30px}
+.ah-ai-btn{min-height:44px;padding:0 24px;font:500 16px/1 'Instrument Sans',Inter,system-ui,sans-serif;letter-spacing:-.005em}
+.ah-ai-note{margin:19px 0 0;font:400 12.5px/1.3 'Instrument Sans',Inter,system-ui,sans-serif;color:#777}
+html body.a-home main.content .ah-ai .ah-ai-h{font-weight:500!important;line-height:1.12!important}
+@media (min-width:700px){.ah-ai-logos{gap:44px}.ah-ai-logos span{width:38px;height:38px}.ah-ai-btn{min-height:52px;padding:0 30px;font-size:18px}.ah-ai-note{font-size:14px}}
