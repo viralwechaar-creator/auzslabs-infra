@@ -101,9 +101,31 @@ function tableTile(t, s) {
   const info = s.o ? [h('span', { class: 'tc' }, icon('clock', 12), h('span', { 'data-since': s.o.created }, s.mins + ' min')), h('b', { class: 'ta' }, inr(s.amt))]
     : s.st === 'res' ? [h('span', { class: 'tc' }, s.res.time.slice(0, 5) + ' · ' + s.res.customer_name)] : [];
   return h('button', { class: 'tbl-tile st-' + s.st + ((S.cur && S.cur.table === t.id) || S.tblSel === t.id ? ' sel' : ''), 'data-table': t.id, onclick: () => { if (tblWide()) { S.tblSel = t.id; render(); } else tableTap(t, s); } },
-    h('div', { class: 'ttop' }, h('div', { class: 'tname' }, h('span', { class: 'tn' }, t.name), h('span', { class: 'tarea' }, t.sec || 'Main')), t.seats ? h('span', { class: 'seats' }, t.seats + ' seats') : null),
-    t.seats ? h('div', { class: 'seatdots' }, Array.from({ length: Math.min(+t.seats || 0, 10) }, () => h('i'))) : null,
+    tableArt(t, s),
+    h('div', { class: 'ttop' }, h('div', { class: 'tname' }, h('span', { class: 'tn' }, t.name), h('span', { class: 'tarea' }, (t.sec || 'Main') + (t.seats ? ' · ' + t.seats + ' seats' : ''))), null),
     h('div', { class: 'tmeta' }, h('span', { class: 'tchip' }, lab), info.length ? h('div', { class: 'tinfo' }, info) : null));
+}
+// Top-down picture of the table with its chairs (round for small tables, long for big ones)
+function tableArt(t, s) {
+  const n = Math.max(1, Math.min(+t.seats || 4, 12)), NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const svg = el('svg', { viewBox: '0 0 140 96', class: 'tart', 'aria-hidden': 'true' });
+  const chair = (x, y, w, h_, r) => svg.append(el('rect', { x: x - w / 2, y: y - h_ / 2, width: w, height: h_, rx: r, class: 'ch' }));
+  if (n <= 4) {
+    const cx = 70, cy = 48;
+    const pos = n === 1 ? [[0, -1]] : n === 2 ? [[-1, 0], [1, 0]] : n === 3 ? [[0, -1], [-1, 0.6], [1, 0.6]] : [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    pos.forEach(([dx, dy]) => { if (dx) chair(cx + dx * 40, cy + dy * 40, 10, 24, 5); else chair(cx, cy + dy * 38, 24, 10, 5); });
+    svg.append(el('circle', { cx, cy, r: 30, class: 'tb' }));
+  } else {
+    const top = Math.ceil((n - 2) / 2), bot = Math.floor((n - 2) / 2), w = Math.min(92, 18 * Math.max(top, 3) + 8), x0 = 70 - w / 2;
+    for (let i = 0; i < top; i++) chair(x0 + (w / top) * (i + 0.5), 12, Math.min(18, w / top - 5), 10, 5);
+    for (let i = 0; i < bot; i++) chair(x0 + (w / bot) * (i + 0.5), 84, Math.min(18, w / bot - 5), 10, 5);
+    chair(x0 - 10, 48, 10, 24, 5); chair(x0 + w + 10, 48, 10, 24, 5);
+    svg.append(el('rect', { x: x0, y: 22, width: w, height: 52, rx: 14, class: 'tb' }));
+  }
+  const wrap = h('div', { class: 'tview' }, svg);
+  if (s.o) wrap.append(h('span', { class: 'tmid' }, s.mins + 'm'));
+  return wrap;
 }
 async function tableTap(t, s) {
   if (s.o) { if (S.cur && S.cur.lines.length && !rec(S.cur.id) && S.cur.id !== s.o.id && !(await confirmBox('Discard the unsaved order?', 'You have items in an order that was never saved.', 'Discard', true))) return; S.cur = structuredClone(s.o); return go('sell'); }
