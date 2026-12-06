@@ -65,5 +65,7 @@
     yes.onclick = function () { done('accept'); }; no.onclick = function () { done('deny'); };
     row.appendChild(no); row.appendChild(yes); bar.appendChild(p); bar.appendChild(row); document.body.appendChild(bar);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+  // appears 3 seconds after the visitor lands, with its pop-in animation
+  function later() { setTimeout(show, 3000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later); else later();
 })();
