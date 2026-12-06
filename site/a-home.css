@@ -552,3 +552,8 @@ html body.a-home main.content .ah-lead .ah-lead-p{max-width:1040px;margin:0 auto
 html body.a-home main.content .ah-lead .ah-lead-p strong{display:block;font-weight:500;color:#0a0a0a;margin-bottom:.55em}
 html body.a-home main.content .ah-lead .ah-lead-p span{display:block}
 .ah-ai{padding-top:clamp(84px,20vw,120px)!important}
+
+/* statement block now sits below the service slides, as a white card */
+.ah-lead{background:transparent;max-width:1180px;margin:clamp(28px,4vw,52px) auto 0;padding:0 var(--pad)}
+.ah-lead::before{content:none}
+html body.a-home main.content .ah-lead .ah-lead-p{font-size:clamp(24px,6.4vw,38px)!important;background:#fff;border-radius:16px;padding:clamp(24px,4vw,44px) clamp(20px,3.4vw,44px);margin:0 auto!important}
