@@ -847,3 +847,22 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile .tn{font-size:13px!important;font-weight:650!important}
 .tbl-tile .tsub{font-size:10px!important;line-height:1.2;max-width:100%}
 .tg-h{font-size:13px;margin-bottom:8px}
+
+/* ===== AUZsPOS minimal pass: flat hairline cards, status = a small colour (dot or soft tint), no shadows or lifts ===== */
+.card,.kpis[data-kg],.sec .list,.kc,.md,.tile,.tbl-detail,.tbl-side .card,.sell .items .tile,.page .list:has(>.li>.pill)>.li{box-shadow:0 0 0 1px var(--sep)!important}
+.tbl-tile{box-shadow:none!important}
+@media (hover:hover){.tbl-tile:hover,.tile:hover,.kc:hover,.page .list:has(>.li>.pill)>.li:hover{transform:none!important;box-shadow:0 0 0 1px var(--label3)!important}}
+.page>*,.sell .items .tile,.kc{animation:none!important}
+/* status pills become a coloured dot + coloured text */
+.pill,.pill.green,.pill.orange,.pill.red,.pill.blue,.pill.purple,.pill.accent{background:none!important;padding:0!important;gap:6px;font-size:12px;font-weight:600}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.pill{color:var(--label2)}
+.pill.green{color:#1f9d4f}.pill.orange{color:#d97a12}.pill.red{color:#d63a3a}.pill.blue{color:#2a7de1}.pill.purple{color:#7c5cd6}.pill.accent{color:var(--label)}
+/* kitchen tickets: the colour of the whole ticket is the status */
+.kc{border-top:0!important;background:color-mix(in srgb,#2a7de1 9%,var(--card))!important}
+.kc.prep{background:color-mix(in srgb,#f2c200 16%,var(--card))!important}
+.kc.late{background:color-mix(in srgb,#d63a3a 13%,var(--card))!important}
+.kc .btn{box-shadow:none}
+/* order and bill lists */
+.li .t{font-weight:600}
+.sec-h h3{font-weight:650}
