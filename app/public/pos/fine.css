@@ -726,3 +726,29 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 :root[data-theme=light] .input,:root[data-theme=light] input[type=search]{background:var(--card);box-shadow:0 0 0 1px var(--sep)}
 :root[data-theme=light] .side .nav [aria-current=page],:root[data-theme=light] .side .nav .on,:root[data-theme=light] .seg button[aria-selected=true],:root[data-theme=light] .seg>button.on{background:var(--accent)!important;color:#fff!important;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 :root[data-theme=light] .side .nav [aria-current=page] svg,:root[data-theme=light] .side .nav [aria-current=page] .ic{color:#fff!important}
+
+/* ===== Tables tab: floor cards with a status colour rail, big table name, seat dots ===== */
+.tables{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px!important}
+.tbl-tile{--sc:#b8b8bd;position:relative;display:flex;flex-direction:column;gap:10px;min-height:128px;padding:14px 14px 12px 18px!important;border-radius:22px!important;text-align:left;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.tbl-tile::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:5px;border-radius:0 5px 5px 0;background:var(--sc)!important}
+.tbl-tile:active{transform:scale(.97)}
+@media (hover:hover){.tbl-tile:hover{transform:translateY(-3px)}}
+.tbl-tile.st-free{--sc:#2fb25a}.tbl-tile.st-placed{--sc:#9a9aa0}.tbl-tile.st-kot,.tbl-tile.st-prep{--sc:#f0902a}.tbl-tile.st-ready{--sc:#1fa34d}
+.tbl-tile.st-bill{--sc:#1d1d1f}.tbl-tile.st-dirty{--sc:#b0b0b5}.tbl-tile.st-res{--sc:#8a6fd8}
+.tbl-tile .ttop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tbl-tile .tn{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.tbl-tile .tarea{display:block;margin-top:4px;font-size:12px;color:var(--label2);font-weight:500}
+.tbl-tile .seats{font-size:11.5px;color:var(--label2);font-weight:600;background:var(--fill2);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.tbl-tile .seatdots{display:flex;flex-wrap:wrap;gap:4px}
+.tbl-tile .seatdots i{width:9px;height:9px;border-radius:50%;background:var(--sc);opacity:.55}
+.tbl-tile.st-free .seatdots i{opacity:.3}
+.tbl-tile .tmeta{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tbl-tile .tchip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--sc) 15%,transparent);color:color-mix(in srgb,var(--sc) 85%,var(--label))}
+.tbl-tile .tchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sc)}
+.tbl-tile .tinfo{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label2)}
+.tbl-tile .ta{font-size:16px;font-weight:800;color:var(--label);letter-spacing:-.01em}
+.tbl-tile.sel{box-shadow:0 0 0 2px var(--label),0 8px 22px -10px rgba(0,0,0,.35)!important}
+.tbl-tile.st-ready,.tbl-tile.st-kot,.tbl-tile.st-prep,.tbl-tile.st-res,.tbl-tile.st-dirty{background:var(--card)!important}
+.tbl-tile .ttop .tn{font-size:28px!important;font-weight:800!important;letter-spacing:-.03em}
+.tbl-tile .ttop .tarea{font-size:12px!important;margin-left:0!important;display:block}
+.tbl-tile .tname{display:block}
