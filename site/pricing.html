@@ -7,6 +7,8 @@
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  try { if (localStorage.getItem('auz.cookie') === 'accept') gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-KQRQJFT0V0');
 </script>
@@ -390,5 +392,6 @@ fetch("https://api.auzslab.in/rpc/submit_lead",{method:"POST",headers:{"Content-
 <script src="ed.js?v=201" defer></script><script src="fold.js?v=201" defer></script><script src="u.js?v=201" defer></script>
 <script src="a2.js?v=201" defer></script><script src="viewport-video.js" defer></script>
 <script src="header-previews.js?v=3" defer></script>
+<script src="/cookie.js?v=1" defer></script>
 </body>
 </html>
