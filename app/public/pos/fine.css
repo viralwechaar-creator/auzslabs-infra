@@ -894,3 +894,8 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 :root[data-theme=light] .navbar .sync,:root[data-theme=light] .navbar .pill{color:#d6d6da}
 :root:not([data-theme]) .navbar .btn,:root:not([data-theme]) .navbar .iconbtn,:root:not([data-theme]) .navbar button{color:#f2f2f4;background:rgba(255,255,255,.1)!important;box-shadow:none!important}
 :root:not([data-theme]) .navbar .title,:root:not([data-theme]) .navbar span,:root:not([data-theme]) .navbar b{color:#f2f2f4}
+
+/* Phone: dark header with a soft curved bottom edge */
+@media (max-width:899px){
+  :root[data-theme=light] .navbar,:root:not([data-theme]) .navbar{border-radius:0 0 26px 26px;padding-bottom:14px;margin-bottom:6px;position:relative;z-index:2}
+}
