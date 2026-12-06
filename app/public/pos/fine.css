@@ -840,3 +840,10 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile.sel{outline:2px solid var(--label);outline-offset:2px}
 .tbl-tile .tn,.tbl-tile .tsub{color:#1d1d1f}.tbl-tile .tsub{opacity:.6}
 .legend i{border-radius:4px!important}
+
+/* Tables: smaller squares, name top-left, details bottom-left (balanced, not centred) */
+.tables{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))!important;gap:8px!important}
+.tbl-tile,.tbl-tile.st-free,.tbl-tile:not(.st-free):not(.st-dirty){justify-content:space-between!important;align-items:flex-start!important;text-align:left!important;padding:8px 9px!important;border-radius:12px!important}
+.tbl-tile .tn{font-size:13px!important;font-weight:650!important}
+.tbl-tile .tsub{font-size:10px!important;line-height:1.2;max-width:100%}
+.tg-h{font-size:13px;margin-bottom:8px}
