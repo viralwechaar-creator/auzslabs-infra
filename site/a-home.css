@@ -458,3 +458,5 @@ html body.a-home main.content .ah-trust>*{max-width:720px;margin-left:auto;margi
 html body.a-home main.content .ah-trust{background:#0a0a0a;--logo:#a8a8a8}
 html body.a-home main.content .ah-trust .ah-trust-t{color:#8c8c8c!important}
 html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home main.content .ah-trust .ah-trust-t::after{background:rgba(255,255,255,.16)}
+
+.ah-ai-logos .ai-m i{display:block;width:100%;height:100%;background:#0a0a0a;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
