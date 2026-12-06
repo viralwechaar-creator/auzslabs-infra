@@ -752,3 +752,18 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile .ttop .tn{font-size:28px!important;font-weight:800!important;letter-spacing:-.03em}
 .tbl-tile .ttop .tarea{font-size:12px!important;margin-left:0!important;display:block}
 .tbl-tile .tname{display:block}
+
+/* ===== Tables: top-down table picture ===== */
+.tbl-tile{min-height:0!important;padding:10px 12px 12px!important;gap:6px!important;align-items:stretch}
+.tbl-tile::before{display:none!important}
+.tview{position:relative;display:grid;place-items:center;height:92px;border-radius:16px;background:color-mix(in srgb,var(--sc) 9%,var(--card2,#f4f4f4))}
+.tart{width:100%;height:100%}
+.tart .tb{fill:color-mix(in srgb,var(--sc) 24%,#fff);stroke:var(--sc);stroke-width:2.5}
+.tart .ch{fill:var(--sc);opacity:.75}
+.tbl-tile.st-free .tart .ch{opacity:.4}
+.tbl-tile.st-dirty .tart .tb{stroke-dasharray:4 4}
+.tmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;font-weight:800;color:var(--label)}
+.tbl-tile .ttop{display:block}
+.tbl-tile .tn{font-size:22px!important}
+.tbl-tile .tmeta{margin-top:2px}
+.tbl-tile .seatdots{display:none}
