@@ -538,3 +538,10 @@ html body.a-home main.content .ah-faq-list p{font-size:12.5px!important;line-hei
 html body.a-home main.content .ah-ai .ah-ai-why{font-size:clamp(13px,3.6vw,15px)!important;min-height:2.8em!important;margin:10px auto 0!important}
 .ah-ai-logos{margin:18px 0 20px!important}
 html body.a-home main.content .ah-ai .ah-ai-note{margin:16px 0 0!important}
+/* AI panel: white card, room above the heading */
+.ah-ai{background:#fff!important;border:1px solid #e3e3e3!important;color:#141414!important;padding-top:clamp(40px,8vw,64px)!important}
+html body.a-home main.content .ah-ai .ah-ai-h{color:#111!important}
+html body.a-home main.content .ah-ai .ah-ai-why{color:#4f565e!important}
+.ah-ai-logos .ai-m i{background:#0a0a0a!important}
+.ah-ai-btn{background:#0a0a0a!important;color:#fff!important;border-color:#0a0a0a!important}
+.ah-ai-note{color:#777!important}
