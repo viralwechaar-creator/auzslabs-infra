@@ -470,3 +470,12 @@ html body.a-home main.content .ah-trust{padding-bottom:62px}
 html body.a-home main.content .ah-trust{background:transparent;--logo:#6f6f6f;padding:0 0 22px;max-width:720px;margin:0 auto}
 html body.a-home main.content .ah-trust .ah-trust-t{color:#8a8a8a!important}
 html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home main.content .ah-trust .ah-trust-t::after{background:rgba(0,0,0,.14)}
+
+html body.a-home main.content .ah-trust{padding:34px 0 52px}
+html body.a-home main.content .ah-trust .ah-trust-t{margin-bottom:28px!important}
+.ah-trust-stage{min-height:56px!important}
+.ah-trust .grp{gap:clamp(14px,4.4vw,34px)!important}
+.ah-trust .tmc{font-size:clamp(15px,4vw,20px)!important}.ah-trust .gc{font-size:clamp(8px,2.2vw,10px)!important}
+.ah-trust .ecr em{font-size:clamp(12px,3.3vw,16px)!important}
+.ah-trust .mav{font-size:clamp(10px,2.7vw,13px)!important}.ah-trust .zuk{font-size:clamp(12px,3.4vw,16px)!important}
+.ah-trust .sid i{width:clamp(40px,11vw,54px)!important}.ah-trust .salon i{width:clamp(28px,7.5vw,36px)!important}.ah-trust .ink i{width:clamp(34px,9vw,44px)!important}

@@ -3,7 +3,7 @@
   var g = document.querySelectorAll('[data-trust-row] .grp'); if (g.length < 2) return;
   var i = 0, timer = null;
   function step() { g[i].classList.remove('on'); i = (i + 1) % g.length; setTimeout(function () { g[i].classList.add('on'); }, 300); }
-  function start() { if (!timer) timer = setInterval(step, 2000); }
+  function start() { if (!timer) timer = setInterval(step, 3600); }
   function stop() { clearInterval(timer); timer = null; }
   document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
   if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { e[0].isIntersecting ? start() : stop(); }).observe(g[0].parentNode); else start();
