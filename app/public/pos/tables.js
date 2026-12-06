@@ -34,12 +34,12 @@ V.tables = () => {
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow' }, 'Floor management'), h('h1', null, 'Tables'), h('div', { class: 'sub' }, 'Find open seats fast, spot occupied tables, and manage each bill.')),
       h('div', { class: 'row' }, h('button', { class: 'btn tinted', onclick: () => { S.cur = newOrder({ type: 'Takeaway' }); go('sell'); } }, icon('sell', 18), 'Takeaway'), isRestaurant() ? h('button', { class: 'btn', onclick: () => go('reserve') }, icon('reserve', 18), 'Reservations') : null,
         canAdd ? h('button', { class: 'btn fill', onclick: () => { location.href = '/dashboard.html#menu/tables'; } }, icon('plus', 18), 'Add table') : null)),
-    h('div', { class: 'tbl-bar' }, h('div', { class: 'legend' }, [['#34c759', 'Available'], ['var(--accent)', 'Occupied'], ['#8e8e93', 'Needs cleaning'], ['#007aff', 'Reserved']].map(([c, l]) => h('span', null, h('i', { style: { background: c } }), l))), tblFilters(states)),
+    h('div', { class: 'tbl-bar' }, h('div', { class: 'legend' }, [['#d9d9dd', 'Available'], ['#bfe0ff', 'Running'], ['#c6f0c9', 'Ready'], ['#fff0a6', 'In kitchen'], ['#e9e2d6', 'Needs cleaning'], ['#e4d9fb', 'Reserved']].map(([c, l]) => h('span', null, h('i', { style: { background: c } }), l))), tblFilters(states)),
     secs.length > 1 ? h('div', { style: { maxWidth: '640px' } }, seg([['all', 'All'], ...secs.map((s) => [s, s])], sec, (v) => { S.tblSec = v; render(); })) : null,
     ts.length ? h('div', { class: 'tbl-wrap' },
       h('div', { class: 'tbl-main card' }, h('div', { class: 'row sp' }, h('div', null, h('h2', { class: 'tbl-h' }, sec === 'all' ? 'Dining floor' : sec), h('div', { class: 'sub' }, (secs.length > 1 && sec === 'all' ? secs.join(', ') + ' · ' : '') + plural(shown.length, 'table'))),
         canAdd ? h('button', { class: 'btn plain', onclick: () => { location.href = '/dashboard.html#menu/tables'; } }, 'Edit layout ↗') : null),
-        filtered.length ? h('div', { class: 'tables' }, filtered.map(([t, s]) => tableTile(t, s))) : h('div', { class: 'empty' }, h('b', null, 'No tables in this view'), h('div', null, 'Choose another status above.'))),
+        filtered.length ? h('div', { class: 'tgroups' }, (secs.length > 1 && sec === 'all' ? secs : [null]).map((sc) => { const part = sc ? filtered.filter(([t]) => (t.sec || 'Main') === sc) : filtered; return part.length ? h('div', { class: 'tgroup' }, sc ? h('div', { class: 'tg-h' }, sc) : null, h('div', { class: 'tables' }, part.map(([t, s]) => tableTile(t, s)))) : null; })) : h('div', { class: 'empty' }, h('b', null, 'No tables in this view'), h('div', null, 'Choose another status above.'))),
       tblSide(states, covers, selPair))
       : empty('tables', 'No tables yet', 'Add tables in the admin console under Menu → Tables & Areas.'));
 };
@@ -100,10 +100,9 @@ function tableTile(t, s) {
   const lab = TSTATE[s.st][0];
   const info = s.o ? [h('span', { class: 'tc' }, icon('clock', 12), h('span', { 'data-since': s.o.created }, s.mins + ' min')), h('b', { class: 'ta' }, inr(s.amt))]
     : s.st === 'res' ? [h('span', { class: 'tc' }, s.res.time.slice(0, 5) + ' · ' + s.res.customer_name)] : [];
-  return h('button', { class: 'tbl-tile st-' + s.st + ((S.cur && S.cur.table === t.id) || S.tblSel === t.id ? ' sel' : ''), 'data-table': t.id, onclick: () => { if (tblWide()) { S.tblSel = t.id; render(); } else tableTap(t, s); } },
-    tableArt(t, s),
-    h('div', { class: 'ttop' }, h('div', { class: 'tname' }, h('span', { class: 'tn' }, t.name), h('span', { class: 'tarea' }, (t.sec || 'Main') + (t.seats ? ' · ' + t.seats + ' seats' : ''))), null),
-    h('div', { class: 'tmeta' }, h('span', { class: 'tchip' }, lab), info.length ? h('div', { class: 'tinfo' }, info) : null));
+  const sub = s.o ? s.mins + ' min · ' + inr(s.amt) : s.st === 'res' ? s.res.time.slice(0, 5) : s.st === 'dirty' ? 'Clean' : (t.seats ? t.seats + ' seats' : '');
+  return h('button', { class: 'tbl-tile st-' + s.st + ((S.cur && S.cur.table === t.id) || S.tblSel === t.id ? ' sel' : ''), 'data-table': t.id, title: lab, onclick: () => { if (tblWide()) { S.tblSel = t.id; render(); } else tableTap(t, s); } },
+    h('span', { class: 'tn' }, t.name), sub ? h('span', { class: 'tsub' }, sub) : null);
 }
 // Top-down picture of the table with its chairs (round for small tables, long for big ones)
 function tableArt(t, s) {
