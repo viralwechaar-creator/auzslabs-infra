@@ -533,3 +533,8 @@ html body.a-home main.content .ah-faq h2{font-size:clamp(19px,2.4vw,26px)!import
 .ah-faq-list summary{padding:11px 2px!important;font-size:13px!important;font-weight:500!important;line-height:1.35}
 .ah-faq-list summary span{font-size:16px!important}
 html body.a-home main.content .ah-faq-list p{font-size:12.5px!important;line-height:1.55!important;margin:0 0 12px!important}
+/* AI panel: less empty space */
+.ah-ai{padding:clamp(22px,4.5vw,40px) clamp(16px,4vw,40px)!important}
+html body.a-home main.content .ah-ai .ah-ai-why{font-size:clamp(13px,3.6vw,15px)!important;min-height:2.8em!important;margin:10px auto 0!important}
+.ah-ai-logos{margin:18px 0 20px!important}
+html body.a-home main.content .ah-ai .ah-ai-note{margin:16px 0 0!important}
