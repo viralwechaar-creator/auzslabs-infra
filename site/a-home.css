@@ -465,3 +465,8 @@ html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home mai
 html body.a-home main.content .ah-trust{padding-top:22px;padding-bottom:18px}
 .ah-hero{min-height:calc(100svh - var(--hhs,60px))}
 html body.a-home main.content .ah-trust{padding-bottom:62px}
+
+/* trust strip lives at the top of the white sheet */
+html body.a-home main.content .ah-trust{background:transparent;--logo:#6f6f6f;padding:0 0 22px;max-width:720px;margin:0 auto}
+html body.a-home main.content .ah-trust .ah-trust-t{color:#8a8a8a!important}
+html body.a-home main.content .ah-trust .ah-trust-t::before,html body.a-home main.content .ah-trust .ah-trust-t::after{background:rgba(0,0,0,.14)}
