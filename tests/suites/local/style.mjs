@@ -281,7 +281,7 @@ export default async function run({ browser, stack }) {
     await page.evaluate(() => { location.hash = '#/stock'; }); await page.waitForTimeout(800);
     await page.locator('button', { hasText: 'New style' }).first().click(); await page.waitForSelector('.seg button', { timeout: 8000 });
     await page.locator('.seg button', { hasText: 'Simple entry' }).click();
-    const inputs = page.locator('.sheet input:visible'); assert((await inputs.count()) === 4, 'simple form should have exactly 4 fields, has ' + (await inputs.count()));
+    const inputs = page.locator('.sheet input:visible'); assert((await inputs.count()) === 6, 'simple form should have 6 fields (name, variant, price, stock, MRP, cost), has ' + (await inputs.count()));
     await inputs.nth(0).fill('Simple QA tee'); await inputs.nth(1).fill('M'); await inputs.nth(2).fill('499'); await inputs.nth(3).fill('7');
     await page.locator('.sheet button', { hasText: /^Save$/ }).click(); await page.waitForTimeout(1500);
     const st = await page.evaluate(async () => { await loadCatalog(true); const x = S.cat.find((q) => q.name === 'Simple QA tee'); return x && { price: x.price, v: x.variants.map((v) => [v.size, v.colour, v.qty != null ? v.qty : v.stock, !!v.barcode]) }; });
@@ -406,8 +406,9 @@ export default async function run({ browser, stack }) {
     const billText = await page.locator(mobile ? '.sheet' : '.cartpane').innerText();
     assert(/Skinny Jeans/.test(billText) && /34/.test(billText), 'scanned item not on the bill: ' + billText.slice(0, 120));
     await page.locator(mobile ? '.sheet .btn.fill' : '.cartpane .btn.fill', { hasText: /Pay/ }).click(); await page.waitForSelector('.paytot', { timeout: 8000 });
+    await page.locator('.sheet .btn', { hasText: /^Exact$/ }).first().click(); // cash is no longer pre-filled (db/313): tap Exact for the cash line
     await page.locator('.sheet-f .btn.fill').last().click(); await page.waitForSelector('.receipt', { timeout: 15000 });
-    const rc = await page.locator('.receipt').innerText(); assert(/AS-\d+/.test(rc) && /Total/.test(rc), 'receipt: ' + rc.slice(0, 120));
+    const rc = await page.locator('.receipt').innerText(); assert(/AS[-\/][\d\/-]*\d+/.test(rc) && /Total/.test(rc), 'receipt: ' + rc.replace(/\n/g, ' / ').slice(0, 500));
     await s.shot(page, label + ' receipt'); assert(!errs.filter((e) => !/sentry/i.test(e)).length, errs.join(' | ')); await c.close();
   };
   await s.check('Till on a phone: scan a tag, bill it, pay cash, get a receipt', async () => { await till({ w: 390, h: 844, mobile: true }, 'phone till'); }, 'critical');
@@ -619,7 +620,8 @@ export default async function run({ browser, stack }) {
     await ok(null, 'public_sty_return_request', { p_token: o.token, p: { kind: 'exchange', reason: 'Need a bigger size' } });
     await fails(null, 'public_sty_return_request', { p_token: o.token, p: { kind: 'return', reason: 'again please' } }, /already/i);
     const rets = await ok(staff, 'sty_web_returns_list'); assert(rets.length === 1 && rets[0].kind === 'exchange', 'returns inbox');
-    await ok(staff, 'sty_web_return_set', { p_id: rets[0].id, p: { status: 'approved', staffNote: 'Send it back' } });
+    await fails(staff, 'sty_web_return_set', { p_id: rets[0].id, p: { status: 'approved' } }, /Only a manager/i); // staff cannot approve (db/247)
+    await ok(manager, 'sty_web_return_set', { p_id: rets[0].id, p: { status: 'approved', staffNote: 'Send it back' } });
     const f = await ok(null, 'public_sty_order_find', { p_slug: 'teststyle', p: { number: o.number.toLowerCase(), phone: '98111 22233' } }); assert(f.token === o.token, 'order lookup');
     await fails(null, 'public_sty_order_find', { p_slug: 'teststyle', p: { number: o.number, phone: '9000000000' } }, /could not find/i);
     await ok(null, 'public_sty_notify_me', { p_slug: 'teststyle', p: { variantId: vr.id, phone: '9811122233', name: 'Ravi' } });

@@ -22,6 +22,7 @@ export default async function run({ stack }) {
     const bad = [];
     for (const name of Object.keys(RPC)) {
       if (!RPC[name].auth || !/^(pay_|mob_|sty_|fin_|admin_|salesman_|team_)/.test(name)) continue;
+      if (/^(admin_tab_|pay_punch_state|fin_)/.test(name)) continue; // admin_tab_* = the caller's OWN business (owner flag/staff list); pay_punch_state = the caller's own clock state; fin_* is deliberately open to AUZsLedger businesses (db/409)
       if (/^(pay_me_|pay_kiosk)/.test(name)) continue; // self-service for the caller's own employee record: refused for other reasons, covered by the payroll suite
       const r = await call('POST', '/rpc/' + name, {}, retail);
       if (r.status === 200) { const d = r.data && r.data.data; const nothing = d == null || d === 0 || d === false || (typeof d === 'object' && Object.values(d).every((v) => v == null || (Array.isArray(v) && !v.length) || v === 0)); if (!nothing) bad.push(name); }
