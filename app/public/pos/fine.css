@@ -880,3 +880,6 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 :root[data-theme=light] .shell,:root:not([data-theme]) .shell{background-color:#ececee;background-image:radial-gradient(circle at 18% -10%,rgba(255,255,255,.95),transparent 46%),radial-gradient(circle at 100% 100%,rgba(255,255,255,.7),transparent 42%),radial-gradient(rgba(0,0,0,.11) 1px,transparent 1.2px);background-size:auto,auto,18px 18px;background-attachment:fixed}
 :root[data-theme=light] .shell>main,:root[data-theme=light] .main,:root:not([data-theme]) .shell>main{background:transparent}
 @media (prefers-color-scheme:dark){:root:not([data-theme]) .shell{background-image:none;background-color:var(--bg)}}
+
+/* Bolder light background: diagonal graphite-to-silver gradient with large soft shapes and a fine dot grid */
+:root[data-theme=light] .shell,:root:not([data-theme]) .shell{background-color:#dcdce0;background-image:radial-gradient(rgba(0,0,0,.09) 1px,transparent 1.2px),radial-gradient(520px 420px at 82% 12%,rgba(255,255,255,.85),transparent 70%),radial-gradient(640px 520px at 8% 96%,rgba(255,255,255,.6),transparent 70%),radial-gradient(700px 500px at 100% 100%,rgba(70,70,80,.16),transparent 70%),linear-gradient(135deg,#f6f6f8 0%,#e3e3e7 48%,#c9c9cf 100%);background-size:18px 18px,auto,auto,auto,auto;background-attachment:fixed}
