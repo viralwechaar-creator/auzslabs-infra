@@ -8,6 +8,19 @@
   if (get()) return;
   var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+
+  // a small physical tap so the visitor feels the choice (Android vibrates; recent iPhones respond to a hidden switch toggle)
+  var tick = null;
+  function buzz(pattern) {
+    try { if (navigator.vibrate && navigator.vibrate(pattern)) return; } catch (e) { /* ignore */ }
+    try {
+      if (!tick) { var l = document.createElement('label'); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+        var i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i); document.body.appendChild(l); tick = l; }
+      var n = (Array.isArray(pattern) ? pattern.filter(function (x, k) { return k % 2 === 0; }).length : 1) || 1;
+      for (var k = 0; k < n; k++) setTimeout(function () { try { tick.click(); } catch (e) { /* ignore */ } }, k * 110);
+    } catch (e) { /* ignore */ }
+  }
+  var SPREAD = 1000;
   // the card breaks into grains that drift away and fade
   function sand(rect) {
     var dpr = Math.min(window.devicePixelRatio || 1, 2), cv = document.createElement('canvas');
@@ -16,23 +29,23 @@
     cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:10000';
     document.body.appendChild(cv);
     var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-    var N = Math.min(420, Math.round(rect.width * rect.height / 120)), P = [], i;
+    var N = Math.min(640, Math.round(rect.width * rect.height / 120)), P = [], i;
     for (i = 0; i < N; i++) {
       var x = rect.left + Math.random() * rect.width, y = rect.top + Math.random() * rect.height;
-      var delay = ((x - rect.left) / rect.width) * 260 + Math.random() * 120;   // dissolves from left to right
-      P.push({ x: x, y: y, vx: 0.6 + Math.random() * 2.4, vy: -0.9 - Math.random() * 1.6, g: 0.035 + Math.random() * 0.05, s: 0.8 + Math.random() * 1.6, d: delay, a: 0.55 + Math.random() * 0.45, g2: Math.random() < 0.25 });
+      var delay = ((x - rect.left) / rect.width) * SPREAD + Math.random() * 160;   // dissolves from left to right, in step with the card wipe
+      P.push({ x: x, y: y, vx: 0.35 + Math.random() * 1.4, vy: -0.5 - Math.random() * 0.9, g: 0.014 + Math.random() * 0.02, s: 0.8 + Math.random() * 1.6, d: delay, a: 0.55 + Math.random() * 0.45, g2: Math.random() < 0.25 });
     }
-    var t0 = performance.now(), LIFE = 1400;
+    var t0 = performance.now(), LIFE = 2600;
     (function frame(now) {
       var t = now - t0; ctx.clearRect(0, 0, W, H); var alive = 0;
       for (var k = 0; k < P.length; k++) {
         var p = P[k]; if (t < p.d) { // not released yet: still part of the card
           ctx.globalAlpha = 1; ctx.fillStyle = '#0b0b0c'; ctx.fillRect(p.x, p.y, p.s, p.s); alive++; continue; }
         var u = (t - p.d) / LIFE; if (u >= 1) continue; alive++;
-        p.vy += p.g; p.x += p.vx * (1 - u * 0.4); p.y += p.vy;
-        ctx.globalAlpha = p.a * (1 - u); ctx.fillStyle = p.g2 ? '#8a8a8e' : '#1a1a1c'; ctx.fillRect(p.x, p.y, p.s, p.s);
+        p.vy += p.g; p.x += p.vx * (1 - u * 0.5); p.y += p.vy + Math.sin((t + k * 13) / 260) * 0.12;
+        ctx.globalAlpha = p.a * (1 - u * u); ctx.fillStyle = p.g2 ? '#8a8a8e' : '#1a1a1c'; ctx.fillRect(p.x, p.y, p.s, p.s);
       }
-      if (alive && t < LIFE + 700) requestAnimationFrame(frame); else cv.remove();
+      if (alive && t < LIFE + SPREAD + 900) requestAnimationFrame(frame); else cv.remove();
     })(t0);
   }
 
@@ -58,9 +71,14 @@
     var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Deny';
     var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'cb-y'; yes.textContent = 'Accept';
     function done(v) {
+      buzz(v === 'accept' ? [18] : [12, 60, 12]);
       set(v); grant(v === 'accept');
       if (calm) { bar.remove(); return; }
-      var r = bar.getBoundingClientRect(); bar.classList.add('cb-out'); sand(r); setTimeout(function () { bar.remove(); }, 120);
+      var r = bar.getBoundingClientRect(); sand(r);
+      bar.style.animation = 'none'; bar.style.transition = 'clip-path ' + SPREAD + 'ms cubic-bezier(.4,0,.6,1), opacity 260ms ease ' + (SPREAD - 120) + 'ms';
+      bar.style.pointerEvents = 'none'; bar.style.clipPath = 'inset(0 0 0 0)';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.clipPath = 'inset(0 0 0 100%)'; bar.style.opacity = '0'; }); });
+      setTimeout(function () { bar.remove(); }, SPREAD + 400);
     }
     yes.onclick = function () { done('accept'); }; no.onclick = function () { done('deny'); };
     row.appendChild(no); row.appendChild(yes); bar.appendChild(p); bar.appendChild(row); document.body.appendChild(bar);
