@@ -82,6 +82,44 @@ export default async function run({ browser, stack }) {
       assert(types.includes('offerings') && types.includes('faq') && types.length >= 5, k + ': ' + JSON.stringify(types));
     }
   }, 'critical');
+  await s.check('Membership plans: owner saves a plan, visitors see it and sign up, owner follows up', async () => {
+    await q("delete from sfx_plans where tenant_id=$1", [tid]);
+    const o3 = await page.evaluate(async ([e, p2, slug]) => {
+      const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p2 });
+      const r = {};
+      const bad = await c.rpc('sfx_plan_save', { p_id: null, p: { name: '', price: 5 } }); r.bad = bad.error ? bad.error.message : 'ACCEPTED';
+      const sv = await c.rpc('sfx_plan_save', { p_id: null, p: { name: 'Gold', price: 999, period: 'month', description: 'All access', features: 'Gym\nPool\n', status: 'active' } }); r.save = sv.error ? sv.error.message : sv.data;
+      const pub = await c.rpc('public_sfx_plans', { p_slug: slug }); r.pub = pub.data;
+      const planId = sv.data && sv.data.id;
+      const su = await c.rpc('public_sfx_plan_signup', { p_slug: slug, p: { planId, name: 'Plan Person', phone: '9990000099', hp: '' } }); r.signup = su.error ? su.error.message : su.data;
+      const bot = await c.rpc('public_sfx_plan_signup', { p_slug: slug, p: { planId, name: 'Bot', phone: '9990000098', hp: 'x' } }); r.bot = bot.error ? bot.error.message : bot.data;
+      const badp = await c.rpc('public_sfx_plan_signup', { p_slug: slug, p: { planId: '00000000-0000-0000-0000-000000000000', name: 'X Y', phone: '9990000097', hp: '' } }); r.badplan = badp.error ? badp.error.message : 'ACCEPTED';
+      const l = await c.rpc('sfx_plan_signup_list'); r.list = l.data;
+      const sid = (l.data || []).find((x) => x.name === 'Plan Person');
+      r.set = sid ? (await c.rpc('sfx_plan_signup_set', { p_id: sid.id, p_status: 'active' })).error?.message || 'ok' : 'none';
+      r.after = (await c.rpc('sfx_plan_signup_list')).data;
+      return r;
+    }, [USERS.cafeOwner, PASSWORD, 'testcafe']);
+    assert(/name/i.test(o3.bad), o3.bad);
+    assert(o3.pub && o3.pub.length === 1 && o3.pub[0].features.length === 2 && o3.pub[0].price === 999, JSON.stringify(o3.pub));
+    assert(o3.signup && o3.signup.ok === true, JSON.stringify(o3.signup));
+    assert(o3.bot && o3.bot.ok === true && !(o3.list || []).some((x) => x.name === 'Bot'), 'bot not ignored');
+    assert(/not found/i.test(o3.badplan), o3.badplan);
+    assert(o3.set === 'ok' && o3.after.find((x) => x.name === 'Plan Person').status === 'active', JSON.stringify(o3.after));
+  }, 'critical');
+  await s.check('Starters for a gym and a restaurant use the new sections', async () => {
+    const ids = await page.evaluate(async ([e, p2]) => {
+      const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p2 });
+      const res = {}; for (const k of ['membership', 'restaurant']) { const m = await c.rpc('sfx_theme_install_create', { p: { name: 'Starter ' + k, starter: k, base: 'minimal' } }); res[k] = m.error ? m.error.message : m.data.installId; }
+      return res;
+    }, [USERS.cafeOwner, PASSWORD]);
+    const want = { membership: ['plans'], restaurant: ['menu', 'reservation'] };
+    for (const k of Object.keys(want)) {
+      const row = (await q('select draft_content from sfx_theme_installs where id=$1', [ids[k]]))[0];
+      const types = row.draft_content.sections.map((x) => x.type);
+      for (const w of want[k]) assert(types.includes(w), k + ': ' + JSON.stringify(types));
+    }
+  }, 'critical');
   await ctx.close();
   return s.done();
 }

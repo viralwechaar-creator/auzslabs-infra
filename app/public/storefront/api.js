@@ -100,6 +100,7 @@ export async function refreshAccess() {
 export async function refreshBlog() { state.blog = await api('sfx_blog_list'); }
 export async function refreshPOs() { state.pos = await api('sfx_po_list'); }
 export async function refreshGifts() { state.gifts = await api('sfx_gift_list'); }
+export async function refreshPlans() { [state.plans, state.planSignups] = await Promise.all([api('sfx_plan_list'), api('sfx_plan_signup_list')]); }
 export async function refreshBookings() { state.bookings = await api('sfx_bookings_list'); }
 export async function refreshRedirects() { state.redirects = await api('sfx_redirect_list'); }
 export async function refreshRevisions() { state.revisions = await api('sfx_revision_list'); }

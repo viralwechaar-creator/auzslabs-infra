@@ -1194,3 +1194,7 @@ body.d-pageFade-on #view,body.d-pageFade-on main{animation:dfade .35s ease both}
 .off-card h3{margin:0;font-size:17px}.off-sub{font-size:12px;text-transform:capitalize;color:var(--ink-faint,#666)}.off-line{font-size:13px}
 .off-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .off-form{display:grid;gap:8px;margin-top:10px}.off-form input{padding:10px;border:1px solid var(--line,#e6e6e3);border-radius:10px;font-size:16px}
+.off-price{font-size:20px}.off-list{margin:6px 0 0;padding-left:18px;font-size:13px;display:grid;gap:3px}
+.custom-menu{max-width:720px}.menu-cat{margin-bottom:18px}.menu-cat h3{margin:0 0 6px;font-size:16px}.menu-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.menu-list li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line,#e6e6e3);padding-bottom:6px;font-size:14px}.menu-order{text-align:center}
+.custom-res{max-width:420px}.custom-res .off-form{margin-top:0}.custom-res .off-form select,.custom-res .off-form input{padding:10px;border:1px solid var(--line,#e6e6e3);border-radius:10px;font-size:16px}
