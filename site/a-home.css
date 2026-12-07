@@ -633,3 +633,27 @@ html body.a-home main.content .ah-steps .ah-steps-t{max-width:1040px;margin:0 au
 html body.a-home main.content .ah-steps-l b{display:block;font:500 clamp(20px,5.4vw,26px)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#0a0a0a}
 html body.a-home main.content .ah-steps-l p{margin:6px 0 0!important;font-size:14px!important;line-height:1.55!important;color:#6e6e6e!important;max-width:46ch}
 @media (min-width:860px){.ah-steps-l{grid-template-columns:repeat(3,1fr);column-gap:36px}.ah-steps-l li{grid-template-columns:1fr;padding:22px 0 0}.ah-steps-l .n{grid-row:auto;margin-bottom:14px}}
+
+/* trusted-by on desktop: plain grey sentence, all logos in one calm row (like the reference) */
+@media (min-width:861px){
+  html body.a-home main.content .ah-trustband{padding-top:clamp(56px,6vw,96px);padding-bottom:clamp(56px,6vw,96px)}
+  html body.a-home main.content .ah-trustband .ah-trust{max-width:1100px}
+  html body.a-home main.content .ah-trustband .ah-trust-t{font:400 15px/1.3 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#777!important;margin-bottom:clamp(36px,4vw,56px)!important}
+  .ah-trustband .ah-trust-stage{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(28px,4vw,64px);min-height:0!important}
+  .ah-trustband .ah-trust .grp{display:contents!important}
+  .ah-trustband .ah-trust .grp .l{opacity:1!important;filter:none!important;transform:none!important;transition:none!important}
+  .ah-trustband .ah-trust{--logo:#6a6a6a}
+  .ah-trustband .ah-trust .tmc{font-size:34px!important}.ah-trustband .ah-trust .gc{font-size:15px!important}
+  .ah-trustband .ah-trust .ecr em{font-size:26px!important}.ah-trustband .ah-trust .ecr small{font-size:8px!important}
+  .ah-trustband .ah-trust .mav{font-size:21px!important}.ah-trustband .ah-trust .zuk{font-size:26px!important}
+  .ah-trustband .ah-trust .sid i{width:84px!important}.ah-trustband .ah-trust .salon i{width:52px!important}.ah-trustband .ah-trust .ink i{width:70px!important}
+  .ah-trustband .ah-trust .man em{font-size:26px!important}.ah-trustband .ah-trust .man small{font-size:8px!important}
+}
+@media (min-width:861px){
+  html body.a-home main.content .ah-trustband .ah-trust{max-width:1320px}
+  .ah-trustband .ah-trust-stage{flex-wrap:nowrap!important;gap:clamp(20px,2.4vw,40px)!important}
+  .ah-trustband .ah-trust .tmc{font-size:28px!important}.ah-trustband .ah-trust .gc{font-size:12px!important}
+  .ah-trustband .ah-trust .ecr em{font-size:21px!important}.ah-trustband .ah-trust .mav{font-size:17px!important}.ah-trustband .ah-trust .zuk{font-size:21px!important}
+  .ah-trustband .ah-trust .sid i{width:66px!important}.ah-trustband .ah-trust .salon i{width:42px!important}.ah-trustband .ah-trust .ink i{width:56px!important}
+  .ah-trustband .ah-trust .man em{font-size:21px!important}
+}
