@@ -65,6 +65,23 @@ export default async function run({ browser, stack }) {
     const d = rows.find((r) => r.template === 'booking_confirmed' && r.to_phone.endsWith('9990000012'));
     assert(d.params[0] === 'BK Msg Dancer' && d.params.length === 4, JSON.stringify(d.params));
   }, 'critical');
+  await s.check('Starters for a salon and a dance studio make a full page that uses the Classes and services section', async () => {
+    const out2 = await page.evaluate(async ([e, p2]) => {
+      const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p2 });
+      const res = {};
+      for (const k of ['salon', 'classes']) {
+        const made = await c.rpc('sfx_theme_install_create', { p: { name: 'Starter ' + k, starter: k, base: 'minimal' } });
+        if (made.error) { res[k] = made.error.message; continue; }
+        res[k] = made.data.installId;
+      }
+      return res;
+    }, [USERS.cafeOwner, PASSWORD]);
+    for (const k of ['salon', 'classes']) {
+      const row = (await q('select draft_content from sfx_theme_installs where id=$1', [out2[k]]))[0];
+      const types = row.draft_content.sections.map((x) => x.type);
+      assert(types.includes('offerings') && types.includes('faq') && types.length >= 5, k + ': ' + JSON.stringify(types));
+    }
+  }, 'critical');
   await ctx.close();
   return s.done();
 }

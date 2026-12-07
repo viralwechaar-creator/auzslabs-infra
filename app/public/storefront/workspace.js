@@ -1928,7 +1928,7 @@ async function readThemeZip(file) {
   try { return JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error(MANIFEST_NAME + ' is not valid JSON.'); }
 }
 function themeNewForm() {
-  return editForm('theme-create', '', input('Theme name', 'name', '', 'text', 'required maxlength="80"') + select('Start from', 'starter', [['blank', 'Blank (one banner)'], ['full', 'Full store (banner, products, collections, story, signup, FAQ)'], ['shop', 'Shop (announcement, banner, story)'], ['landing', 'Landing page (banner, picture, button)']], 'blank') +
+  return editForm('theme-create', '', input('Theme name', 'name', '', 'text', 'required maxlength="80"') + select('Start from', 'starter', [['blank', 'Blank (one banner)'], ['full', 'Full store (banner, products, collections, story, signup, FAQ)'], ['salon', 'Salon, spa or clinic (banner, services with booking, story, FAQ)'], ['classes', 'Dance or class studio (banner, classes with trial booking, FAQ)'], ['shop', 'Shop (announcement, banner, story)'], ['landing', 'Landing page (banner, picture, button)']], 'blank') +
     select('Based on', 'base', [['minimal', 'Minimal'], ['classic', 'Classic']], 'minimal'), 'Create theme');
 }
 const THEME_EXAMPLE = '{\n  "version": 1,\n  "name": "My theme",\n  "base": "minimal",\n  "accent": "#800020",\n  "sections": [\n    { "type": "hero", "props": { "heading": "Hello", "sub": "Welcome", "cta": "Shop", "href": "/" } },\n    { "type": "text", "props": { "heading": "About", "body": "Our story" } }\n  ]\n}';
