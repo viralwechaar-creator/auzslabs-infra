@@ -44,7 +44,7 @@ export default async function run({ browser, stack }) {
     assert((await q("select status from dance_enrollments where id=$1", [en]))[0].status === 'cancelled', 'enrollment not cancelled');
   }, 'critical');
   await s.check('The Bookings page opens in the dashboard and lists them', async () => {
-    await page.goto('about:blank'); await page.goto(stack.url('testcafe', '/storefront.html#/bookings'), { waitUntil: 'load' }); await page.waitForTimeout(2500);
+    errs.length = 0; await page.goto('about:blank'); await page.goto(stack.url('testcafe', '/storefront.html#/bookings'), { waitUntil: 'load' }); await page.waitForTimeout(2500);
     const t = await page.locator('main, body').first().innerText();
     assert(/Bookings/.test(t) && /BK Salon/.test(t) && /BK Dancer/.test(t), t.slice(0, 300));
     assert(errs.length === 0, errs.join(' | '));
