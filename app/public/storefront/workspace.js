@@ -1665,9 +1665,18 @@ function bookingsPage() {
   const acts = (b) => !canWrite() ? '' : (b.status === 'pending' ? button('Confirm', 'booking-set:' + b.source + ':' + b.id + ':confirmed', 'compact primary') : '') +
     (b.status === 'confirmed' ? button('Mark done', 'booking-set:' + b.source + ':' + b.id + ':completed', 'compact') : '') +
     (b.status !== 'cancelled' && b.status !== 'completed' ? button('Cancel', 'booking-set:' + b.source + ':' + b.id + ':cancelled', 'compact danger') : '');
-  const rows = list.map((b) => ['<b>' + esc(b.name || '') + '</b><br><span class="muted">' + esc(b.phone || '') + '</span>', esc(b.what || ''), esc(when(b)), badge((st[b.status] || [b.status])[0], (st[b.status] || [])[1] || ''), acts(b)]);
+  const rows = list.map((b) => ['<b>' + esc(b.name || '') + '</b><br><span class="muted">' + esc(b.phone || '') + '</span>', esc(b.what || ''), esc(when(b)), badge((st[b.status] || [b.status])[0], (st[b.status] || [])[1] || '') + (b.deposit ? ' ' + badge(b.deposit.status === 'paid' ? 'Deposit paid' : 'Deposit due', b.deposit.status === 'paid' ? 'success' : 'warning') : ''), acts(b)]);
   const filt = '<div class="filter-bar">' + [['all', 'All'], ['pending', 'Waiting'], ['confirmed', 'Confirmed'], ['completed', 'Done'], ['cancelled', 'Cancelled']].map(([k, l]) => button(l, 'booking-filter:' + k, 'compact' + (q === k ? ' primary' : ''))).join('') + '</div>';
-  return head('Bookings', 'Appointments and trial classes from your website, in one place. Confirm, finish or cancel them here.', '') + filt + panel('', table(['Customer', 'What', 'When', 'Status', ''], rows, '<p class="empty">No bookings yet. They appear here when a visitor books from your website.</p>'));
+  const bs = state.bookingSettings || { salon: {}, dance: {}, items: [] };
+  const MODES = [['none', 'No deposit'], ['fixed', 'Fixed amount'], ['percent', 'Percent of price'], ['full', 'Full price']];
+  const rawSel = (attrs, val, withDefault) => '<select ' + attrs + '>' + (withDefault ? '<option value="default"' + (!val ? ' selected' : '') + '>Use the default</option>' : '') + MODES.map(([k, l]) => '<option value="' + k + '"' + (val === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+  const num = (attrs, val) => '<input type="number" min="0" step="1" style="width:90px" ' + attrs + ' value="' + esc(String(val || 0)) + '">';
+  const itemRows = (bs.items || []).map((x, i) => [esc(x.name || ''), x.price != null ? esc(String(x.price)) : '-', x.source === 'salon' ? 'Salon' : 'Dance', rawSel('data-omode="' + i + '" data-src="' + esc(x.source) + '" data-ref="' + esc(x.ref) + '"', x.mode || '', true), num('data-oval="' + i + '"', x.value)]);
+  const dep = canWrite() ? panel('Booking deposits', '<div class="inline-form" data-bset="1"><div class="field-grid"><label>Salon appointments' + rawSel('data-smode="salon"', (bs.salon || {}).mode) + '</label><label>Amount or percent' + num('data-sval="salon"', (bs.salon || {}).value) + '</label>' +
+    '<label>Dance trial classes' + rawSel('data-smode="dance"', (bs.dance || {}).mode) + '</label><label>Amount or percent' + num('data-sval="dance"', (bs.dance || {}).value) + '</label></div>' +
+    '<p class="compact-copy">' + (bs.cardsReady ? 'Visitors pay the deposit by card, UPI or net banking when they book. The money goes straight to your Razorpay account. Pick a rule for each business type, then change any single service or class below.' : 'Connect your Razorpay account in Online store, Payments to take deposits.') + '</p>' +
+    (itemRows.length ? table(['Service or class', 'Price', 'Type', 'Deposit rule', 'Amount or percent'], itemRows) : '') + button('Save deposit rules', 'booking-settings-save', 'primary') + '</div>') : '';
+  return head('Bookings', 'Appointments and trial classes from your website, in one place. Confirm, finish or cancel them here.', '') + dep + filt + panel('', table(['Customer', 'What', 'When', 'Status', ''], rows, '<p class="empty">No bookings yet. They appear here when a visitor books from your website.</p>'));
 }
 function membershipsPage() {
   const per = { month: 'per month', quarter: 'per quarter', year: 'per year', once: 'one time' };
@@ -2348,6 +2357,12 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'gift-toggle') { const g = (state.gifts || []).find((x) => x.id === key); return withBusy(async () => { await api('sfx_gift_set', { p_id: key, p_active: g.status !== 'active' }); await refreshGifts(); save('Gift card updated.'); rerender(true); }); }
   if (a === 'redirect-new') return dialog('Add redirect', editForm('redirect-record', '', input('Old address (starts with /)', 'from', '', 'text', 'required placeholder="/old-page"') + input('New address (starts with / or https://)', 'to', '', 'text', 'required placeholder="/collections/sale"'), 'Save redirect'));
   if (a === 'redirect-edit') { const r = state.redirects.find((x) => x.id === key); return dialog('Edit redirect', editForm('redirect-record', key, input('Old address', 'from', r.from, 'text', 'required') + input('New address', 'to', r.to, 'text', 'required'), 'Save redirect')); }
+  if (a === 'booking-settings-save') return withBusy(async () => {
+    const f = document.querySelector('[data-bset]'); const g = (sel) => f.querySelector(sel);
+    const overrides = [...f.querySelectorAll('[data-omode]')].map((m) => ({ source: m.dataset.src, ref: m.dataset.ref, mode: m.value, value: Number(f.querySelector('[data-oval="' + m.dataset.omode + '"]').value) || 0 })).filter((o) => o.mode !== 'default');
+    await api('sfx_booking_settings_save', { p: { salon: { mode: g('[data-smode="salon"]').value, value: Number(g('[data-sval="salon"]').value) || 0 }, dance: { mode: g('[data-smode="dance"]').value, value: Number(g('[data-sval="dance"]').value) || 0 }, overrides } });
+    await refreshBookings(); save('Deposit rules saved.'); rerender(true);
+  });
   if (a === 'booking-filter') { lb.bookings = { f: key }; return rerender(true); }
   if (a === 'booking-set') { const [, src, bid, stt] = action.split(':'); return withBusy(async () => { await api('sfx_booking_set', { p_source: src, p_id: bid, p_status: stt }); await refreshBookings(); save('Booking updated.'); rerender(true); }); }
   if (a === 'plan-new') return dialog('Add plan', planForm('', null));

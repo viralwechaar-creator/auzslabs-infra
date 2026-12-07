@@ -120,6 +120,34 @@ export default async function run({ browser, stack }) {
       for (const w of want[k]) assert(types.includes(w), k + ': ' + JSON.stringify(types));
     }
   }, 'critical');
+  await s.check('Booking deposits are flexible: none, fixed, percent, full, and a rule for one item; payment is only accepted with a valid signature', async () => {
+    const crypto = await import('node:crypto');
+    await q("delete from sfx_booking_payments where tenant_id=$1", [tid]); await q("delete from sfx_booking_settings where tenant_id=$1", [tid]); await q("delete from sfx_booking_overrides where tenant_id=$1", [tid]); await q("delete from sfx_store_secrets where tenant_id=$1", [tid]);
+    await q("update dance_courses set price = 1000 where id = $1", [co]);
+    const call = (fn, args) => page.evaluate(async ([e, p2, fn, args]) => { const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p2 }); const r = await c.rpc(fn, args); return { data: r.data, error: r.error && r.error.message }; }, [USERS.cafeOwner, PASSWORD, fn, args]);
+    assert(/Razorpay/i.test((await call('sfx_booking_settings_save', { p: { dance: { mode: 'fixed', value: 200 } } })).error || ''), 'saved without keys');
+    assert((await call('sfx_booking_settings_save', { p: { dance: { mode: 'none', value: 0 } } })).error === null, 'none should save without keys');
+    await q("insert into sfx_store_secrets (tenant_id, rzp_key_id, rzp_secret) values ($1, 'rzp_test_x', 'sekret')", [tid]);
+    assert(/not valid/i.test((await call('sfx_booking_settings_save', { p: { dance: { mode: 'percent', value: 150 } } })).error || ''), 'percent over 100 accepted');
+    const book = async (phone) => (await call('public_sfx_book', { p_slug: 'testcafe', p: { source: 'dance', name: 'Dep ' + phone, phone, batchId: ba, hp: '' } })).data;
+    const rule = async (dance, overrides) => (await call('sfx_booking_settings_save', { p: { dance, overrides: overrides || [] } })).error;
+    assert(await rule({ mode: 'none', value: 0 }) === null && !(await book('9990000050')).token, 'none should not ask for a deposit');
+    assert(await rule({ mode: 'fixed', value: 250 }) === null && (await book('9990000051')).deposit === 250, 'fixed');
+    assert(await rule({ mode: 'percent', value: 20 }) === null && (await book('9990000052')).deposit === 200, 'percent of 1000');
+    assert(await rule({ mode: 'full', value: 0 }) === null && (await book('9990000053')).deposit === 1000, 'full');
+    assert(await rule({ mode: 'full', value: 0 }, [{ source: 'dance', ref: ba, mode: 'fixed', value: 75 }]) === null && (await book('9990000054')).deposit === 75, 'per-item override');
+    const got = (await call('sfx_booking_settings_get', {})).data;
+    assert(got.cardsReady && got.dance.mode === 'full' && got.items.some((x) => x.source === 'dance' && x.mode === 'fixed' && Number(x.value) === 75), JSON.stringify(got));
+    const res = await book('9990000055'); const tok = res.token; assert(tok && res.deposit === 75, JSON.stringify(res));
+    const start = (await q("select sfx_booking_pay_start($1) r", [tok]))[0].r; assert(start.key === 'rzp_test_x' && Number(start.total) === 75, JSON.stringify(start));
+    await q("select sfx_booking_pay_set_order($1, 'order_123')", [tok]);
+    let bad = 'ACCEPTED'; try { await q("select sfx_booking_pay_confirm($1, 'order_123', 'pay_1', 'deadbeef')", [tok]); } catch (e) { bad = e.message; }
+    assert(/could not be verified/.test(bad) && (await q("select status from sfx_booking_payments where token=$1", [tok]))[0].status === 'due', bad);
+    await q("select sfx_booking_pay_confirm($1, 'order_123', 'pay_1', $2)", [tok, crypto.createHmac('sha256', 'sekret').update('order_123|pay_1').digest('hex')]);
+    assert((await q("select status from sfx_booking_payments where token=$1", [tok]))[0].status === 'paid', 'not paid');
+    assert((await q("select e.trial_followup_status f from dance_enrollments e join dance_students s on s.id=e.student_id where s.phone='9990000055'"))[0].f === 'contacted', 'booking not confirmed');
+    const row = (await call('sfx_bookings_list', {})).data.find((x) => x.phone === '9990000055'); assert(row && row.deposit && row.deposit.status === 'paid' && row.status === 'confirmed', JSON.stringify(row));
+  }, 'critical');
   await ctx.close();
   return s.done();
 }

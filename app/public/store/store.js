@@ -1050,7 +1050,16 @@ const CUSTOM_RENDERERS = {
       go.onclick = async () => {
         if (!nm.value.trim() || !ph.value.trim()) { msg.textContent = 'Enter your name and phone number.'; return; }
         go.disabled = true; msg.textContent = '';
-        try { const r = await onSend(nm.value.trim(), ph.value.trim()); clear(box).append(E('p', { class: 'hint' }, (r && r.message) || 'Thanks! We will confirm shortly.')); }
+        try {
+          const r = await onSend(nm.value.trim(), ph.value.trim());
+          if (r && r.token) {
+            clear(box).append(E('p', { class: 'hint' }, 'Opening the deposit payment...'));
+            await rzpPay(r.token, () => clear(box).append(E('p', { class: 'hint' }, 'Deposit paid. Your booking is confirmed.')),
+              () => clear(box).append(E('p', { class: 'hint' }, 'Your booking is saved, but the deposit is not paid yet. Please contact us to complete it.')), 'sfx/booking');
+            return;
+          }
+          clear(box).append(E('p', { class: 'hint' }, (r && r.message) || 'Thanks! We will confirm shortly.'));
+        }
         catch (e) { msg.textContent = e.message || 'Could not send. Please try again.'; go.disabled = false; }
       };
       const box = E('div', { class: 'off-form' }, E('b', null, title), nm, ph, go, msg); return box;
@@ -1065,7 +1074,7 @@ const CUSTOM_RENDERERS = {
       const batches = ((dz && dz.batches) || []).slice(0, n);
       if (batches.length) {
         batches.forEach((b) => grid.append(card(b.courseName || b.name, [b.style, b.skillLevel && String(b.skillLevel).replace('_', ' ')].filter(Boolean).join(' · '), when(b) + (b.spotsLeft != null ? ' · ' + b.spotsLeft + ' spots left' : ''), b.price,
-          () => form('Book a trial class', (name, phone) => rpc('public_dance_trial_book', { tenant_slug: SLUG, p: { name, phone, batchId: b.id, origin: location.origin, hp: '' } })))));
+          () => form('Book a trial class', (name, phone) => rpc('public_sfx_book', { p_slug: SLUG, p: { source: 'dance', name, phone, batchId: b.id, origin: location.origin, hp: '' } })))));
         return;
       }
       const services = ((sal && sal.services) || []).filter((x) => x && x.id && x.name).slice(0, n);
@@ -1081,7 +1090,7 @@ const CUSTOM_RENDERERS = {
           };
           const f = form('Book this service', (name, phone) => {
             if (!day.value || !tm.value) throw new Error('Choose a date and time.');
-            return rpc('public_create_booking', { tenant_slug: SLUG, p_name: name, p_phone: phone, p_email: '', p_date: day.value, p_time: tm.value, p_service_ids: [v.id] }).then(() => ({ message: 'Booked! We will confirm your appointment shortly.' }));
+            return rpc('public_sfx_book', { p_slug: SLUG, p: { source: 'salon', name, phone, email: '', date: day.value, time: tm.value, serviceIds: [v.id], hp: '' } }).then((r) => (r && r.token ? r : { message: 'Booked! We will confirm your appointment shortly.' }));
           });
           f.insertBefore(day, f.children[1]); f.insertBefore(tm, f.children[2]); return f;
         })));
@@ -1838,7 +1847,7 @@ async function rzpPay(token, ok, later, ns) {
   const base = (window.CFG || {}).url || '';
   const post = async (path, body) => { const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || j.message || 'Payment could not start'); return j; };
   let st; try { st = await post('/payments/' + (ns || PFX) + '/start', { token }); await loadRzp(); } catch (e) { toast(e.message); later(); return; }
-  const rz = new window.Razorpay({ key: st.key, order_id: st.orderId, amount: st.amount, currency: st.currency || storeCur(), name: D.shop.name, description: 'Order ' + st.number, prefill: { name: st.name, contact: st.phone, email: st.email },
+  const rz = new window.Razorpay({ key: st.key, order_id: st.orderId, amount: st.amount, currency: st.currency || storeCur(), name: D.shop.name, description: st.desc || ('Order ' + st.number), prefill: { name: st.name, contact: st.phone, email: st.email },
     handler: async (resp) => { try { await post('/payments/' + (ns || PFX) + '/verify', { token, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }); toast('Payment received'); } catch (e) { toast('We could not confirm the payment yet. The store will check it.'); } ok(); },
     modal: { ondismiss: () => { toast('Payment not completed. You can pay from your order page.'); later(); } } });
   rz.open();
