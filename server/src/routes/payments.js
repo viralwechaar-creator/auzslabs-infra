@@ -145,6 +145,30 @@ export async function handle(ctx) {
     return reply(200, rows[0].r);
   }
 
+  // Booking deposit (db/527): same flow as a store order, paid into the shop's own Razorpay account.
+  if (url.pathname === '/payments/sfx/booking/start' && req.method === 'POST') {
+    if (rateLimited(`sfxbkp:${ip}`, 20, 15 * 60_000)) throw new HttpError(429, 'too many attempts, try again later');
+    const { token } = await readJsonBody(req);
+    const { rows } = await pool.query('select sfx_booking_pay_start($1) as r', [String(token || '')]).catch((e) => { throw new HttpError(400, e.message || 'could not start payment'); });
+    const k = rows[0].r;
+    const res = await fetch(`${process.env.RAZORPAY_API_URL || 'https://api.razorpay.com/v1'}/orders`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Basic ' + Buffer.from(`${k.key}:${k.secret}`).toString('base64') },
+      body: JSON.stringify({ amount: Math.round(Number(k.total) * 100), currency: 'INR', receipt: String(k.number).slice(0, 40) }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.id) { console.error('[sfx booking deposit] Razorpay refused the order: ' + res.status + ' ' + JSON.stringify((body && body.error) || body).slice(0, 300)); throw new HttpError(400, 'The deposit payment is not working right now. Please contact the shop.'); }
+    await pool.query('select sfx_booking_pay_set_order($1, $2)', [String(token), body.id]);
+    return reply(200, { key: k.key, orderId: body.id, amount: body.amount, currency: 'INR', name: k.name, number: k.desc || k.number, desc: k.desc });
+  }
+  if (url.pathname === '/payments/sfx/booking/verify' && req.method === 'POST') {
+    if (rateLimited(`sfxbkv:${ip}`, 30, 15 * 60_000)) throw new HttpError(429, 'too many attempts, try again later');
+    const b = await readJsonBody(req);
+    const { rows } = await pool.query('select sfx_booking_pay_confirm($1, $2, $3, $4) as r', [String(b.token || ''), String(b.razorpay_order_id || ''), String(b.razorpay_payment_id || ''), String(b.razorpay_signature || '')])
+      .catch((e) => { throw new HttpError(400, e.message || 'could not verify payment'); });
+    return reply(200, rows[0].r);
+  }
+
   // ---- Renewals and auto-renewal (db/201): provider-agnostic front door for the apps' "Plan & account" sheet.
   // Razorpay Subscriptions when Razorpay is configured, else the older Cashfree code. Owner-only, gated in the SQL/route. ----
   if (url.pathname === '/payments/autorenew/config' && req.method === 'GET') {

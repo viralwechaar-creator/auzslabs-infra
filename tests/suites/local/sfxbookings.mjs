@@ -120,6 +120,43 @@ export default async function run({ browser, stack }) {
       for (const w of want[k]) assert(types.includes(w), k + ': ' + JSON.stringify(types));
     }
   }, 'critical');
+  await s.check('Booking deposits: owner sets one, a booking creates a due deposit, a signed payment confirms it, a bad signature does not', async () => {
+    const crypto = await import('node:crypto');
+    await q("delete from sfx_booking_payments where tenant_id=$1", [tid]); await q("delete from sfx_booking_settings where tenant_id=$1", [tid]); await q("delete from sfx_store_secrets where tenant_id=$1", [tid]);
+    const o4 = await page.evaluate(async ([e, p2, slug, batch]) => {
+      const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p2 });
+      const r = {};
+      r.noKeys = (await c.rpc('sfx_booking_settings_save', { p: { salonDeposit: 200, danceDeposit: 0 } })).error?.message || 'ACCEPTED';
+      return r;
+    }, [USERS.cafeOwner, PASSWORD, 'testcafe', ba]);
+    assert(/Razorpay/i.test(o4.noKeys), o4.noKeys);
+    await q("insert into sfx_store_secrets (tenant_id, rzp_key_id, rzp_secret) values ($1, 'rzp_test_x', 'sekret')", [tid]);
+    const o5 = await page.evaluate(async ([e, p2, slug, batch]) => {
+      const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p2 });
+      const r = {};
+      r.save = (await c.rpc('sfx_booking_settings_save', { p: { salonDeposit: 0, danceDeposit: 250 } })).error?.message || 'ok';
+      r.get = (await c.rpc('sfx_booking_settings_get')).data;
+      r.book = (await c.rpc('public_sfx_book', { p_slug: slug, p: { source: 'dance', name: 'Dep Dancer', phone: '9990000055', batchId: batch, hp: '' } }));
+      return r;
+    }, [USERS.cafeOwner, PASSWORD, 'testcafe', ba]);
+    assert(o5.save === 'ok' && o5.get.danceDeposit === 250 && o5.get.cardsReady === true, JSON.stringify(o5));
+    assert(o5.book.data && o5.book.data.token && o5.book.data.deposit === 250, JSON.stringify(o5.book));
+    const tok = o5.book.data.token;
+    const pay = (await q("select * from sfx_booking_payments where token=$1", [tok]))[0];
+    assert(pay.status === 'due' && Number(pay.amount) === 250 && pay.source === 'dance', JSON.stringify(pay));
+    const start = (await q("select sfx_booking_pay_start($1) r", [tok]))[0].r; assert(start.key === 'rzp_test_x' && Number(start.total) === 250, JSON.stringify(start));
+    await q("select sfx_booking_pay_set_order($1, 'order_123')", [tok]);
+    let bad = 'ACCEPTED'; try { await q("select sfx_booking_pay_confirm($1, 'order_123', 'pay_1', 'deadbeef')", [tok]); } catch (e) { bad = e.message; }
+    assert(/could not be verified/.test(bad), bad);
+    assert((await q("select status from sfx_booking_payments where token=$1", [tok]))[0].status === 'due', 'paid with bad signature');
+    const sig = crypto.createHmac('sha256', 'sekret').update('order_123|pay_1').digest('hex');
+    await q("select sfx_booking_pay_confirm($1, 'order_123', 'pay_1', $2)", [tok, sig]);
+    assert((await q("select status from sfx_booking_payments where token=$1", [tok]))[0].status === 'paid', 'not paid');
+    const en2 = (await q("select e.trial_followup_status f from dance_enrollments e join dance_students s on s.id=e.student_id where s.phone='9990000055'"))[0];
+    assert(en2.f === 'contacted', 'booking not confirmed: ' + en2.f);
+    const list = await page.evaluate(async ([e, p2]) => { const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p2 }); return (await c.rpc('sfx_bookings_list')).data; }, [USERS.cafeOwner, PASSWORD]);
+    const row = list.find((x) => x.name === 'Dep Dancer'); assert(row && row.deposit && row.deposit.status === 'paid' && row.status === 'confirmed', JSON.stringify(row));
+  }, 'critical');
   await ctx.close();
   return s.done();
 }
