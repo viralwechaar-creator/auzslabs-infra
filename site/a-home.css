@@ -798,3 +798,7 @@ html body.a-home main.content .aic-list small,html body.a-home main.content .aic
 html body.a-home main.content .ah-ai .ah-ai-why{display:none!important}
 html body.a-home main.content .ah-ai .ah-ai-main{display:flex;flex-direction:column;align-items:center;text-align:center}
 }
+
+/* Services slides: titles only, rounded bottom edge into the white page */
+html body.a-home main.content .ah-lite2{border-radius:var(--home-panel-curve,28px)!important;margin-bottom:14px!important;padding-bottom:clamp(36px,5vw,60px)!important}
+html body.a-home main.content .ah-lite2 .ah-fc-copy span{display:none!important}
