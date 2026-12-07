@@ -1,4 +1,0 @@
-/* Graphic-only artwork cards (no text): the picture dissolves into the paper-coloured card */
-.art-card{margin:14px auto;max-width:1180px;border-radius:28px;overflow:hidden;background:#eee7d9;display:grid;place-items:center;padding:clamp(6px,1.5vw,20px)}
-.art-card img{display:block;width:100%;height:auto;max-height:min(70vh,540px);object-fit:contain;-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 62%,transparent 100%)}
-@media(max-width:700px){.art-card{border-radius:22px;margin:12px 0}}
