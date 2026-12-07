@@ -12,7 +12,7 @@ import { domainPage, domainDispatch } from './domains.js';
 import { homeOverview } from './home.js';
 import { templates } from './data.js';
 import { dirty, appLinks, $, badge, button, close, dialog, esc, flash, image, link, money, pathFor, rerender, save, state, uid, icon, settingsGroups, settingsRoutes } from './ecosystem.js';
-import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshBookings, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
+import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshBookings, refreshPlans, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
 
 const table = (heading, rows, emptyNote) => '<div class="table-scroll"><table><thead><tr>' + heading.map((x) => '<th scope="col">' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.map((x) => '<tr>' + x.map((y, i) => '<td data-label="' + esc(String(heading[i] || '')) + '">' + y + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + heading.length + '">' + (emptyNote || '<p class="empty">No records yet.</p>') + '</td></tr>') + '</tbody></table></div>';
 const filteredEmpty = (total, shown) => total > 0 && shown === 0 ? '<p class="empty">No results match your filters.</p><p><button type="button" class="btn compact" data-action="clear-filters">Clear filters</button></p>' : undefined;
@@ -749,8 +749,8 @@ function edTreeOp(op) {
   if (op === 'up' || op === 'down') { const to = i + (op === 'up' ? -1 : 1); if (!list[to]) return; edSnapshot(); const [x] = list.splice(i, 1); list.splice(to, 0, x); return done(to); }
   if (op === 'rm') { edSnapshot(); list.splice(i, 1); if (n.kind === 'section') { edSelectPath({ g: m.g, si: Math.min(i, list.length - 1), bi: -1, ci: -1 }); } else edSelectPath({ g: m.g, si: m.si, bi: n.kind === 'child' ? m.bi : -1, ci: -1 }); return done(); }
 }
-const SEC_CAT = { hero: 'Banners', announcement: 'Banners', image_text: 'Banners', image: 'Basics', text: 'Basics', content: 'Basics', button: 'Basics', featured_collection: 'Products', collection_list: 'Products', product_info: 'Products', data_field: 'Products', newsletter: 'Engagement', faq: 'Engagement', columns: 'Engagement', gallery: 'Engagement', booking: 'Engagement', offerings: 'Services' };
-const SEC_DESC = { hero: 'A large banner with a headline and button.', announcement: 'A slim bar for offers and news.', image_text: 'A picture beside your story.', image: 'A single picture.', text: 'A block of text.', content: 'A free area: heading, text, buttons.', button: 'A call-to-action button.', featured_collection: 'A grid of your products.', collection_list: 'Tiles for your collections.', newsletter: 'Collect email sign-ups.', faq: 'Questions and answers that fold open.', columns: 'Side-by-side columns.', gallery: 'A grid of pictures.', booking: 'Let people book an appointment.', offerings: 'Classes or services from your business system, with a Book button.' };
+const SEC_CAT = { hero: 'Banners', announcement: 'Banners', image_text: 'Banners', image: 'Basics', text: 'Basics', content: 'Basics', button: 'Basics', featured_collection: 'Products', collection_list: 'Products', product_info: 'Products', data_field: 'Products', newsletter: 'Engagement', faq: 'Engagement', columns: 'Engagement', gallery: 'Engagement', booking: 'Engagement', offerings: 'Services', plans: 'Services', menu: 'Services', reservation: 'Services' };
+const SEC_DESC = { hero: 'A large banner with a headline and button.', announcement: 'A slim bar for offers and news.', image_text: 'A picture beside your story.', image: 'A single picture.', text: 'A block of text.', content: 'A free area: heading, text, buttons.', button: 'A call-to-action button.', featured_collection: 'A grid of your products.', collection_list: 'Tiles for your collections.', newsletter: 'Collect email sign-ups.', faq: 'Questions and answers that fold open.', columns: 'Side-by-side columns.', gallery: 'A grid of pictures.', booking: 'Let people book an appointment.', offerings: 'Classes or services from your business system, with a Book button.', plans: 'Your membership plans with a Join button.', menu: 'Your menu with prices, from your POS.', reservation: 'A table reservation form.' };
 function edAddSheetClose() { const m = $('#te-addsheet'); if (m) m.remove(); }
 function edAddSheetBody(g, q, cat, sel) {
   const all = (state.sectionTypes?.length ? state.sectionTypes.map((x) => [x.type, x.label]) : Object.entries(sectionLabel)).map(([t, l]) => ({ t, l, c: SEC_CAT[t] || 'More' }));
@@ -1669,6 +1669,20 @@ function bookingsPage() {
   const filt = '<div class="filter-bar">' + [['all', 'All'], ['pending', 'Waiting'], ['confirmed', 'Confirmed'], ['completed', 'Done'], ['cancelled', 'Cancelled']].map(([k, l]) => button(l, 'booking-filter:' + k, 'compact' + (q === k ? ' primary' : ''))).join('') + '</div>';
   return head('Bookings', 'Appointments and trial classes from your website, in one place. Confirm, finish or cancel them here.', '') + filt + panel('', table(['Customer', 'What', 'When', 'Status', ''], rows, '<p class="empty">No bookings yet. They appear here when a visitor books from your website.</p>'));
 }
+function membershipsPage() {
+  const per = { month: 'per month', quarter: 'per quarter', year: 'per year', once: 'one time' };
+  const planRows = (state.plans || []).map((pl) => ['<b>' + esc(pl.name) + '</b>', esc(String(pl.price)) + ' ' + esc(per[pl.period] || ''), badge(pl.status === 'active' ? 'Shown' : 'Hidden', pl.status === 'active' ? 'success' : 'neutral'), canWrite() ? button('Edit', 'plan-edit:' + pl.id, 'compact') : '']);
+  const st = { new: ['New', 'warning'], contacted: ['Contacted', 'neutral'], active: ['Member', 'success'], cancelled: ['Cancelled', 'danger'] };
+  const acts = (x) => !canWrite() ? '' : (x.status === 'new' ? button('Mark contacted', 'plansignup-set:' + x.id + ':contacted', 'compact') : '') + (x.status !== 'active' && x.status !== 'cancelled' ? button('Make member', 'plansignup-set:' + x.id + ':active', 'compact primary') : '') + (x.status !== 'cancelled' ? button('Cancel', 'plansignup-set:' + x.id + ':cancelled', 'compact danger') : '');
+  const sRows = (state.planSignups || []).map((x) => ['<b>' + esc(x.name) + '</b><br><span class="muted">' + esc(x.phone) + '</span>', esc(x.plan), badge((st[x.status] || [x.status])[0], (st[x.status] || [])[1] || ''), acts(x)]);
+  return head('Memberships', 'Define your plans, show them on your website with a Join button, and follow up with people who sign up. This records sign-ups; you collect payment yourself.', canWrite() ? button('Add plan', 'plan-new', 'primary') : '') +
+    panel('Plans', table(['Plan', 'Price', 'On website', ''], planRows, '<p class="empty">No plans yet. Add your first plan.</p>')) +
+    panel('Sign-ups', table(['Person', 'Plan', 'Status', ''], sRows, '<p class="empty">No sign-ups yet. They appear here when someone joins from your website.</p>'));
+}
+const planForm = (key, pl) => editForm('plan-record', key, input('Plan name', 'name', pl ? pl.name : '', 'text', 'required maxlength="120"') + input('Price', 'price', pl ? pl.price : '0', 'number', 'min="0" step="0.01" required') +
+  select('How often', 'period', [['month', 'Every month'], ['quarter', 'Every 3 months'], ['year', 'Every year'], ['once', 'One time']], pl ? pl.period : 'month') +
+  area('Short description', 'description', pl ? pl.description || '' : '') + area('What is included (one per line)', 'features', pl ? (pl.features || []).join('\n') : '') +
+  select('Show on website', 'status', [['active', 'Yes'], ['archived', 'No, hide it']], pl ? pl.status : 'active'), 'Save plan');
 function redirectsPage() {
   const rows = (state.redirects || []).map((r) => ['<code>' + esc(r.from) + '</code>', '<code>' + esc(r.to) + '</code>', badge(r.auto ? 'Automatic' : 'Yours', r.auto ? 'neutral' : ''), canWrite() ? button('Edit', 'redirect-edit:' + r.id, 'compact') + button('Delete', 'redirect-delete:' + r.id, 'compact danger') : '']);
   return head('Redirects', 'Send an old address to a new one. When you change a product, collection or post address, the old one is redirected for you.', canWrite() ? button('Add redirect', 'redirect-new', 'primary') : '') + tabs('redirects', contentTabs) + panel('All redirects', table(['From', 'To', 'Kind', ''], rows));
@@ -1928,7 +1942,7 @@ async function readThemeZip(file) {
   try { return JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error(MANIFEST_NAME + ' is not valid JSON.'); }
 }
 function themeNewForm() {
-  return editForm('theme-create', '', input('Theme name', 'name', '', 'text', 'required maxlength="80"') + select('Start from', 'starter', [['blank', 'Blank (one banner)'], ['full', 'Full store (banner, products, collections, story, signup, FAQ)'], ['salon', 'Salon, spa or clinic (banner, services with booking, story, FAQ)'], ['classes', 'Dance or class studio (banner, classes with trial booking, FAQ)'], ['shop', 'Shop (announcement, banner, story)'], ['landing', 'Landing page (banner, picture, button)']], 'blank') +
+  return editForm('theme-create', '', input('Theme name', 'name', '', 'text', 'required maxlength="80"') + select('Start from', 'starter', [['blank', 'Blank (one banner)'], ['full', 'Full store (banner, products, collections, story, signup, FAQ)'], ['salon', 'Salon, spa or clinic (banner, services with booking, story, FAQ)'], ['classes', 'Dance or class studio (banner, classes with trial booking, FAQ)'], ['membership', 'Gym or membership (banner, plans with Join, FAQ)'], ['restaurant', 'Restaurant or cafe (banner, menu, table reservation, FAQ)'], ['shop', 'Shop (announcement, banner, story)'], ['landing', 'Landing page (banner, picture, button)']], 'blank') +
     select('Based on', 'base', [['minimal', 'Minimal'], ['classic', 'Classic']], 'minimal'), 'Create theme');
 }
 const THEME_EXAMPLE = '{\n  "version": 1,\n  "name": "My theme",\n  "base": "minimal",\n  "accent": "#800020",\n  "sections": [\n    { "type": "hero", "props": { "heading": "Hello", "sub": "Welcome", "cta": "Shop", "href": "/" } },\n    { "type": "text", "props": { "heading": "About", "body": "Our story" } }\n  ]\n}';
@@ -1990,6 +2004,7 @@ export function workspace(id, record) {
   else if (id === 'customers') html = customersPage();
   else if (id === 'discounts' && record) html = discountPage(record);
   else if (id === 'bookings') html = bookingsPage();
+  else if (id === 'memberships') html = membershipsPage();
   else if (id === 'discounts') html = discountsPage();
   else if (id === 'segments') html = segmentsPage();
   else if (id === 'companies') html = companiesPage();
@@ -2136,6 +2151,9 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         await api('sfx_po_receive', { p_id: rid, p: { lines } }); await refreshInventory(); save('Stock received.'); close(); await poOpen(rid); rerender(true);
       } else if (key === 'gift-record') {
         const g = await api('sfx_gift_issue', { p: { amount: data.amount, recipient: data.recipient, note: data.note, expiresAt: data.expiresAt } }); await refreshGifts(); save('Gift card issued: ' + g.code); close(); rerender(true);
+      } else if (key === 'plan-record') {
+        await api('sfx_plan_save', { p_id: rid || null, p: { name: data.name, price: data.price, period: data.period, description: data.description, features: data.features, status: data.status } });
+        await refreshPlans(); save('Plan saved.'); close(); rerender(true);
       } else if (key === 'redirect-record') {
         await api('sfx_redirect_save', { p_id: rid, p: { from: data.from, to: data.to } }); await refreshRedirects(); save('Redirect saved.'); close(); rerender(true);
       } else if (key === 'metafield-record') {
@@ -2332,6 +2350,9 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'redirect-edit') { const r = state.redirects.find((x) => x.id === key); return dialog('Edit redirect', editForm('redirect-record', key, input('Old address', 'from', r.from, 'text', 'required') + input('New address', 'to', r.to, 'text', 'required'), 'Save redirect')); }
   if (a === 'booking-filter') { lb.bookings = { f: key }; return rerender(true); }
   if (a === 'booking-set') { const [, src, bid, stt] = action.split(':'); return withBusy(async () => { await api('sfx_booking_set', { p_source: src, p_id: bid, p_status: stt }); await refreshBookings(); save('Booking updated.'); rerender(true); }); }
+  if (a === 'plan-new') return dialog('Add plan', planForm('', null));
+  if (a === 'plan-edit') { const pl = (state.plans || []).find((x) => x.id === key); return dialog('Edit plan', planForm(key, pl)); }
+  if (a === 'plansignup-set') return withBusy(async () => { await api('sfx_plan_signup_set', { p_id: key, p_status: detail }); await refreshPlans(); save('Updated.'); rerender(true); });
   if (a === 'redirect-delete') return withBusy(async () => { await api('sfx_redirect_delete', { p_id: key }); await refreshRedirects(); save('Redirect removed.'); rerender(true); });
   if (a === 'revision-save') return withBusy(async () => { const r = await api('sfx_revision_save', { p_note: 'Saved by you' }); await refreshRevisions(); save(r.unchanged ? 'Nothing has changed since the last version.' : 'Version saved.'); rerender(true); });
   if (a === 'revision-restore') return withBusy(async () => { if (!confirm('Restore this version of your store settings? Your current settings are saved first.')) return; await api('sfx_revision_restore', { p_id: key }); await refreshRevisions(); save('Version restored.'); rerender(true); });
