@@ -1038,6 +1038,59 @@ const CUSTOM_RENDERERS = {
     if (!body) return PREVIEW ? E('section', { class: 'custom-section custom-pi' }, E('span', { class: 'mut' }, 'This product has no ' + names[kind].toLowerCase() + '.')) : null;
     return E('section', { class: 'custom-section custom-pi' }, E('h2', null, head), body);
   },
+  offerings(s, p) {
+    const root = E('section', { class: 'custom-section custom-off' }, E('h2', null, p.heading || 'Classes and services'), p.note ? E('p', { class: 'off-note' }, p.note) : null);
+    const grid = E('div', { class: 'off-grid' }); root.append(grid);
+    const n = [3, 6, 9, 12].includes(parseInt(p.count, 10)) ? parseInt(p.count, 10) : 6, btn = p.button || 'Book now';
+    const empty = () => { if (PREVIEW) grid.append(E('p', { class: 'mut' }, 'Nothing to show yet. Add classes in AUZsDance or services in your salon menu.')); else root.remove(); };
+    const when = (b) => { const d = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; return ((b.weekdays || []).map((x) => d[x]).join(', ') + (b.sessionTime ? ' · ' + String(b.sessionTime).slice(0, 5) : '')).trim(); };
+    const form = (title, onSend) => {
+      const nm = E('input', { type: 'text', placeholder: 'Your name', required: true }), ph = E('input', { type: 'tel', placeholder: 'Phone number', required: true });
+      const msg = E('p', { class: 'hint' }), go = E('button', { class: 'btn', type: 'button' }, 'Send');
+      go.onclick = async () => {
+        if (!nm.value.trim() || !ph.value.trim()) { msg.textContent = 'Enter your name and phone number.'; return; }
+        go.disabled = true; msg.textContent = '';
+        try { const r = await onSend(nm.value.trim(), ph.value.trim()); clear(box).append(E('p', { class: 'hint' }, (r && r.message) || 'Thanks! We will confirm shortly.')); }
+        catch (e) { msg.textContent = e.message || 'Could not send. Please try again.'; go.disabled = false; }
+      };
+      const box = E('div', { class: 'off-form' }, E('b', null, title), nm, ph, go, msg); return box;
+    };
+    const card = (name, sub, line, price, bookFn) => {
+      const slot = E('div', { class: 'off-slot' });
+      const c = E('article', { class: 'off-card' }, E('h3', null, name), sub ? E('span', { class: 'off-sub' }, sub) : null, line ? E('span', { class: 'off-line' }, line) : null,
+        E('div', { class: 'off-foot' }, price != null && price !== '' ? E('b', null, inr(price)) : E('span'), E('button', { class: 'btn', type: 'button', onclick: () => { if (slot.firstChild) { clear(slot); return; } slot.append(bookFn()); } }, btn)), slot);
+      return c;
+    };
+    Promise.all([rpc('public_dance_studio', { tenant_slug: SLUG }).catch(() => null), rpc('public_salon_page', { tenant_slug: SLUG }).catch(() => null)]).then(([dz, sal]) => {
+      const batches = ((dz && dz.batches) || []).slice(0, n);
+      if (batches.length) {
+        batches.forEach((b) => grid.append(card(b.courseName || b.name, [b.style, b.skillLevel && String(b.skillLevel).replace('_', ' ')].filter(Boolean).join(' · '), when(b) + (b.spotsLeft != null ? ' · ' + b.spotsLeft + ' spots left' : ''), b.price,
+          () => form('Book a trial class', (name, phone) => rpc('public_dance_trial_book', { tenant_slug: SLUG, p: { name, phone, batchId: b.id, origin: location.origin, hp: '' } })))));
+        return;
+      }
+      const services = ((sal && sal.services) || []).filter((x) => x && x.id && x.name).slice(0, n);
+      if (services.length) {
+        services.forEach((v) => grid.append(card(v.name, v.category || '', v.duration ? v.duration + ' min' : '', v.price, () => {
+          const day = E('input', { type: 'date', min: new Date().toISOString().slice(0, 10) }), tm = E('select', { disabled: true }, E('option', { value: '' }, 'Pick a date first'));
+          day.onchange = async () => {
+            tm.disabled = true; clear(tm).append(E('option', { value: '' }, 'Checking times...'));
+            try { const sl = await rpc('public_salon_slots', { tenant_slug: SLUG, p_date: day.value }); clear(tm);
+              if (!sl || !sl.length) { tm.append(E('option', { value: '' }, 'No times left that day')); return; }
+              tm.disabled = false; tm.append(E('option', { value: '' }, 'Choose a time'), ...sl.map((x) => E('option', { value: x.time }, x.time + ' · ' + x.left + ' left')));
+            } catch (e) { clear(tm).append(E('option', { value: '' }, 'Could not load times')); }
+          };
+          const f = form('Book this service', (name, phone) => {
+            if (!day.value || !tm.value) throw new Error('Choose a date and time.');
+            return rpc('public_create_booking', { tenant_slug: SLUG, p_name: name, p_phone: phone, p_email: '', p_date: day.value, p_time: tm.value, p_service_ids: [v.id] }).then(() => ({ message: 'Booked! We will confirm your appointment shortly.' }));
+          });
+          f.insertBefore(day, f.children[1]); f.insertBefore(tm, f.children[2]); return f;
+        })));
+        return;
+      }
+      empty();
+    }).catch(empty);
+    return root;
+  },
   data_field(s, p) {
     const key = String(p.key || '').trim(); if (!/^[a-z0-9_]{1,40}$/.test(key)) return PREVIEW ? E('section', { class: 'custom-section custom-df' }, E('span', { class: 'mut' }, 'Pick a field key in the settings.')) : null;
     const m = /^#\/p\/([^?\/]+)/.exec(location.hash || ''), c = /[?&]col=([^&]+)/.exec(location.hash || '');
