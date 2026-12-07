@@ -610,3 +610,13 @@ html body.a-home main.content .ah-end{flex-wrap:nowrap!important;flex-direction:
 html body.a-home main.content .ah-end h2{font-size:clamp(22px,6vw,34px)!important;white-space:nowrap}
 html body.a-home main.content .ah-end h2{font-size:clamp(19px,5.2vw,32px)!important}
 html body.a-home main.content .ah-end .ah-end-action{white-space:nowrap;flex:none}
+/* AI section: back to the earlier white card, size and spacing */
+html body.a-home main.content .ah-ai{background:#fff!important;border:1px solid #e3e3e3!important;border-radius:28px!important;max-width:1180px!important;margin:28px auto 0!important;padding:clamp(84px,20vw,120px) clamp(16px,4vw,40px) clamp(22px,4.5vw,40px)!important;text-align:center}
+html body.a-home main.content .ah-ai .ah-ai-h{font:500 clamp(30px,8.4vw,48px)/1.12 'Instrument Sans',Inter,system-ui,sans-serif!important;letter-spacing:-.03em!important}
+html body.a-home main.content .ah-ai .ah-ai-why{display:block!important;font-size:clamp(13px,3.6vw,15px)!important;min-height:2.8em!important;margin:10px auto 0!important;color:#4f565e!important}
+html body.a-home main.content .ah-ai .ah-ai-note{display:block!important;margin:16px 0 0!important;color:#777!important}
+.ah-ai-logos{gap:29px!important;margin:18px 0 20px!important}
+.ah-ai-logos span{width:30px!important;height:30px!important}
+@media (min-width:700px){.ah-ai-logos{gap:44px!important}.ah-ai-logos span{width:38px!important;height:38px!important}}
+html body.a-home main.content .ah-ai .ah-ai-btn{background:#0a0a0a!important;color:#fff!important;border:1px solid #0a0a0a!important;min-height:38px!important;padding:0 16px!important;font:500 14px/1 'Instrument Sans',Inter,system-ui,sans-serif!important;letter-spacing:-.005em!important;text-transform:none!important;text-decoration:none!important}
+@media (min-width:700px){html body.a-home main.content .ah-ai .ah-ai-btn{min-height:42px!important;padding:0 20px!important;font-size:15px!important}}
