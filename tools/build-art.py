@@ -136,7 +136,7 @@ def _():
       '<h1 class="bp-h"><span class="aw" style="--i:0"><span data-ed="products.h">Pick what you need.</span></span><span class="aw" style="--i:1"><span class="bp-g">We connect the rest.</span></span></h1>'
       '<p class="bp-p" data-ed="products.sub">Tap the parts of your business you want help with. They snap onto one login and one customer list.</p>'
       '<a class="bp-btn" href="#bpCards">Browse services</a></header>'
-      '<figure class="art-card rv"><img src="assets/art/art-b.webp" alt="" width="1100" loading="lazy" decoding="async"></figure><section class="bp-cards" id="bpCards">%s</section>'
+      '<section class="bp-cards" id="bpCards">%s</section>'
       '<section class="bp-end"><div><span class="bp-mono">ONE LOGIN &middot; ONE CUSTOMER LIST</span><h2>Not sure what you need?</h2><p>Tell us how your business runs. We will shape the rest around it.</p></div><div class="bp-end-b"><a class="bp-btn w" href="live-demo.html">Demos</a><a class="bp-btn g" href="contact.html">Talk to us</a></div></section>'
       '<aside class="bp-tray" id="bpTray" hidden><div class="bp-tray-t"><b id="bpTrayN">0 services</b><span>one login, one customer list</span></div><button type="button" class="bp-go" id="bpGo">Request these <i>&rarr;</i></button></aside>'
       '</div>') % cards
