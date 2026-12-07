@@ -602,3 +602,11 @@ html body.a-home main.content .ah-faq-fold>summary{min-height:44px}
 html body.a-home main.content .ah-faq-fold>summary span{color:#111!important}
 html body.a-home main.content .ah-end{flex-direction:column!important;align-items:center!important}
 .ah-faq-fold>summary::after,.ah-faq-fold>summary::before{content:none!important}
+
+/* services sheet is back; closing line is a card again */
+html body.a-home main.content .ah-end{background:#fff!important;border:1px solid #e3e3e3!important;border-radius:16px!important;max-width:1180px!important;margin:clamp(20px,3vw,36px) var(--pad) clamp(28px,4vw,48px)!important;padding:clamp(16px,2.4vw,34px)!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;text-align:left!important}
+@media (min-width:1260px){html body.a-home main.content .ah-end{margin-left:auto!important;margin-right:auto!important}}
+html body.a-home main.content .ah-end{flex-wrap:nowrap!important;flex-direction:row!important;gap:12px!important}
+html body.a-home main.content .ah-end h2{font-size:clamp(22px,6vw,34px)!important;white-space:nowrap}
+html body.a-home main.content .ah-end h2{font-size:clamp(19px,5.2vw,32px)!important}
+html body.a-home main.content .ah-end .ah-end-action{white-space:nowrap;flex:none}
