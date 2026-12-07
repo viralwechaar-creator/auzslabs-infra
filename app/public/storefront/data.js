@@ -18,6 +18,7 @@ export const menu = [
   { id: 'products', name: 'Products', icon: 'box', children: [['collections', 'Collections'], ['inventory', 'Inventory'], ['transfers', 'Transfers'], ['purchase-orders', 'Purchase orders'], ['gift-cards', 'Gift cards'], ['categories', 'Categories and tags']] },
   { id: 'customers', name: 'Customers', icon: 'user', children: [['segments', 'Segments'], ['companies', 'Companies']] },
   { id: 'growth', name: 'Growth', icon: 'spark' },
+  { id: 'bookings', name: 'Bookings', icon: 'tag' },
   { id: 'discounts', name: 'Discounts', icon: 'tag' },
   { id: 'content', name: 'Content', icon: 'file', children: [['pages', 'Pages and menus'], ['blog', 'Blog'], ['redirects', 'Redirects'], ['versions', 'Saved versions'], ['files', 'Files'], ['data', 'Custom data'], ['custom-fields', 'Typed fields']] },
   { id: 'markets', name: 'Markets', icon: 'globe' },

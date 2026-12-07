@@ -12,7 +12,7 @@ import { domainPage, domainDispatch } from './domains.js';
 import { homeOverview } from './home.js';
 import { templates } from './data.js';
 import { dirty, appLinks, $, badge, button, close, dialog, esc, flash, image, link, money, pathFor, rerender, save, state, uid, icon, settingsGroups, settingsRoutes } from './ecosystem.js';
-import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
+import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshBookings, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
 
 const table = (heading, rows, emptyNote) => '<div class="table-scroll"><table><thead><tr>' + heading.map((x) => '<th scope="col">' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.map((x) => '<tr>' + x.map((y, i) => '<td data-label="' + esc(String(heading[i] || '')) + '">' + y + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + heading.length + '">' + (emptyNote || '<p class="empty">No records yet.</p>') + '</td></tr>') + '</tbody></table></div>';
 const filteredEmpty = (total, shown) => total > 0 && shown === 0 ? '<p class="empty">No results match your filters.</p><p><button type="button" class="btn compact" data-action="clear-filters">Clear filters</button></p>' : undefined;
@@ -1657,6 +1657,18 @@ function blogForm(b) {
     input('Tags (comma separated)', 'tags', (v.tags || []).join(', '), 'text') + input('Search title (up to 70)', 'seoTitle', v.seoTitle || '', 'text', 'maxlength="70"') + area('Search description (up to 320)', 'seoDescription', v.seoDescription || '', 'maxlength="320"') +
     select('Status', 'status', [['draft', 'Draft'], ['published', 'Published']], v.status || 'draft'), 'Save post');
 }
+function bookingsPage() {
+  const st = { pending: ['Waiting', 'warning'], confirmed: ['Confirmed', 'success'], completed: ['Done', 'neutral'], cancelled: ['Cancelled', 'danger'] };
+  const q = (lb.bookings && lb.bookings.f) || 'all';
+  const list = (state.bookings || []).filter((b) => q === 'all' || b.status === q);
+  const when = (b) => [b.date ? String(b.date).slice(0, 10) : '', b.time ? String(b.time).slice(0, 5) : ''].filter(Boolean).join(' ') || 'No time set';
+  const acts = (b) => !canWrite() ? '' : (b.status === 'pending' ? button('Confirm', 'booking-set:' + b.source + ':' + b.id + ':confirmed', 'compact primary') : '') +
+    (b.status === 'confirmed' ? button('Mark done', 'booking-set:' + b.source + ':' + b.id + ':completed', 'compact') : '') +
+    (b.status !== 'cancelled' && b.status !== 'completed' ? button('Cancel', 'booking-set:' + b.source + ':' + b.id + ':cancelled', 'compact danger') : '');
+  const rows = list.map((b) => ['<b>' + esc(b.name || '') + '</b><br><span class="muted">' + esc(b.phone || '') + '</span>', esc(b.what || ''), esc(when(b)), badge((st[b.status] || [b.status])[0], (st[b.status] || [])[1] || ''), acts(b)]);
+  const filt = '<div class="filter-bar">' + [['all', 'All'], ['pending', 'Waiting'], ['confirmed', 'Confirmed'], ['completed', 'Done'], ['cancelled', 'Cancelled']].map(([k, l]) => button(l, 'booking-filter:' + k, 'compact' + (q === k ? ' primary' : ''))).join('') + '</div>';
+  return head('Bookings', 'Appointments and trial classes from your website, in one place. Confirm, finish or cancel them here.', '') + filt + panel('', table(['Customer', 'What', 'When', 'Status', ''], rows, '<p class="empty">No bookings yet. They appear here when a visitor books from your website.</p>'));
+}
 function redirectsPage() {
   const rows = (state.redirects || []).map((r) => ['<code>' + esc(r.from) + '</code>', '<code>' + esc(r.to) + '</code>', badge(r.auto ? 'Automatic' : 'Yours', r.auto ? 'neutral' : ''), canWrite() ? button('Edit', 'redirect-edit:' + r.id, 'compact') + button('Delete', 'redirect-delete:' + r.id, 'compact danger') : '']);
   return head('Redirects', 'Send an old address to a new one. When you change a product, collection or post address, the old one is redirected for you.', canWrite() ? button('Add redirect', 'redirect-new', 'primary') : '') + tabs('redirects', contentTabs) + panel('All redirects', table(['From', 'To', 'Kind', ''], rows));
@@ -1977,6 +1989,7 @@ export function workspace(id, record) {
   else if (id === 'insights') html = insightsPage();
   else if (id === 'customers') html = customersPage();
   else if (id === 'discounts' && record) html = discountPage(record);
+  else if (id === 'bookings') html = bookingsPage();
   else if (id === 'discounts') html = discountsPage();
   else if (id === 'segments') html = segmentsPage();
   else if (id === 'companies') html = companiesPage();
@@ -2317,6 +2330,8 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'gift-toggle') { const g = (state.gifts || []).find((x) => x.id === key); return withBusy(async () => { await api('sfx_gift_set', { p_id: key, p_active: g.status !== 'active' }); await refreshGifts(); save('Gift card updated.'); rerender(true); }); }
   if (a === 'redirect-new') return dialog('Add redirect', editForm('redirect-record', '', input('Old address (starts with /)', 'from', '', 'text', 'required placeholder="/old-page"') + input('New address (starts with / or https://)', 'to', '', 'text', 'required placeholder="/collections/sale"'), 'Save redirect'));
   if (a === 'redirect-edit') { const r = state.redirects.find((x) => x.id === key); return dialog('Edit redirect', editForm('redirect-record', key, input('Old address', 'from', r.from, 'text', 'required') + input('New address', 'to', r.to, 'text', 'required'), 'Save redirect')); }
+  if (a === 'booking-filter') { lb.bookings = { f: key }; return rerender(true); }
+  if (a === 'booking-set') { const [, src, bid, stt] = action.split(':'); return withBusy(async () => { await api('sfx_booking_set', { p_source: src, p_id: bid, p_status: stt }); await refreshBookings(); save('Booking updated.'); rerender(true); }); }
   if (a === 'redirect-delete') return withBusy(async () => { await api('sfx_redirect_delete', { p_id: key }); await refreshRedirects(); save('Redirect removed.'); rerender(true); });
   if (a === 'revision-save') return withBusy(async () => { const r = await api('sfx_revision_save', { p_note: 'Saved by you' }); await refreshRevisions(); save(r.unchanged ? 'Nothing has changed since the last version.' : 'Version saved.'); rerender(true); });
   if (a === 'revision-restore') return withBusy(async () => { if (!confirm('Restore this version of your store settings? Your current settings are saved first.')) return; await api('sfx_revision_restore', { p_id: key }); await refreshRevisions(); save('Version restored.'); rerender(true); });

@@ -844,6 +844,8 @@ export const RPC = {
   sfx_tax_seller_state_save: { params: ['p_state'], auth: true },
   public_sfx_shipping_quote: { params: ['p_slug', 'p'], jsonb: ['p'], auth: false },
   sfx_redirect_list: { params: [], auth: true },
+  sfx_bookings_list: { params: [], auth: true },
+  sfx_booking_set: { params: ['p_source', 'p_id', 'p_status'], auth: true },
   sfx_redirect_save: { params: ['p_id', 'p'], jsonb: ['p'], defaults: { p_id: null }, auth: true },
   sfx_redirect_delete: { params: ['p_id'], auth: true },
   public_sfx_redirect: { params: ['p_slug', 'p_path'], auth: false },

@@ -1,0 +1,54 @@
+// Online manager for service businesses, step 2 (db/523): one Bookings list for salon appointments and dance trial classes.
+import { suite, watch, assert } from '../../lib/harness.mjs';
+import { newCtx } from '../../lib/common.mjs';
+import { q, USERS, PASSWORD } from '../../lib/db.mjs';
+
+export default async function run({ browser, stack }) {
+  const s = suite('Storefront bookings', 'Salon appointments and dance trials in one list, with confirm, finish and cancel.');
+  await q("update tenant_settings set features = features || '{\"storefront\":true,\"dance\":true}' where tenant_id = (select id from tenants where slug='testcafe')");
+  await q("insert into sfx_stores (tenant_id, published) select id, true from tenants where slug='testcafe' on conflict (tenant_id) do update set published=true");
+  const tid = (await q("select id from tenants where slug='testcafe'"))[0].id;
+  await q("delete from bookings where tenant_id=$1 and customer_name like 'BK %'", [tid]);
+  const bk = (await q("insert into bookings (tenant_id, customer_name, customer_phone, date, time, items, total) values ($1,'BK Salon','9990000001', current_date+1, '11:00', '[{\"name\":\"Haircut\"}]', 400) returning id", [tid]))[0].id;
+  const st = (await q("insert into dance_students (tenant_id, name, phone) values ($1,'BK Dancer','9990000002') returning id", [tid]))[0].id;
+  const co = (await q("insert into dance_courses (tenant_id, name, price) values ($1,'BK Hip-hop',500) returning id", [tid]))[0].id;
+  const ba = (await q("insert into dance_batches (tenant_id, course_id, name, start_date, weekdays) values ($1,$2,'BK batch', current_date, '{2}') returning id", [tid, co]))[0].id;
+  const en = (await q("insert into dance_enrollments (tenant_id, student_id, batch_id, status, trial, trial_date, trial_followup_status) values ($1,$2,$3,'trial',true,current_date+1,'pending') returning id", [tid, st, ba]))[0].id;
+  const ctx = await newCtx(browser, stack, { w: 1280, h: 900 }); const page = await ctx.newPage(); const errs = watch(page);
+  await page.goto(stack.url('testcafe', '/storefront.html'), { waitUntil: 'load' }); await page.waitForTimeout(800);
+  const out = await page.evaluate(async ([e, p, bk, en]) => {
+    const c = window.supabase.createClient(CFG.url, CFG.key); await c.auth.signInWithPassword({ email: e, password: p });
+    const l1 = await c.rpc('sfx_bookings_list'); if (l1.error) return { error: l1.error.message };
+    const r = [];
+    r.push((await c.rpc('sfx_booking_set', { p_source: 'salon', p_id: bk, p_status: 'confirmed' })).error?.message || 'ok');
+    r.push((await c.rpc('sfx_booking_set', { p_source: 'dance', p_id: en, p_status: 'confirmed' })).error?.message || 'ok');
+    r.push((await c.rpc('sfx_booking_set', { p_source: 'dance', p_id: en, p_status: 'bogus' })).error?.message || 'ACCEPTED');
+    r.push((await c.rpc('sfx_booking_set', { p_source: 'salon', p_id: '00000000-0000-0000-0000-000000000000', p_status: 'confirmed' })).error?.message || 'ACCEPTED');
+    const l2 = await c.rpc('sfx_bookings_list');
+    await c.rpc('sfx_booking_set', { p_source: 'dance', p_id: en, p_status: 'cancelled' });
+    const l3 = await c.rpc('sfx_bookings_list');
+    return { first: l1.data, second: l2.data, third: l3.data, r };
+  }, [USERS.cafeOwner, PASSWORD, bk, en]);
+  const find = (l, n) => (l || []).find((x) => x.name === n);
+  await s.check('The list shows both a salon appointment and a dance trial, waiting', async () => {
+    assert(!out.error, out.error);
+    const a = find(out.first, 'BK Salon'), b = find(out.first, 'BK Dancer');
+    assert(a && a.source === 'salon' && a.status === 'pending' && /Haircut/.test(a.what), JSON.stringify(a));
+    assert(b && b.source === 'dance' && b.status === 'pending' && /Trial: BK Hip-hop/.test(b.what), JSON.stringify(b));
+  }, 'critical');
+  await s.check('Confirming and cancelling change the right record; bad input is refused', async () => {
+    assert(out.r[0] === 'ok' && out.r[1] === 'ok', JSON.stringify(out.r));
+    assert(/Unknown status/.test(out.r[2]) && /not found/.test(out.r[3]), JSON.stringify(out.r));
+    assert(find(out.second, 'BK Salon').status === 'confirmed' && find(out.second, 'BK Dancer').status === 'confirmed', 'not confirmed');
+    assert(find(out.third, 'BK Dancer').status === 'cancelled', 'not cancelled');
+    assert((await q("select status from dance_enrollments where id=$1", [en]))[0].status === 'cancelled', 'enrollment not cancelled');
+  }, 'critical');
+  await s.check('The Bookings page opens in the dashboard and lists them', async () => {
+    errs.length = 0; await page.goto('about:blank'); await page.goto(stack.url('testcafe', '/storefront.html#/bookings'), { waitUntil: 'load' }); await page.waitForTimeout(2500);
+    const t = await page.locator('main, body').first().innerText();
+    assert(/Bookings/.test(t) && /BK Salon/.test(t) && /BK Dancer/.test(t), t.slice(0, 300));
+    assert(errs.length === 0, errs.join(' | '));
+  });
+  await ctx.close();
+  return s.done();
+}
