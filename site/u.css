@@ -475,3 +475,4 @@ img.ah-gallery-photo{height:auto}
   html body .u-top .u-menu i{width:24px!important;height:2px!important;margin:0 0 7px!important;box-shadow:0 8px 0 currentColor!important;border-radius:2px}
   html body .u-top .u-menu i::before,html body .u-top .u-menu i::after{display:none!important}
 }
+@media(max-width:899px){.u-logo{margin-left:8px}}
