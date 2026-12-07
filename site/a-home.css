@@ -657,3 +657,46 @@ html body.a-home main.content .ah-steps-l p{margin:6px 0 0!important;font-size:1
   .ah-trustband .ah-trust .sid i{width:66px!important}.ah-trustband .ah-trust .salon i{width:42px!important}.ah-trustband .ah-trust .ink i{width:56px!important}
   .ah-trustband .ah-trust .man em{font-size:21px!important}
 }
+/* AI card on the right (desktop): prompt types, answer animates in */
+.ah-ai-card{display:none}
+@media (min-width:900px){
+  html body.a-home main.content .ah-ai{display:grid!important;grid-template-columns:1.05fr 1fr;gap:clamp(28px,4vw,64px);align-items:center;text-align:left!important;max-width:1180px!important;padding:clamp(48px,5vw,72px) clamp(32px,4vw,64px)!important}
+  .ah-ai-main{display:flex;flex-direction:column;align-items:flex-start}
+  html body.a-home main.content .ah-ai .ah-ai-h{text-align:left!important}
+  html body.a-home main.content .ah-ai .ah-ai-why{display:none!important}
+  .ah-ai-logos{justify-content:flex-start!important;margin:28px 0 0!important}
+  .ah-ai-main .ah-ai-btn{margin-top:28px!important}
+  html body.a-home main.content .ah-ai .ah-ai-note{display:inline-block!important;margin:0 0 0 14px!important}
+  .ah-ai-card{display:flex;flex-direction:column;gap:14px;background:#f1f1f1;border-radius:24px;padding:22px;min-height:380px;overflow:hidden}
+  .aic-prompt{align-self:flex-end;max-width:86%;background:#e4e4e4;border-radius:16px;padding:12px 16px;font:400 14px/1.45 Inter,system-ui,sans-serif;color:#222;min-height:3em}
+  .aic-prompt .caret{display:inline-block;width:2px;height:1em;margin-left:2px;background:#222;vertical-align:-.12em;animation:ah-caret 1s steps(1) infinite}
+  .aic-body{position:relative;flex:1}
+  .aic-sc{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .3s}
+  .aic-sc.cur{opacity:1}
+  .aic-found{font:400 13px Inter,sans-serif;color:#777;margin:6px 2px 12px;opacity:0;transition:opacity .4s}
+  .aic-sc.show .aic-found{opacity:1}
+  .aic-sc .it{opacity:0;transform:translateY(10px)}
+  .aic-sc.show .it{animation:aicIn .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0)*.14s + .2s)}
+  @keyframes aicIn{to{opacity:1;transform:none}}
+  .aic-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .aic-stats .it{background:#fff;border-radius:14px;padding:12px 14px}
+  .aic-stats small{display:block;font:400 11px Inter,sans-serif;color:#888}
+  .aic-stats b{display:block;font:500 22px/1.2 Inter,sans-serif;letter-spacing:-.03em;color:#0a0a0a;margin-top:2px}
+  .aic-bars{display:flex;align-items:flex-end;gap:8px;height:120px;background:#fff;border-radius:14px;padding:14px;margin-top:10px}
+  .aic-bars i{flex:1;background:#0a0a0a;border-radius:5px 5px 0 0;height:0}
+  .aic-sc.show .aic-bars i{animation:aicBar .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:.7s}
+  @keyframes aicBar{from{height:0}to{height:var(--h)}}
+  .aic-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .aic-list li{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px 14px}
+  .aic-list .av{width:36px;height:36px;border-radius:50%;background:#0a0a0a;color:#fff;display:grid;place-items:center;font:500 14px Inter,sans-serif}
+  .aic-list b{display:block;font:500 14px Inter,sans-serif;color:#0a0a0a}
+  .aic-list small{font:400 12px Inter,sans-serif;color:#888}
+  .aic-list em{font:500 14px Inter,sans-serif;font-style:normal;color:#0a0a0a}
+  .aic-list em.ok{color:#1f9d55}
+  .aic-msg{background:#fff;border-radius:16px 16px 16px 4px;padding:14px 16px;font:400 14px/1.5 Inter,sans-serif;color:#222;max-width:92%}
+  .aic-send{margin-top:12px}
+  .aic-send span{display:inline-block;background:#0a0a0a;color:#fff;border-radius:999px;padding:10px 18px;font:500 13px Inter,sans-serif}
+  .aic-foot{font:700 10px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#aaa}
+  @media (prefers-reduced-motion:reduce){.aic-sc .it{opacity:1;transform:none;animation:none!important}.aic-sc .aic-bars i{height:var(--h);animation:none!important}.aic-found{opacity:1}}
+}
+@media (min-width:900px){html body.a-home main.content .ah-ai .ah-ai-note{display:block!important;margin:14px 0 0!important}}
