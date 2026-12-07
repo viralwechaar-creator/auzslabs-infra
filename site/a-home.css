@@ -729,3 +729,11 @@ html body.a-home main.content .ah-steps-l p{margin:6px 0 0!important;font-size:1
 }
 @media (min-width:900px){html body.a-home main.content .aic-list b,html body.a-home main.content .aic-stats b{color:#0a0a0a!important;opacity:1!important}html body.a-home main.content .aic-list small,html body.a-home main.content .aic-stats small{color:#777!important}}
 @media (min-width:900px){.ah-ai-card{min-height:420px}.aic-body{min-height:290px}.aic-foot{margin-top:4px}}
+@media (min-width:900px){
+  .aic-foot{display:none!important}
+  .ah-ai-card{background:#e6e6e6;min-height:400px}
+  .aic-prompt{background:#d2d2d2;color:#111}
+  .aic-found{color:#555}
+  .aic-stats .it,.aic-bars,.aic-list li,.aic-msg{background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.06),0 8px 20px -14px rgba(0,0,0,.35)}
+  html body.a-home main.content .aic-list small,html body.a-home main.content .aic-stats small{color:#666!important}
+}
