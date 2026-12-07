@@ -126,3 +126,21 @@ html body.a-prod main.content .bp-go{color:#111!important}
 html body.a-prod main.content .bp-go i{color:#fff!important}
 @media(max-width:899px){.bp-tray{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.bp-tray,.bp-chips span,.bc-art *{animation:none!important;opacity:1!important}.bc{transition:none}}
+
+/* clearer messages: big plain outcome line, readable sizes, aligned text */
+html body.a-prod main.content .bc .bc-o{margin:0 0 6px;font-size:clamp(24px,2.4vw,32px)!important;line-height:1.08;font-weight:500!important;letter-spacing:-.04em!important;color:#0a0a0a!important;max-width:15em}
+html body.a-prod main.content .bc.t-dark .bc-o{color:#fff!important}
+html body.a-prod main.content .bc h2{margin:0 0 6px;font:600 9.5px "Space Mono",monospace!important;letter-spacing:.12em!important;text-transform:uppercase;color:#6e6e6a!important}
+html body.a-prod main.content .bc.t-dark h2{color:#8a8a86!important}
+html body.a-prod main.content .bc .bc-s{font-size:12.5px!important;line-height:1.5;margin:0 0 12px;max-width:34em}
+.bc-d summary{font-size:12px;padding:10px 0;border-top:1px solid rgba(128,128,128,.25)}
+.bc-d ul{font-size:12px;gap:7px}
+.bc-l{font-size:12px;padding-top:12px}
+.bc-art{min-height:190px;font-size:11px;padding:18px}
+.bc-add{font-size:11px}
+.ar-pos{font-size:11px;width:min(100%,270px)}.ar-crm{width:min(100%,300px)}.ar-auto{width:min(100%,300px)}
+.ar-order,.ar-pill,.ar-ok{font-size:10.5px}.ar-bar em,.ar-dev{font-size:10px}
+.bp-hero .bp-p{font-size:13px}.bp-mono{font-size:10px}.bp-btn{font-size:12px}
+.ar-ind span{padding:9px 16px;font-size:11px}
+html body.a-prod main.content .bc .bc-d{padding:0!important;margin:0 0 4px!important}
+html body.a-prod main.content .bc .bc-d summary{padding-left:0!important;padding-right:0!important;margin:0!important}
