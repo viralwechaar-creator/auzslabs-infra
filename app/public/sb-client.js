@@ -225,12 +225,9 @@
         saveSession(session);
         return { data: { session }, error: null };
       },
-      async switchBusiness(tenantId) {
-        const { data, error } = await request('/auth/switch-business', { method: 'POST', body: { tenant_id: tenantId } });
-        if (error) return { data: null, error };
-        session = { access_token: data.access_token, user: data.user };
-        saveSession(session);
-        return { data: { session }, error: null };
+      // Add another business to this login by typing that business's own login email + password (db/529).
+      async linkBusiness(email, password) {
+        return request('/auth/link-business', { method: 'POST', body: { email, password } });
       },
       async signInWithPassword({ email, password }) {
         const { data, error } = await request('/auth/login', { method: 'POST', body: { email, password }, auth: false });

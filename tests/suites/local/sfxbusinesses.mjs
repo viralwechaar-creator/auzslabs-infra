@@ -74,5 +74,13 @@ export default async function run({ browser, stack }) {
     assert(errs.length === 0, errs.join(' | '));
     await ctx.close();
   });
+  await s.check('Adding a business by typing its own login email and password links it in one step; wrong password and self are refused', async () => {
+    const tok = await login(USERS.cafeOwner);
+    const bad = await post('/auth/link-business', { email: USERS.retailOwner, password: 'wrong-password' }, tok); assert(bad.status === 400, 'wrong password accepted: ' + bad.status);
+    const self = await post('/auth/link-business', { email: USERS.cafeOwner, password: PASSWORD }, tok); assert(self.status === 400, 'linked itself');
+    const ok = await post('/auth/link-business', { email: USERS.retailOwner, password: PASSWORD }, tok); assert(ok.status === 200 && ok.data.ok && ok.data.names.length >= 1, JSON.stringify(ok));
+    const l = await rpc(stack, 'my_businesses', {}, tok); assert(l.data.some((x) => x.slug === 'testretail'), JSON.stringify(l.data));
+    const anon = await post('/auth/link-business', { email: USERS.retailOwner, password: PASSWORD }); assert(anon.status === 401, 'anonymous allowed');
+  });
   return s.done();
 }
