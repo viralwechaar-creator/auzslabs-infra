@@ -12,7 +12,7 @@ import { domainPage, domainDispatch } from './domains.js';
 import { homeOverview } from './home.js';
 import { templates } from './data.js';
 import { dirty, appLinks, $, badge, button, close, dialog, esc, flash, image, link, money, pathFor, rerender, save, state, uid, icon, settingsGroups, settingsRoutes } from './ecosystem.js';
-import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshBookings, refreshPlans, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
+import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshBookings, refreshPlans, refreshBusinesses, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
 
 const table = (heading, rows, emptyNote) => '<div class="table-scroll"><table><thead><tr>' + heading.map((x) => '<th scope="col">' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.map((x) => '<tr>' + x.map((y, i) => '<td data-label="' + esc(String(heading[i] || '')) + '">' + y + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + heading.length + '">' + (emptyNote || '<p class="empty">No records yet.</p>') + '</td></tr>') + '</tbody></table></div>';
 const filteredEmpty = (total, shown) => total > 0 && shown === 0 ? '<p class="empty">No results match your filters.</p><p><button type="button" class="btn compact" data-action="clear-filters">Clear filters</button></p>' : undefined;
@@ -1304,6 +1304,13 @@ function management(id) {
   if (id === 'settings') return businessSettings();
   if (id === 'billing') return billingPage();
   if (id === 'channels') return channelsPage();
+  if (id === 'businesses') {
+    const list = state.businesses || [];
+    const rows = list.map((b) => ['<b>' + esc(b.name) + '</b><br><span class="muted">' + esc(b.slug) + '.auzslab.in</span>', esc(String(b.niche || '').replace('general', 'online store')), esc(b.role), b.current ? badge('Working in this one', 'success') : button('Switch to this', 'biz-switch:' + b.tenantId, 'compact primary')]);
+    return head('Your businesses', 'Each business has its own store, customers, money and plan. Switch between them here.', button('Add another online store', 'biz-add', 'primary'), ['settings', 'Settings']) +
+      panel('Businesses on this login', table(['Business', 'Type', 'Your role', ''], rows, '<p class="empty">Only this business so far.</p>')) +
+      panel('Link a business you already have', '<p class="compact-copy">Already have a separate AUZslab login for another business? In that business, the owner opens this page and presses Get a link code, then enters the code here. The code works once and expires in one hour.</p><div class="actions">' + button('Get a link code for this business', 'biz-code') + button('I have a code', 'biz-redeem') + '</div>');
+  }
   if (id === 'switch-apps') return head('Switch apps', 'Open another AUZslab app for this business. You stay signed in.', '', ['settings', 'Settings']) + panel('', '<div class="switch-apps">' + appLinks().map(([n, d, u, ic]) => '<a class="switch-app" href="' + esc(u) + '" data-handoff="1">' + icon(ic) + '<span><strong>' + esc(n) + '</strong><small>' + esc(d) + '</small></span></a>').join('') + '</div>');
   const adminPages = { team: ['Staff and access', 'Staff access', 'Choose who can open Admin. Staff sign-in and roles are managed here.'], notifications: ['Notifications', 'Notifications', 'Your latest alerts.'], security: ['Sign-in and support', '', 'Your details, notifications, privacy, WhatsApp, AI connectors and help.'] };
   if (adminPages[id]) return head(adminPages[id][0], adminPages[id][2], '', ['settings', 'Settings']) + '<div class="panel"><div class="panel-body" data-admin-pane="' + esc(adminPages[id][1]) + '"></div></div>';
@@ -2160,6 +2167,12 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         await api('sfx_po_receive', { p_id: rid, p: { lines } }); await refreshInventory(); save('Stock received.'); close(); await poOpen(rid); rerender(true);
       } else if (key === 'gift-record') {
         const g = await api('sfx_gift_issue', { p: { amount: data.amount, recipient: data.recipient, note: data.note, expiresAt: data.expiresAt } }); await refreshGifts(); save('Gift card issued: ' + g.code); close(); rerender(true);
+      } else if (key === 'biz-new') {
+        const r = await api('add_storefront_business', { p_business_name: data.name, p_slug: data.slug });
+        const sw = await sb.auth.switchBusiness(r.tenant_id); if (sw.error) throw sw.error;
+        try { localStorage.setItem('auz_switched', String(Date.now())); } catch {} location.hash = '/'; location.reload();
+      } else if (key === 'biz-link') {
+        const r = await api('business_link_redeem', { p_code: data.code }); await refreshBusinesses(); save('Linked ' + r.name + '.'); close(); rerender(true);
       } else if (key === 'plan-record') {
         await api('sfx_plan_save', { p_id: rid || null, p: { name: data.name, price: data.price, period: data.period, description: data.description, features: data.features, status: data.status } });
         await refreshPlans(); save('Plan saved.'); close(); rerender(true);
@@ -2365,6 +2378,10 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   });
   if (a === 'booking-filter') { lb.bookings = { f: key }; return rerender(true); }
   if (a === 'booking-set') { const [, src, bid, stt] = action.split(':'); return withBusy(async () => { await api('sfx_booking_set', { p_source: src, p_id: bid, p_status: stt }); await refreshBookings(); save('Booking updated.'); rerender(true); }); }
+  if (a === 'biz-switch') return withBusy(async () => { const r = await sb.auth.switchBusiness(key); if (r.error) throw r.error; try { localStorage.setItem('auz_switched', String(Date.now())); } catch {} location.hash = '/'; location.reload(); });
+  if (a === 'biz-add') return dialog('Add another online store', editForm('biz-new', '', input('Business name', 'name', '', 'text', 'required maxlength="160"') + input('Store address (letters, numbers, dashes)', 'slug', '', 'text', 'required maxlength="41" placeholder="my-second-shop"') + '<p class="compact-copy">A new store starts its own free trial and has its own plan. You will switch to it straight away.</p>', 'Create store'));
+  if (a === 'biz-code') return withBusy(async () => { const r = await api('business_link_code_create'); dialog('Your link code', '<p class="compact-copy">Enter this code on the other login (Your businesses, I have a code). It works once and expires in ' + esc(String(r.expiresInMinutes)) + ' minutes.</p><p><code style="font-size:22px;user-select:all">' + esc(r.code) + '</code></p>' + button('Done', 'close-dialog', 'primary')); });
+  if (a === 'biz-redeem') return dialog('Enter your code', editForm('biz-link', '', input('Link code', 'code', '', 'text', 'required maxlength="20" autocomplete="off"'), 'Link business'));
   if (a === 'plan-new') return dialog('Add plan', planForm('', null));
   if (a === 'plan-edit') { const pl = (state.plans || []).find((x) => x.id === key); return dialog('Edit plan', planForm(key, pl)); }
   if (a === 'plansignup-set') return withBusy(async () => { await api('sfx_plan_signup_set', { p_id: key, p_status: detail }); await refreshPlans(); save('Updated.'); rerender(true); });

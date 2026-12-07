@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { withAuth, pool } from '../db.js';
 import { callRpc } from '../data/queries.js';
-import { login, createUser, signToken, refreshToken, loginWithGoogle, loginWithApple, createPhoneOtp, loginWithPhone, createPasswordReset, resetPassword, deleteOwnAccount, listSessions, revokeSession, staffLogin, createEmailVerification, confirmEmailVerification, emailVerificationState, passwordSignupAllowed, verify2faChallenge, my2faStatus, generate2faSecret, confirm2fa, disable2fa, verifyPassword, emailInUse, createEmailChange, confirmEmailChange, createRecoveryEmailVerification, confirmRecoveryEmail, removeRecoveryEmail } from '../auth.js';
+import { revokeAllSessionsForUser, login, createUser, signToken, refreshToken, loginWithGoogle, loginWithApple, createPhoneOtp, loginWithPhone, createPasswordReset, resetPassword, deleteOwnAccount, listSessions, revokeSession, staffLogin, createEmailVerification, confirmEmailVerification, emailVerificationState, passwordSignupAllowed, verify2faChallenge, my2faStatus, generate2faSecret, confirm2fa, disable2fa, verifyPassword, emailInUse, createEmailChange, confirmEmailChange, createRecoveryEmailVerification, confirmRecoveryEmail, removeRecoveryEmail } from '../auth.js';
 import { sendPasswordResetEmail, sendEmailVerification, sendEmailChangeVerification, sendRecoveryEmailVerification, mailConfigured } from '../mail.js';
 import { verifyCaptcha, captchaEnabled } from '../captcha.js';
 import { sendOtpSms } from '../sms.js';
@@ -77,6 +77,19 @@ export async function handle(ctx) {
     // A setup person's session on a client's business (db/176) is time-limited on purpose: it is never renewed.
     if (user.lim) throw new HttpError(403, 'this session cannot be extended');
     return reply(200, { access_token: refreshToken(user), user: { id: user.id, email: user.email, app_metadata: user.app_metadata } });
+  }
+  // ---- switch the business this login is working in (db/528). The person's other sessions are ended, so a phone or an old tab cannot keep
+  // writing into the business they just left; this device gets a fresh token that carries the new business. ----
+  if (url.pathname === '/auth/switch-business' && req.method === 'POST') {
+    if (!user) throw new HttpError(401, 'Your session is no longer valid. Please sign in again.');
+    if (user.lim) throw new HttpError(403, 'this session cannot switch business');
+    if (rateLimited(`switchbiz:${user.id}`, 20, 15 * 60_000)) throw new HttpError(429, 'too many attempts, try again later');
+    const { tenant_id } = await readJsonBody(req);
+    const out = await withAuth(user.id, async (client) => (await client.query('select switch_business($1) as r', [String(tenant_id || '')])).rows[0].r)
+      .catch((e) => { throw new HttpError(e.code === '42501' ? 403 : 400, e.message || 'could not switch'); });
+    const fresh = { id: user.id, email: user.email, app_metadata: out.app_metadata || {} };
+    await revokeAllSessionsForUser(user.id, null).catch(() => {});
+    return reply(200, { access_token: await signToken(fresh, meta), user: fresh });
   }
   // ---- public self-serve signup: creates a bare login with no
   // tenant_id yet (on_signup's guard skips the profiles row for it,
