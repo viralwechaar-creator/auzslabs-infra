@@ -1,16 +1,79 @@
 -- Online manager for service businesses: a fixed deposit when a visitor books online.
--- The owner sets one deposit for salon appointments and one for dance trial classes (0 = none). When it is above 0 the website takes
--- the deposit through the shop's OWN Razorpay account (same keys as store orders: the money goes straight to the shop). Only a payment
+-- The owner chooses, per business type and optionally per service or class: no deposit, a fixed amount, a percentage of the price, or the full
+-- price. When the result is above 0 the website takes it through the shop's OWN Razorpay account (same keys as store orders: the money goes straight to the shop). Only a payment
 -- confirmed by a verified Razorpay signature marks the deposit paid and confirms the booking. No refunds here: the owner settles
 -- cancellations by hand in Razorpay.
 -- Rollback: drop the functions and tables below; drop function sfx_bookings_list(); alter function sfx_bookings_list_predep() rename to sfx_bookings_list;
 create table sfx_booking_settings (
   tenant_id uuid primary key references tenants(id) on delete cascade,
-  salon_deposit numeric(10,2) not null default 0 check (salon_deposit >= 0),
-  dance_deposit numeric(10,2) not null default 0 check (dance_deposit >= 0),
+  salon_mode text not null default 'none' check (salon_mode in ('none', 'fixed', 'percent', 'full')),
+  salon_value numeric(10,2) not null default 0 check (salon_value >= 0),
+  dance_mode text not null default 'none' check (dance_mode in ('none', 'fixed', 'percent', 'full')),
+  dance_value numeric(10,2) not null default 0 check (dance_value >= 0),
   updated_at timestamptz not null default now()
 );
 alter table sfx_booking_settings enable row level security;
+-- a rule for one service or class overrides the business-type rule
+create table sfx_booking_overrides (
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  source text not null check (source in ('salon', 'dance')),
+  item_ref text not null,
+  mode text not null check (mode in ('none', 'fixed', 'percent', 'full')),
+  value numeric(10,2) not null default 0 check (value >= 0),
+  primary key (tenant_id, source, item_ref)
+);
+alter table sfx_booking_overrides enable row level security;
+
+create function sfx_deposit_calc(p_mode text, p_value numeric, p_price numeric) returns numeric language sql immutable as $$
+  select case p_mode
+    when 'fixed' then case when coalesce(p_price, 0) > 0 then least(p_value, p_price) else p_value end
+    when 'percent' then round(coalesce(p_price, 0) * least(p_value, 100) / 100, 2)
+    when 'full' then coalesce(p_price, 0)
+    else 0 end
+$$;
+
+create function sfx_booking_settings_get() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare tid uuid := sfx_guard('sfx_view'); r sfx_booking_settings;
+begin
+  select * into r from sfx_booking_settings where tenant_id = tid;
+  return jsonb_build_object(
+    'salon', jsonb_build_object('mode', coalesce(r.salon_mode, 'none'), 'value', coalesce(r.salon_value, 0)),
+    'dance', jsonb_build_object('mode', coalesce(r.dance_mode, 'none'), 'value', coalesce(r.dance_value, 0)),
+    'cardsReady', exists (select 1 from sfx_store_secrets where tenant_id = tid),
+    'items', coalesce((select jsonb_agg(x order by x->>'name') from (
+        select jsonb_build_object('source', 'salon', 'ref', rc.id, 'name', rc.data->>'name', 'price', nullif(rc.data->>'price', '')::numeric,
+          'mode', o.mode, 'value', o.value) x
+        from records rc left join sfx_booking_overrides o on o.tenant_id = tid and o.source = 'salon' and o.item_ref = rc.id
+        where rc.tenant_id = tid and rc.kind = 'item' and not rc.deleted and coalesce(rc.data->>'name', '') <> ''
+        union all
+        select jsonb_build_object('source', 'dance', 'ref', bt.id::text, 'name', c.name || ' (' || bt.name || ')', 'price', coalesce(bt.price, c.price), 'mode', o.mode, 'value', o.value)
+        from dance_batches bt join dance_courses c on c.id = bt.course_id left join sfx_booking_overrides o on o.tenant_id = tid and o.source = 'dance' and o.item_ref = bt.id::text
+        where bt.tenant_id = tid and bt.public_visible and bt.status in ('upcoming', 'active')) q), '[]'::jsonb));
+end $$;
+
+create function sfx_booking_settings_save(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare tid uuid := sfx_guard('sfx_manage'); sm text := coalesce(p->'salon'->>'mode', 'none'); sv numeric := coalesce((p->'salon'->>'value')::numeric, 0);
+  dm text := coalesce(p->'dance'->>'mode', 'none'); dv numeric := coalesce((p->'dance'->>'value')::numeric, 0); o jsonb; uses boolean;
+begin
+  if sm not in ('none', 'fixed', 'percent', 'full') or dm not in ('none', 'fixed', 'percent', 'full') then raise exception 'Unknown deposit type' using errcode = 'SF002'; end if;
+  if sv < 0 or dv < 0 or sv > 100000 or dv > 100000 or (sm = 'percent' and sv > 100) or (dm = 'percent' and dv > 100) then raise exception 'That deposit amount is not valid' using errcode = 'SF002'; end if;
+  uses := sm <> 'none' or dm <> 'none' or exists (select 1 from jsonb_array_elements(coalesce(p->'overrides', '[]'::jsonb)) x where coalesce(x->>'mode', 'default') not in ('default', 'none'));
+  if uses and not exists (select 1 from sfx_store_secrets where tenant_id = tid) then
+    raise exception 'Connect your Razorpay account first (Online store, Payments), then set a deposit' using errcode = 'SF002';
+  end if;
+  insert into sfx_booking_settings (tenant_id, salon_mode, salon_value, dance_mode, dance_value) values (tid, sm, sv, dm, dv)
+  on conflict (tenant_id) do update set salon_mode = sm, salon_value = sv, dance_mode = dm, dance_value = dv, updated_at = now();
+  if p ? 'overrides' then
+    delete from sfx_booking_overrides where tenant_id = tid;
+    for o in select * from jsonb_array_elements(coalesce(p->'overrides', '[]'::jsonb)) loop
+      if o->>'source' in ('salon', 'dance') and coalesce(o->>'ref', '') <> '' and o->>'mode' in ('none', 'fixed', 'percent', 'full') then
+        if coalesce((o->>'value')::numeric, 0) < 0 or (o->>'mode' = 'percent' and coalesce((o->>'value')::numeric, 0) > 100) then raise exception 'That deposit amount is not valid' using errcode = 'SF002'; end if;
+        insert into sfx_booking_overrides (tenant_id, source, item_ref, mode, value) values (tid, o->>'source', o->>'ref', o->>'mode', coalesce((o->>'value')::numeric, 0)) on conflict do nothing;
+      end if;
+    end loop;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
 
 create table sfx_booking_payments (
   id uuid primary key default gen_random_uuid(),
@@ -27,29 +90,9 @@ create table sfx_booking_payments (
 create index sfx_booking_payments_ref on sfx_booking_payments (tenant_id, source, booking_ref);
 alter table sfx_booking_payments enable row level security;
 
-create function sfx_booking_settings_get() returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare tid uuid := sfx_guard('sfx_view'); r sfx_booking_settings;
-begin
-  select * into r from sfx_booking_settings where tenant_id = tid;
-  return jsonb_build_object('salonDeposit', coalesce(r.salon_deposit, 0), 'danceDeposit', coalesce(r.dance_deposit, 0),
-    'cardsReady', exists (select 1 from sfx_store_secrets where tenant_id = tid));
-end $$;
-
-create function sfx_booking_settings_save(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare tid uuid := sfx_guard('sfx_manage'); s numeric := coalesce((p->>'salonDeposit')::numeric, 0); d numeric := coalesce((p->>'danceDeposit')::numeric, 0);
-begin
-  if s < 0 or d < 0 or s > 100000 or d > 100000 then raise exception 'Deposit must be between 0 and 100000' using errcode = 'SF002'; end if;
-  if (s > 0 or d > 0) and not exists (select 1 from sfx_store_secrets where tenant_id = tid) then
-    raise exception 'Connect your Razorpay account first (Online store, Payments), then set a deposit' using errcode = 'SF002';
-  end if;
-  insert into sfx_booking_settings (tenant_id, salon_deposit, dance_deposit) values (tid, s, d)
-  on conflict (tenant_id) do update set salon_deposit = s, dance_deposit = d, updated_at = now();
-  return jsonb_build_object('ok', true);
-end $$;
-
 -- one front door for a website booking: makes the booking with the existing functions, then adds a deposit to pay when one is set
 create function public_sfx_book(p_slug text, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare tid uuid; src text := coalesce(p->>'source', ''); r jsonb; ref text; dep numeric := 0; pay sfx_booking_payments; cname text := trim(coalesce(p->>'name', ''));
+declare tid uuid; src text := coalesce(p->>'source', ''); r jsonb; ref text; dep numeric := 0; pay sfx_booking_payments; cname text := trim(coalesce(p->>'name', '')); st sfx_booking_settings; sid text; bprice numeric; ov sfx_booking_overrides;
 begin
   select t.id into tid from tenants t join sfx_stores s on s.tenant_id = t.id and s.published where t.slug = p_slug;
   if tid is null then raise exception 'Store not found' using errcode = 'SF010'; end if;
@@ -58,16 +101,24 @@ begin
     r := public_create_booking(p_slug, p->>'name', p->>'phone', coalesce(p->>'email', ''), (p->>'date')::date, (p->>'time')::time,
       coalesce((select array_agg(x) from jsonb_array_elements_text(coalesce(p->'serviceIds', '[]'::jsonb)) x), '{}'::text[]));
     ref := r->>'id';
-    select salon_deposit into dep from sfx_booking_settings where tenant_id = tid;
+    select * into st from sfx_booking_settings where tenant_id = tid;
+    for sid in select x from jsonb_array_elements_text(coalesce(p->'serviceIds', '[]'::jsonb)) x loop
+      select * into ov from sfx_booking_overrides where tenant_id = tid and source = 'salon' and item_ref = sid;
+      select nullif(data->>'price', '')::numeric into bprice from records where tenant_id = tid and kind = 'item' and id = sid;
+      dep := dep + case when ov.item_ref is not null then sfx_deposit_calc(ov.mode, ov.value, bprice) else sfx_deposit_calc(coalesce(st.salon_mode, 'none'), coalesce(st.salon_value, 0), bprice) end;
+    end loop;
   elsif src = 'dance' then
     r := public_dance_trial_book(p_slug, p);
     select e.id::text into ref from dance_enrollments e join dance_students s on s.id = e.student_id
       where e.tenant_id = tid and e.trial and s.phone = trim(p->>'phone') and e.batch_id = (p->>'batchId')::uuid order by e.created_at desc limit 1;
-    select dance_deposit into dep from sfx_booking_settings where tenant_id = tid;
+    select * into st from sfx_booking_settings where tenant_id = tid;
+    select * into ov from sfx_booking_overrides where tenant_id = tid and source = 'dance' and item_ref = (p->>'batchId');
+    select coalesce(bt.price, c.price) into bprice from dance_batches bt join dance_courses c on c.id = bt.course_id where bt.id = (p->>'batchId')::uuid and bt.tenant_id = tid;
+    dep := case when ov.item_ref is not null then sfx_deposit_calc(ov.mode, ov.value, bprice) else sfx_deposit_calc(coalesce(st.dance_mode, 'none'), coalesce(st.dance_value, 0), bprice) end;
   else raise exception 'Unknown booking type' using errcode = 'SF002';
   end if;
-  dep := coalesce(dep, 0);
-  if dep > 0 and ref is not null and exists (select 1 from sfx_store_secrets where tenant_id = tid) then
+  dep := round(coalesce(dep, 0), 2);
+  if dep >= 1 and ref is not null and exists (select 1 from sfx_store_secrets where tenant_id = tid) then
     insert into sfx_booking_payments (tenant_id, source, booking_ref, customer_name, amount) values (tid, src, ref, cname, dep) returning * into pay;
     return jsonb_build_object('ok', true, 'deposit', dep, 'token', pay.token, 'message', 'Pay the deposit to hold your booking.');
   end if;
