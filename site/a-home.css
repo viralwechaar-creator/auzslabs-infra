@@ -620,3 +620,20 @@ html body.a-home main.content .ah-ai .ah-ai-note{display:block!important;margin:
 @media (min-width:700px){.ah-ai-logos{gap:44px!important}.ah-ai-logos span{width:38px!important;height:38px!important}}
 html body.a-home main.content .ah-ai .ah-ai-btn{background:#0a0a0a!important;color:#fff!important;border:1px solid #0a0a0a!important;min-height:38px!important;padding:0 16px!important;font:500 14px/1 'Instrument Sans',Inter,system-ui,sans-serif!important;letter-spacing:-.005em!important;text-transform:none!important;text-decoration:none!important}
 @media (min-width:700px){html body.a-home main.content .ah-ai .ah-ai-btn{min-height:42px!important;padding:0 20px!important;font-size:15px!important}}
+/* footer: the white page ends in a rounded edge over the dark footer */
+html body.a-home main.content{background:#121212}
+html body.a-home .ah{border-radius:0 0 clamp(24px,6vw,44px) clamp(24px,6vw,44px)!important;padding-bottom:clamp(8px,2vw,20px)}
+/* footer: dark and flat, like the reference (the white page above ends in the rounded edge) */
+html body.a-home .ftwrap{background:#121212!important;border-radius:0!important;margin-top:0!important}
+html body.a-home .ftwrap footer.auz-footer{background:transparent!important;border:0!important;border-radius:0!important;color:#f4f4f4!important;width:100%!important;max-width:1180px;padding:clamp(20px,4vw,40px) var(--pad,16px) 0!important}
+html body.a-home .ftwrap footer.auz-footer .auz-footer-about{color:#9a9a9a!important}
+html body.a-home .ftwrap footer.auz-footer .col>.lbl,html body.a-home .ftwrap footer.auz-footer .auz-footer-email>span{color:#8a8a8a!important;font-weight:500!important}
+html body.a-home .ftwrap footer.auz-footer .col a{color:#f4f4f4!important;font-size:15px!important;padding:5px 0!important}
+html body.a-home .ftwrap footer.auz-footer .col a:hover{color:#fff!important}
+html body.a-home .auz-footer-social a,html body.a-home .auz-footer-top{background:#242424!important;color:#f4f4f4!important}
+html body.a-home .auz-footer-social a:hover,html body.a-home .auz-footer-top:hover{background:#333!important}
+html body.a-home .auz-footer .auz-footer-email a,html body.a-home .auz-footer .auz-footer-email{background:#1c1c1c!important;border-color:#2e2e2e!important;color:#f4f4f4!important}
+html body.a-home .auz-footer .auz-footer-email svg{background:#fff!important;color:#111!important}
+html body.a-home .ftwrap footer.auz-footer .fin{border-top-color:#2a2a2a!important;color:#8a8a8a!important}
+html body.a-home .ftwrap footer.auz-footer .fin a{color:#bdbdbd!important}
+html body.a-home .ftwrap footer.auz-footer .ftbrand img,html body.a-home .ft-logo img{filter:invert(1) brightness(1.2)}
