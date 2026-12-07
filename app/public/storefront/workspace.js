@@ -1682,7 +1682,7 @@ function bookingsPage() {
   const dep = canWrite() ? '<details class="panel" style="margin-top:16px"><summary class="panel-title"><h2>Booking deposits</h2></summary><div class="panel-body" data-bset="1"><div class="field-grid"><label>Salon appointments' + rawSel('data-smode="salon"', (bs.salon || {}).mode) + '</label><label>Amount or percent' + num('data-sval="salon"', (bs.salon || {}).value) + '</label>' +
     '<label>Dance trial classes' + rawSel('data-smode="dance"', (bs.dance || {}).mode) + '</label><label>Amount or percent' + num('data-sval="dance"', (bs.dance || {}).value) + '</label></div>' +
     '<p class="compact-copy">' + (bs.cardsReady ? 'Visitors pay the deposit by card, UPI or net banking when they book. The money goes straight to your Razorpay account. Pick a rule for each business type, then change any single service or class below.' : 'Connect your Razorpay account in Online store, Payments to take deposits.') + '</p>' +
-    (itemRows.length ? table(['Service or class', 'Price', 'Type', 'Deposit rule', 'Amount or percent'], itemRows) : '') + button('Save deposit rules', 'booking-settings-save', 'primary') + '</div></details>') : '';
+    (itemRows.length ? table(['Service or class', 'Price', 'Type', 'Deposit rule', 'Amount or percent'], itemRows) : '') + button('Save deposit rules', 'booking-settings-save', 'primary') + '</div></details>' : '';
   return head('Bookings', 'Appointments and trial classes from your website, in one place. Confirm, finish or cancel them here.', '') + filt + panel('', table(['Customer', 'What', 'When', 'Status', ''], rows, '<p class="empty">No bookings yet. They appear here when a visitor books from your website.</p>')) + dep;
 }
 function membershipsPage() {
