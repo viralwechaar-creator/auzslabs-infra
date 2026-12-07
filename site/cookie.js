@@ -60,7 +60,7 @@
       '#cookieBar button:hover{background:rgba(255,255,255,.08)}#cookieBar button.cb-y{background:#fff;color:#0b0b0c;border-color:#fff}#cookieBar button.cb-y:hover{background:#e9e9ea}' +
       '#cookieBar button:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
       '@keyframes cbPop{0%{opacity:0;transform:translateY(22px) scale(.82)}60%{opacity:1;transform:translateY(-3px) scale(1.02)}100%{opacity:1;transform:none}}' +
-      '@media (min-width:861px){#cookieBar{left:24px;right:auto;bottom:24px;margin:0}}' +
+      '@media (min-width:861px){#cookieBar{left:0;right:0;bottom:28px;margin:0 auto;width:fit-content;max-width:calc(100vw - 48px);display:flex;align-items:center;gap:32px;padding:10px 10px 10px 30px;border-radius:999px;font-size:16px}#cookieBar p{margin:0;white-space:nowrap}#cookieBar .cb-r{gap:10px}#cookieBar .cb-r .cb-y{order:-1}#cookieBar button{flex:none;min-height:46px;padding:0 24px;font-size:15px}}' +
       '@media (max-width:860px){#cookieBar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}' +
       '@media (prefers-reduced-motion:reduce){#cookieBar{animation:none}}';
     document.head.appendChild(css);
