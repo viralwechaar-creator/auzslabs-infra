@@ -708,3 +708,10 @@ html body.a-home main.content .ah-steps-l p{margin:6px 0 0!important;font-size:1
   .ah-trustband .ah-trust .sid i{width:96px!important}.ah-trustband .ah-trust .salon i{width:60px!important}.ah-trustband .ah-trust .ink i{width:80px!important}
   .ah-trustband .ah-trust .man em{font-size:30px!important}.ah-trustband .ah-trust .man small{font-size:9px!important}
 }
+/* trusted-by desktop: every set is centred in the same box, however wide its logos are */
+@media (min-width:861px){
+  html body.a-home main.content .ah-trustband .ah-trust{max-width:1080px;width:100%}
+  .ah-trustband .ah-trust-stage{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center}
+  .ah-trustband .ah-trust .grp{width:100%;justify-content:center!important;gap:clamp(32px,4.6vw,68px)!important;flex-wrap:nowrap}
+  .ah-trustband .ah-trust .l{flex:none}
+}
