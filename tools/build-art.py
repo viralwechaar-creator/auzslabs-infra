@@ -119,15 +119,16 @@ def _():
      'hw': '<div class="ar-hw"><div class="ar-dev"><i></i>Scanner</div><b></b><div class="ar-dev"><i></i>Printer</div><b></b><div class="ar-dev"><i></i>Drawer</div></div>',
      'studio': '<div class="ar-st"><span>Describe it</span><span>We scope it</span><span class="cur">We build it</span></div>',
     }
+    OUTC = {'web':'Sell online, under your own brand.','pos':'Bill every sale, at the counter or table.','crm':'Know every customer you have.','auto':'Stop chasing. It sends itself.','payroll':'Pay your team, correctly.','acct':'Books that always balance.','ind':'Set up for the way your trade works.','hw':'Connect the counter hardware.','studio':'Anything else, built for you.'}
     TONE = {'web':'pale','pos':'dark','crm':'white','auto':'pale','payroll':'white','acct':'dark','ind':'pale','hw':'white','studio':'dark'}
     cards = ''
     for n, (k, t, sm, feats, (ck, cl), (lu, ll), _sk) in enumerate(S):
         li = ''.join('<li>%s</li>' % f for f in feats)
         cards += ('<article class="bc t-%s rv" id="slab-%s" data-k="%s" data-c="%s"><div class="bc-top"><i class="bc-n">%02d</i><button type="button" class="bc-add" data-k="%s" aria-pressed="false"><span>Add</span><em>+</em></button></div>'
                   '<div class="bc-art" aria-hidden="true">%s</div>'
-                  '<h2>%s</h2><p class="bc-s">%s</p>'
+                  '<p class="bc-o">%s</p><h2>%s</h2><p class="bc-s">%s</p>'
                   '<details class="bc-d"><summary>What you get</summary><ul>%s</ul></details>'
-                  '<a class="bc-l" href="%s">%s &rarr;</a></article>') % (TONE[k], k, k, ck, n + 1, k, ART[k], t, sm, li, lu, ll)
+                  '<a class="bc-l" href="%s">%s &rarr;</a></article>') % (TONE[k], k, k, ck, n + 1, k, ART[k], OUTC[k], t, sm, li, lu, ll)
     body = ('<div class="bp">'
       '<header class="bp-hero"><div class="bp-dots" aria-hidden="true"></div>'
       '<div class="bp-chips" aria-hidden="true"><span style="--i:0">Website</span><span style="--i:1">POS</span><span style="--i:2">CRM</span><span style="--i:3">Payroll</span><span style="--i:4">Accounts</span><span style="--i:5">Hardware</span></div>'
