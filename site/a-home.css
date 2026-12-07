@@ -623,3 +623,13 @@ html body.a-home main.content .ah-ai .ah-ai-btn{background:#0a0a0a!important;col
 /* footer: the white page ends in a rounded edge over the dark footer */
 html body.a-home main.content{background:#121212}
 html body.a-home .ah{border-radius:0 0 clamp(24px,6vw,44px) clamp(24px,6vw,44px)!important;padding-bottom:clamp(8px,2vw,20px)}
+
+/* how it works */
+.ah-steps{position:relative;z-index:1;background:#fff;padding:clamp(36px,6vw,64px) var(--pad) calc(var(--home-panel-curve) + clamp(28px,4vw,48px))}
+html body.a-home main.content .ah-steps .ah-steps-t{max-width:1040px;margin:0 auto clamp(18px,3vw,30px)!important;font:500 12px/1 'Space Mono',ui-monospace,monospace!important;letter-spacing:.16em!important;text-transform:uppercase!important;color:#8a8a8a!important;text-align:left}
+.ah-steps-l{list-style:none;margin:0 auto;padding:0;max-width:1040px;display:grid;gap:0}
+.ah-steps-l li{display:grid;grid-template-columns:44px 1fr;column-gap:12px;padding:20px 0;border-top:1px solid #e6e6e6}
+.ah-steps-l .n{grid-row:1/3;font:500 12px/1.6 'Space Mono',ui-monospace,monospace;letter-spacing:.1em;color:#8a8a8a}
+html body.a-home main.content .ah-steps-l b{display:block;font:500 clamp(20px,5.4vw,26px)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#0a0a0a}
+html body.a-home main.content .ah-steps-l p{margin:6px 0 0!important;font-size:14px!important;line-height:1.55!important;color:#6e6e6e!important;max-width:46ch}
+@media (min-width:860px){.ah-steps-l{grid-template-columns:repeat(3,1fr);column-gap:36px}.ah-steps-l li{grid-template-columns:1fr;padding:22px 0 0}.ah-steps-l .n{grid-row:auto;margin-bottom:14px}}
