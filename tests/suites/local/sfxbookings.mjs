@@ -49,6 +49,22 @@ export default async function run({ browser, stack }) {
     assert(/Bookings/.test(t) && /BK Salon/.test(t) && /BK Dancer/.test(t), t.slice(0, 300));
     assert(errs.length === 0, errs.join(' | '));
   });
+  await s.check('Customers are messaged when a booking is confirmed or cancelled (salon and dance), once each', async () => {
+    await q("insert into wa_tenant_settings (tenant_id, enabled) values ($1, true) on conflict (tenant_id) do update set enabled = true", [tid]);
+    await q("delete from wa_outbox where tenant_id=$1", [tid]);
+    const b2 = (await q("insert into bookings (tenant_id, customer_name, customer_phone, date, time) values ($1,'BK Msg','9990000011', current_date+2, '10:00') returning id", [tid]))[0].id;
+    await q("update bookings set status='confirmed' where id=$1", [b2]); await q("update bookings set status='cancelled' where id=$1", [b2]); await q("update bookings set status='cancelled' where id=$1", [b2]);
+    const st2 = (await q("insert into dance_students (tenant_id, name, phone) values ($1,'BK Msg Dancer','9990000012') returning id", [tid]))[0].id;
+    const e2 = (await q("insert into dance_enrollments (tenant_id, student_id, batch_id, status, trial, trial_date, trial_followup_status) values ($1,$2,$3,'trial',true,current_date+2,'pending') returning id", [tid, st2, ba]))[0].id;
+    await q("update dance_enrollments set trial_followup_status='contacted' where id=$1", [e2]);
+    await q("update dance_enrollments set status='cancelled', trial_followup_status='declined' where id=$1", [e2]);
+    const rows = await q("select template, to_phone, params from wa_outbox where tenant_id=$1 order by created_at", [tid]);
+    const c = (t, ph) => rows.filter((r) => r.template === t && r.to_phone.endsWith(ph)).length;
+    assert(c('booking_confirmed', '9990000011') === 1 && c('booking_cancelled', '9990000011') === 1, JSON.stringify(rows.map((r) => [r.template, r.to_phone])));
+    assert(c('booking_confirmed', '9990000012') === 1 && c('booking_cancelled', '9990000012') === 1, JSON.stringify(rows.map((r) => [r.template, r.to_phone])));
+    const d = rows.find((r) => r.template === 'booking_confirmed' && r.to_phone.endsWith('9990000012'));
+    assert(d.params[0] === 'BK Msg Dancer' && d.params.length === 4, JSON.stringify(d.params));
+  }, 'critical');
   await ctx.close();
   return s.done();
 }
