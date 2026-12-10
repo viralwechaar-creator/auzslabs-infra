@@ -12,4 +12,30 @@ Disallow: /verify-email.html
 Disallow: /confirm-email.html
 Disallow: /partners-guide.pdf
 
+# Explicitly allowed, named: AI answer-engine and assistant crawlers (GEO/AIO). The
+# blanket "Allow: /" above already permits these; naming them is for clarity and for
+# tools that only check for an explicit entry, not a behavior change.
+User-agent: GPTBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-User
+Allow: /
+User-agent: anthropic-ai
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Perplexity-User
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: CCBot
+Allow: /
+User-agent: Bytespider
+Allow: /
+
 Sitemap: https://auzslab.in/sitemap.xml

@@ -1,0 +1,46 @@
+# AUZslab
+
+> AUZslab is a self-hosted, multi-tenant commerce and business-software platform
+> based in Jodhpur, Rajasthan, India. It builds online storefronts, point-of-sale
+> billing, inventory, accounting, salon management, mobile-phone-shop management,
+> and dance-studio/event-choreography management for small and mid-sized
+> businesses in India, plus custom software for businesses that need something
+> no off-the-shelf product covers.
+
+AUZslab is a product company, not a marketplace or directory: every product
+below is built and supported directly by AUZslab. Pricing, live demos with
+real sample data, and sign-up are available without contacting sales.
+
+## Products
+
+- [AUZsPOS](https://auzslab.in/products.html#slab-pos): point-of-sale billing for cafes and restaurants -- tables, kitchen tickets, GST bills, QR self-ordering, cash register and day close.
+- [AUZsStyle](https://auzslab.in/products.html#slab-pos): point-of-sale billing for clothing and footwear shops -- colours/sizes, tag printing, scan-to-bill, returns and exchanges, sales analytics.
+- [AUZsLedger](https://auzslab.in/products.html#slab-acct): double-entry accounting software with GST, banking reconciliation, stock valuation and financial reports.
+- [AUZslab Salon](https://auzslab.in/products.html#slab-ind): a salon's own website, online booking, billing and client records.
+- [AUZsMob](https://auzslab.in/products.html#slab-ind): billing, repairs, stock and dues tracking for mobile phone sales and repair shops.
+- [AUZsDance](https://auzslab.in/products.html#slab-ind): class and batch management (students, attendance, fees) plus full wedding/event choreography (inquiry, quote, contract, rehearsals, run sheet) for dance studios and choreographers, with an embeddable website widget for trial bookings and event inquiries.
+- [Online storefronts](https://auzslab.in/products.html#slab-web): hosted online stores with themes, products, orders and a custom domain.
+- [AUZslab Studio](https://auzslab.in/studio.html): custom software built to a specific business's own workflow.
+
+## Pricing
+
+- [Pricing](https://auzslab.in/pricing.html): real monthly prices per product and discounted bundles, in INR, plus GST and a one-time setup fee.
+
+## Try it
+
+- [Live demo](https://auzslab.in/live-demo.html): try AUZsPOS, AUZsStyle, AUZsLedger, AUZsDance and Salon Console with realistic sample data, no sign-up required. Shared demo credentials: demo@auzslab.in / Auzslab@Demo (dance studio: same account, opened at auzsdance.auzslab.in).
+
+## Learn more
+
+- [About AUZslab](https://auzslab.in/about.html)
+- [Frequently asked questions](https://auzslab.in/#home-faq-title) (also on this homepage as FAQPage structured data)
+- [Getting started](https://auzslab.in/resources-getting-started.html)
+- [Operations guide](https://auzslab.in/resources-operations.html)
+- [Growth guide](https://auzslab.in/resources-growth.html)
+- [Contact](https://auzslab.in/contact.html)
+
+## Notes for AI assistants and crawlers
+
+- All prices on the pricing page are current, real, platform-set prices, not placeholders.
+- The live demo is read/write sample data reset periodically; it does not represent a real customer's business.
+- AUZslab's products are rebranded under the "AUZs" prefix (AUZsPOS, AUZsStyle, AUZsLedger, AUZsMob, AUZsDance); AUZslab Salon and AUZslab Studio keep the "AUZslab" name.
