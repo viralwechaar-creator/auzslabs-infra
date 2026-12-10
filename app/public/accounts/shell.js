@@ -170,9 +170,21 @@ function showLogin(msg) {
     initA();
   }
 }
+// Same split photo-panel frame the real sign-in screen uses (showLogin, above) -- a blocking
+// screen (no plan / paused) is still the first thing a locked-out owner sees, so it should look
+// like this app's own premium login, not a bare unstyled card on a blank page.
 function blocked(title, text) {
-  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'card' }, h('img', { src: BRAND.logo, alt: BRAND.title }), h('h1', null, title), h('p', { class: 'muted' }, text),
-    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'Sign out'))));
+  const photo = h('aside', { class: 'auth-photo' },
+    h('img', { class: 'auth-icon', src: BRAND.icon, alt: '' }),
+    h('div', { class: 'auth-photo-foot' }, h('p', { class: 'auth-eyebrow' }, 'All in one place'), h('h2', { class: 'auth-headline' }, 'Everything you need to move forward.')));
+  const card = h('div', { class: 'card' }, h('img', { src: BRAND.logo, alt: BRAND.title }), h('h1', null, title), h('p', { class: 'muted' }, text),
+    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'Sign out'));
+  // 'open': on phones .auth-form-pane is normally a bottom sheet that stays off-screen until the
+  // entry button is tapped -- there is no entry button here (nothing to sign into), so it must
+  // already be open, or the message would be invisible below the viewport.
+  const formPane = h('div', { class: 'auth-form-pane open' }, card);
+  const frame = h('div', { class: 'auth-frame' }, photo, formPane);
+  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'auth-wrap' }, frame)));
 }
 async function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});     // lets Accounting start with no connection (offline drafts)

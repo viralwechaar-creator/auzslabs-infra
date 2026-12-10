@@ -152,9 +152,21 @@ function showLogin(msg) {
     initA();
   }
 }
+// Same split photo-panel frame the real sign-in screen uses (showLogin, above) -- a blocking
+// screen (no plan / paused) is still the first thing a locked-out owner sees, so it should look
+// like this app's own premium login, not a bare unstyled card on a blank page.
 function blocked(title, text) {
-  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Mob')), h('h1', null, title), h('p', { class: 'muted' }, text),
-    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('signOut')))));
+  const photo = h('aside', { class: 'auth-photo' },
+    h('img', { class: 'auth-icon', src: '/icon-mob.svg', alt: '' }),
+    h('div', { class: 'auth-photo-foot' }, h('p', { class: 'auth-eyebrow' }, 'All in one place'), h('h2', { class: 'auth-headline' }, 'Everything you need to move forward.')));
+  const card = h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Mob')), h('h1', null, title), h('p', { class: 'muted' }, text),
+    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('signOut')));
+  // 'open': on phones .auth-form-pane is normally a bottom sheet that stays off-screen until the
+  // entry button is tapped -- there is no entry button here (nothing to sign into), so it must
+  // already be open, or the message would be invisible below the viewport.
+  const formPane = h('div', { class: 'auth-form-pane open' }, card);
+  const frame = h('div', { class: 'auth-frame' }, photo, formPane);
+  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'auth-wrap' }, frame)));
 }
 // Offline-first needs the app itself to open with no internet: install the shared service worker from AUZsMob too
 // (it used to be registered only by the POS, so a phone that never opened the POS could not start AUZsMob offline).
