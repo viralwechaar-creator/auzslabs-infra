@@ -187,6 +187,7 @@ async function boot() {
   }
   const slug = window.TENANT_SLUG;
   if (slug && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in). Sign in at your own business link.'); }
+  if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'Your subscription is paused. Contact the AUZslab team to restore access.');
   const fOn = (k) => (dash.features || {})[k] === true && (dash.enabled_features || {})[k] !== false;
   if (!(SCANAPP ? fOn('accounting') || fOn('scan') : fOn('accounting'))) return blocked('Accounting is not enabled', 'AUZslab Accounting is not part of this business’s plan. You can request it from your account page, or ask the AUZslab team.');
   S.user = { email: dash.my_email, role: dash.my_role }; S.dash = dash;

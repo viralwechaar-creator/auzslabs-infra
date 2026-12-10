@@ -155,6 +155,7 @@ export async function boot(onReady) {
   try { dash = await api('my_dashboard'); } catch (e) { if (e.status === 401) return showLogin('Your session ended. Please sign in again.'); return blocked('Could not load', e.message); }
   const slug = window.TENANT_SLUG;
   if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
+  if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'Your subscription is paused. Contact the AUZslab team to restore access.');
   if (!(dash.features || {}).storefront || (dash.enabled_features || {}).storefront === false) {
     return blocked('AUZslab storefront is not switched on', 'Ask AUZslab to switch on the storefront platform for this business, then reload this page.');
   }

@@ -188,6 +188,7 @@ async function boot() {
     dash = await api('my_dashboard');
     const slug = window.TENANT_SLUG;
     if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
+    if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'Your subscription is paused. Contact the AUZslab team to restore access.');
     if (!(dash.features || {}).style || (dash.enabled_features || {}).style === false) return blocked('AUZsStyle', 'AUZsStyle is not part of your plan. Ask us to add it.');
     ctx = await api('sty_context');
     LS.set(ck, { dash, ctx });

@@ -169,6 +169,7 @@ async function boot() {
   try { dash = await api('my_dashboard'); } catch (e) { if (e.status === 401) return showLogin('Your session ended. Please sign in again.'); return blocked('Could not load', e.message); }
   const slug = window.TENANT_SLUG;
   if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
+  if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'Your subscription is paused. Contact the AUZslab team to restore access.');
   if (!(dash.features || {}).mobile || (dash.enabled_features || {}).mobile === false) return blocked(t('appName'), t('errNotEnabled'));
   S.user = { email: dash.my_email, role: dash.my_role, id: session.user.id }; S.dash = dash;
   let ctx;

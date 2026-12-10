@@ -188,6 +188,8 @@ export const RPC = {
   admin_reset_client_password: { params: ['p_tenant_id'], auth: true },
   admin_set_tenant_caps: { params: ['p_tenant_id', 'p_caps'], jsonb: ['p_caps'], auth: true },
   admin_set_tenant_features: { params: ['p_tenant_id', 'p_features'], jsonb: ['p_features'], auth: true },
+  // Pause/resume a client's whole access (db/529) -- a pure flag, enforced server-side in lib/guards.js, not just hidden in the UI.
+  admin_set_tenant_suspended: { params: ['p_tenant_id', 'p_suspended', 'p_reason'], auth: true },
   mark_client_delivered: { params: ['p_tenant_id'], auth: true },
   delete_client: { params: ['p_tenant_id'], auth: true },
   admin_system_stats: { params: [], auth: true },

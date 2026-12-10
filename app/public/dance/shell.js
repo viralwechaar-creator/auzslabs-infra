@@ -100,6 +100,7 @@ async function boot() {
   }
   const slug = window.TENANT_SLUG;
   if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
+  if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'Your subscription is paused. Contact the AUZslab team to restore access.');
   if (!(dash.features || {}).dance || (dash.enabled_features || {}).dance === false) return blocked('AUZsDance', 'AUZsDance is not part of your plan. Ask us to add it.');
   S.dash = dash; S.user = { email: dash.my_email, role: dash.my_role };
   try { S.ctx = await api('dance_context'); S.perms = S.ctx.perms || {}; } catch (e) { return blocked('Could not open AUZsDance', e.message); }
