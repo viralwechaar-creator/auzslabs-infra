@@ -1,6 +1,7 @@
 import { WebSocketServer } from 'ws';
 import pg from 'pg';
 import { verifyToken, onSessionRevoked } from './auth.js';
+import { allowedOrigin } from './lib/http.js';
 
 // Replaces Supabase Realtime's postgres_changes: the client's shim just
 // needs "something in table X changed for my tenant" to trigger its own
@@ -16,14 +17,17 @@ import { verifyToken, onSessionRevoked } from './auth.js';
 let wsOpen = 0;
 export const wsCount = () => wsOpen;
 export function startRealtime(server, { onPushEvent }) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, handleProtocols: (ps) => { for (const p of ps) if (String(p).startsWith('auz.')) return p; return false; } });
   const clientsByTenant = new Map(); // tenant_id -> Set<ws>
   const clientsByJti = new Map(); // jti -> Set<ws> -- lets a revoked session's own live socket be closed immediately, not just left to die on its own
 
   server.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url, 'http://internal');
     if (url.pathname !== '/ws') { socket.destroy(); return; }
-    const token = url.searchParams.get('token');
+    // only our own sites (or non-browser clients with no Origin) may open a live connection
+    if (req.headers.origin && !allowedOrigin(req.headers.origin)) { socket.destroy(); return; }
+    const proto = String(req.headers['sec-websocket-protocol'] || '').split(',').map((x) => x.trim()).find((x) => x.startsWith('auz.'));
+    const token = proto ? proto.slice(4) : url.searchParams.get('token'); // the address form is kept so an older cached app keeps working
     const user = token ? verifyToken(token) : null;
     const tenantId = user?.app_metadata?.tenant_id;
     if (!tenantId) { socket.destroy(); return; }

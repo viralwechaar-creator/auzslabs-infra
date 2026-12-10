@@ -19,7 +19,7 @@ function studentSheet(existing, onSaved) {
     field('Name', name), h('div', { class: 'two' }, field('Phone', phone), field('Email', email)),
     h('div', { class: 'two' }, field('Date of birth', dob), field('Gender', gender)), field('Experience level', level),
     banner('info', 'info', 'Fill in parent/guardian and emergency contact details, especially for students under 18.'), guardianBox,
-    consent.querySelector('input'), consent, field('Notes', notes));
+    consent, field('Notes', notes));
   sheet({
     title: existing ? 'Edit student' : 'New student', closeLabel: 'Cancel',
     body,
@@ -29,7 +29,7 @@ function studentSheet(existing, onSaved) {
         id: s.id, name: name.value, phone: phone.value, email: email.value, dob: dob.value, gender: gender.value,
         experienceLevel: level.value, parentName: parentName.value, parentPhone: parentPhone.value,
         emergencyContactName: emName.value, emergencyContactPhone: emPhone.value,
-        consentMedia: consent.querySelector('input').checked, notes: notes.value,
+        consentMedia: !!(consent.querySelector('input') || {}).checked, notes: notes.value,
       } });
       toast('Student saved'); close(); onSaved && onSaved(r);
     } }],
@@ -48,13 +48,14 @@ page('students', {
       clear(list).append(h('div', { class: 'skel', style: { height: '200px' } }));
       try {
         const rows = await api('dance_list_students', { p: { q } });
-        clear(list).append(dataView([
+        const enrolledN = rows.filter((r) => r.activeEnrollments > 0).length;
+        clear(list).append(q ? null : figStrip([{ label: 'Students', value: rows.length }, { label: 'In a class', value: enrolledN }, { label: 'Not in any class', value: rows.length - enrolledN, hint: rows.length - enrolledN ? 'follow up' : '' }]), dataView([
           { label: 'Name', title: true, key: 'name' },
           { label: 'Phone', sub: true, key: 'phone' },
           { label: 'Level', render: (r) => r.experienceLevel ? cap1(r.experienceLevel) : '' },
           { label: 'Enrolled', value: true, render: (r) => r.activeEnrollments },
           { label: '', badge: true, render: (r) => r.active ? null : badge('Inactive', 'gray') },
-        ], rows, { onRow: (r) => go('students/' + r.id) }));
+        ], rows, { onRow: (r) => go('students/' + r.id), people: true }));
       } catch (e) { clear(list).append(empty('alert', 'Could not load', e.message)); }
     }
     load('');
@@ -65,7 +66,7 @@ async function renderDetail(v) {
   v.header({ title: 'Student', back: 'students' });
   let d;
   try { d = await api('dance_student_detail', { p_id: id }); } catch (e) { clear(v.root).append(empty('alert', 'Could not load', e.message)); return; }
-  v.header({ title: d.name, actions: [{ label: 'Edit', icon: 'edit', run: () => studentSheet(d, () => v.refresh()) }] });
+  v.header({ title: d.name, actions: [can('dance_front') ? { label: 'Add to a batch', icon: 'plus', primary: true, run: () => addToBatchSheet(d, () => v.refresh()) } : null, { label: 'Edit', icon: 'edit', run: () => studentSheet(d, () => v.refresh()) }].filter(Boolean) });
   clear(v.root).append(
     h('div', { class: 'card' },
       h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, d.isMinor ? badge('Minor', 'orange') : null, d.active ? badge('Active', 'green') : badge('Inactive', 'gray'), d.consentMedia ? badge('Media consent given') : badge('No media consent', 'gray')),
@@ -125,6 +126,25 @@ page('instructors', {
       { label: 'Contact', sub: true, render: (r) => [r.phone, r.email].filter(Boolean).join(' · ') },
       { label: 'Batches', value: true, key: 'batches' },
       { label: '', badge: true, render: (r) => r.active ? null : badge('Inactive', 'gray') },
-    ], rows, { onRow: can('dance_manage') ? (r) => instructorSheet(r, () => v.refresh()) : null }));
+    ], rows, { onRow: can('dance_manage') ? (r) => instructorSheet(r, () => v.refresh()) : null, people: true }));
   },
 });
+
+// Put this student into a batch, with their own fee if it differs from the batch price.
+async function addToBatchSheet(student, onSaved) {
+  let batches;
+  try { batches = await api('dance_list_batches', { p: {} }); } catch (e) { fail(e); return; }
+  const taken = new Set((student.enrollments || []).filter((e) => ['active', 'trial', 'waitlist', 'paused'].includes(e.status)).map((e) => e.batchId));
+  const open = batches.filter((b) => b.status !== 'completed' && b.status !== 'cancelled' && !taken.has(b.id));
+  if (!open.length) { toast('No other batches available for this student', { err: true }); return; }
+  const batch = selectEl([['', 'Pick a batch'], ...open.map((b) => [b.id, b.name + ' (' + b.enrolled + '/' + b.capacity + ')'])], '');
+  const fee = input({ type: 'number', placeholder: 'Fee for this student (optional)' });
+  const note = input({ placeholder: 'Fee note (optional)' });
+  sheet({ title: 'Add ' + student.name + ' to a batch', closeLabel: 'Cancel',
+    body: h('div', { class: 'grid', style: { gap: '10px' } }, field('Batch', batch), field('Fee for this student', fee, 'Leave empty to charge the batch fee.'), field('Fee note', note)),
+    actions: [{ label: 'Add to batch', primary: true, onclick: async (close) => {
+      if (!batch.value) { toast('Pick a batch', { err: true }); return false; }
+      const r = await api('dance_enroll', { p: { batchId: batch.value, items: [{ studentId: student.id, fee: fee.value !== '' ? fee.value : undefined, feeNote: note.value || undefined }] } });
+      toast(r.waitlisted ? 'Batch is full: added to the waitlist' : 'Added to the batch'); close(); onSaved && onSaved();
+    } }] });
+}

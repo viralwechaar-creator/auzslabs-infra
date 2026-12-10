@@ -19,7 +19,7 @@ page('bills', {
       clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: r.status === 'void' ? 'x' : 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''),
         sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
-        value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? t('Due') + ' ' + inr(r.total - r.paid) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : ''),
+        value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? h('span', { class: 'duehl' }, t('Short') + ' ' + inr(r.total - r.paid) + ' · ' + t('paid') + ' ' + inr(r.paid)) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : payLabel(r)),
         chevron: !r.waiting, onclick: () => (r.waiting ? toast(t('This bill is saved on this device and will be sent when the connection is back.')) : billSheet(r.id, load)) })) : [empty('tag', t('No bills'), t('Bills show here as you sell.'))]));
     }
     async function loadQuotes() {
@@ -88,6 +88,14 @@ page('bills', {
     load();
   },
 });
+// Payment methods of a bill as short text for its card, e.g. "Cash 500 + UPI 700" (follows a payment-mode correction).
+function payLabel(r) {
+  const L = { cash: 'Cash', upi: 'UPI', card: 'Card', exchange: 'Exchange', credit: 'Store credit' };
+  const by = {}; (r.payments || []).forEach((p) => { by[p.mode] = (by[p.mode] || 0) + Number(p.amount || 0); });
+  const parts = Object.entries(by).filter(([, a]) => a > 0);
+  if (!parts.length) return '';
+  return parts.length === 1 ? t(L[parts[0][0]] || parts[0][0]) : parts.map(([m, a]) => t(L[m] || m) + ' ' + inr(a, 0)).join(' + ');
+}
 // Deliberately does not duplicate sty_sell's pricing/stock/tax logic: this just drops the quote's items into a
 // normal Sell cart and sends the cashier there -- the actual sale still goes through the one real sty_sell path.
 async function openQuoteInSell(quoteId) {
@@ -152,14 +160,18 @@ function correctPaymentSheet(sale, done) {
   const MODES = ALL.filter(([m]) => m === 'cash' || m === 'upi' || m === 'card' || present.has(m));
   const start = {}; MODES.forEach(([m]) => start[m] = 0);
   (sale.payments || []).forEach((p) => { start[p.mode] = r2((start[p.mode] || 0) + N(p.amount)); });
-  const origTotal = r2((sale.payments || []).reduce((a, p) => a + N(p.amount), 0));
+  const origSum = r2((sale.payments || []).reduce((a, p) => a + N(p.amount), 0));
+  const otherPaid = Math.max(0, r2(N(sale.paid) - origSum));   // e.g. loyalty points already counted
+  const maxPay = r2(N(sale.total) - otherPaid);
   const pay = { ...start };
   const rows = h('div', { class: 'grid' }), sum = h('div', { class: 'tot2' }); const inputs = {};
   const sumNow = () => MODES.reduce((a, [m]) => a + (pay[m] || 0), 0);
   const upd = () => {
-    const s2 = r2(sumNow()), diff = r2(s2 - origTotal);
-    clear(sum).append(h('span', null, diff === 0 ? t('Matches the original total') : t('Must match the original total')), h('b', { class: 'num' + (diff === 0 ? '' : ' neg') }, inr(s2) + (diff === 0 ? '' : ' / ' + inr(origTotal))));
-    ok.disabled = diff !== 0;
+    const s2 = r2(sumNow()), short = r2(maxPay - s2);
+    const bad = short < -0.01 || (short > 0.01 && !sale.customer) || s2 <= 0;
+    clear(sum).append(h('span', null, short < -0.01 ? t('More than the bill total') : short > 0.01 ? (sale.customer ? t('Customer paid less: balance due') : t('Pick a customer on this bill to leave a balance')) : t('Matches the original total')),
+      h('b', { class: 'num' + (bad ? ' neg' : short > 0.01 ? ' dueamt' : '') }, short > 0.01 ? inr(short) : inr(s2) + (short < -0.01 ? ' / ' + inr(maxPay) : '')));
+    ok.disabled = bad;
   };
   MODES.forEach(([m, l]) => {
     const i = input({ type: 'number', value: pay[m] || '', mode: 'decimal', placeholder: '0', oninput: () => { pay[m] = N(i.value); upd(); } }); inputs[m] = i;
@@ -171,7 +183,7 @@ function correctPaymentSheet(sale, done) {
     sh.close(); toast(t('Payment method corrected')); done && done();
   } }, t('Save correction'));
   const sh = sheet({ title: t('Correct payment mode') + ' · ' + sale.number, body: h('div', { class: 'grid' },
-    h('div', { class: 'muted small' }, t('Fix which method(s) this bill is attributed to -- the corrected amounts must add up to the original total; the bill itself, its items and stock are unchanged.')),
+    h('div', { class: 'muted small' }, t('Fix which method(s) this bill is attributed to, or the amount the customer really paid. If it is less than the bill total, the rest is kept as a balance due on the customer. The bill, its items and stock are unchanged.')),
     rows, sum), actions: [] });
   sh.el.querySelector('.sheet-f') || sh.el.append(h('div', { class: 'sheet-f' }));
   sh.el.querySelector('.sheet-f').append(ok);

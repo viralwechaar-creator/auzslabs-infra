@@ -269,22 +269,22 @@ function moreSheet() {
   const brs = S.ctx.branches || [];
   const body = h('div', { class: 'grid' },
     h('div', { class: 'list' },
-      liRow({ icon: 'plus', title: t('Customer request'), chevron: true, onclick: () => { s.close(); requestSheet({}); } }),
-       liRow({ icon: 'cash', title: t('Shift'), chevron: true, onclick: () => { s.close(); shiftSheet(); } }),
-      liRow({ icon: 'print', title: t('Printers and label designs'), chevron: true, onclick: () => { s.close(); location.href = '/hw.html?from=style'; } }),
-      storefrontOn() ? liRow({ icon: 'storefront', title: t('Storefront dashboard'), chevron: true, onclick: () => { s.close(); location.href = window.auzAppUrl('/storefront.html'); } }) : null,
-      capOff('online_store') ? null : liRow({ icon: 'globe', title: t('Open my website'), chevron: true, onclick: () => { s.close(); window.open(billOrigin() + '/store.html', '_blank', 'noopener'); } })),
-    rest.length ? section(t('More'), h('div', { class: 'list' }, rest.map(([id, l, ic]) => liRow({ icon: ic, title: t(l), chevron: true, onclick: () => { s.close(); go(id); } })))) : null,
+      liRow({ icon: 'plus', tone: 'blue', noChev: true, title: t('Customer request'), onclick: () => { s.close(); requestSheet({}); } }),
+       liRow({ icon: 'cash', tone: 'green', noChev: true, title: t('Shift'), onclick: () => { s.close(); shiftSheet(); } }),
+      liRow({ icon: 'print', tone: 'orange', noChev: true, title: t('Printers and label designs'), onclick: () => { s.close(); location.href = '/hw.html?from=style'; } }),
+      storefrontOn() ? liRow({ icon: 'storefront', tone: 'purple', noChev: true, title: t('Storefront dashboard'), onclick: () => { s.close(); location.href = window.auzAppUrl('/storefront.html'); } }) : null,
+      capOff('online_store') ? null : liRow({ icon: 'globe', tone: 'blue', noChev: true, title: t('Open my website'), onclick: () => { s.close(); window.open(billOrigin() + '/store.html', '_blank', 'noopener'); } })),
+    rest.length ? section(t('More'), h('div', { class: 'list' }, rest.map(([id, l, ic]) => liRow({ icon: ic, tone: 'blue', noChev: true, title: t(l), onclick: () => { s.close(); go(id); } })))) : null,
     h('div', { class: 'list' },
-      brs.length > 1 ? liRow({ icon: 'building', tone: 'gray', title: t('Branches'), sub: branchName(), chevron: true, onclick: (e) => { s.close(); setTimeout(() => pickBranch($('.topbar .tt')), 50); } }) : null,
+      brs.length > 1 ? liRow({ icon: 'building', tone: 'gray', noChev: true, title: t('Branches'), sub: branchName(), onclick: (e) => { s.close(); setTimeout(() => pickBranch($('.topbar .tt')), 50); } }) : null,
       liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); s.close(); buildShell(); route_(); }) }),
       liRow({ icon: 'moon', tone: 'gray', title: t('Appearance'), badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v)) })),
     h('div', { class: 'list' }, liRow({ icon: 'user', tone: 'gray', title: S.user.email, sub: S.user.role }),
-      liRow({ icon: 'user', tone: 'gray', title: 'Plan & account', onclick: () => { s.close(); auzPlan.open(sb); } }),
-      liRow({ icon: 'book', tone: 'gray', title: t('User manual'), sub: t('Works offline, no internet needed'), onclick: () => { s.close(); manualSheet(); } }),
-      liRow({ icon: 'info', tone: 'gray', title: 'Help & report a problem', onclick: () => { s.close(); auzHelp.open(sb); } }),
-      S.user.role === 'owner' ? liRow({ icon: 'download', tone: 'gray', title: 'Backup, export or clear data', onclick: () => { s.close(); auzMyData(sb); } }) : null,
-      liRow({ icon: 'logout', tone: 'gray', title: t('Sign out'), onclick: signOut })));
+      liRow({ icon: 'user', tone: 'gray', title: 'Plan & account', noChev: true, onclick: () => { s.close(); auzPlan.open(sb); } }),
+      liRow({ icon: 'book', tone: 'gray', title: t('User manual'), noChev: true, sub: t('Works offline, no internet needed'), onclick: () => { s.close(); manualSheet(); } }),
+      liRow({ icon: 'info', tone: 'gray', title: 'Help & report a problem', noChev: true, onclick: () => { s.close(); auzHelp.open(sb); } }),
+      S.user.role === 'owner' ? liRow({ icon: 'download', tone: 'gray', title: 'Backup, export or clear data', noChev: true, onclick: () => { s.close(); auzMyData(sb); } }) : null,
+      liRow({ icon: 'logout', tone: 'red', noChev: true, title: t('Sign out'), onclick: signOut })));
   const s = sheet({ title: t('More'), closeLabel: t('Done'), body });
 }
 

@@ -7,6 +7,8 @@
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  try { if (localStorage.getItem('auz.cookie') === 'accept') gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-KQRQJFT0V0');
 </script>
@@ -96,7 +98,7 @@
 .ct-body .field label{color:#000000;font-weight:700}
 @media(max-width:899px){.ct-grid{grid-template-columns:1fr}.ct-win{margin:0;max-width:none}.ct-direct a{min-width:0;flex:1 1 200px}}
 </style>
-<link rel="stylesheet" href="u.css?v=212"><link rel="stylesheet" href="e.css?v=205"><link rel="stylesheet" href="x.css?v=201"><link rel="stylesheet" href="fluid.css?v=203"><link rel="stylesheet" href="c.css?v=209">
+<link rel="stylesheet" href="u.css?v=216"><link rel="stylesheet" href="e.css?v=205"><link rel="stylesheet" href="x.css?v=201"><link rel="stylesheet" href="fluid.css?v=203"><link rel="stylesheet" href="c.css?v=209">
 <meta name="theme-color" content="#eeeeee">
 <link rel="stylesheet" href="menu-old.css?v=202"><link rel="stylesheet" href="a.css?v=202"><link rel="stylesheet" href="a-contact.css?v=207"><link rel="stylesheet" href="a-footer.css?v=7"></head>
 <body class="mk-page a-dark a-contact">
@@ -232,12 +234,13 @@
 
   </main>
 </div>
-<script src="/sb-client.js?v=324"></script>
+<script src="/sb-client.js?v=325"></script>
 <script src="site.js?v=320"></script>
 <script>window.CFG = { url: 'https://api.auzslab.in', key: '' };</script>
 <script src="company.js"></script>
 <script src="ed.js?v=201" defer></script><script src="fold.js?v=201" defer></script><script src="u.js?v=201" defer></script>
 <script src="x.js?v=201" defer></script><script src="a.js?v=201" defer></script><script src="viewport-video.js" defer></script>
 <script src="header-previews.js?v=3" defer></script>
+<script src="/cookie.js?v=4" defer></script>
 </body>
 </html>

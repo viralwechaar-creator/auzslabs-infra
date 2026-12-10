@@ -118,7 +118,7 @@ async function api(fn, args) {
     try { r = await sb.rpc(fn, args || {}); } catch (e) { throw new Error(navigator.onLine === false ? 'You are offline. AUZsDance needs a connection to save.' : 'Could not reach the server. Check your connection and try again.'); }
     const { data, error } = r;
     if (error) {
-      const e = new Error(error.message || 'Something went wrong'); e.status = error.status;
+      console.error('[AUZsDance] ' + fn, error); const e = new Error(friendlyError({ message: error.message || 'Something went wrong' })); e.detail = error.message; e.status = error.status;
       if (error.status === 401 && !sessionExpiredShown && window.showLogin) { sessionExpiredShown = true; showLogin('Your session has expired. Please sign in again.'); }
       throw e;
     }
@@ -134,7 +134,16 @@ function toast(msg, o = {}) {
   document.body.append(toastEl);
   const el = toastEl; setTimeout(() => el.remove(), o.err ? 6000 : 2600);
 }
-const fail = (e) => { console.error(e); toast(e && e.message ? e.message : String(e), { err: true }); };
+// Business messages (written for people, like "Give the student a name") are shown as they are; anything that looks
+// like a code or database error is replaced by a plain sentence, and the detail stays in the console.
+function friendlyError(e) {
+  const m = String((e && e.message) || e || '');
+  if (/duplicate key|already exists/i.test(m)) return 'That already exists. Check the details and try again.';
+  if (/permission denied|not allowed|not authori[sz]ed|row-level security/i.test(m)) return 'You do not have permission to do that.';
+  if (/cannot read|undefined|is not a function|is not defined|typeerror|referenceerror|syntaxerror|violates|relation "|column "|function .*does not exist|invalid input syntax|null value|stack|timeout|ECONN|failed to fetch|networkerror|something went wrong on our side/i.test(m)) return 'Something went wrong on our side. Please try again in a moment. If it keeps happening, contact support.';
+  return m || 'Something went wrong. Please try again.';
+}
+const fail = (e) => { console.error(e); toast(friendlyError(e), { err: true }); };
 function trap(root, onEsc) {
   const key = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); onEsc(); }
@@ -241,10 +250,17 @@ function liRow(o) {
   const inner = [o.icon ? h('span', { class: 'tile ' + (o.tone || '') }, icon(o.icon, 18)) : null,
     h('div', { class: 'grow' }, h('div', { class: 't' }, o.title), o.sub ? h('div', { class: 's' }, o.sub) : null),
     o.value != null || o.valueSub ? h('div', { class: 'v' }, o.value != null ? h('div', { class: 't' }, o.value) : null, o.valueSub ? h('div', { class: 's' }, o.valueSub) : null) : null,
-    o.badge || null, o.right || null, o.onclick || o.chevron ? h('span', { class: 'chev' }, icon('chevR', 18)) : null];
+    o.badge || null, o.right || null, (o.onclick || o.chevron) && !o.noChev ? h('span', { class: 'chev' }, icon('chevR', 18)) : null];
   return o.onclick ? h('button', { class: 'li' + (o.sel ? ' sel' : ''), type: 'button', onclick: o.onclick }, inner) : h('div', { class: 'li' }, inner);
 }
 function section(title, ...kids) { return h('div', { class: 'sec' }, title ? h('div', { class: 'sec-h' }, typeof title === 'string' ? h('h3', null, title) : title) : null, ...kids); }
+// ---- list redesign helpers: monogram avatars and a ruled figures strip (same look as the dashboard) ----
+const _hue = (str) => { let n = 0; for (const ch of String(str || '')) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return n % 6; };
+function avatar(name, sz) { const w = String(name || '?').trim().split(/\s+/); const ini = ((w[0] || '')[0] || '?') + (w.length > 1 ? (w[w.length - 1][0] || '') : ''); return h('span', { class: 'av c' + _hue(name) + (sz ? ' ' + sz : ''), 'aria-hidden': 'true' }, ini.toUpperCase()); }
+function figStrip(items) {
+  return h('div', { class: 'dx-figs fs' }, items.filter(Boolean).map((f) => h(f.onclick ? 'button' : 'div', { class: 'dx-fig', type: f.onclick ? 'button' : undefined, onclick: f.onclick },
+    h('div', { class: 'dx-fl' }, f.label), h('div', { class: 'dx-fv num' }, f.value), f.hint ? h('div', { class: 'dx-fh' }, f.hint) : null)));
+}
 function dataView(columns, rows, o = {}) {
   if (!rows.length) return o.empty || empty('box', 'Nothing here yet', o.emptyText);
   const wrap = h('div');
@@ -255,11 +271,12 @@ function dataView(columns, rows, o = {}) {
       const cols = columns.filter((c) => !c.hideDesk);
       const thead = h('tr', null, cols.map((c) => h('th', { class: c.r ? 'r' : '' }, c.label)));
       const tbody = h('tbody', null, rows.map((r) => h('tr', { class: o.onRow ? 'click' : '', onclick: (e) => { if (!e.target.closest('input,button,a,select')) o.onRow && o.onRow(r); } },
-        cols.map((c) => h('td', { class: c.r ? 'r' : '' }, cellVal(c, r))))));
-      wrap.append(h('div', { class: 'card flush' }, h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, thead), tbody))));
+        cols.map((c) => h('td', { class: (c.r ? 'r' : '') + (c.title && o.people ? ' who' : '') }, c.title && o.people ? h('div', { class: 'who-i' }, avatar(r.name || r.clientName), h('span', null, cellVal(c, r))) : cellVal(c, r))))));
+      wrap.append(h('div', { class: 'dtbl' }, h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, thead), tbody))));
     } else {
       const T = columns.find((c) => c.title) || columns[0], Sb = columns.find((c) => c.sub), V = columns.find((c) => c.value), B = columns.find((c) => c.badge);
       wrap.append(h('div', { class: 'list' }, rows.map((r) => h(o.onRow ? 'button' : 'div', { class: 'li', type: o.onRow ? 'button' : null, onclick: o.onRow ? () => o.onRow(r) : null },
+        o.people ? avatar(r.name || r.clientName) : null,
         h('div', { class: 'grow' }, h('div', { class: 't' }, cellVal(T, r)), Sb ? h('div', { class: 's' }, cellVal(Sb, r)) : null),
         h('div', { class: 'v' }, V ? h('div', { class: 't' }, cellVal(V, r)) : null, B ? h('div', { style: { marginTop: '3px' } }, cellVal(B, r)) : null),
         o.onRow ? h('span', { class: 'chev' }, icon('chevR', 18)) : null))));

@@ -282,6 +282,15 @@
       async getSession() {
         return { data: { session } };
       },
+      // One login, several businesses (db/528): makes this business the one being worked in. The server ends the person's other sessions and
+      // returns a fresh token for this device; other tabs of this browser notice the new token and reload (see the storage listener below).
+      async switchBusiness(tenantId) {
+        const { data, error } = await request('/auth/switch-business', { method: 'POST', body: { tenant_id: tenantId } });
+        if (error) return { data: null, error };
+        session = { access_token: data.access_token, user: data.user };
+        saveSession(session);
+        return { data: { session }, error: null };
+      },
       async signInWithPassword({ email, password }) {
         const { data, error } = await request('/auth/login', { method: 'POST', body: { email, password }, auth: false });
         return applySignInResult(data, error);
@@ -410,6 +419,16 @@
         if (!error && data && data.access_token) { session = { access_token: data.access_token, user: data.user || session.user }; saveSession(session); }
       } catch {}
     }
+    // another tab of this browser switched business: this tab would be showing one business while the server works in another, so reload it
+    window.addEventListener('storage', (e) => {
+      if (e.key !== LS_KEY) return;
+      try {
+        const was = session && session.user && session.user.app_metadata && session.user.app_metadata.tenant_id;
+        const now = e.newValue ? JSON.parse(e.newValue) : null;
+        const to = now && now.user && now.user.app_metadata && now.user.app_metadata.tenant_id;
+        if (was && to && was !== to) location.reload();
+      } catch {}
+    });
     setInterval(silentRefresh, 6 * 60 * 60 * 1000);
     if (session) silentRefresh();
 
@@ -462,8 +481,8 @@
         on(_event, filter, cb) { handler = cb; wantedTable = filter?.table || null; return this; },
         subscribe() {
           if (!session?.access_token) return this;
-          const wsUrl = base.replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(session.access_token);
-          ws = new WebSocket(wsUrl);
+          const wsUrl = base.replace(/^http/, 'ws') + '/ws';
+          ws = new WebSocket(wsUrl, ['auz.' + session.access_token]); // the sign-in token travels as a subprotocol, not in the address (addresses end up in logs)
           ws.onmessage = (ev) => {
             try {
               const msg = JSON.parse(ev.data);

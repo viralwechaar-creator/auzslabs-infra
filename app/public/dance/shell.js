@@ -44,7 +44,8 @@ function showLogin(msg) {
   };
   btn.onclick = async (ev) => {
     ev.preventDefault(); btn.disabled = true; m.textContent = '';
-    const r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
+    let r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
+    if (window.auz2fa) r = await auz2fa.resolve(sb, r);
     btn.disabled = false;
     if (r.error) { m.style.color = 'var(--red)'; m.textContent = r.error.message; } else boot();
   };
@@ -53,8 +54,19 @@ function showLogin(msg) {
     e.value = 'demo@auzslab.in'; p.value = 'Auzslab@Demo';
     setTimeout(() => btn.onclick({ preventDefault: () => {} }), 30);
   }
+  const emailWrap = h('div', { style: { display: 'grid', gap: '10px' } }, e, p, forgot, btn);
+  const staffWrap = window.auzStaffPinForm ? auzStaffPinForm(sb, () => boot()) : h('div');
+  staffWrap.style.display = 'none';
+  const bE = h('button', { type: 'button', 'aria-selected': 'true' }, 'Email'), bS = h('button', { type: 'button', 'aria-selected': 'false' }, 'Staff');
+  const setM = (w) => { emailWrap.style.display = w === 'email' ? 'grid' : 'none'; staffWrap.style.display = w === 'staff' ? 'grid' : 'none'; bE.setAttribute('aria-selected', String(w === 'email')); bS.setAttribute('aria-selected', String(w === 'staff')); m.textContent = ''; };
+  bE.onclick = () => setM('email'); bS.onclick = () => setM('staff');
+  const googleHost = h('div');
+  const hasG = !!(window.CFG && CFG.googleClientId && window.auzGoogleLink);
+  const social = h('div', { style: { display: hasG ? 'grid' : 'none', gap: '10px' } }, googleHost, h('div', { class: 'small muted', style: { textAlign: 'center' } }, 'or'));
+  const demoBtn = h('button', { type: 'button', class: 'btn plain small', style: { justifySelf: 'center' } }, 'Try the demo studio');
+  demoBtn.onclick = () => { e.value = 'demo@auzslab.in'; p.value = 'Auzslab@Demo'; setM('email'); btn.onclick({ preventDefault: () => {} }); };
   const form = h('form', { class: 'card', onsubmit: (ev) => ev.preventDefault() },
-    h('h1', null, 'Sign in'), e, p, forgot, btn, m);
+    h('h1', null, 'Sign in'), social, h('div', { class: 'seg full' }, bE, bS), emailWrap, staffWrap, m, demoBtn);
 
   const closeBtn = h('button', { type: 'button', class: 'login2-close', 'aria-label': 'Close' }, '×');
   const grab = h('div', { class: 'login2-grab', 'aria-hidden': 'true' });
@@ -70,6 +82,7 @@ function showLogin(msg) {
   entryBtn.onclick = openSheet; closeBtn.onclick = closeSheet; scrim.onclick = closeSheet;
   clear($('#app')).append(h('div', { class: 'login2' }, h('div', { class: 'login2-frame' }, photo, formPane, entry, scrim)));
   e.focus();
+  if (hasG) auzGoogleLink(googleHost, 'dance');
 }
 function blocked(title, text) {
   clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Dance')), h('h1', null, title), h('p', { class: 'muted' }, text),
@@ -95,6 +108,14 @@ async function boot() {
   window.addEventListener('hashchange', route_);
   route_();
 }
+function danceLogo(sz) {
+  const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const svg = mk('svg', { viewBox: '0 0 512 512', width: sz, height: sz, class: 'dlogo', 'aria-hidden': 'true' });
+  svg.append(mk('rect', { width: 512, height: 512, rx: 112, fill: '#111' }),
+    mk('path', { d: 'M190 120 L150 220 L230 220 L170 400', fill: 'none', stroke: '#fff', 'stroke-width': 34, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    mk('rect', { x: 330, y: 300, width: 46, height: 46, fill: '#9a9a9a' }), mk('rect', { x: 330, y: 366, width: 46, height: 46, fill: '#f2f2f2' }));
+  return svg;
+}
 function navItem(id) {
   const p = PAGES[id]; if (!allowed(p)) return null;
   return h('a', { href: '#/' + id, 'data-nav': id, class: 'nav-i', title: p.title }, icon(p.icon, 20), h('span', { class: 'lbl-t' }, p.title));
@@ -102,7 +123,7 @@ function navItem(id) {
 function signOut() { sb.auth.signOut().then(() => location.reload()); }
 function buildShell() {
   const side = h('aside', { class: 'side', 'aria-label': 'Sections' },
-    h('div', { class: 'brand' }, icon('bolt', 28), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZsDance'), h('span', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : ''))),
+    h('div', { class: 'brand' }, danceLogo(34), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZsDance'), h('span', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : ''))),
       h('button', { class: 'side-tg', type: 'button', 'aria-label': 'Toggle sidebar', onclick: () => $('#shell').classList.toggle('min') }, icon('sidebar', 20))),
     NAV.map((g) => [g.group ? h('div', { class: 'gh' }, h('span', { class: 'lbl-t' }, g.group)) : null, g.items.map((i) => navItem(i))]),
     h('div', { class: 'foot' }, S.ctx.tenant && S.ctx.tenant.is_demo ? h('span', { class: 'badge orange' }, 'Demo data') : null, h('span', null, S.user.email), h('span', null, cap1(S.user.role)),
@@ -116,14 +137,18 @@ function buildShell() {
   matchMedia('(min-width:900px)').addEventListener('change', () => route_());
 }
 function moreSheet() {
-  const tabs = TABS.filter((id) => allowed(PAGES[id])); const rest = NAV.flatMap((g) => g.items).filter((id) => allowed(PAGES[id]) && !tabs.includes(id));
-  const body = h('div', { class: 'grid' },
-    h('div', { class: 'list' }, rest.map((id) => liRow({ icon: PAGES[id].icon, title: PAGES[id].title, chevron: true, onclick: () => { s.close(); go(id); } }))),
-    h('div', { class: 'list' },
-      liRow({ icon: 'moon', tone: 'gray', title: 'Appearance', badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); s.close(); }) }),
+  const tabs = TABS.filter((id) => allowed(PAGES[id]));
+  // Compact grouped list (like the AUZsPOS More menu): small group heading, plain rows, hairlines. Everything that is not in the bottom bar.
+  const groups = NAV.map((g) => ({ name: g.group, ids: g.items.filter((id) => allowed(PAGES[id]) && !tabs.includes(id)) })).filter((g) => g.ids.length);
+  const TONES = ['blue', 'green', 'orange', 'purple', 'red', 'teal'];
+  const body = h('div', { class: 'more' },
+    groups.map((g, gi) => section(g.name || 'More', h('div', { class: 'list' }, g.ids.map((id) => liRow({ icon: PAGES[id].icon, tone: TONES[gi % TONES.length], title: PAGES[id].title, noChev: true, onclick: () => { s.close(); go(id); } }))))),
+    section('This device', h('div', { class: 'list' },
+      liRow({ icon: 'moon', tone: 'gray', title: 'Appearance', badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); }) }))),
+    section('Account', h('div', { class: 'list' },
       liRow({ icon: 'user', tone: 'gray', title: S.user.email, sub: cap1(S.user.role) }),
-      liRow({ icon: 'logout', tone: 'gray', title: 'Sign out', onclick: signOut })));
-  const s = sheet({ title: 'More', closeLabel: 'Done', body });
+      liRow({ icon: 'logout', tone: 'red', title: 'Sign out', noChev: true, onclick: signOut }))));
+  const s = sheet({ title: 'Menu', closeLabel: 'Done', body });
 }
 async function route_() {
   closeMenus();
@@ -140,7 +165,7 @@ async function route_() {
   if (def.perm && !can(def.perm)) { header({ title: def.title }, root); clear(root).append(empty('lock', 'No access', 'Your role does not include ' + def.title.toLowerCase() + '. Ask the studio owner to change your role.')); return; }
   const view = { id: route.id, args: route.args, q: route.q, root, header: (o) => header(o, root), refresh: () => route_(), onLeave: (f) => cleanup.push(f) };
   try { header({ title: def.title }, root); await def.render(view); } catch (e) {
-    console.error(e); clear(root).append(empty('alert', 'Something went wrong', e.message, h('button', { class: 'btn fill', onclick: route_ }, 'Try again')));
+    console.error(e); clear(root).append(empty('alert', 'Something went wrong', friendlyError(e), h('button', { class: 'btn fill', onclick: route_ }, 'Try again')));
   }
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
@@ -149,6 +174,7 @@ function header(o, root) {
   clear(l); clear(r);
   t_.textContent = o.title || '';
   document.title = (o.title ? o.title + ' · ' : '') + 'AUZsDance';
+  if (!o.back && !isDesk()) l.append(h('button', { class: 'brandpill', type: 'button', onclick: moreSheet }, danceLogo(22), h('b', null, (S.ctx.settings && S.ctx.settings.studioName) || (S.dash.tenant ? S.dash.tenant.name : 'AUZsDance'))));
   if (o.back) l.append(h('button', { class: 'btn plain', type: 'button', 'aria-label': 'Back', onclick: () => go(o.back) }, icon('chevL', 22)));
   const desk = isDesk();
   let acts = (o.actions || []).filter(Boolean);
@@ -157,7 +183,12 @@ function header(o, root) {
     acts.push({ label: 'More', icon: 'more', run: () => { const sh = sheet({ title: o.title || 'More', closeLabel: 'Done', body: h('div', { class: 'list' }, extra.map((a) => liRow({ icon: a.icon, title: a.label, chevron: true, onclick: () => { sh.close(); a.run(); } }))) }); } });
   }
   acts.forEach((a) => r.append(h('button', { class: 'btn ' + (desk ? (a.primary ? 'fill' : '') : 'plain') + (!desk ? ' icon' : ''), type: 'button', 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, desk ? a.label : null)));
-  if (root) { const old = root.querySelector(':scope > .large-title'); if (old) old.remove(); }
-  if (!desk && root && !o.noLarge) root.prepend(h('h1', { class: 'large-title' }, o.title));
+  // The big title sits next to the page root (not inside it), so a page can clear its own root without losing it.
+  if (root && root.parentNode) { root.parentNode.querySelectorAll(':scope > .large-title').forEach((x) => x.remove()); }
+  if (!desk && root && root.parentNode && !o.noLarge) root.parentNode.insertBefore(h('h1', { class: 'large-title' }, o.title), root);
 }
 document.addEventListener('DOMContentLoaded', () => { boot(); });
+
+// Safety net: an unexpected script error never shows its raw text to the user.
+window.addEventListener('error', (ev) => { console.error(ev.error || ev.message); if (typeof toast === 'function') toast('Something went wrong. Please try again.', { err: true }); });
+window.addEventListener('unhandledrejection', (ev) => { console.error(ev.reason); if (typeof fail === 'function') fail(ev.reason); });

@@ -23,7 +23,7 @@ async function invoiceSheet(existing, onSaved) {
   const taxPct = input({ value: s.taxPct, placeholder: 'Tax % (defaults to studio GST)', type: 'number' });
   const dueDate = input({ value: s.dueDate || today(), placeholder: 'Due date', type: 'date' });
   sheet({
-    title: existing ? 'Edit invoice' : 'New invoice', closeLabel: 'Cancel',
+    title: (existing && existing.id) ? 'Edit invoice' : 'New invoice', closeLabel: 'Cancel',
     body: h('div', { class: 'grid', style: { gap: '10px' } }, field('Kind', kind), pickerWrap, field('Description', desc),
       h('div', { class: 'two' }, field('Amount', amount), field('Discount', discount)), h('div', { class: 'two' }, field('Tax %', taxPct), field('Due date', dueDate))),
     actions: [{ label: 'Save', primary: true, onclick: async (close) => {
@@ -67,7 +67,8 @@ page('invoices', {
       const status = tabs.querySelector('[aria-selected="true"]')?.dataset.v || '';
       try {
         const rows = status === 'overdue' ? await api('dance_overdue_invoices', { p_limit: 100 }) : await api('dance_list_invoices', { p: { status: status || undefined } });
-        clear(list).append(dataView([
+        const all = !status; const bill = rows.reduce((x, r) => x + Number(r.total || 0), 0), paidN = rows.reduce((x, r) => x + Number(r.paid || 0), 0);
+        clear(list).append(all ? figStrip([{ label: 'Billed', value: inr(bill) }, { label: 'Collected', value: inr(paidN) }, { label: 'Outstanding', value: inr(bill - paidN) }, { label: 'Overdue', value: rows.filter((r) => r.status === 'overdue' || (r.status !== 'paid' && r.dueDate && r.dueDate < today())).length, hint: 'invoices' }]) : null, dataView([
           { label: 'Number', title: true, key: 'number' },
           { label: 'For', sub: true, render: (r) => r.studentName || r.clientName || r.description },
           { label: 'Total', value: true, render: (r) => inr(r.total) },

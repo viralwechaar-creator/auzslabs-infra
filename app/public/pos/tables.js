@@ -34,12 +34,12 @@ V.tables = () => {
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow' }, 'Floor management'), h('h1', null, 'Tables'), h('div', { class: 'sub' }, 'Find open seats fast, spot occupied tables, and manage each bill.')),
       h('div', { class: 'row' }, h('button', { class: 'btn tinted', onclick: () => { S.cur = newOrder({ type: 'Takeaway' }); go('sell'); } }, icon('sell', 18), 'Takeaway'), isRestaurant() ? h('button', { class: 'btn', onclick: () => go('reserve') }, icon('reserve', 18), 'Reservations') : null,
         canAdd ? h('button', { class: 'btn fill', onclick: () => { location.href = '/dashboard.html#menu/tables'; } }, icon('plus', 18), 'Add table') : null)),
-    h('div', { class: 'tbl-bar' }, h('div', { class: 'legend' }, [['#34c759', 'Available'], ['var(--accent)', 'Occupied'], ['#8e8e93', 'Needs cleaning'], ['#007aff', 'Reserved']].map(([c, l]) => h('span', null, h('i', { style: { background: c } }), l))), tblFilters(states)),
+    h('div', { class: 'tbl-bar' }, h('div', { class: 'legend' }, [['#d9d9dd', 'Available'], ['#bfe0ff', 'Running'], ['#c6f0c9', 'Ready'], ['#fff0a6', 'In kitchen'], ['#e9e2d6', 'Needs cleaning'], ['#e4d9fb', 'Reserved']].map(([c, l]) => h('span', null, h('i', { style: { background: c } }), l))), tblFilters(states)),
     secs.length > 1 ? h('div', { style: { maxWidth: '640px' } }, seg([['all', 'All'], ...secs.map((s) => [s, s])], sec, (v) => { S.tblSec = v; render(); })) : null,
     ts.length ? h('div', { class: 'tbl-wrap' },
       h('div', { class: 'tbl-main card' }, h('div', { class: 'row sp' }, h('div', null, h('h2', { class: 'tbl-h' }, sec === 'all' ? 'Dining floor' : sec), h('div', { class: 'sub' }, (secs.length > 1 && sec === 'all' ? secs.join(', ') + ' · ' : '') + plural(shown.length, 'table'))),
         canAdd ? h('button', { class: 'btn plain', onclick: () => { location.href = '/dashboard.html#menu/tables'; } }, 'Edit layout ↗') : null),
-        filtered.length ? h('div', { class: 'tables' }, filtered.map(([t, s]) => tableTile(t, s))) : h('div', { class: 'empty' }, h('b', null, 'No tables in this view'), h('div', null, 'Choose another status above.'))),
+        filtered.length ? h('div', { class: 'tgroups' }, (secs.length > 1 && sec === 'all' ? secs : [null]).map((sc) => { const part = sc ? filtered.filter(([t]) => (t.sec || 'Main') === sc) : filtered; return part.length ? h('div', { class: 'tgroup' }, sc ? h('div', { class: 'tg-h' }, sc) : null, h('div', { class: 'tables' }, part.map(([t, s]) => tableTile(t, s)))) : null; })) : h('div', { class: 'empty' }, h('b', null, 'No tables in this view'), h('div', null, 'Choose another status above.'))),
       tblSide(states, covers, selPair))
       : empty('tables', 'No tables yet', 'Add tables in the admin console under Menu → Tables & Areas.'));
 };
@@ -100,9 +100,31 @@ function tableTile(t, s) {
   const lab = TSTATE[s.st][0];
   const info = s.o ? [h('span', { class: 'tc' }, icon('clock', 12), h('span', { 'data-since': s.o.created }, s.mins + ' min')), h('b', { class: 'ta' }, inr(s.amt))]
     : s.st === 'res' ? [h('span', { class: 'tc' }, s.res.time.slice(0, 5) + ' · ' + s.res.customer_name)] : [];
-  return h('button', { class: 'tbl-tile st-' + s.st + ((S.cur && S.cur.table === t.id) || S.tblSel === t.id ? ' sel' : ''), 'data-table': t.id, onclick: () => { if (tblWide()) { S.tblSel = t.id; render(); } else tableTap(t, s); } },
-    h('div', { class: 'ttop' }, h('div', { class: 'tname' }, h('span', { class: 'tn' }, t.name), h('span', { class: 'tarea' }, t.sec || 'Main')), t.seats ? h('span', { class: 'seats' }, t.seats + ' seats') : null),
-    h('div', { class: 'tmeta' }, h('span', { class: 'tchip' }, lab), info.length ? h('div', { class: 'tinfo' }, info) : null));
+  const sub = s.o ? s.mins + ' min · ' + inr(s.amt) : s.st === 'res' ? s.res.time.slice(0, 5) : s.st === 'dirty' ? 'Clean' : (t.seats ? t.seats + ' seats' : '');
+  return h('button', { class: 'tbl-tile st-' + s.st + ((S.cur && S.cur.table === t.id) || S.tblSel === t.id ? ' sel' : ''), 'data-table': t.id, title: lab, onclick: () => { if (tblWide()) { S.tblSel = t.id; render(); } else tableTap(t, s); } },
+    h('span', { class: 'tn' }, t.name), sub ? h('span', { class: 'tsub' }, sub) : null);
+}
+// Top-down picture of the table with its chairs (round for small tables, long for big ones)
+function tableArt(t, s) {
+  const n = Math.max(1, Math.min(+t.seats || 4, 12)), NS = 'http://www.w3.org/2000/svg', round = t.shape === 'round';
+  const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const svg = el('svg', { viewBox: '0 0 140 90', class: 'tart', 'aria-hidden': 'true' });
+  const chair = (x, y, w, hh) => svg.append(el('rect', { x: x - w / 2, y: y - hh / 2, width: w, height: hh, rx: 3, class: 'ch' }));
+  if (n <= 4) { // small table: square (or round) with chairs on its sides
+    const cx = 70, cy = 45, half = 17;
+    svg.append(round ? el('circle', { cx, cy, r: half + 1, class: 'tb' }) : el('rect', { x: cx - half, y: cy - half, width: half * 2, height: half * 2, rx: 4, class: 'tb' }));
+    const sides = n === 1 ? ['t'] : n === 2 ? ['l', 'r'] : n === 3 ? ['t', 'l', 'r'] : ['t', 'b', 'l', 'r'];
+    sides.forEach((d) => { if (d === 't') chair(cx, cy - half - 11, 15, 10); if (d === 'b') chair(cx, cy + half + 11, 15, 10); if (d === 'l') chair(cx - half - 11, cy, 10, 15); if (d === 'r') chair(cx + half + 11, cy, 10, 15); });
+  } else { // long table: chairs along both long sides, plus the ends for big ones
+    const ends = n >= 8 ? 2 : 0, per = Math.ceil((n - ends) / 2), bot = (n - ends) - per, w = Math.max(60, Math.min(96, per * 20 + 8)), x0 = 70 - w / 2;
+    svg.append(round ? el('rect', { x: x0, y: 30, width: w, height: 30, rx: 15, class: 'tb' }) : el('rect', { x: x0, y: 30, width: w, height: 30, rx: 4, class: 'tb' }));
+    for (let i = 0; i < per; i++) chair(x0 + (w / per) * (i + 0.5), 19, 15, 10);
+    for (let i = 0; i < bot; i++) chair(x0 + (w / bot) * (i + 0.5), 71, 15, 10);
+    if (ends) { chair(x0 - 11, 45, 10, 15); chair(x0 + w + 11, 45, 10, 15); }
+  }
+  const wrap = h('div', { class: 'tview' }, svg);
+  if (s.o) wrap.append(h('span', { class: 'tmid' }, s.mins + 'm'));
+  return wrap;
 }
 async function tableTap(t, s) {
   if (s.o) { if (S.cur && S.cur.lines.length && !rec(S.cur.id) && S.cur.id !== s.o.id && !(await confirmBox('Discard the unsaved order?', 'You have items in an order that was never saved.', 'Discard', true))) return; S.cur = structuredClone(s.o); return go('sell'); }

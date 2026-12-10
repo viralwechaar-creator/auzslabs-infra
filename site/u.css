@@ -461,3 +461,18 @@ body{padding-top:var(--hhs)}
 .skip-link{position:absolute;left:12px;top:-60px;z-index:1000;background:#fff;color:#000;padding:10px 14px;border-radius:8px;font:600 14px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 .skip-link:focus{top:calc(env(safe-area-inset-top,0px) + 8px)}
 img.ah-gallery-photo{height:auto}
+
+/* Phone header: no bell and no account icon (they stay on desktop); a "Join now" pill can appear (homepage, after the hero) */
+@media (max-width:860px){.u-top .u-acct,.u-top .auzb{display:none!important}}
+.u-join{display:none;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;background:#fff;color:#0b0b0c!important;box-shadow:0 0 0 1px rgba(0,0,0,.16);font:600 13.5px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap;opacity:0;transform:translateY(-6px) scale(.92);pointer-events:none;transition:opacity .28s,transform .28s cubic-bezier(.2,1.2,.35,1)}
+@media (max-width:860px){.u-join{display:inline-flex}.u-join.on{opacity:1;transform:none;pointer-events:auto}}
+@media (prefers-reduced-motion:reduce){.u-join{transition:none}}
+
+/* Phone header: soft curved bottom edge, and a plain two-line menu icon (no box) */
+@media (max-width:860px){
+  html body .u-top{border-radius:0 0 24px 24px;box-shadow:0 10px 26px -16px rgba(0,0,0,.45)}
+  html body .u-top .u-menu{width:44px;height:44px!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;color:inherit}
+  html body .u-top .u-menu i{width:24px!important;height:2px!important;margin:0 0 7px!important;box-shadow:0 8px 0 currentColor!important;border-radius:2px}
+  html body .u-top .u-menu i::before,html body .u-top .u-menu i::after{display:none!important}
+}
+@media(max-width:899px){.u-logo{margin-left:8px}}

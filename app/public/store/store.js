@@ -1038,6 +1038,125 @@ const CUSTOM_RENDERERS = {
     if (!body) return PREVIEW ? E('section', { class: 'custom-section custom-pi' }, E('span', { class: 'mut' }, 'This product has no ' + names[kind].toLowerCase() + '.')) : null;
     return E('section', { class: 'custom-section custom-pi' }, E('h2', null, head), body);
   },
+  offerings(s, p) {
+    const root = E('section', { class: 'custom-section custom-off' }, E('h2', null, p.heading || 'Classes and services'), p.note ? E('p', { class: 'off-note' }, p.note) : null);
+    const grid = E('div', { class: 'off-grid' }); root.append(grid);
+    const n = [3, 6, 9, 12].includes(parseInt(p.count, 10)) ? parseInt(p.count, 10) : 6, btn = p.button || 'Book now';
+    const empty = () => { if (PREVIEW) grid.append(E('p', { class: 'mut' }, 'Nothing to show yet. Add classes in AUZsDance or services in your salon menu.')); else root.remove(); };
+    const when = (b) => { const d = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; return ((b.weekdays || []).map((x) => d[x]).join(', ') + (b.sessionTime ? ' · ' + String(b.sessionTime).slice(0, 5) : '')).trim(); };
+    const form = (title, onSend) => {
+      const nm = E('input', { type: 'text', placeholder: 'Your name', required: true }), ph = E('input', { type: 'tel', placeholder: 'Phone number', required: true });
+      const msg = E('p', { class: 'hint' }), go = E('button', { class: 'btn', type: 'button' }, 'Send');
+      go.onclick = async () => {
+        if (!nm.value.trim() || !ph.value.trim()) { msg.textContent = 'Enter your name and phone number.'; return; }
+        go.disabled = true; msg.textContent = '';
+        try {
+          const r = await onSend(nm.value.trim(), ph.value.trim());
+          if (r && r.token) {
+            clear(box).append(E('p', { class: 'hint' }, 'Opening the deposit payment...'));
+            await rzpPay(r.token, () => clear(box).append(E('p', { class: 'hint' }, 'Deposit paid. Your booking is confirmed.')),
+              () => clear(box).append(E('p', { class: 'hint' }, 'Your booking is saved, but the deposit is not paid yet. Please contact us to complete it.')), 'sfx/booking');
+            return;
+          }
+          clear(box).append(E('p', { class: 'hint' }, (r && r.message) || 'Thanks! We will confirm shortly.'));
+        }
+        catch (e) { msg.textContent = e.message || 'Could not send. Please try again.'; go.disabled = false; }
+      };
+      const box = E('div', { class: 'off-form' }, E('b', null, title), nm, ph, go, msg); return box;
+    };
+    const card = (name, sub, line, price, bookFn) => {
+      const slot = E('div', { class: 'off-slot' });
+      const c = E('article', { class: 'off-card' }, E('h3', null, name), sub ? E('span', { class: 'off-sub' }, sub) : null, line ? E('span', { class: 'off-line' }, line) : null,
+        E('div', { class: 'off-foot' }, price != null && price !== '' ? E('b', null, inr(price)) : E('span'), E('button', { class: 'btn', type: 'button', onclick: () => { if (slot.firstChild) { clear(slot); return; } slot.append(bookFn()); } }, btn)), slot);
+      return c;
+    };
+    Promise.all([rpc('public_dance_studio', { tenant_slug: SLUG }).catch(() => null), rpc('public_salon_page', { tenant_slug: SLUG }).catch(() => null)]).then(([dz, sal]) => {
+      const batches = ((dz && dz.batches) || []).slice(0, n);
+      if (batches.length) {
+        batches.forEach((b) => grid.append(card(b.courseName || b.name, [b.style, b.skillLevel && String(b.skillLevel).replace('_', ' ')].filter(Boolean).join(' · '), when(b) + (b.spotsLeft != null ? ' · ' + b.spotsLeft + ' spots left' : ''), b.price,
+          () => form('Book a trial class', (name, phone) => rpc('public_sfx_book', { p_slug: SLUG, p: { source: 'dance', name, phone, batchId: b.id, origin: location.origin, hp: '' } })))));
+        return;
+      }
+      const services = ((sal && sal.services) || []).filter((x) => x && x.id && x.name).slice(0, n);
+      if (services.length) {
+        services.forEach((v) => grid.append(card(v.name, v.category || '', v.duration ? v.duration + ' min' : '', v.price, () => {
+          const day = E('input', { type: 'date', min: new Date().toISOString().slice(0, 10) }), tm = E('select', { disabled: true }, E('option', { value: '' }, 'Pick a date first'));
+          day.onchange = async () => {
+            tm.disabled = true; clear(tm).append(E('option', { value: '' }, 'Checking times...'));
+            try { const sl = await rpc('public_salon_slots', { tenant_slug: SLUG, p_date: day.value }); clear(tm);
+              if (!sl || !sl.length) { tm.append(E('option', { value: '' }, 'No times left that day')); return; }
+              tm.disabled = false; tm.append(E('option', { value: '' }, 'Choose a time'), ...sl.map((x) => E('option', { value: x.time }, x.time + ' · ' + x.left + ' left')));
+            } catch (e) { clear(tm).append(E('option', { value: '' }, 'Could not load times')); }
+          };
+          const f = form('Book this service', (name, phone) => {
+            if (!day.value || !tm.value) throw new Error('Choose a date and time.');
+            return rpc('public_sfx_book', { p_slug: SLUG, p: { source: 'salon', name, phone, email: '', date: day.value, time: tm.value, serviceIds: [v.id], hp: '' } }).then((r) => (r && r.token ? r : { message: 'Booked! We will confirm your appointment shortly.' }));
+          });
+          f.insertBefore(day, f.children[1]); f.insertBefore(tm, f.children[2]); return f;
+        })));
+        return;
+      }
+      empty();
+    }).catch(empty);
+    return root;
+  },
+  plans(s, p) {
+    const root = E('section', { class: 'custom-section custom-off' }, E('h2', null, p.heading || 'Membership plans'), p.note ? E('p', { class: 'off-note' }, p.note) : null);
+    const grid = E('div', { class: 'off-grid' }); root.append(grid);
+    const per = { month: '/ month', quarter: '/ quarter', year: '/ year', once: '' };
+    rpc('public_sfx_plans', { p_slug: SLUG }).then((list) => {
+      if (!list || !list.length) { if (PREVIEW) grid.append(E('p', { class: 'mut' }, 'No plans yet. Add them in the Memberships page.')); else root.remove(); return; }
+      list.forEach((pl) => {
+        const slot = E('div', { class: 'off-slot' });
+        const join = () => {
+          if (slot.firstChild) { clear(slot); return; }
+          const nm = E('input', { type: 'text', placeholder: 'Your name', required: true }), ph = E('input', { type: 'tel', placeholder: 'Phone number', required: true }), msg = E('p', { class: 'hint' });
+          const go = E('button', { class: 'btn', type: 'button' }, 'Send');
+          const box = E('div', { class: 'off-form' }, E('b', null, 'Join ' + pl.name), nm, ph, go, msg);
+          go.onclick = async () => {
+            if (!nm.value.trim() || !ph.value.trim()) { msg.textContent = 'Enter your name and phone number.'; return; }
+            go.disabled = true; msg.textContent = '';
+            try { const r = await rpc('public_sfx_plan_signup', { p_slug: SLUG, p: { planId: pl.id, name: nm.value.trim(), phone: ph.value.trim(), hp: '' } }); clear(box).append(E('p', { class: 'hint' }, (r && r.message) || 'Thanks! We will be in touch.')); }
+            catch (e) { msg.textContent = e.message || 'Could not send. Please try again.'; go.disabled = false; }
+          };
+          slot.append(box);
+        };
+        grid.append(E('article', { class: 'off-card' }, E('h3', null, pl.name), E('b', { class: 'off-price' }, inr(pl.price) + ' ', E('span', { class: 'off-sub' }, per[pl.period] || '')),
+          pl.description ? E('span', { class: 'off-line' }, pl.description) : null,
+          (pl.features && pl.features.length) ? E('ul', { class: 'off-list' }, pl.features.map((f) => E('li', null, f))) : null,
+          E('div', { class: 'off-foot' }, E('span'), E('button', { class: 'btn', type: 'button', onclick: join }, p.button || 'Join')), slot));
+      });
+    }).catch(() => { if (!PREVIEW) root.remove(); });
+    return root;
+  },
+  menu(s, p) {
+    const root = E('section', { class: 'custom-section custom-off custom-menu' }, E('h2', null, p.heading || 'Our menu'));
+    const n = [4, 8, 12, 30].includes(parseInt(p.count, 10)) ? parseInt(p.count, 10) : 8;
+    rpc('public_menu', { tenant_slug: SLUG }).then((m) => {
+      const cats = ((m && m.cats) || []).slice().sort((a, b) => (a.n || 0) - (b.n || 0));
+      const items = ((m && m.items) || []).filter((i) => i && i.name && !i.off && i.price != null);
+      const blocks = cats.map((c) => [c, items.filter((i) => i.cat === c.id).slice(0, n)]).filter(([, l]) => l.length);
+      if (!blocks.length) { if (PREVIEW) root.append(E('p', { class: 'mut' }, 'No menu yet. Add items in your POS.')); else root.remove(); return; }
+      blocks.forEach(([c, l]) => root.append(E('div', { class: 'menu-cat' }, E('h3', null, c.name), E('ul', { class: 'menu-list' }, l.map((i) => E('li', null, E('span', null, i.name), E('b', null, inr(i.price))))))));
+      if (p.button) root.append(E('p', { class: 'menu-order' }, E('a', { class: 'btn', href: '/site.html' }, p.button)));
+    }).catch(() => { if (!PREVIEW) root.remove(); });
+    return root;
+  },
+  reservation(s, p) {
+    const root = E('section', { class: 'custom-section custom-off custom-res' }, E('h2', null, p.heading || 'Reserve a table'), p.note ? E('p', { class: 'off-note' }, p.note) : null);
+    const day = E('input', { type: 'date', min: new Date().toISOString().slice(0, 10) }), tm = E('input', { type: 'time' }), guests = E('select', null, [1, 2, 3, 4, 5, 6, 8, 10].map((x) => E('option', { value: x }, x + (x === 1 ? ' guest' : ' guests'))));
+    const nm = E('input', { type: 'text', placeholder: 'Your name', required: true }), ph = E('input', { type: 'tel', placeholder: 'Phone number', required: true }), msg = E('p', { class: 'hint' });
+    const go = E('button', { class: 'btn', type: 'button' }, 'Reserve');
+    const box = E('div', { class: 'off-form' }, day, tm, guests, nm, ph, go, msg);
+    go.onclick = async () => {
+      if (!day.value || !tm.value) { msg.textContent = 'Choose a date and time.'; return; }
+      if (!nm.value.trim() || !ph.value.trim()) { msg.textContent = 'Enter your name and phone number.'; return; }
+      go.disabled = true; msg.textContent = '';
+      try { await rpc('public_create_reservation', { tenant_slug: SLUG, p_name: nm.value.trim(), p_phone: ph.value.trim(), p_date: day.value, p_time: tm.value, p_party_size: parseInt(guests.value, 10) || 2, p_note: '' }); clear(box).append(E('p', { class: 'hint' }, 'Thanks! We will confirm your table shortly.')); }
+      catch (e) { msg.textContent = e.message || 'Could not reserve. Please try again.'; go.disabled = false; }
+    };
+    root.append(box); return root;
+  },
   data_field(s, p) {
     const key = String(p.key || '').trim(); if (!/^[a-z0-9_]{1,40}$/.test(key)) return PREVIEW ? E('section', { class: 'custom-section custom-df' }, E('span', { class: 'mut' }, 'Pick a field key in the settings.')) : null;
     const m = /^#\/p\/([^?\/]+)/.exec(location.hash || ''), c = /[?&]col=([^&]+)/.exec(location.hash || '');
@@ -1728,7 +1847,7 @@ async function rzpPay(token, ok, later, ns) {
   const base = (window.CFG || {}).url || '';
   const post = async (path, body) => { const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || j.message || 'Payment could not start'); return j; };
   let st; try { st = await post('/payments/' + (ns || PFX) + '/start', { token }); await loadRzp(); } catch (e) { toast(e.message); later(); return; }
-  const rz = new window.Razorpay({ key: st.key, order_id: st.orderId, amount: st.amount, currency: st.currency || storeCur(), name: D.shop.name, description: 'Order ' + st.number, prefill: { name: st.name, contact: st.phone, email: st.email },
+  const rz = new window.Razorpay({ key: st.key, order_id: st.orderId, amount: st.amount, currency: st.currency || storeCur(), name: D.shop.name, description: st.desc || ('Order ' + st.number), prefill: { name: st.name, contact: st.phone, email: st.email },
     handler: async (resp) => { try { await post('/payments/' + (ns || PFX) + '/verify', { token, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }); toast('Payment received'); } catch (e) { toast('We could not confirm the payment yet. The store will check it.'); } ok(); },
     modal: { ondismiss: () => { toast('Payment not completed. You can pay from your order page.'); later(); } } });
   rz.open();

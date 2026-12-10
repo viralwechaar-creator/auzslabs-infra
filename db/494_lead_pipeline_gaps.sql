@@ -32,6 +32,7 @@ alter table client_orders add column if not exists utm jsonb not null default '{
 -- for the same reason, it just left it dead; drop both explicitly so this doesn't add a third.
 drop function if exists submit_lead(text, text, text, text, text);
 drop function if exists submit_lead(text, text, text, text, text, text);
+drop function if exists submit_lead(text, text, text, text, text, text, text, jsonb); -- re-runnable: the 8-argument version may already exist
 
 create function submit_lead(p_name text, p_contact text, p_business text, p_message text, p_niche text, p_hp text default '', p_source text default null, p_utm jsonb default '{}'::jsonb)
 returns void language plpgsql security definer set search_path = public as $$

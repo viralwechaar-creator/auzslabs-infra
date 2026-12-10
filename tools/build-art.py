@@ -4,25 +4,26 @@ Usage: python3 tools/build-art.py [page ...]"""
 import re, os, sys, json
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(R, 'tools', 'art-src'); OUT = os.path.join(R, 'site')
-VER = {'a-home': 4, 'a-prod': 4, 'a-demo': 5, 'a-contact': 6}
+VER = {'a-home': 4, 'a-prod': 206, 'a-demo': 5, 'a-contact': 6}
 def rd(p): return open(os.path.join(SRC, p + '.html'), encoding='utf-8').read()
 def wr(p, t): open(os.path.join(OUT, p + '.html'), 'w', encoding='utf-8').write(t)
 
-def put(page, body, cls, css=None, js=True, keep_main=False):
-    h = rd(page)
-    a = h.index('<main class="content">') + len('<main class="content">')
+def put(page, body, cls, css=None, js=True, keep_main=False, live=False):
+    h = open(os.path.join(OUT, page + '.html'), encoding='utf-8').read() if live else rd(page)
+    m = re.search(r'<main[^>]*class="content"[^>]*>', h)
+    a = m.end()
     b = h.index('</main>')
     c = h.find('<div class="ftwrap"', a, b)
     tail = h[c:b] if c != -1 else ''
     if body is not None: h = h[:a] + body + tail + h[b:]
-    h = re.sub(r'<body( class="([^"]*)")?>', lambda m: '<body class="%s%s">' % ((m.group(2) + ' ') if m.group(2) else '', cls), h, 1)
+    if not live: h = re.sub(r'<body( class="([^"]*)")?>', lambda m: '<body class="%s%s">' % ((m.group(2) + ' ') if m.group(2) else '', cls), h, 1)
     if css:
         cp = os.path.join(R, 'tools', 'art-css', css + '.css')
         if os.path.exists(cp):
             open(os.path.join(OUT, css + '.css'), 'w').write(open(cp).read().replace('@P', 'html body.' + cls.split()[-1] + ' main.content'))
     links = '<link rel="stylesheet" href="a.css?v=2">' + ('<link rel="stylesheet" href="%s.css?v=%d">' % (css, VER.get(css, 1)) if css else '')
-    h = h.replace('</head>', links + '</head>', 1)
-    if js: h = h.replace('</body>', '<script src="a.js?v=1" defer></script></body>', 1)
+    if not live: h = h.replace('</head>', links + '</head>', 1)
+    if js and not live: h = h.replace('</body>', '<script src="a.js?v=1" defer></script></body>', 1)
     wr(page, h)
 
 def home():
@@ -81,7 +82,7 @@ def _():
     S = [
      ('web', 'Custom website & online store', 'A website that looks like your brand and sells for you, designed with you and connected to your business.',
       ['Designed around your brand, not a template', 'Online store with cart, checkout and order tracking', 'QR table-ordering and takeaway pages for restaurants', 'You edit the words and pictures yourself', 'Orders land straight in your POS and CRM'],
-      ('addon_website', 'Request a website'), sk('Your website', [('Home page', 80, 0), ('Online store', 62, 1), ('Order tracking', 45, 0)], 'Orders reach your till')),
+      ('addon_website', 'Request a website'), ('web-design.html', 'See website designs'), sk('Your website', [('Home page', 80, 0), ('Online store', 62, 1), ('Order tracking', 45, 0)], 'Orders reach your till')),
      ('pos', 'POS, billing & CRM', 'Sell at the counter and the table, bill with GST, and know every customer, all in one place.',
       ['Counter, tables, kitchen tickets and kitchen display', 'GST invoices, split bills, due and credit tracking', 'Customer profiles, loyalty points, coupons and feedback', 'Stock levels, vendors, purchases and reorder alerts', 'Custom staff roles and permissions'],
       ('pos', 'Request POS, billing & CRM'), ('live-demo.html', 'Try the demo'), sk('Table 4 · open', [('Cappuccino', 40, 0), ('Club sandwich', 70, 0), ('Cold coffee', 52, 1)], 'Bill ready')),
@@ -107,26 +108,41 @@ def _():
       ['Designed from a blank page around your workflow', 'Your own private workspace and logins', 'Scoped and quoted before work starts', 'New pieces added whenever you grow', 'Anything not listed here: just ask'],
       ('', 'Tell us what you need'), ('studio.html', 'See Studio'), sk('Your idea', [('Describe it', 70, 0), ('We scope it', 55, 1), ('We build it', 45, 0)], 'Shaped to you')),
     ]
-    short = {'web':'Website','pos':'POS','crm':'CRM','auto':'Automation','payroll':'Payroll','acct':'Accounts','ind':'Your industry','hw':'Hardware','studio':'Custom'}
-    nodes = ''.join('<button type="button" class="bp-n" data-k="%s" data-c="%s" aria-pressed="false"><i>%02d</i><b>%s</b></button>' % (k, ck, n + 1, short[k]) for n, (k, t, sm, feats, (ck, cl), *_r) in enumerate(S))
+    ART = {
+     'web': '<div class="ar-web"><div class="ar-bar"><i></i><i></i><i></i><em>yourbrand.in</em></div><div class="ar-hero"></div><div class="ar-tiles"><i></i><i></i><i></i></div><span class="ar-order">Order #1042 &rarr; your till</span></div>',
+     'pos': '<div class="ar-pos"><b>Table 4</b><p><span>Cappuccino</span><em>180</em></p><p><span>Club sandwich</span><em>320</em></p><p><span>Cold coffee</span><em>210</em></p><div class="ar-tot"><span>Total + GST</span><em>745</em></div></div>',
+     'crm': '<div class="ar-crm"><p><u></u><span>Website order</span><em>New</em></p><p><u></u><span>Regular guest</span><em>Regular</em></p><p><u></u><span>Not seen in 60 days</span><em>Follow up</em></p></div>',
+     'auto': '<div class="ar-auto"><p class="m1">Your bill is ready. Thank you!</p><p class="m2">Order ready for pickup</p><p class="m3">Daily summary sent to owner</p></div>',
+     'payroll': '<div class="ar-pay"><div class="ar-bars"><i style="--h:60%"></i><i style="--h:82%"></i><i style="--h:48%"></i><i style="--h:90%"></i><i style="--h:70%"></i></div><span class="ar-pill">Run payroll</span></div>',
+     'acct': '<div class="ar-acct"><div><small>Debit</small><i></i><i></i></div><div><small>Credit</small><i></i><i></i></div><span class="ar-ok">Books balance</span></div>',
+     'ind': '<div class="ar-ind"><span>Mobile shop</span><span>Clothing</span><span>Salon</span><span>Scan to bill</span></div>',
+     'hw': '<div class="ar-hw"><div class="ar-dev"><i></i>Scanner</div><b></b><div class="ar-dev"><i></i>Printer</div><b></b><div class="ar-dev"><i></i>Drawer</div></div>',
+     'studio': '<div class="ar-st"><span>Describe it</span><span>We scope it</span><span class="cur">We build it</span></div>',
+    }
+    OUTC = {'web':'Sell online, under your own brand.','pos':'Bill every sale, at the counter or table.','crm':'Know every customer you have.','auto':'Stop chasing. It sends itself.','payroll':'Pay your team, correctly.','acct':'Books that always balance.','ind':'Set up for the way your trade works.','hw':'Connect the counter hardware.','studio':'Anything else, built for you.'}
+    TONE = {'web':'pale','pos':'dark','crm':'white','auto':'pale','payroll':'white','acct':'dark','ind':'pale','hw':'white','studio':'dark'}
     cards = ''
-    for n, (k, t, sm, feats, (ck, cl), (lu, ll), art) in enumerate(S):
+    for n, (k, t, sm, feats, (ck, cl), (lu, ll), _sk) in enumerate(S):
         li = ''.join('<li>%s</li>' % f for f in feats)
-        cards += ('<article class="bc rv" id="slab-%s" data-k="%s" data-c="%s"><div class="bc-top"><i class="bc-n">%02d</i><button type="button" class="bc-add" data-k="%s" aria-pressed="false"><span>Add</span><em>+</em></button></div>'
-                  '<h2>%s</h2><p class="bc-s">%s</p><div class="bc-art">%s</div>'
+        cards += ('<article class="bc t-%s rv" id="slab-%s" data-k="%s" data-c="%s"><div class="bc-top"><i class="bc-n">%02d</i><button type="button" class="bc-add" data-k="%s" aria-pressed="false"><span>Add</span><em>+</em></button></div>'
+                  '<div class="bc-art" aria-hidden="true">%s</div>'
+                  '<p class="bc-o">%s</p><h2>%s</h2><p class="bc-s">%s</p>'
                   '<details class="bc-d"><summary>What you get</summary><ul>%s</ul></details>'
-                  '<a class="bc-l" href="%s">%s &rarr;</a></article>') % (k, k, ck, n + 1, k, t, sm, art, li, lu, ll)
+                  '<a class="bc-l" href="%s">%s &rarr;</a></article>') % (TONE[k], k, k, ck, n + 1, k, ART[k], OUTC[k], t, sm, li, lu, ll)
     body = ('<div class="bp">'
-      '<header class="bp-hero"><div class="bp-dots" aria-hidden="true"></div><span class="bp-mono">SERVICES &mdash; 09</span>'
-      '<h1 class="bp-h"><span class="aw" style="--i:0"><span class="bp-g" data-ed="products.h">Pick what you need.</span></span><span class="aw" style="--i:1"><span>We connect the rest.</span></span></h1>'
+      '<header class="bp-hero"><div class="bp-dots" aria-hidden="true"></div>'
+      '<div class="bp-chips" aria-hidden="true"><span style="--i:0">Website</span><span style="--i:1">POS</span><span style="--i:2">CRM</span><span style="--i:3">Payroll</span><span style="--i:4">Accounts</span><span style="--i:5">Hardware</span></div>'
+      '<span class="bp-mono">SERVICES &mdash; 09</span>'
+      '<h1 class="bp-h"><span class="aw" style="--i:0"><span data-ed="products.h">Pick what you need.</span></span><span class="aw" style="--i:1"><span class="bp-g">We connect the rest.</span></span></h1>'
       '<p class="bp-p" data-ed="products.sub">Tap the parts of your business you want help with. They snap onto one login and one customer list.</p>'
       '<a class="bp-btn" href="#bpCards">Browse services</a></header>'
       '<section class="bp-cards" id="bpCards">%s</section>'
+      '<section class="bp-end"><div><span class="bp-mono">ONE LOGIN &middot; ONE CUSTOMER LIST</span><h2>Not sure what you need?</h2><p>Tell us how your business runs. We will shape the rest around it.</p></div><div class="bp-end-b"><a class="bp-btn w" href="live-demo.html">Demos</a><a class="bp-btn g" href="contact.html">Talk to us</a></div></section>'
       '<aside class="bp-tray" id="bpTray" hidden><div class="bp-tray-t"><b id="bpTrayN">0 services</b><span>one login, one customer list</span></div><button type="button" class="bp-go" id="bpGo">Request these <i>&rarr;</i></button></aside>'
       '</div>') % cards
-    put('products', body, 'a-prod', 'a-prod')
+    put('products', body, 'a-prod', 'a-prod', live=True)
     t = open(os.path.join(OUT, 'products.html'), encoding='utf-8').read()
-    t = t.replace('</body>', '<script src="a3.js?v=3" defer></script></body>', 1)
+    t = re.sub(r'a3\.js\?v=\d+', 'a3.js?v=204', t)
     open(os.path.join(OUT, 'products.html'), 'w', encoding='utf-8').write(t)
 
 def strip(x): return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', x)).strip()
