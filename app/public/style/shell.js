@@ -92,10 +92,39 @@ function showLogin(msg) {
   e.focus();
   if (CFG.googleClientId) auzGoogleLink(googleHost, 'style');
 }
-function blocked(title, text) {
-  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Style')), h('h1', null, title), h('p', { class: 'muted' }, text),
-    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('Sign out')))));
+// A blocking screen (no plan, or subscription paused) gets its own real design -- a soft brand
+// background, a status badge and (when the WhatsApp/call actions are passed) two tap-to-contact
+// buttons -- instead of a bare card on a flat page. actions: [{wa:true|tel:true, label, href}].
+function blockedScreen(title, text, actions) {
+  const ic = (svg, size = 20) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex'; s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor">' + svg + '</svg>'; return s; };
+  const CALL = '<path d="M6.6 2.5 9 2c.5 0 .9.3 1 .8l.8 3.2c.1.4 0 .8-.3 1.1L9.2 8.4a12 12 0 0 0 6.4 6.4l1.3-1.3c.3-.3.7-.4 1.1-.3l3.2.8c.5.1.8.5.8 1l-.5 2.4c-.2 1.2-1.3 2-2.5 1.9C10.3 19.2 4.8 13.7 4.7 5c-.1-1.2.7-2.3 1.9-2.5Z"/>';
+  const WA = '<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Zm0 1.8a7.2 7.2 0 1 1 0 14.4 7.1 7.1 0 0 1-3.6-1l-.3-.2-2.6.7.7-2.5-.2-.3A7.2 7.2 0 0 1 12 4.8Z"/><path d="M9.1 7.9c.2-.5.4-.5.7-.5h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2.1.4 0 .6l-.5.6c-.1.1-.2.3-.1.5.4.8 1.6 2 2.4 2.4.2.1.4 0 .5-.1l.6-.6c.1-.1.3-.2.5 0l1.6.9c.2.1.3.2.3.5 0 .9-.9 1.6-1.7 1.6-2.3.1-5.6-2.9-5.8-5.2a1.9 1.9 0 0 1 .3-1.3Z"/>';
+  const PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+  const bg = h('div', { style: 'min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px circle at 50% -8%,color-mix(in srgb,var(--accent,#800020) 14%,transparent),transparent) var(--bg,#f5f4f2)' });
+  const badge = h('div', { style: 'width:52px;height:52px;margin:0 auto 16px;border-radius:50%;background:color-mix(in srgb,var(--accent,#800020) 12%,transparent);display:grid;place-items:center;color:var(--accent,#800020)' }, ic(PAUSE, 24));
+  const card = h('div', { class: 'card', style: 'max-width:420px;width:100%;padding:36px 28px 28px;border-radius:26px;text-align:center;background:var(--card,#fff);box-shadow:0 24px 60px -24px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.06)' },
+    badge,
+    h('div', { style: 'font-weight:800;font-size:20px;margin-bottom:4px' }, 'AUZs', h('span', { style: 'color:var(--accent)' }, 'Style')),
+    h('h1', { style: 'font-size:19px;margin:10px 0 6px' }, title), h('p', { class: 'muted', style: 'margin:0 0 20px' }, text));
+  if (actions && actions.length) {
+    const row = h('div', { style: 'display:flex;gap:10px;margin-bottom:10px' });
+    actions.forEach((a) => {
+      const btn = h('a', { href: a.href, target: '_blank', rel: 'noopener', style: 'flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 10px;border-radius:14px;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;' + (a.wa ? 'background:#25D366' : 'background:var(--accent,#800020)') },
+        ic(a.wa ? WA : CALL), a.label);
+      row.append(btn);
+    });
+    card.append(row);
+  }
+  card.append(h('button', { class: 'btn wide', style: 'background:transparent;border:1px solid var(--sep);color:var(--label2)', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('Sign out')));
+  bg.append(card);
+  clear($('#app')).append(bg);
 }
+function blocked(title, text) { blockedScreen(title, text); }
+// AUZslab's own support number -- same number for both actions, chosen by the person locked out.
+const AUZ_CONTACT = [
+  { wa: true, label: 'WhatsApp us', href: 'https://wa.me/918005673683?text=' + encodeURIComponent('Hi, our AUZsStyle access shows as paused. Please help.') },
+  { label: 'Call us', href: 'tel:+918005673683' },
+];
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 // "Install on this computer": Chrome/Edge offer the install through this event; we keep it for the Settings button.
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.AUZ_INSTALL = e; document.dispatchEvent(new Event('auz:installable')); });
@@ -188,7 +217,7 @@ async function boot() {
     dash = await api('my_dashboard');
     const slug = window.TENANT_SLUG;
     if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
-    if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'Your subscription is paused. Contact the AUZslab team to restore access.');
+    if (dash.tenant && dash.tenant.suspended_at) return blockedScreen('Subscription paused', 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.', AUZ_CONTACT);
     if (!(dash.features || {}).style || (dash.enabled_features || {}).style === false) return blocked('AUZsStyle', 'AUZsStyle is not part of your plan. Ask us to add it.');
     ctx = await api('sty_context');
     LS.set(ck, { dash, ctx });

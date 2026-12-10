@@ -155,12 +155,23 @@ function showLogin(msg) {
 // Same split photo-panel frame the real sign-in screen uses (showLogin, above) -- a blocking
 // screen (no plan / paused) is still the first thing a locked-out owner sees, so it should look
 // like this app's own premium login, not a bare unstyled card on a blank page.
-function blocked(title, text) {
+function blocked(title, text, actions) {
+  const ic = (svg, size = 20) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex'; s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor">' + svg + '</svg>'; return s; };
+  const CALL = '<path d="M6.6 2.5 9 2c.5 0 .9.3 1 .8l.8 3.2c.1.4 0 .8-.3 1.1L9.2 8.4a12 12 0 0 0 6.4 6.4l1.3-1.3c.3-.3.7-.4 1.1-.3l3.2.8c.5.1.8.5.8 1l-.5 2.4c-.2 1.2-1.3 2-2.5 1.9C10.3 19.2 4.8 13.7 4.7 5c-.1-1.2.7-2.3 1.9-2.5Z"/>';
+  const WA = '<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Zm0 1.8a7.2 7.2 0 1 1 0 14.4 7.1 7.1 0 0 1-3.6-1l-.3-.2-2.6.7.7-2.5-.2-.3A7.2 7.2 0 0 1 12 4.8Z"/><path d="M9.1 7.9c.2-.5.4-.5.7-.5h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2.1.4 0 .6l-.5.6c-.1.1-.2.3-.1.5.4.8 1.6 2 2.4 2.4.2.1.4 0 .5-.1l.6-.6c.1-.1.3-.2.5 0l1.6.9c.2.1.3.2.3.5 0 .9-.9 1.6-1.7 1.6-2.3.1-5.6-2.9-5.8-5.2a1.9 1.9 0 0 1 .3-1.3Z"/>';
   const photo = h('aside', { class: 'auth-photo' },
     h('img', { class: 'auth-icon', src: '/icon-mob.svg', alt: '' }),
     h('div', { class: 'auth-photo-foot' }, h('p', { class: 'auth-eyebrow' }, 'All in one place'), h('h2', { class: 'auth-headline' }, 'Everything you need to move forward.')));
-  const card = h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Mob')), h('h1', null, title), h('p', { class: 'muted' }, text),
-    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('signOut')));
+  const card = h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Mob')), h('h1', null, title), h('p', { class: 'muted' }, text));
+  if (actions && actions.length) {
+    const row = h('div', { style: 'display:flex;gap:10px;margin:4px 0 2px' });
+    actions.forEach((a) => {
+      row.append(h('a', { href: a.href, target: '_blank', rel: 'noopener', style: 'flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 10px;border-radius:14px;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;' + (a.wa ? 'background:#25D366' : 'background:var(--accent,#800020)') },
+        ic(a.wa ? WA : CALL), a.label));
+    });
+    card.append(row);
+  }
+  card.append(h('button', { class: 'btn wide', style: 'background:transparent;border:1px solid var(--sep);color:var(--label2)', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('signOut')));
   // 'open': on phones .auth-form-pane is normally a bottom sheet that stays off-screen until the
   // entry button is tapped -- there is no entry button here (nothing to sign into), so it must
   // already be open, or the message would be invisible below the viewport.
@@ -181,7 +192,10 @@ async function boot() {
   try { dash = await api('my_dashboard'); } catch (e) { if (e.status === 401) return showLogin('Your session ended. Please sign in again.'); return blocked('Could not load', e.message); }
   const slug = window.TENANT_SLUG;
   if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
-  if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'Your subscription is paused. Contact the AUZslab team to restore access.');
+  if (dash.tenant && dash.tenant.suspended_at) return blocked('Subscription paused', 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.', [
+    { wa: true, label: 'WhatsApp us', href: 'https://wa.me/918005673683?text=' + encodeURIComponent('Hi, our AUZsMob access shows as paused. Please help.') },
+    { label: 'Call us', href: 'tel:+918005673683' },
+  ]);
   if (!(dash.features || {}).mobile || (dash.enabled_features || {}).mobile === false) return blocked(t('appName'), t('errNotEnabled'));
   S.user = { email: dash.my_email, role: dash.my_role, id: session.user.id }; S.dash = dash;
   let ctx;
