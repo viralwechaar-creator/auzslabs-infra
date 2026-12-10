@@ -141,27 +141,34 @@ async function blocked(title, message) {
   document.title = title;
   document.body.innerHTML = '<div class="shell" style="display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="font-size:20px">' + title + '</h1><p style="color:var(--mut,#666)">' + message + '</p><a class="btn primary" href="https://auzslab.in/signup.html" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#18291f;color:#fff;text-decoration:none">Back to AUZslab</a></div></div>';
 }
-// Subscription-paused gets its own screen (not the generic blocked() above): a soft brand
-// background, a status badge and tap-to-contact WhatsApp/call buttons, since this is the one
-// blocking screen a real, previously-paying business owner is most likely to actually see.
+// Subscription-paused gets its own screen (not the generic blocked() above), matching the real
+// auzslab.in homepage hero (site/a-home.css's .ah-hero-film / its fade) since this is the one
+// blocking screen a real, previously-paying business owner is most likely to actually see -- a
+// billing/contact moment, not a work screen. Icon-only Call/WhatsApp (text labels dropped so the
+// card stays small); video fetched cross-origin from the marketing site, no local copy here.
 function blockedPaused(tenantName) {
   document.title = 'Subscription paused';
-  const CALL = '<path d="M6.6 2.5 9 2c.5 0 .9.3 1 .8l.8 3.2c.1.4 0 .8-.3 1.1L9.2 8.4a12 12 0 0 0 6.4 6.4l1.3-1.3c.3-.3.7-.4 1.1-.3l3.2.8c.5.1.8.5.8 1l-.5 2.4c-.2 1.2-1.3 2-2.5 1.9C10.3 19.2 4.8 13.7 4.7 5c-.1-1.2.7-2.3 1.9-2.5Z"/>';
-  const WA = '<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Zm0 1.8a7.2 7.2 0 1 1 0 14.4 7.1 7.1 0 0 1-3.6-1l-.3-.2-2.6.7.7-2.5-.2-.3A7.2 7.2 0 0 1 12 4.8Z"/><path d="M9.1 7.9c.2-.5.4-.5.7-.5h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2.1.4 0 .6l-.5.6c-.1.1-.2.3-.1.5.4.8 1.6 2 2.4 2.4.2.1.4 0 .5-.1l.6-.6c.1-.1.3-.2.5 0l1.6.9c.2.1.3.2.3.5 0 .9-.9 1.6-1.7 1.6-2.3.1-5.6-2.9-5.8-5.2a1.9 1.9 0 0 1 .3-1.3Z"/>';
-  const PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+  const CALL = '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>';
+  const WA = '<path d="M4 20l1.2-4A8 8 0 1 1 8 19Z"/>';
   const prefix = tenantName ? tenantName + ' -- ' : '';
   const waMsg = encodeURIComponent('Hi, our ' + (tenantName || 'AUZslab') + ' storefront access shows as paused. Please help.');
-  document.body.innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px circle at 50% -8%,color-mix(in srgb,var(--accent,#800020) 14%,transparent),transparent) var(--bg,#f5f4f2)">'
-    + '<div style="max-width:420px;width:100%;padding:36px 28px 28px;border-radius:26px;text-align:center;background:var(--card,#fff);box-shadow:0 24px 60px -24px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.06)">'
-    + '<div style="width:52px;height:52px;margin:0 auto 16px;border-radius:50%;background:color-mix(in srgb,var(--accent,#800020) 12%,transparent);display:grid;place-items:center;color:var(--accent,#800020)"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">' + PAUSE + '</svg></div>'
-    + '<h1 style="font-size:19px;margin:0 0 6px">Subscription paused</h1>'
-    + '<p style="color:var(--mut,#666);margin:0 0 20px">' + prefix + 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.</p>'
-    + '<div style="display:flex;gap:10px;margin-bottom:10px">'
-    + '<a href="https://wa.me/918005673683?text=' + waMsg + '" target="_blank" rel="noopener" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 10px;border-radius:14px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">' + WA + '</svg>WhatsApp us</a>'
-    + '<a href="tel:+918005673683" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 10px;border-radius:14px;background:var(--accent,#800020);color:#fff;text-decoration:none;font-weight:700;font-size:13.5px"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">' + CALL + '</svg>Call us</a>'
+  document.body.innerHTML = '<div style="position:relative;min-height:100vh;overflow:hidden;display:grid;place-items:center;padding:24px;background:#0a0a0a;font-family:Inter,system-ui,sans-serif">'
+    + '<video autoplay muted loop playsinline aria-hidden="true" poster="https://auzslab.in/assets/home-hero/poster.jpg" src="https://auzslab.in/assets/home-hero/loop.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0"></video>'
+    + '<div style="position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#000c,#0008 74%),linear-gradient(0deg,#000b,transparent 64%)"></div>'
+    + '<div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%">'
+    + '<img src="/logo.png" alt="AUZslab" style="height:30px;width:auto;display:block;margin:0 auto 20px;image-rendering:pixelated;filter:invert(1)">'
+    + '<div style="max-width:380px;width:100%;padding:28px 26px;border:1px solid rgba(255,255,255,.18);border-radius:22px;text-align:center;background:rgba(10,10,10,.42);backdrop-filter:blur(10px)">'
+    + '<span style="font-family:\'Space Mono\',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#a5a5a5">Account status</span>'
+    + '<h1 style="font-family:-apple-system,BlinkMacSystemFont,\'SF Pro Display\',Inter,system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:-.01em;margin:8px 0 10px;color:#fff">Subscription paused</h1>'
+    + '<p style="font-size:13.5px;line-height:1.65;color:#c4c4c4;margin:0">' + prefix + 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.</p>'
     + '</div>'
-    + '<a href="https://auzslab.in/signup.html" style="display:block;margin-top:4px;padding:12px;border-radius:14px;border:1px solid rgba(0,0,0,.12);color:inherit;text-decoration:none;font-weight:600;font-size:13.5px">Back to AUZslab</a>'
+    + '<div style="display:flex;justify-content:center;gap:14px;margin:18px 0 14px">'
+    + '<a href="https://wa.me/918005673683?text=' + waMsg + '" target="_blank" rel="noopener" aria-label="WhatsApp us" title="WhatsApp us" style="display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #25D366;background:#25D366;color:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + WA + '</svg></a>'
+    + '<a href="tel:+918005673683" aria-label="Call us" title="Call us" style="display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #fff;background:transparent;color:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + CALL + '</svg></a>'
+    + '</div>'
+    + '<a href="https://auzslab.in/signup.html" style="padding:10px 4px;color:#9a9a9a;font:11px \'Space Mono\',monospace;letter-spacing:.04em;text-transform:uppercase;text-decoration:underline">Back to AUZslab</a>'
     + '</div></div>';
+  const v = document.querySelector('video'); if (v) v.play().catch(() => {});
 }
 function showLogin(message) {
   document.title = 'Sign in — AUZslab storefront';

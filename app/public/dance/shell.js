@@ -88,26 +88,33 @@ function showLogin(msg) {
 // background, a status badge and (when the WhatsApp/call actions are passed) two tap-to-contact
 // buttons -- instead of a bare card on a flat page. actions: [{wa:true, label, href}].
 function blockedScreen(title, text, actions) {
-  const ic = (svg, size = 20) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex'; s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor">' + svg + '</svg>'; return s; };
-  const CALL = '<path d="M6.6 2.5 9 2c.5 0 .9.3 1 .8l.8 3.2c.1.4 0 .8-.3 1.1L9.2 8.4a12 12 0 0 0 6.4 6.4l1.3-1.3c.3-.3.7-.4 1.1-.3l3.2.8c.5.1.8.5.8 1l-.5 2.4c-.2 1.2-1.3 2-2.5 1.9C10.3 19.2 4.8 13.7 4.7 5c-.1-1.2.7-2.3 1.9-2.5Z"/>';
-  const WA = '<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Zm0 1.8a7.2 7.2 0 1 1 0 14.4 7.1 7.1 0 0 1-3.6-1l-.3-.2-2.6.7.7-2.5-.2-.3A7.2 7.2 0 0 1 12 4.8Z"/><path d="M9.1 7.9c.2-.5.4-.5.7-.5h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2.1.4 0 .6l-.5.6c-.1.1-.2.3-.1.5.4.8 1.6 2 2.4 2.4.2.1.4 0 .5-.1l.6-.6c.1-.1.3-.2.5 0l1.6.9c.2.1.3.2.3.5 0 .9-.9 1.6-1.7 1.6-2.3.1-5.6-2.9-5.8-5.2a1.9 1.9 0 0 1 .3-1.3Z"/>';
-  const PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
-  const bg = h('div', { style: 'min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px circle at 50% -8%,color-mix(in srgb,var(--accent,#800020) 14%,transparent),transparent) var(--bg,#f5f4f2)' });
-  const badge = h('div', { style: 'width:52px;height:52px;margin:0 auto 16px;border-radius:50%;background:color-mix(in srgb,var(--accent,#800020) 12%,transparent);display:grid;place-items:center;color:var(--accent,#800020)' }, ic(PAUSE, 24));
-  const card = h('div', { class: 'card', style: 'max-width:420px;width:100%;padding:36px 28px 28px;border-radius:26px;text-align:center;background:var(--card,#fff);box-shadow:0 24px 60px -24px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.06)' },
-    badge,
-    h('div', { style: 'font-weight:800;font-size:20px;margin-bottom:4px' }, 'AUZs', h('span', { style: 'color:var(--accent)' }, 'Dance')),
-    h('h1', { style: 'font-size:19px;margin:10px 0 6px' }, title), h('p', { class: 'muted', style: 'margin:0 0 20px' }, text));
+  const ic = (svg, size) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex'; s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>'; return s; };
+  const CALL = '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>';
+  const WA = '<path d="M4 20l1.2-4A8 8 0 1 1 8 19Z"/>';
+  // Same hero film + fade the auzslab.in homepage uses (site/a-home.css's .ah-hero-film / the
+  // ::before gradient), fetched cross-origin from the marketing site since this app runs on its
+  // own subdomain and has no local copy of the asset.
+  const bg = h('div', { style: 'position:relative;min-height:100dvh;overflow:hidden;display:grid;place-items:center;padding:24px;background:#0a0a0a;font-family:Inter,system-ui,sans-serif' });
+  const video = h('video', { src: 'https://auzslab.in/assets/home-hero/loop.mp4', poster: 'https://auzslab.in/assets/home-hero/poster.jpg', muted: true, loop: true, playsinline: true, autoplay: true, 'aria-hidden': 'true', style: 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0' });
+  video.play().catch(() => {});
+  const film = h('div', { style: 'position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#000c,#0008 74%),linear-gradient(0deg,#000b,transparent 64%)' });
+  const logo = h('img', { src: '/logo.png', alt: 'AUZslab', style: 'height:30px;width:auto;display:block;margin:0 auto 20px;image-rendering:pixelated;filter:invert(1)' });
+  const card = h('div', { style: 'position:relative;z-index:2;max-width:380px;width:100%;padding:28px 26px;border:1px solid rgba(255,255,255,.18);border-radius:22px;text-align:center;background:rgba(10,10,10,.42);backdrop-filter:blur(10px)' },
+    h('div', { style: 'font-weight:800;font-size:19px;margin-bottom:16px;color:#fff' }, 'AUZs', h('span', { style: 'color:var(--accent,#c2183f)' }, 'Dance')),
+    h('span', { style: "font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#a5a5a5" }, 'Account status'),
+    h('h1', { style: "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:-.01em;margin:8px 0 10px;color:#fff" }, title),
+    h('p', { style: 'font-size:13.5px;line-height:1.65;color:#c4c4c4;margin:0' }, text));
+  const outside = h('div', { style: 'position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%' }, logo, card);
   if (actions && actions.length) {
-    const row = h('div', { style: 'display:flex;gap:10px;margin-bottom:10px' });
+    const row = h('div', { style: 'display:flex;justify-content:center;gap:14px;margin:18px 0 14px' });
     actions.forEach((a) => {
-      row.append(h('a', { href: a.href, target: '_blank', rel: 'noopener', style: 'flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 10px;border-radius:14px;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;' + (a.wa ? 'background:#25D366' : 'background:var(--accent,#800020)') },
-        ic(a.wa ? WA : CALL), a.label));
+      row.append(h('a', { href: a.href, target: '_blank', rel: 'noopener', 'aria-label': a.label, title: a.label, style: 'display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #fff;' + (a.wa ? 'background:#25D366;border-color:#25D366;color:#fff' : 'background:transparent;color:#fff') },
+        ic(a.wa ? WA : CALL, 20)));
     });
-    card.append(row);
+    outside.append(row);
   }
-  card.append(h('button', { class: 'btn wide', style: 'background:transparent;border:1px solid var(--sep);color:var(--label2)', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'Sign out'));
-  bg.append(card);
+  outside.append(h('button', { style: "padding:10px 4px;background:none;border:0;color:#9a9a9a;font:11px 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;text-decoration:underline", onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'Sign out'));
+  bg.append(video, film, outside);
   clear($('#app')).append(bg);
 }
 function blocked(title, text) { blockedScreen(title, text); }

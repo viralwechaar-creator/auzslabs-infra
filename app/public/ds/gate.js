@@ -31,37 +31,45 @@
      browser half: a calm, on-brand screen instead of that refusal showing up as a confusing error wherever the
      app's first real data call happens to fail. Same CSS-variable reuse as auzGate above, so it matches whichever
      app it's shown in (POS/console today) with no new styling to maintain. */
+  // Matches the real auzslab.in homepage hero (site/a-home.css's .ah-hero-film / its fade), not
+  // this app's own work-screen styling -- deliberate: this is closer to a billing/contact moment.
+  // Video fetched cross-origin from the marketing site; no local copy of the asset here.
   window.auzSuspendGate = function (dash, sb) {
     const t = dash && dash.tenant;
     if (!t || !t.suspended_at) return false;
     const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
-    const ic = (svg, size) => { const s = el('span', 'display:inline-flex'); s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor">' + svg + '</svg>'; return s; };
-    const CALL = '<path d="M6.6 2.5 9 2c.5 0 .9.3 1 .8l.8 3.2c.1.4 0 .8-.3 1.1L9.2 8.4a12 12 0 0 0 6.4 6.4l1.3-1.3c.3-.3.7-.4 1.1-.3l3.2.8c.5.1.8.5.8 1l-.5 2.4c-.2 1.2-1.3 2-2.5 1.9C10.3 19.2 4.8 13.7 4.7 5c-.1-1.2.7-2.3 1.9-2.5Z"/>';
-    const WA = '<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Zm0 1.8a7.2 7.2 0 1 1 0 14.4 7.1 7.1 0 0 1-3.6-1l-.3-.2-2.6.7.7-2.5-.2-.3A7.2 7.2 0 0 1 12 4.8Z"/><path d="M9.1 7.9c.2-.5.4-.5.7-.5h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2.1.4 0 .6l-.5.6c-.1.1-.2.3-.1.5.4.8 1.6 2 2.4 2.4.2.1.4 0 .5-.1l.6-.6c.1-.1.3-.2.5 0l1.6.9c.2.1.3.2.3.5 0 .9-.9 1.6-1.7 1.6-2.3.1-5.6-2.9-5.8-5.2a1.9 1.9 0 0 1 .3-1.3Z"/>';
-    const PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
-    const wrap = el('div', 'min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px circle at 50% -8%,color-mix(in srgb,var(--accent,#800020) 14%,transparent),transparent) var(--bg,#f5f4f2)');
-    const badge = el('div', 'width:52px;height:52px;margin:0 auto 16px;border-radius:50%;background:color-mix(in srgb,var(--accent,#800020) 12%,transparent);display:grid;place-items:center;color:var(--accent,#800020)');
-    badge.append(ic(PAUSE, 24));
-    const card = el('div', 'max-width:420px;width:100%;padding:36px 28px 28px;border-radius:26px;background:var(--surface,var(--card,#fff));color:var(--label,#171717);box-shadow:0 24px 60px -24px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.06);font:16px/1.4 system-ui,sans-serif;text-align:center');
+    const ic = (svg, size) => { const s = el('span', 'display:inline-flex'); s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>'; return s; };
+    const CALL = '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>';
+    const WA = '<path d="M4 20l1.2-4A8 8 0 1 1 8 19Z"/>';
+    const wrap = el('div', 'position:relative;min-height:100dvh;overflow:hidden;display:grid;place-items:center;padding:24px;background:#0a0a0a;font-family:Inter,system-ui,sans-serif');
+    const video = el('video'); video.src = 'https://auzslab.in/assets/home-hero/loop.mp4'; video.poster = 'https://auzslab.in/assets/home-hero/poster.jpg';
+    video.muted = true; video.loop = true; video.playsInline = true; video.autoplay = true; video.setAttribute('aria-hidden', 'true');
+    video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0';
+    video.play().catch(() => {});
+    const film = el('div', 'position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#000c,#0008 74%),linear-gradient(0deg,#000b,transparent 64%)');
+    const logo = el('img'); logo.src = '/logo.png'; logo.alt = 'AUZslab'; logo.style.cssText = 'height:30px;width:auto;display:block;margin:0 auto 20px;image-rendering:pixelated;filter:invert(1)';
+    const card = el('div', 'position:relative;z-index:2;max-width:380px;width:100%;padding:28px 26px;border:1px solid rgba(255,255,255,.18);border-radius:22px;text-align:center;background:rgba(10,10,10,.42);backdrop-filter:blur(10px)');
     card.append(
-      badge,
-      el('h1', 'font-size:19px;margin:0 0 6px', 'Subscription paused'),
-      el('p', 'margin:0 0 20px;opacity:.7', (t.name ? t.name + ' -- ' : '') + 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.'),
+      el('span', "font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#a5a5a5", 'Account status'),
+      el('h1', "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:-.01em;margin:8px 0 10px;color:#fff", 'Subscription paused'),
+      el('p', 'font-size:13.5px;line-height:1.65;color:#c4c4c4;margin:0', (t.name ? t.name + ' -- ' : '') + 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.'),
     );
-    const row = el('div', 'display:flex;gap:10px;margin-bottom:10px');
-    const wa = el('a', 'flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 10px;border-radius:14px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px');
-    wa.append(ic(WA, 20), document.createTextNode('WhatsApp us'));
+    const outside = el('div', 'position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%');
+    outside.append(logo, card);
+    const row = el('div', 'display:flex;justify-content:center;gap:14px;margin:18px 0 14px');
+    const wa = el('a', 'display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #25D366;background:#25D366;color:#fff');
+    wa.append(ic(WA, 20));
     wa.href = 'https://wa.me/918005673683?text=' + encodeURIComponent('Hi, our AUZslab access shows as paused' + (t.name ? ' for ' + t.name : '') + '. Please help.');
-    wa.target = '_blank'; wa.rel = 'noopener';
-    const call = el('a', 'flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 10px;border-radius:14px;background:var(--accent,#800020);color:#fff;text-decoration:none;font-weight:700;font-size:13.5px');
-    call.append(ic(CALL, 18), document.createTextNode('Call us'));
-    call.href = 'tel:+918005673683';
+    wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', 'WhatsApp us');
+    const call = el('a', 'display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #fff;background:transparent;color:#fff');
+    call.append(ic(CALL, 20));
+    call.href = 'tel:+918005673683'; call.setAttribute('aria-label', 'Call us');
     row.append(wa, call);
-    card.append(row);
-    const out = el('button', 'margin-top:4px;padding:12px;width:100%;border-radius:14px;border:1px solid var(--sep,rgba(0,0,0,.12));background:transparent;color:var(--label2,#666);font:inherit', 'Sign out');
+    outside.append(row);
+    const out = el('button', "padding:10px 4px;background:none;border:0;color:#9a9a9a;font:11px 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;text-decoration:underline", 'Sign out');
     out.onclick = async () => { try { await sb.auth.signOut(); } catch (e) { /* ignore */ } try { localStorage.removeItem('u'); } catch (e) { /* ignore */ } location.reload(); };
-    card.append(out);
-    wrap.append(card);
+    outside.append(out);
+    wrap.append(video, film, outside);
     const host = document.getElementById('app') || document.body;
     host.replaceChildren(wrap);
     return true;
