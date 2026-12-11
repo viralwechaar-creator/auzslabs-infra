@@ -47,7 +47,6 @@
   .skel{height:70vh;display:grid;place-items:center;color:var(--label2);font-size:14px}
   .brandbar{display:flex;align-items:center;gap:12px;padding:6px 2px 18px}
   .brandbar img{width:44px;height:44px;border-radius:var(--r2);object-fit:cover;background:#fff;box-shadow:var(--sh1)}
-  .brandbar .logoph{width:44px;height:44px;border-radius:var(--r2);background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:17px}
   .brandbar h1{font-size:17px;font-weight:700;margin:0;line-height:1.2;letter-spacing:-.02em}
   .brandbar p{margin:1px 0 0;font-size:12.5px;color:var(--label2)}
   .card{background:var(--card);border-radius:var(--r3);padding:22px 20px;box-shadow:var(--sh1)}
@@ -224,9 +223,11 @@
   }
 
   function brandHeader(){
+    // Deliberately always the AUZsPOS icon, never the business's own cfg.logo -- every card
+    // should look the same here, for every business. The business still gets its own name/title
+    // right next to it, and its own logo stays out of this one spot on purpose.
     var row = el('div', { class: 'brandbar' }, []);
-    if (cfg.logo) row.append(el('img', { src: cfg.logo, alt: '' }, []));
-    else row.append(el('div', { class: 'logoph' }, [(cfg.name || '?').trim().charAt(0).toUpperCase()]));
+    row.append(el('img', { src: '/icon-pos.svg', alt: '' }, []));
     row.append(el('div', {}, [
       el('h1', {}, [cfg.cardTitle || 'Loyalty card']),
       el('p', {}, [cfg.name || ''])
