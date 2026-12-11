@@ -11,6 +11,11 @@ const S = {
   tab: 'sell', cur: null, role: 'cashier', role_id: null, perms: null, features: null, enabledFeatures: {}, user: null, authExpired: false,
   q: '', cat: null, vf: 'all', ordersSeg: 'open', kSt: 'All', kTy: 'All', tblSec: null, resDay: null, resSeg: 'res', bookings: [], bookingsDay: null,
   pinStatus: null, kotFrom: null, kotTo: null, kotQ: '',
+  // The real tenant slug, resolved from my_dashboard() at login -- window.TENANT_SLUG is '' on
+  // AUZsPOS's shared auzspos.auzslab.in address (every business opens the same URL; see tenant.js's
+  // own comment), so anything that needs the slug for a public, customer-facing link (the stamp
+  // card's counter QR code) must read this instead, not window.TENANT_SLUG directly.
+  tenantSlug: '',
 };
 const R = {}, V = {};
 let busy = 0, conflicts = 0, syncErr = 0, lastSyncErrMsg = '', syncAgain = 0, STAFF_LIST = [];
