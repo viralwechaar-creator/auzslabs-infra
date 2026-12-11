@@ -8,64 +8,105 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="/icon-pos.svg">
 <style>
-  :root{--brand:#800020;--brand-ink:#fff;--bg:#f6f4f1;--card:#fff;--ink:#17171a;--muted:#6b6f76;--line:#e7e3dd}
-  @media (prefers-color-scheme: dark){:root:not([data-force=light]){--bg:#15151a;--card:#1f1f26;--ink:#f1f1f3;--muted:#9a9ca3;--line:#2c2c34}}
+  /* Same tokens AUZsPOS itself uses (app/public/pos/pos.css + ds/auz.css): iOS light palette by
+     default, the shared dark palette under prefers-color-scheme, radius scale 8/12/16/22, real
+     iOS shadow recipes, the system font stack. --accent stays the business's own colour (cfg.col),
+     same as every other AUZslab app -- only the chrome around it borrows the real POS look. */
+  :root{
+    --accent:#800020;--on-accent:#fff;
+    --bg:#fff;--card:#fff;--fill:rgba(120,120,128,.12);
+    --label:#1c1c1e;--label2:rgba(60,60,67,.62);--label3:rgba(60,60,67,.4);
+    --sep:rgba(60,60,67,.18);--sep2:rgba(60,60,67,.3);
+    --sh1:0 0 0 1px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.04);
+    --r1:8px;--r2:12px;--r3:16px;--r4:22px;
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  }
+  /* Default (light): show the dark-ink wordmark, hide the light-ink one. The dark-mode media
+     query below repeats this rule, same specificity -- since it comes AFTER this one in the
+     file, it correctly wins once that media condition is true. Keep that order if this is ever
+     edited again, or both logos end up hidden in dark mode. */
+  footer .lg-d{display:none}
+  @media (prefers-color-scheme: dark){:root:not([data-force=light]){
+    --bg:#1f1e1c;--card:#2b2a28;--fill:rgba(255,255,255,.08);
+    --label:#f5f5f7;--label2:rgba(235,235,245,.64);--label3:rgba(235,235,245,.36);
+    --sep:rgba(255,255,255,.14);--sep2:rgba(255,255,255,.22);
+    --sh1:0 0 0 .5px var(--sep);
+  }
+  footer .lg-l{display:none}
+  footer .lg-d{display:inline}}
+  :root[data-theme=light]{color-scheme:light}
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+  body{margin:0;font:16px/1.4 var(--font);background:var(--bg);color:var(--label);min-height:100vh;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
   .wrap{max-width:460px;margin:0 auto;padding:18px 16px 48px;min-height:100vh}
-  .skel{height:70vh;display:grid;place-items:center;color:var(--muted);font-size:14px}
+  .skel{height:70vh;display:grid;place-items:center;color:var(--label2);font-size:14px}
   .brandbar{display:flex;align-items:center;gap:12px;padding:6px 2px 18px}
-  .brandbar img{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#fff;border:1px solid var(--line)}
-  .brandbar .logoph{width:44px;height:44px;border-radius:12px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;font-size:17px}
-  .brandbar h1{font-size:17px;margin:0;line-height:1.2}
-  .brandbar p{margin:1px 0 0;font-size:12.5px;color:var(--muted)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-  .err{padding:60px 20px;text-align:center;color:var(--muted)}
-  .err h2{color:var(--ink);font-size:18px;margin:0 0 6px}
-  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--ink)}
-  input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:transparent;color:var(--ink);font-family:inherit}
-  input:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
-  .hint{font-size:12px;color:var(--muted);margin-top:4px}
-  .btn{appearance:none;border:0;border-radius:999px;padding:14px 20px;font-size:15px;font-weight:700;cursor:pointer;width:100%;margin-top:18px;background:var(--brand);color:var(--brand-ink);transition:transform .08s}
-  .btn:active{transform:scale(.98)}
-  .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);margin-top:10px}
-  .btn.sm{width:auto;padding:10px 16px;font-size:13px;margin-top:0}
-  .btn:disabled{opacity:.55;cursor:default}
-  .ref-badge{background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-top:14px;display:flex;gap:8px;align-items:center}
-  .title{font-size:19px;font-weight:800;margin:0 0 4px}
-  .sub{font-size:13px;color:var(--muted);margin:0 0 18px}
+  .brandbar img{width:44px;height:44px;border-radius:var(--r2);object-fit:cover;background:#fff;box-shadow:var(--sh1)}
+  .brandbar .logoph{width:44px;height:44px;border-radius:var(--r2);background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:17px}
+  .brandbar h1{font-size:17px;font-weight:700;margin:0;line-height:1.2;letter-spacing:-.02em}
+  .brandbar p{margin:1px 0 0;font-size:12.5px;color:var(--label2)}
+  .card{background:var(--card);border-radius:var(--r3);padding:22px 20px;box-shadow:var(--sh1)}
+  .err{padding:60px 20px;text-align:center;color:var(--label2)}
+  .err h2{color:var(--label);font-size:18px;margin:0 0 6px}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--label)}
+  input{width:100%;padding:13px 14px;border:1px solid var(--sep);border-radius:var(--r2);font-size:16px;background:var(--fill);color:var(--label);font-family:inherit}
+  input::placeholder{color:var(--label3)}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .hint{font-size:12px;color:var(--label2);margin-top:4px}
+  /* Press feels like it's really going in (fast, no bounce), release springs back with a
+     little overshoot -- the "quick down, bouncy up" trick: the base rule's transition governs
+     the RELEASE (slow, springy easing), the :active rule's own transition overrides it only
+     while held down (fast, no overshoot). .celebrate gets a bigger bounce for good-news buttons
+     ("your reward is ready", a milestone) so the motion matches what the button is telling you. */
+  .btn{appearance:none;border:0;border-radius:var(--r2);padding:0 20px;min-height:48px;font-size:15px;font-weight:600;cursor:pointer;width:100%;margin-top:18px;background:var(--accent);color:var(--on-accent);transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s,filter .15s,background .2s}
+  .btn:active:not(:disabled){transform:scale(.94);opacity:.9;filter:brightness(.92);transition:transform .08s cubic-bezier(.4,0,1,1),filter .08s}
+  .btn.celebrate:active:not(:disabled){transform:scale(.9)}
+  .btn.celebrate{transition:transform .5s cubic-bezier(.3,1.8,.4,1),opacity .2s,filter .15s,background .2s}
+  .btn.ghost{background:var(--fill);color:var(--label);margin-top:10px}
+  .btn.sm{width:auto;padding:0 16px;min-height:38px;font-size:13px;margin-top:0}
+  .btn:disabled{opacity:.45;cursor:default}
+  @media (prefers-reduced-motion:reduce){.btn,.btn:active:not(:disabled),.btn.celebrate,.btn.celebrate:active:not(:disabled){transition-duration:.01ms!important;transform:none!important}}
+  .ref-badge{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);border-radius:var(--r2);padding:10px 12px;font-size:13px;font-weight:600;margin-top:14px;display:flex;gap:8px;align-items:center}
+  .title{font-size:20px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{font-size:13px;color:var(--label2);margin:0 0 18px}
   .stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:4px 0 16px}
-  .stamp{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;position:relative;transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .3s}
-  .stamp.off{background:color-mix(in srgb,var(--ink) 6%,transparent);border:1.5px dashed var(--line)}
-  .stamp.on{background:var(--brand);box-shadow:0 2px 8px color-mix(in srgb,var(--brand) 45%,transparent)}
+  .stamp{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .3s}
+  .stamp.off{background:var(--fill)}
+  .stamp.on{background:var(--accent);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent)}
   .stamp.on.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
   @keyframes pop{0%{transform:scale(.2) rotate(-25deg)}60%{transform:scale(1.18) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+  /* Every stamp glows gently once the card is actually ready to redeem -- a quiet "look, I'm done" nudge. */
+  .stamps.ready .stamp.on{animation:readyGlow 2.2s ease-in-out infinite}
+  @keyframes readyGlow{0%,100%{box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 2px 16px color-mix(in srgb,var(--accent) 75%,transparent)}}
   .stamp svg{width:46%;height:46%}
-  .stamp.off svg{color:var(--muted);opacity:.5}
-  .stamp.on svg{color:var(--brand-ink)}
-  .progress{font-size:13px;color:var(--muted);text-align:center;margin:0 0 4px}
-  .progress b{color:var(--ink)}
-  .banner{border-radius:16px;padding:16px;margin:16px 0 4px;text-align:center}
-  .banner.reward{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 60%,#000 20%));color:var(--brand-ink)}
+  .stamp.off svg{color:var(--label3)}
+  .stamp.on svg{color:var(--on-accent)}
+  @media (prefers-reduced-motion:reduce){.stamp,.stamp.on.pop,.stamps.ready .stamp.on{animation:none!important;transition:none!important}}
+  .progress{font-size:13px;color:var(--label2);text-align:center;margin:0 0 4px}
+  .progress b{color:var(--label)}
+  .banner{border-radius:var(--r3);padding:16px;margin:16px 0 4px;text-align:center}
+  .banner.reward{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000 20%));color:var(--on-accent)}
   .banner.milestone{background:linear-gradient(135deg,#1a8f5c,#0e6b43);color:#fff}
   .banner h3{margin:0 0 4px;font-size:16px}
   .banner p{margin:0;font-size:13px;opacity:.92}
   .stats{display:flex;gap:10px;margin-top:18px}
-  .stat{flex:1;background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:12px;padding:10px 8px;text-align:center}
+  .stat{flex:1;background:var(--fill);border-radius:var(--r2);padding:10px 8px;text-align:center}
   .stat b{display:block;font-size:17px}
-  .stat span{font-size:11px;color:var(--muted)}
+  .stat span{font-size:11px;color:var(--label2)}
   .row{display:flex;gap:10px;margin-top:14px}
   .row .btn{margin-top:0}
-  .switch{text-align:center;margin-top:16px;font-size:13px;color:var(--muted)}
-  .switch a{color:var(--brand);text-decoration:none;font-weight:600;cursor:pointer}
-  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:40}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .switch{text-align:center;margin-top:16px;font-size:13px;color:var(--label2)}
+  .switch a{color:var(--accent);text-decoration:none;font-weight:600;cursor:pointer}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px) scale(.92);background:var(--label);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:opacity .3s,transform .4s cubic-bezier(.3,1.7,.4,1);pointer-events:none;z-index:40}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+  @media (prefers-reduced-motion:reduce){.toast{transition:opacity .2s!important;transform:translateX(-50%)!important}}
   .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
   .confetti i{position:absolute;top:-10px;border-radius:3px;animation:fall 1.5s ease-in forwards}
   @keyframes fall{to{transform:translateY(112vh) rotate(380deg);opacity:0}}
-  footer{text-align:center;margin-top:26px;font-size:12px;color:var(--muted)}
+  footer{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:26px}
+  footer img{height:20px;width:auto;opacity:.75}
+  footer span{font-size:11px;color:var(--label3)}
   .badge-row{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
-  .pill-badge{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand)}
+  .pill-badge{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -108,7 +149,7 @@
   }
   function fireConfetti(){
     var box = el('div', { class: 'confetti' }, []);
-    var colors = [getComputedStyle(document.documentElement).getPropertyValue('--brand') || '#800020', '#f4b400', '#1a8f5c', '#2b6fd1'];
+    var colors = [getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#800020', '#f4b400', '#1a8f5c', '#2b6fd1'];
     for (var i = 0; i < 46; i++) {
       var p = el('i', {}, []);
       p.style.left = (Math.random() * 100) + '%';
@@ -126,6 +167,14 @@
     return filled
       ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.73L18.2 21 12 17.27 5.8 21 7 14l-5-4.73 7.1-1.01z"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3.5l2.4 5.2 5.7.82-4.1 3.9 1 5.68L12 16.2l-5 2.9 1-5.68-4.1-3.9 5.7-.82z"/></svg>';
+  }
+
+  function brandFooter(){
+    return el('footer', {}, [
+      el('img', { class: 'lg-l', src: '/logo-pos.svg', alt: 'AUZsPOS', width: '110', height: '33' }, []),
+      el('img', { class: 'lg-d', src: '/logo-pos-light.svg', alt: 'AUZsPOS', width: '110', height: '33' }, []),
+      el('span', {}, ['Loyalty cards'])
+    ]);
   }
 
   function brandHeader(){
@@ -188,7 +237,7 @@
     phoneInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') { nameInput.focus(); } });
     nameInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') submit(); });
     wrap.replaceChildren(brandHeader(), body,
-      el('footer', {}, ['Powered by AUZslab · Loyalty cards']));
+      brandFooter());
   }
 
   function renderCard(justSignedUp){
@@ -202,7 +251,7 @@
     var isNewStamp = !justSignedUp && snap && stamps > (snap.stamps || 0);
     var justHitReward = !justSignedUp && rewardReady && !(snap && snap.stamps >= required);
 
-    var grid = el('div', { class: 'stamps' }, []);
+    var grid = el('div', { class: 'stamps' + (rewardReady ? ' ready' : '') }, []);
     for (var i = 0; i < required; i++) {
       var filled = i < stamps;
       var cell = el('div', { class: 'stamp ' + (filled ? 'on' : 'off') + (filled && isNewStamp && i === stamps - 1 ? ' pop' : ''), html: stampIcon(filled) }, []);
@@ -216,12 +265,12 @@
     if (rewardReady) banners.push(el('div', { class: 'banner reward' }, [
       el('h3', {}, ['🎁 Your reward is ready!']),
       el('p', {}, [cfg.reward || 'Show this screen to staff']),
-      el('button', { class: 'btn ghost', style: 'background:rgba(255,255,255,.18);border-color:transparent;color:inherit;margin-top:12px', onclick: function(){ redeem(); } }, ['I’m redeeming this now'])
+      el('button', { class: 'btn ghost celebrate', style: 'background:rgba(255,255,255,.18);border-color:transparent;color:inherit;margin-top:12px', onclick: function(){ redeem(); } }, ['I’m redeeming this now'])
     ]));
     if (milestoneReady) banners.push(el('div', { class: 'banner milestone' }, [
       el('h3', {}, ['⭐ Special milestone unlocked!']),
       el('p', {}, [cfg.milestoneReward || 'You’ve earned a special reward for your loyalty.']),
-      el('button', { class: 'btn ghost', style: 'background:rgba(255,255,255,.18);border-color:transparent;color:inherit;margin-top:12px', onclick: function(){ claimMilestone(); } }, ['Show this to staff'])
+      el('button', { class: 'btn ghost celebrate', style: 'background:rgba(255,255,255,.18);border-color:transparent;color:inherit;margin-top:12px', onclick: function(){ claimMilestone(); } }, ['Show this to staff'])
     ]));
 
     var progressLine = rewardReady
@@ -248,7 +297,7 @@
     ]);
     wrap.replaceChildren(brandHeader(), body,
       cfg.referralBonus ? el('div', { class: 'badge-row' }, [el('span', { class: 'pill-badge' }, ['Invite a friend → you get a bonus stamp'])]) : null,
-      el('footer', {}, ['Powered by AUZslab · Loyalty cards']));
+      brandFooter());
 
     try { localStorage.setItem(LS_SNAP, JSON.stringify({ stamps: stamps, at: Date.now() })); } catch (e) {}
     if (justHitReward || (justSignedUp && rewardReady)) fireConfetti();
@@ -293,7 +342,7 @@
       cfg = res;
       if (!cfg || !cfg.active) { renderUnavailable(); return; }
       document.title = (cfg.cardTitle || 'Loyalty card') + ' · ' + (cfg.name || '');
-      if (cfg.col) document.documentElement.style.setProperty('--brand', cfg.col);
+      if (cfg.col) document.documentElement.style.setProperty('--accent', cfg.col);
       var saved = null;
       try { saved = localStorage.getItem(LS_KEY); } catch (e) {}
       if (saved) {
