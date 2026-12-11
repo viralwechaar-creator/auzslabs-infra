@@ -10,12 +10,15 @@
 <style>
   /* Same tokens AUZsPOS itself uses (app/public/pos/pos.css + ds/auz.css): iOS light palette by
      default, the shared dark palette under prefers-color-scheme, radius scale 8/12/16/22, real
-     iOS shadow recipes, the system font stack. --accent is fixed to the real AUZsPOS wine
-     (#800020), not the business's own chosen colour: this page is a branded AUZsPOS surface, and
-     the owner asked it to read as that consistently rather than take on whatever colour each
-     shop happens to have picked. The business still gets its own logo and name up top. */
+     iOS shadow recipes, the system font stack. --accent is fixed to plain ink/black (the AUZsPOS
+     icon's own dominant tile colour) -- never the business's own chosen colour, and never wine:
+     the owner explicitly banned wine/cream anywhere in AUZsPOS, so don't bring it back here or
+     anywhere else on this page. The business still gets its own logo and name up top. In dark
+     mode --accent flips to a light ink tone (see the dark media block below) -- plain black text
+     on a near-black background is unreadable, so "fixed ink" means the fixed neutral/no-colour
+     tone for whichever scheme is active, not literally #171717 in both. */
   :root{
-    --accent:#800020;--on-accent:#fff;
+    --accent:#171717;--on-accent:#fff;
     --bg:#fff;--card:#fff;--fill:rgba(120,120,128,.12);
     --label:#1c1c1e;--label2:rgba(60,60,67,.62);--label3:rgba(60,60,67,.4);
     --sep:rgba(60,60,67,.18);--sep2:rgba(60,60,67,.3);
@@ -33,6 +36,7 @@
     --label:#f5f5f7;--label2:rgba(235,235,245,.64);--label3:rgba(235,235,245,.36);
     --sep:rgba(255,255,255,.14);--sep2:rgba(255,255,255,.22);
     --sh1:0 0 0 .5px var(--sep);
+    --accent:#f2f2f3;--on-accent:#171717;
   }
   footer .lg-l{display:none}
   footer .lg-d{display:inline}}
@@ -47,6 +51,27 @@
   .brandbar h1{font-size:17px;font-weight:700;margin:0;line-height:1.2;letter-spacing:-.02em}
   .brandbar p{margin:1px 0 0;font-size:12.5px;color:var(--label2)}
   .card{background:var(--card);border-radius:var(--r3);padding:22px 20px;box-shadow:var(--sh1)}
+  /* The loyalty card itself: a real "ticket" shape (rounded corners, a half-circle notch cut
+     into each long edge, a dashed perforation line), not a plain settings-screen card -- and it
+     actually flips (tap anywhere on it except a button/link) to show a small "membership" back
+     with the card's lifetime stats, like turning a real card over in your hand. */
+  .ticket-wrap{perspective:1400px;margin:4px 0 4px}
+  .ticket{position:relative;min-height:1px;cursor:pointer;-webkit-user-select:none;user-select:none;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+  .ticket.anim{transition:transform .7s cubic-bezier(.4,.1,.2,1)}
+  .ticket.flipped{transform:rotateY(180deg)}
+  .face{position:relative;background:var(--card);border-radius:var(--r4);padding:24px 22px;box-shadow:var(--sh1),0 12px 32px -16px rgba(0,0,0,.22);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .face.back{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column}
+  .face::before,.face::after{content:"";position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:var(--bg);transform:translateY(-50%);box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
+  .face::before{left:-11px}
+  .face::after{right:-11px}
+  .perf{border-top:2px dashed var(--sep2);margin:18px -22px}
+  .flip-hint{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;color:var(--label3);margin-top:14px;user-select:none}
+  .flip-hint svg{width:13px;height:13px;animation:hintspin 3.2s ease-in-out infinite}
+  @keyframes hintspin{0%,40%,100%{transform:rotate(0)}20%{transform:rotate(180deg)}}
+  @media (prefers-reduced-motion:reduce){.ticket.anim{transition:none!important}.flip-hint svg{animation:none!important}}
+  .cardno{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:19px;letter-spacing:.08em;color:var(--label);margin:14px 0 2px}
+  .cardno .cn-label{display:block;font-family:var(--font);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--label3);margin-bottom:4px}
+  .back-note{font-size:12.5px;color:var(--label2);margin-top:auto;padding-top:14px}
   .err{padding:60px 20px;text-align:center;color:var(--label2)}
   .err h2{color:var(--label);font-size:18px;margin:0 0 6px}
   label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--label)}
@@ -68,29 +93,36 @@
   .btn:disabled{opacity:.45;cursor:default}
   @media (prefers-reduced-motion:reduce){.btn,.btn:active:not(:disabled),.btn.celebrate,.btn.celebrate:active:not(:disabled){transition-duration:.01ms!important;transform:none!important}}
   .ref-badge{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);border-radius:var(--r2);padding:10px 12px;font-size:13px;font-weight:600;margin-top:14px;display:flex;gap:8px;align-items:center}
+  .ref-badge svg{width:17px;height:17px;flex:none}
   .title{font-size:20px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
   .sub{font-size:13px;color:var(--label2);margin:0 0 18px}
-  .stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:4px 0 16px}
-  .stamp{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .3s}
-  .stamp.off{background:var(--fill)}
-  .stamp.on{background:var(--accent);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent)}
-  .stamp.on.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
-  @keyframes pop{0%{transform:scale(.2) rotate(-25deg)}60%{transform:scale(1.18) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+  .stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0 16px}
+  /* Each cell reads like a real punch card: empty = a recessed hole punched through the card
+     stock (inset shadow, you can "see through" to the page behind), filled = a small raised
+     coin. More tactile and game-like than a flat grey/accent circle. */
+  .stamp{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;transition:transform .4s cubic-bezier(.3,1.7,.4,1)}
+  .stamp.off{background:var(--bg);box-shadow:inset 0 2px 5px rgba(0,0,0,.22),inset 0 -1px 2px rgba(255,255,255,.5)}
+  .stamp.on{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 78%,#fff 22%),var(--accent));box-shadow:0 3px 7px rgba(0,0,0,.28),inset 0 1px 1px rgba(255,255,255,.35)}
+  .stamp.on.pop{animation:pop .55s cubic-bezier(.3,1.7,.4,1)}
+  @keyframes pop{0%{transform:scale(.15) rotate(-35deg)}55%{transform:scale(1.22) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
   /* Every stamp glows gently once the card is actually ready to redeem -- a quiet "look, I'm done" nudge. */
   .stamps.ready .stamp.on{animation:readyGlow 2.2s ease-in-out infinite}
-  @keyframes readyGlow{0%,100%{box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 2px 16px color-mix(in srgb,var(--accent) 75%,transparent)}}
-  .stamp svg{width:46%;height:46%}
-  .stamp.off svg{color:var(--label3)}
+  @keyframes readyGlow{0%,100%{box-shadow:0 3px 7px rgba(0,0,0,.28),inset 0 1px 1px rgba(255,255,255,.35)}50%{box-shadow:0 3px 14px color-mix(in srgb,var(--accent) 65%,transparent),inset 0 1px 1px rgba(255,255,255,.35)}}
+  .stamp svg{width:44%;height:44%}
+  .stamp.off svg{color:var(--label3);opacity:.6}
   .stamp.on svg{color:var(--on-accent)}
+  @media (prefers-color-scheme:dark){:root:not([data-force=light]) .stamp.off{box-shadow:inset 0 2px 5px rgba(0,0,0,.5),inset 0 -1px 2px rgba(255,255,255,.08)}}
   @media (prefers-reduced-motion:reduce){.stamp,.stamp.on.pop,.stamps.ready .stamp.on{animation:none!important;transition:none!important}}
   .progress{font-size:13px;color:var(--label2);text-align:center;margin:0 0 4px}
   .progress b{color:var(--label)}
   .banner{border-radius:var(--r3);padding:16px;margin:16px 0 4px;text-align:center}
-  .banner.reward{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000 20%));color:var(--on-accent)}
-  /* A second, visually distinct "good news" colour -- the AUZsPOS icon's own ink tile, not an
-     unrelated green -- so the milestone banner still reads as this product's own look. */
-  .banner.milestone{background:linear-gradient(135deg,#171717,#000);color:#fff}
-  .banner h3{margin:0 0 4px;font-size:16px}
+  .banner.reward{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#000 10%));color:var(--on-accent)}
+  /* A second, visually distinct "extra special" colour for the rarer milestone moment -- a warm
+     gold, never green/wine/cream -- so it still reads clearly apart from the everyday reward
+     banner above it, without reaching for any banned colour. */
+  .banner.milestone{background:linear-gradient(135deg,#c9972e,#9c6e14);color:#fff}
+  .banner h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px}
+  .banner h3 svg{width:17px;height:17px;flex:none}
   .banner p{margin:0;font-size:13px;opacity:.92}
   .stats{display:flex;gap:10px;margin-top:18px}
   .stat{flex:1;background:var(--fill);border-radius:var(--r2);padding:10px 8px;text-align:center}
@@ -153,7 +185,7 @@
   }
   function fireConfetti(){
     var box = el('div', { class: 'confetti' }, []);
-    var colors = [getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#800020', '#f4b400', '#1a8f5c', '#2b6fd1'];
+    var colors = [getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#171717', '#f4b400', '#1a8f5c', '#2b6fd1'];
     for (var i = 0; i < 46; i++) {
       var p = el('i', {}, []);
       p.style.left = (Math.random() * 100) + '%';
@@ -171,6 +203,16 @@
     return filled
       ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.73L18.2 21 12 17.27 5.8 21 7 14l-5-4.73 7.1-1.01z"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3.5l2.4 5.2 5.7.82-4.1 3.9 1 5.68L12 16.2l-5 2.9 1-5.68-4.1-3.9 5.7-.82z"/></svg>';
+  }
+
+  function giftIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M3 8h18M12 8v13"/><path d="M12 8c-2.2-3.4-6.5-3.1-6.5.2S9.8 11 12 8zM12 8c2.2-3.4 6.5-3.1 6.5.2S14.2 11 12 8z"/></svg>';
+  }
+  function inviteIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M18 8v4M16 10h4"/></svg>';
+  }
+  function flipIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7H6M17 7l-2.6-2.6M17 7l-2.6 2.6M7 17h11M7 17l2.6-2.6M7 17l2.6 2.6"/></svg>';
   }
 
   function brandFooter(){
@@ -214,7 +256,10 @@
   function renderForm(prefillRef){
     var refPhone = prefillRef || qs.get('ref') || '';
     var phoneInput, nameInput;
-    var refBadge = refPhone ? el('div', { class: 'ref-badge' }, ['🎉 You were invited by a friend — they’ll get a bonus stamp when you join!']) : null;
+    var refBadge = refPhone ? el('div', { class: 'ref-badge' }, [
+      el('span', { html: inviteIcon() }, []),
+      'You were invited by a friend — they’ll get a bonus stamp when you join!'
+    ]) : null;
     var body = el('div', { class: 'card' }, [
       el('div', { class: 'title' }, ['Get your digital card']),
       el('div', { class: 'sub' }, ['Enter your phone number — your card is saved on this phone, no app needed.']),
@@ -267,34 +312,62 @@
 
     var banners = [];
     if (rewardReady) banners.push(el('div', { class: 'banner reward' }, [
-      el('h3', {}, ['🎁 Your reward is ready!']),
+      el('h3', {}, [el('span', { html: giftIcon() }, []), 'Your reward is ready']),
       el('p', {}, [cfg.reward || 'Show this screen to staff']),
       el('button', { class: 'btn ghost celebrate', style: 'background:rgba(255,255,255,.18);border-color:transparent;color:inherit;margin-top:12px', onclick: function(){ redeem(); } }, ['I’m redeeming this now'])
     ]));
     if (milestoneReady) banners.push(el('div', { class: 'banner milestone' }, [
-      el('h3', {}, ['⭐ Special milestone unlocked!']),
+      el('h3', {}, [el('span', { html: stampIcon(true) }, []), 'Special milestone unlocked']),
       el('p', {}, [cfg.milestoneReward || 'You’ve earned a special reward for your loyalty.']),
       el('button', { class: 'btn ghost celebrate', style: 'background:rgba(255,255,255,.18);border-color:transparent;color:inherit;margin-top:12px', onclick: function(){ claimMilestone(); } }, ['Show this to staff'])
     ]));
 
+    var left = required - stamps;
     var progressLine = rewardReady
-      ? el('div', { class: 'progress' }, ['Reward unlocked — come collect it!'])
-      : el('div', { class: 'progress' }, [el('b', {}, [String(stamps)]), ' of ', el('b', {}, [String(required)]), ' stamps · ' + (required - stamps) + ' more to go']);
+      ? el('div', { class: 'progress' }, ['Reward unlocked — come collect it at the counter!'])
+      : stamps === 0
+      ? el('div', { class: 'progress' }, ['Your first stamp is one visit away'])
+      : el('div', { class: 'progress' }, [el('b', {}, [String(left)]), ' more visit' + (left === 1 ? '' : 's') + ' and it’s on us']);
 
-    var body = el('div', { class: 'card' }, [
+    var front = el('div', { class: 'face front' }, [
       el('div', { class: 'title' }, [card.name ? ('Hi ' + card.name + '!') : 'Your loyalty card']),
-      el('div', { class: 'sub' }, [cfg.reward ? ('Collect ' + required + ' stamps to get: ' + cfg.reward) : ('Collect ' + required + ' stamps for a reward')]),
+      el('div', { class: 'sub' }, [cfg.reward ? ('Collect ' + required + ' stamps and this one’s on us: ' + cfg.reward) : ('Collect ' + required + ' stamps to unlock a reward')]),
       grid,
       progressLine,
       banners.length ? el('div', {}, banners) : null,
+      el('div', { class: 'row' }, [
+        el('button', { class: 'btn ghost', onclick: function(e){ e.stopPropagation(); refresh(); } }, ['Refresh']),
+        el('button', { class: 'btn', onclick: function(e){ e.stopPropagation(); share(); } }, ['Invite a friend'])
+      ])
+    ]);
+
+    var phoneSaved = (function(){ try { return localStorage.getItem(LS_KEY) || ''; } catch (e) { return ''; } })();
+    var last4 = phoneSaved.slice(-4);
+    var back = el('div', { class: 'face back' }, [
+      el('div', { class: 'cardno' }, [
+        el('span', { class: 'cn-label' }, ['Your card number']),
+        '•••• •• ' + last4
+      ]),
       el('div', { class: 'stats' }, [
         el('div', { class: 'stat' }, [el('b', {}, [String(card.lifetimeStamps || stamps)]), el('span', {}, ['lifetime stamps'])]),
         el('div', { class: 'stat' }, [el('b', {}, [String(card.rewardsRedeemed || 0)]), el('span', {}, ['rewards earned'])])
       ]),
-      el('div', { class: 'row' }, [
-        el('button', { class: 'btn ghost', onclick: function(){ refresh(); } }, ['Refresh']),
-        el('button', { class: 'btn', onclick: function(){ share(); } }, ['Invite a friend'])
-      ]),
+      el('div', { class: 'back-note' }, ['Staff can look you up by this number any time — no need to remember it yourself.'])
+    ]);
+
+    var ticket = el('div', { class: 'ticket' }, [front, back]);
+    ticket.addEventListener('click', function(e){
+      if (e.target.closest('button,a,input')) return;
+      ticket.classList.toggle('flipped');
+    });
+    var ticketWrap = el('div', { class: 'ticket-wrap' }, [ticket]);
+    setTimeout(function(){ ticket.classList.add('anim'); }, 50);
+
+    var flipHint = el('div', { class: 'flip-hint' }, [el('span', { html: flipIcon() }, []), 'Tap the card to flip it']);
+
+    var body = el('div', {}, [
+      ticketWrap,
+      flipHint,
       el('div', { class: 'switch' }, [
         el('a', { onclick: clearSaved }, ['Not you? Use a different number'])
       ])
@@ -346,7 +419,7 @@
       cfg = res;
       if (!cfg || !cfg.active) { renderUnavailable(); return; }
       document.title = (cfg.cardTitle || 'Loyalty card') + ' · ' + (cfg.name || '');
-      // Deliberately NOT applying cfg.col here -- the accent stays the fixed AUZsPOS wine (see the <style> block's own comment).
+      // Deliberately NOT applying cfg.col here -- the accent stays fixed ink/black, never the business's own colour (see the <style> block's own comment).
       var saved = null;
       try { saved = localStorage.getItem(LS_KEY); } catch (e) {}
       if (saved) {
