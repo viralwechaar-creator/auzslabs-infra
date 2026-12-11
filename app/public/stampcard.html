@@ -10,8 +10,10 @@
 <style>
   /* Same tokens AUZsPOS itself uses (app/public/pos/pos.css + ds/auz.css): iOS light palette by
      default, the shared dark palette under prefers-color-scheme, radius scale 8/12/16/22, real
-     iOS shadow recipes, the system font stack. --accent stays the business's own colour (cfg.col),
-     same as every other AUZslab app -- only the chrome around it borrows the real POS look. */
+     iOS shadow recipes, the system font stack. --accent is fixed to the real AUZsPOS wine
+     (#800020), not the business's own chosen colour: this page is a branded AUZsPOS surface, and
+     the owner asked it to read as that consistently rather than take on whatever colour each
+     shop happens to have picked. The business still gets its own logo and name up top. */
   :root{
     --accent:#800020;--on-accent:#fff;
     --bg:#fff;--card:#fff;--fill:rgba(120,120,128,.12);
@@ -85,7 +87,9 @@
   .progress b{color:var(--label)}
   .banner{border-radius:var(--r3);padding:16px;margin:16px 0 4px;text-align:center}
   .banner.reward{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000 20%));color:var(--on-accent)}
-  .banner.milestone{background:linear-gradient(135deg,#1a8f5c,#0e6b43);color:#fff}
+  /* A second, visually distinct "good news" colour -- the AUZsPOS icon's own ink tile, not an
+     unrelated green -- so the milestone banner still reads as this product's own look. */
+  .banner.milestone{background:linear-gradient(135deg,#171717,#000);color:#fff}
   .banner h3{margin:0 0 4px;font-size:16px}
   .banner p{margin:0;font-size:13px;opacity:.92}
   .stats{display:flex;gap:10px;margin-top:18px}
@@ -342,7 +346,7 @@
       cfg = res;
       if (!cfg || !cfg.active) { renderUnavailable(); return; }
       document.title = (cfg.cardTitle || 'Loyalty card') + ' · ' + (cfg.name || '');
-      if (cfg.col) document.documentElement.style.setProperty('--accent', cfg.col);
+      // Deliberately NOT applying cfg.col here -- the accent stays the fixed AUZsPOS wine (see the <style> block's own comment).
       var saved = null;
       try { saved = localStorage.getItem(LS_KEY); } catch (e) {}
       if (saved) {

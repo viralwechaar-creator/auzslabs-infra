@@ -52,7 +52,6 @@
   "surface": "#FFFFFF"
  }
 };
-  if (DEF === 'classic') { const c = { classic: { name: 'Classic', sub: 'AUZslab Wine', desc: 'The original AUZslab look', primary: '#800020', soft: '#F4E4E8', bg: '#F2F2F4', surface: '#FFFFFF' } }; Object.assign(c, THEMES); Object.keys(THEMES).forEach((k) => delete THEMES[k]); Object.assign(THEMES, c); }
   const ids = Object.keys(THEMES);
   function get() { try { const v = localStorage[KEY]; return THEMES[v] ? v : DEF; } catch { return DEF; } }
   function apply(id) { document.documentElement.setAttribute('data-ctheme', THEMES[id] ? id : DEF); }
