@@ -277,7 +277,7 @@
       var btn = body.querySelector('.btn'); btn.disabled = true; btn.textContent = 'One moment…';
       rpc('public_stampcard_signup', { tenant_slug: SLUG, p_phone: phone, p_name: (nameInput.value || '').trim().slice(0, 40), p_referred_by: refPhone ? digits(refPhone) : null })
         .then(function(res){
-          if (!res || !res.found) { btn.disabled = false; btn.textContent = 'Get my card'; toast('Something went wrong, please try again'); return; }
+          if (!res || !(res.ok || res.found) || !res.card) { btn.disabled = false; btn.textContent = 'Get my card'; toast('Something went wrong, please try again'); return; }
           try { localStorage.setItem(LS_KEY, phone); } catch (e) {}
           card = res.card;
           renderCard(true);
