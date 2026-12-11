@@ -10,6 +10,7 @@ function navItems() {
     kds ? { k: 'kitchen', label: 'Kitchen', ic: 'kitchen', tone: 'orange' } : null,
     pos && r ? { k: 'reserve', label: 'Reservations', ic: 'reserve', tone: 'blue' } : null,
     pos ? { k: 'register', label: 'Register', ic: 'register', tone: 'green' } : null,
+    can('crm') && featureOn('stampcard') ? { k: 'stampcard', label: 'Loyalty card', ic: 'gift', tone: 'pink', grp: 'more' } : null,
     kds && r ? { k: 'kotrep', label: 'KOT report', ic: 'kot', tone: 'orange', grp: 'more' } : null,
     can('kitchen') && cfg().hwToken ? { k: 'token', label: 'Token board', ic: 'token', tone: 'purple', grp: 'more' } : null,
     { k: 'more', label: 'More', ic: 'more', grp: 'more' },
