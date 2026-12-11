@@ -816,6 +816,17 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 
 /* ===== Tables: the picture is its own card; name and status sit below it, outside the card ===== */
 .tbl-tile,.tbl-tile:not(.st-free):not(.st-dirty),.tbl-tile.sel,.tbl-tile.st-free{background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;gap:8px!important;overflow:visible!important;transform:none!important}
+/* The blanket transform:none above (from a since-abandoned "picture card" layout, kept only for
+   its still-live background/padding resets) was silently cancelling the tile's own press-in
+   animation from pos.css. Win it back for :active specifically, same motion recipe as .btn.
+   .tbl-tile.tbl-tile (class doubled on purpose): the blanket rule's :not(.st-free):not(.st-dirty)
+   branch carries specificity (0,3,0), one higher than a plain .tbl-tile:active (0,2,0) -- verified
+   empirically (a bare .tbl-tile:active here silently lost to the blanket rule despite being later
+   in the file, because the browser resolves a selector LIST's specificity per the selector list's
+   own highest branch, not the specific branch that matched); doubling the class ties it at (0,3,0)
+   so the later declaration wins as intended. Don't drop the doubled class back to one .tbl-tile. */
+.tbl-tile.tbl-tile:active{transform:scale(.95)!important;transition:transform .08s cubic-bezier(.4,0,1,1)}
+@media (prefers-reduced-motion:reduce){.tbl-tile.tbl-tile:active{transition-duration:.01ms!important;transform:none!important}}
 .tbl-tile .tview{height:104px;border-radius:20px;background:var(--card)!important;box-shadow:0 0 0 1px var(--sep2,rgba(0,0,0,.08));transition:box-shadow .15s}
 .tbl-tile:not(.st-free):not(.st-dirty) .tview{background:color-mix(in srgb,var(--sc) 8%,var(--card))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 40%,transparent)}
 .tbl-tile.sel .tview{box-shadow:0 0 0 2px var(--label)!important}
