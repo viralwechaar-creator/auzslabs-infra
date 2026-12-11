@@ -141,6 +141,35 @@ async function blocked(title, message) {
   document.title = title;
   document.body.innerHTML = '<div class="shell" style="display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="font-size:20px">' + title + '</h1><p style="color:var(--mut,#666)">' + message + '</p><a class="btn primary" href="https://auzslab.in/signup.html" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#18291f;color:#fff;text-decoration:none">Back to AUZslab</a></div></div>';
 }
+// Subscription-paused gets its own screen (not the generic blocked() above), matching the real
+// auzslab.in homepage hero (site/a-home.css's .ah-hero-film / its fade) since this is the one
+// blocking screen a real, previously-paying business owner is most likely to actually see -- a
+// billing/contact moment, not a work screen. Icon-only Call/WhatsApp (text labels dropped so the
+// card stays small); video fetched cross-origin from the marketing site, no local copy here.
+function blockedPaused(tenantName) {
+  document.title = 'Subscription paused';
+  const CALL = '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>';
+  const WA = '<path d="M4 20l1.2-4A8 8 0 1 1 8 19Z"/>';
+  const prefix = tenantName ? tenantName + ' -- ' : '';
+  const waMsg = encodeURIComponent('Hi, our ' + (tenantName || 'AUZslab') + ' storefront access shows as paused. Please help.');
+  document.body.innerHTML = '<div style="position:relative;min-height:100vh;overflow:hidden;display:grid;place-items:center;padding:24px;background:#0a0a0a;font-family:Inter,system-ui,sans-serif">'
+    + '<video autoplay muted loop playsinline aria-hidden="true" poster="https://auzslab.in/assets/home-hero/poster.jpg" src="https://auzslab.in/assets/home-hero/loop.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0"></video>'
+    + '<div style="position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#000c,#0008 74%),linear-gradient(0deg,#000b,transparent 64%)"></div>'
+    + '<div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%">'
+    + '<img src="/logo.png" alt="AUZslab" style="height:30px;width:auto;display:block;margin:0 auto 20px;image-rendering:pixelated;filter:invert(1)">'
+    + '<div style="max-width:380px;width:100%;padding:28px 26px;border:1px solid rgba(255,255,255,.18);border-radius:22px;text-align:center;background:rgba(10,10,10,.42);backdrop-filter:blur(10px)">'
+    + '<span style="font-family:\'Space Mono\',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#a5a5a5">Account status</span>'
+    + '<h1 style="font-family:-apple-system,BlinkMacSystemFont,\'SF Pro Display\',Inter,system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:-.01em;margin:8px 0 10px;color:#fff">Subscription paused</h1>'
+    + '<p style="font-size:13.5px;line-height:1.65;color:#c4c4c4;margin:0">' + prefix + 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.</p>'
+    + '</div>'
+    + '<div style="display:flex;justify-content:center;gap:14px;margin:18px 0 14px">'
+    + '<a href="https://wa.me/918005673683?text=' + waMsg + '" target="_blank" rel="noopener" aria-label="WhatsApp us" title="WhatsApp us" style="display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #25D366;background:#25D366;color:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + WA + '</svg></a>'
+    + '<a href="tel:+918005673683" aria-label="Call us" title="Call us" style="display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #fff;background:transparent;color:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + CALL + '</svg></a>'
+    + '</div>'
+    + '<a href="https://auzslab.in/signup.html" style="padding:10px 4px;color:#9a9a9a;font:11px \'Space Mono\',monospace;letter-spacing:.04em;text-transform:uppercase;text-decoration:underline">Back to AUZslab</a>'
+    + '</div></div>';
+  const v = document.querySelector('video'); if (v) v.play().catch(() => {});
+}
 function showLogin(message) {
   document.title = 'Sign in — AUZslab storefront';
   document.body.innerHTML = '<div class="shell" style="display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="font-size:20px">Sign in required</h1><p style="color:var(--mut,#666)">' + (message || 'Sign in with your AUZslab account to open your storefront.') + '</p><a class="btn primary" href="https://auzslab.in/signup.html" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#18291f;color:#fff;text-decoration:none">Sign in</a></div></div>';
@@ -155,6 +184,7 @@ export async function boot(onReady) {
   try { dash = await api('my_dashboard'); } catch (e) { if (e.status === 401) return showLogin('Your session ended. Please sign in again.'); return blocked('Could not load', e.message); }
   const slug = window.TENANT_SLUG;
   if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
+  if (dash.tenant && dash.tenant.suspended_at) return blockedPaused(dash.tenant.name);
   if (!(dash.features || {}).storefront || (dash.enabled_features || {}).storefront === false) {
     return blocked('AUZslab storefront is not switched on', 'Ask AUZslab to switch on the storefront platform for this business, then reload this page.');
   }

@@ -92,10 +92,48 @@ function showLogin(msg) {
   e.focus();
   if (CFG.googleClientId) auzGoogleLink(googleHost, 'style');
 }
-function blocked(title, text) {
-  clear($('#app')).append(h('div', { class: 'login' }, h('div', { class: 'card' }, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, 'AUZs', h('span', { style: { color: 'var(--accent)' } }, 'Style')), h('h1', null, title), h('p', { class: 'muted' }, text),
-    h('button', { class: 'btn wide', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('Sign out')))));
+// A blocking screen (no plan, or subscription paused) matches the real auzslab.in marketing
+// site's own look (site/theme.css: flat #fafafa background, hairline-bordered white card, the
+// pixel wordmark logo, SF Pro Display/Inter/Space Mono type, mono-uppercase pill buttons) rather
+// than this app's own staff-tool styling -- deliberate: this screen is closer to a billing/contact
+// moment than a work screen. actions: [{wa:true|undefined, label, href}]; icons are the exact
+// paths already used for Call/WhatsApp on site/contact.html, not a new icon style.
+function blockedScreen(title, text, actions) {
+  const ic = (svg, size) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-flex'; s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>'; return s; };
+  const CALL = '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>';
+  const WA = '<path d="M4 20l1.2-4A8 8 0 1 1 8 19Z"/>';
+  // Same hero film + fade the auzslab.in homepage uses (site/a-home.css's .ah-hero-film / the
+  // ::before gradient), fetched cross-origin from the marketing site since this app runs on its
+  // own subdomain and has no local copy of the asset.
+  const bg = h('div', { style: 'position:relative;min-height:100dvh;overflow:hidden;display:grid;place-items:center;padding:24px;background:#0a0a0a;font-family:Inter,system-ui,sans-serif' });
+  const video = h('video', { src: 'https://auzslab.in/assets/home-hero/loop.mp4', poster: 'https://auzslab.in/assets/home-hero/poster.jpg', muted: true, loop: true, playsinline: true, autoplay: true, 'aria-hidden': 'true', style: 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0' });
+  video.play().catch(() => {});
+  const film = h('div', { style: 'position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#000c,#0008 74%),linear-gradient(0deg,#000b,transparent 64%)' });
+  const logo = h('img', { src: '/logo.png', alt: 'AUZslab', style: 'height:30px;width:auto;display:block;margin:0 auto 20px;image-rendering:pixelated;filter:invert(1)' });
+  const card = h('div', { style: 'position:relative;z-index:2;max-width:380px;width:100%;padding:28px 26px;border:1px solid rgba(255,255,255,.18);border-radius:22px;text-align:center;background:rgba(10,10,10,.42);backdrop-filter:blur(10px)' },
+    h('div', { style: 'font-weight:800;font-size:19px;margin-bottom:16px;color:#fff' }, 'AUZs', h('span', { style: 'color:var(--accent,#c2183f)' }, 'Style')),
+    h('span', { style: "font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#a5a5a5" }, 'Account status'),
+    h('h1', { style: "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:-.01em;margin:8px 0 10px;color:#fff" }, title),
+    h('p', { style: 'font-size:13.5px;line-height:1.65;color:#c4c4c4;margin:0' }, text));
+  const outside = h('div', { style: 'position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%' }, logo, card);
+  if (actions && actions.length) {
+    const row = h('div', { style: 'display:flex;justify-content:center;gap:14px;margin:18px 0 14px' });
+    actions.forEach((a) => {
+      row.append(h('a', { href: a.href, target: '_blank', rel: 'noopener', 'aria-label': a.label, title: a.label, style: 'display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;text-decoration:none;border:1px solid #fff;' + (a.wa ? 'background:#25D366;border-color:#25D366;color:#fff' : 'background:transparent;color:#fff') },
+        ic(a.wa ? WA : CALL, 20)));
+    });
+    outside.append(row);
+  }
+  outside.append(h('button', { style: "padding:10px 4px;background:none;border:0;color:#9a9a9a;font:11px 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;text-decoration:underline", onclick: async () => { await sb.auth.signOut(); location.reload(); } }, t('Sign out')));
+  bg.append(video, film, outside);
+  clear($('#app')).append(bg);
 }
+function blocked(title, text) { blockedScreen(title, text); }
+// AUZslab's own support number -- same number for both actions, chosen by the person locked out.
+const AUZ_CONTACT = [
+  { wa: true, label: 'WhatsApp us', href: 'https://wa.me/918005673683?text=' + encodeURIComponent('Hi, our AUZsStyle access shows as paused. Please help.') },
+  { label: 'Call us', href: 'tel:+918005673683' },
+];
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 // "Install on this computer": Chrome/Edge offer the install through this event; we keep it for the Settings button.
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.AUZ_INSTALL = e; document.dispatchEvent(new Event('auz:installable')); });
@@ -188,6 +226,7 @@ async function boot() {
     dash = await api('my_dashboard');
     const slug = window.TENANT_SLUG;
     if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
+    if (dash.tenant && dash.tenant.suspended_at) return blockedScreen('Subscription paused', 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.', AUZ_CONTACT);
     if (!(dash.features || {}).style || (dash.enabled_features || {}).style === false) return blocked('AUZsStyle', 'AUZsStyle is not part of your plan. Ask us to add it.');
     ctx = await api('sty_context');
     LS.set(ck, { dash, ctx });

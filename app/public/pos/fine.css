@@ -838,6 +838,11 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile.st-res{--tc:#e4d9fb;border:1.5px solid transparent}
 .tbl-tile.st-dirty{--tc:#e9e2d6;border:1.5px solid transparent}
 .tbl-tile.sel{outline:2px solid var(--label);outline-offset:2px}
+/* A dirty table being the default selection draws a harsh black ring right on top of "Needs
+   cleaning", which reads as an error rather than a selection. Keep the ring (it's still useful
+   context: this is the table shown in the detail pane) but in the same muted grey the status
+   itself uses, not alarming black. */
+.tbl-tile.sel.st-dirty{outline-color:var(--label3)}
 .tbl-tile .tn,.tbl-tile .tsub{color:#1d1d1f}.tbl-tile .tsub{opacity:.6}
 .legend i{border-radius:4px!important}
 
@@ -904,3 +909,8 @@ button,.tile,.tbl-tile{transition:transform .12s ease,background-color .18s ease
 .tbl-tile.sel{outline-offset:-2px}
 @media (max-width:899px){.tbl-bar{max-width:100%;overflow-x:auto}.tbl-bar .legend{flex-wrap:nowrap}}
 @media (max-width:899px){.tbl-bar .legend{flex-wrap:wrap!important;row-gap:4px}.tbl-bar{overflow:visible}}
+
+/* Visit-stamp loyalty card (pos/loyalty.js) */
+.stamp-grid{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.stamp-cell{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--fill);border:1.5px dashed var(--sep2);color:var(--label2);flex:none}
+.stamp-cell.on{background:var(--accent);border-style:solid;border-color:var(--accent);color:var(--on-accent);box-shadow:0 2px 6px color-mix(in srgb,var(--accent) 40%,transparent)}

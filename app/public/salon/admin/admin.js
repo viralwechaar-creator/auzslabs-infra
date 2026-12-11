@@ -130,7 +130,9 @@
     const me = await fetch('/api/admin/me').then(r => r.json()).catch(() => ({}));
     if (!me.admin) return showLogin();
     ME = me;
-    await load();
+    // Tenant-wide pause (db/529): load() calls /api/admin/data, which member() now refuses first for a
+    // paused salon -- show that plainly instead of leaving the page stuck on a half-signed-in blank screen.
+    try { await load(); } catch (ex) { $('#loginError').textContent = ex.message || 'Could not open this salon.'; return showLogin(); }
     $('#sideName').textContent = D.settings.salonName;
     $('.a-side-profile-text small').textContent = isOwner() ? 'Admin console' : (ME.name || 'Staff');
     document.title = (isOwner() ? 'Admin, ' : 'Staff, ') + D.settings.salonName;

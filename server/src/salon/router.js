@@ -67,6 +67,11 @@ export async function handleSalon(req, res, ip) {
     // endpoint is owner-only unless it is explicitly opened to staff.
     const member = async () => {
       if (!sess) fail(401, 'Unauthorized.');
+      // Tenant-wide pause (db/529): the salon console/app has its own cookie session, not the JWT every other
+      // app's my_dashboard() reads, so it needs its own check at its own real choke point -- every staff/owner
+      // action already calls member() or admin() first. The public site/booking endpoints never call this, so a
+      // paused salon's customer-facing booking page is deliberately left reachable (this pauses STAFF access).
+      if (tenant.suspended_at) fail(402, 'Your subscription is paused. Contact the AUZslab team to restore access.');
       if (sess.role === 'staff') {
         const st = ((await readStaffAdmin(tenant, 'staff')) || { list: [] }).list.find((x) => x.id === sess.sid);
         if (!st || st.active === false) fail(401, 'Unauthorized.');

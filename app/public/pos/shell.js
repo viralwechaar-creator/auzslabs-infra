@@ -10,6 +10,7 @@ function navItems() {
     kds ? { k: 'kitchen', label: 'Kitchen', ic: 'kitchen', tone: 'orange' } : null,
     pos && r ? { k: 'reserve', label: 'Reservations', ic: 'reserve', tone: 'blue' } : null,
     pos ? { k: 'register', label: 'Register', ic: 'register', tone: 'green' } : null,
+    can('crm') && featureOn('stampcard') ? { k: 'stampcard', label: 'Loyalty card', ic: 'gift', tone: 'pink', grp: 'more' } : null,
     kds && r ? { k: 'kotrep', label: 'KOT report', ic: 'kot', tone: 'orange', grp: 'more' } : null,
     can('kitchen') && cfg().hwToken ? { k: 'token', label: 'Token board', ic: 'token', tone: 'purple', grp: 'more' } : null,
     { k: 'more', label: 'More', ic: 'more', grp: 'more' },
@@ -351,6 +352,7 @@ async function boot() {
   // one email is one login across every business: refuse a login from another business's address instead of showing it under this one's branding
   if (dash && window.TENANT_SLUG && dash.tenant && dash.tenant.slug !== window.TENANT_SLUG) { await sb.auth.signOut(); S.user = null; localStorage.removeItem('u'); return login('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in). Sign in at your own business\'s link.'); }
   if (dash && dash.features) { S.features = dash.features; S.enabledFeatures = dash.enabled_features || {}; }
+  if (window.auzSuspendGate && auzSuspendGate(dash, sb)) return; // business paused (unpaid, not deleted): show that before any entitlement check
   if (window.auzGate && auzGate('pos', 'AUZsPOS', dash, sb)) return; // not bought (or switched off): do not open the POS
   let askedTab = null; try { const q = new URLSearchParams(location.search).get('tab'); const map = { pos: 'sell', tabs: 'orders', kds: 'kitchen', staff: 'more' }; if (q) askedTab = map[q] || q; } catch {}
   S.authExpired = false; $('#app').replaceChildren(h('div', { class: 'login' }, h('div', { class: 'sub' }, 'Loading…')));

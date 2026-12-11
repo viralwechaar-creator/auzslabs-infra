@@ -12,6 +12,9 @@ export const RPC = {
   provision_tenant: { params: ['p_name', 'p_slug', 'p_niche'], auth: true },
   provision_custom_tenant: { params: ['p_name', 'p_slug', 'p_brief'], auth: true },
   public_menu: { params: ['tenant_slug'], auth: false },
+  public_stampcard_config: { params: ['tenant_slug'], auth: false },
+  public_stampcard_view: { params: ['tenant_slug', 'p_phone'], auth: false },
+  public_stampcard_signup: { params: ['tenant_slug', 'p_phone', 'p_name', 'p_referred_by'], auth: false },
   public_sfx_theme_prices: { params: [], auth: false },
   public_reviews: { params: ['tenant_slug'], auth: false },
   public_site_content: { params: [], auth: false },
@@ -188,6 +191,8 @@ export const RPC = {
   admin_reset_client_password: { params: ['p_tenant_id'], auth: true },
   admin_set_tenant_caps: { params: ['p_tenant_id', 'p_caps'], jsonb: ['p_caps'], auth: true },
   admin_set_tenant_features: { params: ['p_tenant_id', 'p_features'], jsonb: ['p_features'], auth: true },
+  // Pause/resume a client's whole access (db/529) -- a pure flag, enforced server-side in lib/guards.js, not just hidden in the UI.
+  admin_set_tenant_suspended: { params: ['p_tenant_id', 'p_suspended', 'p_reason'], auth: true },
   mark_client_delivered: { params: ['p_tenant_id'], auth: true },
   delete_client: { params: ['p_tenant_id'], auth: true },
   admin_system_stats: { params: [], auth: true },

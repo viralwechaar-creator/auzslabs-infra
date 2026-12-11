@@ -1469,6 +1469,14 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
           <option value="cancelled">Cancelled</option>
         </select>
       </div>
+      <div class="field" id="editPauseField">
+        <label class="svc-row" style="align-items:flex-start">
+          <input type="checkbox" id="editPaused">
+          <span><b>Pause access</b><small>Keeps all their data. They cannot sign in to any app until you resume access; their own staff see a "Subscription paused" screen with our contact details.</small></span>
+        </label>
+        <textarea id="editPauseReason" placeholder="Why (your own note, e.g. &quot;unpaid invoice -- contact accounts&quot;; not shown to the client)" style="margin-top:8px" hidden></textarea>
+        <small id="editPausedSince" style="color:var(--ink-faint);display:none"></small>
+      </div>
       <div class="field">
         <label for="editNotes">Notes</label>
         <textarea id="editNotes" placeholder="Anything worth remembering about this client"></textarea>
@@ -2530,7 +2538,7 @@ async function loadClients(preFetched) {
           <div class="cc-name">${esc(c.name)}</div>
           <div class="cc-sub">${esc(c.slug)}.auzslab.in &middot; ${niche}</div>
         </div>
-        <span class="status-pill status-${esc(c.status)}">${esc(c.status)}</span>
+        ${c.suspended_at ? `<span class="status-pill status-suspended" title="${esc(c.suspended_reason || 'No reason given')}">Paused</span>` : `<span class="status-pill status-${esc(c.status)}">${esc(c.status)}</span>`}
       </div>
       <div class="cc-stats">
         <div><div class="cc-label">Renewal</div><div class="cc-big ${renewalCls}">${renewalBig}</div></div>
@@ -2545,6 +2553,7 @@ async function loadClients(preFetched) {
       <div class="cc-actions">
         <button data-edit>Edit</button>
         <select data-openas class="cc-openas" aria-label="Open as owner"><option value="">Open as owner…</option>${[['style', 'AUZsStyle app'], ['accounting', 'AUZsLedger app'], ['storefront', 'Online store hub'], ['salon', 'Salon console'], ['account', 'Account page']].filter(([k]) => k === 'account' || (c.features || {})[k] === true).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+        <button data-toggle-pause>${c.suspended_at ? 'Resume access' : 'Pause access'}</button>
         <button data-reset-pw>Reset password</button>
         <button data-message>Message</button>
         <button data-delete class="cc-danger">Delete</button>
@@ -2584,6 +2593,21 @@ async function loadClients(preFetched) {
   });
   listEl.querySelectorAll('[data-edit]').forEach((btn) => {
     btn.onclick = () => openEditModal(btn.closest('[data-id]').dataset.id);
+  });
+  listEl.querySelectorAll('[data-toggle-pause]').forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.closest('[data-id]').dataset.id;
+      const c = clientsCache.find((x) => x.id === id);
+      const nowPaused = !c.suspended_at;
+      let reason = c.suspended_reason || '';
+      if (nowPaused) {
+        if (!confirm(`Pause all access for "${c.name}"? Their data stays exactly as it is -- they just cannot sign in to any app until you resume it.`)) return;
+        reason = prompt('Why (your own note, not shown to the client; optional):', reason) || '';
+      } else if (!confirm(`Resume access for "${c.name}"? They will be able to sign in again immediately.`)) return;
+      const { error } = await sb.rpc('admin_set_tenant_suspended', { p_tenant_id: id, p_suspended: nowPaused, p_reason: reason });
+      if (error) { alert(error.message); return; }
+      loadClients();
+    };
   });
   listEl.querySelectorAll('[data-reset-pw]').forEach((btn) => {
     btn.onclick = async () => {
@@ -2733,6 +2757,12 @@ function openEditModal(id) {
   document.getElementById('editFee').value = c.monthly_fee != null ? c.monthly_fee : '';
   document.getElementById('editRenewal').value = c.renewal_date || '';
   document.getElementById('editStatus').value = c.status;
+  document.getElementById('editPaused').checked = !!c.suspended_at;
+  document.getElementById('editPauseReason').value = c.suspended_reason || '';
+  document.getElementById('editPauseReason').hidden = !c.suspended_at;
+  const pausedSince = document.getElementById('editPausedSince');
+  pausedSince.style.display = c.suspended_at ? '' : 'none';
+  pausedSince.textContent = c.suspended_at ? 'Paused since ' + new Date(c.suspended_at).toLocaleDateString() : '';
   document.getElementById('editNotes').value = c.notes || '';
   const entitled = c.features || {};
   const isCustomClient = c.build_type === 'custom';
@@ -2755,6 +2785,7 @@ function readCaps() { const o = {}; document.querySelectorAll('#editCaps [data-c
 function syncPlanSelect() { const cur = readCaps(); const hit = Object.keys(PLAN_PRESETS).find((k) => Object.keys(cur).every((c) => PLAN_PRESETS[k][c] === cur[c])); document.getElementById('editPlan').value = hit || 'custom'; }
 document.getElementById('editPlan').onchange = (e) => { const pr = PLAN_PRESETS[e.target.value]; if (!pr) return; document.querySelectorAll('#editCaps [data-cap]').forEach((cb) => { cb.checked = pr[cb.dataset.cap]; }); };
 document.getElementById('editCaps').addEventListener('change', syncPlanSelect);
+document.getElementById('editPaused').addEventListener('change', (e) => { document.getElementById('editPauseReason').hidden = !e.target.checked; });
 document.getElementById('editClose').onclick = () => document.getElementById('editOverlay').classList.remove('open');
 document.getElementById('editOverlay').onclick = (e) => { if (e.target.id === 'editOverlay') e.currentTarget.classList.remove('open'); };
 
@@ -2780,6 +2811,10 @@ document.getElementById('editForm').onsubmit = async (e) => {
     p_status: status,
   });
   if (error) { errEl.textContent = error.message; return; }
+  const paused = document.getElementById('editPaused').checked;
+  const pauseReason = document.getElementById('editPauseReason').value;
+  const { error: pauseErr } = await sb.rpc('admin_set_tenant_suspended', { p_tenant_id: id, p_suspended: paused, p_reason: pauseReason });
+  if (pauseErr) { errEl.textContent = pauseErr.message; return; }
   // A module stays on while any ticked product contains it (CRM is in both Salon and the shop modules).
   const on = new Set();
   document.querySelectorAll('#editFeatures [data-prod]').forEach((cb) => { if (cb.checked) SELLABLE.find((p) => p.id === cb.dataset.prod).keys.forEach((k) => on.add(k)); });

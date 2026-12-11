@@ -1,7 +1,7 @@
 import { withAuth } from '../db.js';
 import { revokeAllSessionsForUser } from '../auth.js';
 import { captureError } from '../errors.js';
-import { requireVerifiedEmail } from '../lib/guards.js';
+import { requireVerifiedEmail, checkTenantSuspension } from '../lib/guards.js';
 import { HttpError, httpFromError, rateLimited, readJsonBody } from '../lib/http.js';
 import { TABLES } from '../data/tables.js';
 import { RPC } from '../data/rpc-registry.js';
@@ -20,6 +20,7 @@ export async function handle(ctx) {
     const cfg = TABLES[table];
     if (!cfg) throw new HttpError(404, 'unknown table');
     const uid = user?.id || null;
+    if (uid) await checkTenantSuspension(uid); // tenant-wide pause (db/529): refused before touching any real table
 
     if (req.method !== 'GET' && user) invalidatePublic();
     const result = await withAuth(uid, async (client) => {
@@ -59,6 +60,7 @@ export async function handle(ctx) {
         const cfg = RPC[fnName];
         if (!cfg) throw new HttpError(404, 'unknown function');
         if (!cfg.auth) throw new HttpError(400, 'this function cannot be sent in a batch');
+        await checkTenantSuspension(user.id, fnName); // tenant-wide pause (db/529)
         if (fnName === 'submit_signup_request' || fnName === 'submit_addon_request' || fnName === 'start_storefront_trial') await requireVerifiedEmail(user.id);
         const args = op.args && typeof op.args === 'object' ? op.args : {};
         // AUZsStyle changes carry a phone-made id; the answer is kept so a resend (lost reply) is applied once (db/266)
@@ -90,6 +92,7 @@ export async function handle(ctx) {
     const cfg = RPC[fnName];
     if (!cfg) throw new HttpError(404, 'unknown function');
     if (cfg.auth && !user) throw new HttpError(401, 'authentication required');
+    if (cfg.auth && user) await checkTenantSuspension(user.id, fnName); // tenant-wide pause (db/529); my_dashboard itself is exempt
     // Public/anonymous RPCs (public_menu, place_order, ...) are
     // reachable by every customer self-ordering off a QR code, often
     // from one shared cafe/restaurant WiFi IP -- so this stays
