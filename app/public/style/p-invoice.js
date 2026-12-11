@@ -22,7 +22,7 @@ function invoicePickItem(onAdded) {
   function pick(s) {
     if (s.badge === 'soldout') { toast(`${s.name}: ${t('Marked as sold out')}`, { err: true }); return; }
     const actives = s.variants.filter((x) => x.active !== false);
-    if (actives.length === 1) { if (addLine(s, actives[0])) { onAdded(); ps.close(); } return; }
+    if (actives.length === 1) { if (addLine(s, actives[0])) { onAdded(); itemSheet.close(); } return; }
     const cols = [...new Set(actives.map((x) => x.colour))];
     let col = cols.find((c) => s.variants.some((x) => x.colour === c && x.stock > 0)) ?? cols[0];
     const body = h('div', { class: 'grid' });
@@ -39,7 +39,7 @@ function invoicePickItem(onAdded) {
     const ps = sheet({ title: s.name, closeLabel: t('Done'), body }); paintV();
   }
   const load = () => { const qq = q.trim().toLowerCase(); list = S.cat.filter((x) => x.active !== false && (!qq || (x.name + ' ' + (x.brand || '') + ' ' + x.category).toLowerCase().includes(qq) || x.variants.some((v) => v.barcode === qq))); paint(); };
-  sheet({ title: t('Add item'), closeLabel: t('Done'), body: h('div', { class: 'grid' }, searchField(t('Search or scan a tag'), (v) => { q = v; load(); }), box) });
+  const itemSheet = sheet({ title: t('Add item'), closeLabel: t('Done'), body: h('div', { class: 'grid' }, searchField(t('Search or scan a tag'), (v) => { q = v; load(); }), box) });
   load();
 }
 page('invoice', {
