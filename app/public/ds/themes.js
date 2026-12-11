@@ -4,7 +4,14 @@
    Light/dark is separate (ds/theme.js): dark mode keeps its own colours. The tokens live in ds/themes.css. */
 'use strict';
 (function () {
-  const KEY = 'auz.ctheme', DEF = window.AUZ_CTHEME_DEF || 'calm';
+  const KEY = 'auz.ctheme';
+  // AUZ_CTHEME_DEF='none' means "no theme applied until the person explicitly picks one from
+  // Settings" -- used by dashboard.html (the admin console) so it keeps AUZsPOS's own plain ink
+  // look by default, same as POS/Accounting, instead of auto-applying a pastel preset. Pages that
+  // genuinely want a themed default (accounts.html, finance.html) leave this unset and keep
+  // defaulting to Calm, same as before.
+  const NO_DEFAULT = window.AUZ_CTHEME_DEF === 'none';
+  const DEF = (!NO_DEFAULT && window.AUZ_CTHEME_DEF) || 'calm';
   const THEMES = {
  "calm": {
   "name": "Calm",
@@ -53,8 +60,12 @@
  }
 };
   const ids = Object.keys(THEMES);
-  function get() { try { const v = localStorage[KEY]; return THEMES[v] ? v : DEF; } catch { return DEF; } }
-  function apply(id) { document.documentElement.setAttribute('data-ctheme', THEMES[id] ? id : DEF); }
+  function get() { try { const v = localStorage[KEY]; if (THEMES[v]) return v; } catch {} return NO_DEFAULT ? null : DEF; }
+  function apply(id) {
+    if (THEMES[id]) { document.documentElement.setAttribute('data-ctheme', id); return; }
+    if (NO_DEFAULT) { document.documentElement.removeAttribute('data-ctheme'); return; }
+    document.documentElement.setAttribute('data-ctheme', DEF);
+  }
   function set(id) { if (!THEMES[id]) id = DEF; try { localStorage[KEY] = id; } catch {} apply(id); document.dispatchEvent(new CustomEvent('auz:ctheme', { detail: id })); return id; }
   // theme cards for a Settings / More screen (plain DOM, text only)
   function cards() {
@@ -81,11 +92,11 @@
     const chev = document.createElement('span'); chev.className = 'cv'; chev.textContent = '+';
     head.append(lab, sw, cur, chev);
     const body = document.createElement('div'); body.className = 'ctheme-body'; body.hidden = true; body.append(cards());
-    const paint = () => { const t = THEMES[get()]; sw.textContent = ''; [t.bg, t.surface, t.primary].forEach((c) => { const i = document.createElement('i'); i.style.background = c; sw.append(i); }); cur.textContent = t.name; };
+    const paint = () => { const g = get(), t = THEMES[g] || THEMES[DEF]; sw.textContent = ''; [t.bg, t.surface, t.primary].forEach((c) => { const i = document.createElement('i'); i.style.background = c; sw.append(i); }); cur.textContent = g ? t.name : 'Default'; };
     head.onclick = () => { const open = body.hidden; body.hidden = !open; head.setAttribute('aria-expanded', String(open)); chev.textContent = open ? '-' : '+'; };
     document.addEventListener('auz:ctheme', paint); paint(); box.append(head, body); return box;
   }
   // AUZsScan shares the Ledger files but is not part of this rollout yet
-  if (!window.AUZ_SCAN && !/\/scan\.html$/.test(location.pathname)) apply(get());
+  if (!window.AUZ_SCAN && !/\/scan\.html$/.test(location.pathname)) { const g = get(); if (g) apply(g); }
   Object.assign(window, { auzCTheme: { get, set, cards, fold, THEMES } });
 })();
