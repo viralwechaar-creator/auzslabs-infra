@@ -100,7 +100,7 @@ function tableTile(t, s) {
   const lab = TSTATE[s.st][0];
   const info = s.o ? [h('span', { class: 'tc' }, icon('clock', 12), h('span', { 'data-since': s.o.created }, s.mins + ' min')), h('b', { class: 'ta' }, inr(s.amt))]
     : s.st === 'res' ? [h('span', { class: 'tc' }, s.res.time.slice(0, 5) + ' · ' + s.res.customer_name)] : [];
-  const sub = s.o ? s.mins + ' min · ' + inr(s.amt) : s.st === 'res' ? s.res.time.slice(0, 5) : s.st === 'dirty' ? 'Clean' : (t.seats ? t.seats + ' seats' : '');
+  const sub = s.o ? s.mins + ' min · ' + inr(s.amt) : s.st === 'res' ? s.res.time.slice(0, 5) : s.st === 'dirty' ? 'Needs cleaning' : (t.seats ? t.seats + ' seats' : '');
   return h('button', { class: 'tbl-tile st-' + s.st + ((S.cur && S.cur.table === t.id) || S.tblSel === t.id ? ' sel' : ''), 'data-table': t.id, title: lab, onclick: () => { if (tblWide()) { S.tblSel = t.id; render(); } else tableTap(t, s); } },
     h('span', { class: 'tn' }, t.name), sub ? h('span', { class: 'tsub' }, sub) : null);
 }
