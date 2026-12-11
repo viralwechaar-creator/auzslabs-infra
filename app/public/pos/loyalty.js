@@ -77,7 +77,11 @@ function stampConfigSheet() {
     } }] });
 }
 function showCounterQr() {
-  const url = location.origin + '/stampcard.html?b=' + encodeURIComponent(window.TENANT_SLUG || '');
+  // window.TENANT_SLUG is '' on AUZsPOS's shared auzspos.auzslab.in address -- S.tenantSlug (set at
+  // login from my_dashboard()) is the real business slug this customer-facing link needs.
+  const slug = S.tenantSlug || window.TENANT_SLUG || '';
+  if (!slug) { toast('Could not find this business\'s link -- try signing out and back in', { err: true }); return; }
+  const url = location.origin + '/stampcard.html?b=' + encodeURIComponent(slug);
   let svg = ''; try { const q = qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag(5); } catch (e) {}
   const html = '<div class="c" style="text-align:center;padding:20px"><b style="font-size:18px">' + esc(cfg().name) + '</b><br><span>Scan for your loyalty card</span><div style="margin:16px auto">' + svg + '</div><div style="font-size:11px;word-break:break-all">' + esc(url) + '</div></div>';
   const qrBox = h('div', { style: { padding: '16px', background: '#fff', borderRadius: '12px', display: 'inline-block', margin: '0 auto' } });
