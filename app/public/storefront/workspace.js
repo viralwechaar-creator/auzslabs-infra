@@ -1309,7 +1309,7 @@ function management(id) {
     const rows = list.map((b) => ['<b>' + esc(b.name) + '</b><br><span class="muted">' + esc(b.slug) + '.auzslab.in</span>', esc({ general: 'Online store', cafe: 'Cafe', retail: 'Retail', salon: 'Salon', mobile: 'Mobile shop', custom: 'Custom' }[b.niche] || String(b.niche || '')), esc(String(b.role || '').replace(/^./, (c) => c.toUpperCase())), b.current ? badge('Working in this one', 'success') : button('Switch to this', 'biz-switch:' + b.tenantId, 'compact primary')]);
     return head('Your businesses', 'Each business has its own store, customers, money and plan. Switch between them here.', button('Add another online store', 'biz-add', 'primary'), ['settings', 'Settings']) +
       panel('Businesses on this login', table(['Business', 'Type', 'Your role', ''], rows, '<p class="empty">Only this business so far.</p>')) +
-      panel('Link a business you already have', '<p class="compact-copy">Already have a separate AUZslab login for another business? In that business, the owner opens this page and presses Get a link code, then enters the code here. The code works once and expires in one hour.</p><div class="actions">' + button('Get a link code for this business', 'biz-code') + button('I have a code', 'biz-redeem') + '</div>');
+      panel('Add a business you already have', '<p class="compact-copy">Have a separate AUZslab login for another business? Type that business\'s login email and password once and it joins this login. Then switch between them from the list above.</p><div class="actions">' + button('Add a business', 'biz-login', 'primary') + '</div>');
   }
   if (id === 'switch-apps') return head('Switch apps', 'Open another AUZslab app for this business. You stay signed in.', '', ['settings', 'Settings']) + panel('', '<div class="switch-apps">' + appLinks().map(([n, d, u, ic]) => '<a class="switch-app" href="' + esc(u) + '" data-handoff="1">' + icon(ic) + '<span><strong>' + esc(n) + '</strong><small>' + esc(d) + '</small></span></a>').join('') + '</div>');
   const adminPages = { team: ['Staff and access', 'Staff access', 'Choose who can open Admin. Staff sign-in and roles are managed here.'], notifications: ['Notifications', 'Notifications', 'Your latest alerts.'], security: ['Sign-in and support', '', 'Your details, notifications, privacy, WhatsApp, AI connectors and help.'] };
@@ -2171,6 +2171,9 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         const r = await api('add_storefront_business', { p_business_name: data.name, p_slug: data.slug });
         const sw = await sb.auth.switchBusiness(r.tenant_id); if (sw.error) throw sw.error;
         try { localStorage.setItem('auz_switched', String(Date.now())); } catch {} location.hash = '/'; location.reload();
+      } else if (key === 'biz-loginsave') {
+        const r = await sb.auth.linkBusiness(data.email, data.password); if (r.error) throw r.error;
+        await refreshBusinesses(); save('Added ' + ((r.data && r.data.names) || []).join(', ') + '.'); close(); rerender(true);
       } else if (key === 'biz-link') {
         const r = await api('business_link_redeem', { p_code: data.code }); await refreshBusinesses(); save('Linked ' + r.name + '.'); close(); rerender(true);
       } else if (key === 'plan-record') {
@@ -2381,6 +2384,7 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (a === 'biz-switch') return withBusy(async () => { const r = await sb.auth.switchBusiness(key); if (r.error) throw r.error; try { localStorage.setItem('auz_switched', String(Date.now())); } catch {} location.hash = '/'; location.reload(); });
   if (a === 'biz-add') return dialog('Add another online store', editForm('biz-new', '', input('Business name', 'name', '', 'text', 'required maxlength="160"') + input('Store address (letters, numbers, dashes)', 'slug', '', 'text', 'required maxlength="41" placeholder="my-second-shop"') + '<p class="compact-copy">A new store starts its own free trial and has its own plan. You will switch to it straight away.</p>', 'Create store'));
   if (a === 'biz-code') return withBusy(async () => { const r = await api('business_link_code_create'); dialog('Your link code', '<p class="compact-copy">Enter this code on the other login (Your businesses, I have a code). It works once and expires in ' + esc(String(r.expiresInMinutes)) + ' minutes.</p><p><code style="font-size:22px;user-select:all">' + esc(r.code) + '</code></p>' + button('Done', 'close-dialog', 'primary')); });
+  if (a === 'biz-login') return dialog('Add a business', editForm('biz-loginsave', '', input('Login email of that business', 'email', '', 'email', 'required autocomplete="off"') + input('Its password', 'password', '', 'password', 'required autocomplete="off"'), 'Add business'));
   if (a === 'biz-redeem') return dialog('Enter your code', editForm('biz-link', '', input('Link code', 'code', '', 'text', 'required maxlength="20" autocomplete="off"'), 'Link business'));
   if (a === 'plan-new') return dialog('Add plan', planForm('', null));
   if (a === 'plan-edit') { const pl = (state.plans || []).find((x) => x.id === key); return dialog('Edit plan', planForm(key, pl)); }

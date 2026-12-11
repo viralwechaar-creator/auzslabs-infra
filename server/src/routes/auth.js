@@ -91,6 +91,23 @@ export async function handle(ctx) {
     await revokeAllSessionsForUser(user.id, null).catch(() => {});
     return reply(200, { access_token: await signToken(fresh, meta), user: fresh });
   }
+  // ---- add another business to this login by typing that business's own login email + password (db/529); replaces the one-time code steps ----
+  if (url.pathname === '/auth/link-business' && req.method === 'POST') {
+    if (!user) throw new HttpError(401, 'Your session is no longer valid. Please sign in again.');
+    if (user.lim) throw new HttpError(403, 'this session cannot link a business');
+    if (rateLimited(`linkbiz:${user.id}`, 8, 15 * 60_000)) throw new HttpError(429, 'too many attempts, try again later');
+    const { email, password } = await readJsonBody(req);
+    const em = String(email || '').trim().toLowerCase();
+    const bad = new HttpError(400, 'That email or password is not right.');
+    if (!em || !password) throw bad;
+    const { rows } = await pool.query('select id from auth_users where lower(email) = $1 and deleted_at is null', [em]);
+    if (!rows[0] || !(await verifyPassword(rows[0].id, String(password)))) throw bad;
+    const tw = await pool.query('select 1 from auth_totp where user_id = $1 and enabled', [rows[0].id]).catch(() => ({ rows: [] }));
+    if (tw.rows[0]) throw new HttpError(400, 'That login uses two-step sign-in. Turn it off there first, or ask AUZslab to link it.');
+    const out = await pool.query('select link_business_by_login($1, $2) as r', [user.id, rows[0].id])
+      .then((r) => r.rows[0].r).catch((e) => { throw new HttpError(400, e.message || 'could not link'); });
+    return reply(200, out);
+  }
   // ---- public self-serve signup: creates a bare login with no
   // tenant_id yet (on_signup's guard skips the profiles row for it,
   // same as a platform_admin) -- becomes a real tenant owner only

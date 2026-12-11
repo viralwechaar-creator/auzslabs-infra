@@ -1298,4 +1298,8 @@ dialog#dialog:has(.dc-wrap){width:min(980px,96vw)}
 .exp-inv table{width:100%;border-collapse:collapse;margin:8px 0}.exp-inv th,.exp-inv td{border:1px solid #ccc;padding:5px 7px;text-align:left}.exp-inv th{background:#f3f3f3}
 .exp-tot{text-align:right;display:grid;gap:2px}.exp-note{color:#444;margin:8px 0 0}
 #inv-print{display:none}
+/* 58. pages with a breadcrumb draw each section as a white rounded card but the settings rules had removed its padding, so titles touched (and were clipped by) the card edge */
+.shell .work.has-crumb .panel{padding:14px 16px!important;overflow:hidden}
+.shell .work.has-crumb .panel .panel-title{padding:0 0 8px!important}
+.shell .work.has-crumb .panel .panel-title h2{padding-left:0}
 @media print{body.print-inv>*:not(#inv-print){display:none!important}body.print-inv #inv-print{display:block!important;padding:16px}}
