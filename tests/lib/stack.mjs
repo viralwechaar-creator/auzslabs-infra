@@ -44,6 +44,21 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
     });
   });
   await new Promise((ok) => waSrv.listen(0, '127.0.0.1', ok));
+  // A stand-in for Anthropic's messages API (AUZsReviews): records calls, answers by what the prompt asks for; ai.mode='down' answers 500.
+  const ai = { calls: [], mode: 'ok' };
+  const aiSrv = http.createServer((rq, rs) => {
+    let b = ''; rq.on('data', (d) => { b += d; }); rq.on('end', () => {
+      const body = b ? JSON.parse(b) : {}; ai.calls.push({ key: rq.headers['x-api-key'], body });
+      if (ai.mode === 'down') { rs.writeHead(500, { 'content-type': 'application/json' }); return rs.end('{"error":"down"}'); }
+      const sys = String(body.system || ''), user = String((body.messages || [])[0]?.content || '');
+      let text = 'ok';
+      if (/label customer reviews/.test(sys)) text = JSON.stringify({ sentiment: /slow|wait/i.test(user) ? 'mixed' : 'positive', topics: ['food', 'wait'], urgency: /food poison/i.test(user) ? 'high' : 'low', safety: /food poison/i.test(user), summary: 'AI summary', language: 'en' });
+      else if (/write replies to customer reviews/.test(sys)) text = 'AI reply: thank you for your feedback.';
+      else if (/put their own experience/.test(sys)) text = JSON.stringify(['AI draft one', 'AI draft two', 'AI draft three']);
+      rs.writeHead(200, { 'content-type': 'application/json' }); rs.end(JSON.stringify({ content: [{ type: 'text', text }] }));
+    });
+  });
+  await new Promise((ok) => aiSrv.listen(0, '127.0.0.1', ok));
   // A stand-in for Razorpay's orders API: hands back an order id and remembers it (rzp.orders).
   const rzp = { orders: [], plans: [], subs: [], cancelled: [], webhookSecret: 'rzp-webhook-secret-test', accounts: [], steps: [], activation: 'under_review', accountStatus: 'created', pays: {} };
   const rzpSrv = http.createServer((rq, rs) => {
@@ -90,7 +105,7 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
     });
   });
   await new Promise((ok) => gwSrv.listen(0, '127.0.0.1', ok));
-  const env = { WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', STRIPE_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, PAYPAL_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, RAZORPAY_ROUTE_ENABLED: '1', RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
+  const env = { ANTHROPIC_API_KEY: 'test-ai-key', ANTHROPIC_API_URL: 'http://127.0.0.1:' + aiSrv.address().port + '/v1/messages', WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', STRIPE_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, PAYPAL_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, RAZORPAY_ROUTE_ENABLED: '1', RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
     JWT_SECRET: 'test-secret-test-secret-test-secret-123', DOMAIN: 'localhost', APP_ROOT: path.join(root, 'app/public'), DISABLE_RATE_LIMIT: '1', UPLOAD_ROOT: uploads, DOC_UPLOAD_ROOT: uploads + '-private' };
   const api = spawn('node', ['src/index.js'], { cwd: path.join(root, 'server'), env, stdio: ['ignore', 'pipe', 'pipe'] });
   process.on('exit', () => { try { api.kill('SIGKILL'); } catch {} });
@@ -144,7 +159,7 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
   return {
     apiPort, webPort, apiBase,
     url: (sub, p = '/') => `http://${sub ? sub + '.' : ''}localhost:${webPort}${p}`,
-    attach, getLog: () => apiLog, wa, rzp, gw,
-    async stop() { api.kill('SIGTERM'); waSrv.close(); rzpSrv.close(); gwSrv.close(); await new Promise((ok) => web.close(ok)); fs.rmSync(uploads, { recursive: true, force: true }); },
+    attach, getLog: () => apiLog, wa, rzp, gw, ai,
+    async stop() { api.kill('SIGTERM'); waSrv.close(); aiSrv.close(); rzpSrv.close(); gwSrv.close(); await new Promise((ok) => web.close(ok)); fs.rmSync(uploads, { recursive: true, force: true }); },
   };
 }

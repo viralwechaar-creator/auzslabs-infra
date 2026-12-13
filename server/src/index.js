@@ -25,6 +25,7 @@ import { handle as handleLicence, gate as licenceGate } from './routes/licence.j
 import { handle as handleOffline } from './routes/offline.js';
 import { handle as handleCloud } from './routes/cloud.js';
 import { handle as handleGst } from './routes/gst.js';
+import { handle as handleReviews } from './routes/reviews.js';
 import { handle as handleSites } from './routes/sites.js';
 import { handle as handleMcp } from './routes/mcp.js';
 import { handle as handleOauth } from './routes/oauth.js';
@@ -33,7 +34,7 @@ initErrorTracking(); // dormant unless SENTRY_DSN is set -- see errors.js
 
 // Request flow: CORS preflight -> identify the caller -> try each route module in order (first one that handles it
 // wins) -> 404. Each module in routes/ owns one area; see docs/BACKEND_MAP.md. Order matters only where paths overlap.
-const ROUTE_MODULES = [handleLicence, handleSystem, handleAuth, handlePayments, handleData, handleStorage, handleAdmin, handleWhatsApp, handleSfxCustomer, handleSfxApi, handleSfxGateways, handleOffline, handleCloud, handleGst, handleSites, handleOauth, handleMcp];
+const ROUTE_MODULES = [handleLicence, handleSystem, handleAuth, handlePayments, handleData, handleStorage, handleAdmin, handleWhatsApp, handleSfxCustomer, handleSfxApi, handleSfxGateways, handleOffline, handleCloud, handleGst, handleReviews, handleSites, handleOauth, handleMcp];
 
 setWsCounter(wsCount);
 const server = http.createServer(async (req, res) => {
