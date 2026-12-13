@@ -1,5 +1,5 @@
 import { pool, withAuth } from '../db.js';
-import { savePlatformUpload, saveSiteUpload, saveDocUpload, readDocUpload } from '../storage.js';
+import { savePlatformUpload, saveSiteUpload, saveCadUpload, saveDocUpload, readDocUpload } from '../storage.js';
 import { myProfile } from '../lib/guards.js';
 import { HttpError, clientIp, rateLimited, readRawBody } from '../lib/http.js';
 
@@ -26,6 +26,19 @@ export async function handle(ctx) {
     if (!(await pool.query('select tenant_cap($1, $2) as ok', [profile.tenant_id, 'images'])).rows[0].ok) throw new HttpError(403, 'Picture upload is not part of your plan. Ask AUZslab to upgrade.');
     const buffer = await readRawBody(req, 8_000_000); // 8MB cap -- client already compresses to well under this
     const result = await saveSiteUpload({ tenantId: profile.tenant_id, uid: user.id, prefix: storageMatch[1], buffer });
+    return reply(200, result);
+  }
+
+  // ---- storage: POST /storage/sfx-cad (3D product model, .glb). Owner/manager only, same gate as the
+  // storefront's own picture upload above -- storefront_cap('images') doubles as "can upload store media"
+  // for this product; a tenant with no storefront feature at all is refused here the same way. ----
+  if (url.pathname === '/storage/sfx-cad' && req.method === 'POST') {
+    if (!user) throw new HttpError(401, 'authentication required');
+    const profile = await myProfile(user.id);
+    if (!profile?.tenant_id || (profile.role !== 'owner' && profile.role !== 'manager')) throw new HttpError(403, 'owner only');
+    if (!(await pool.query('select tenant_cap($1, $2) as ok', [profile.tenant_id, 'images'])).rows[0].ok) throw new HttpError(403, 'Picture upload is not part of your plan. Ask AUZslab to upgrade.');
+    const buffer = await readRawBody(req, 40_000_000); // 40MB cap -- a .glb is not shrunk the way a picture is
+    const result = await saveCadUpload({ tenantId: profile.tenant_id, uid: user.id, buffer });
     return reply(200, result);
   }
 

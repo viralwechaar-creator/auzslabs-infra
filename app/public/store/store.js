@@ -113,6 +113,13 @@ let THEME_REGISTRY = new Map([
   // Kaarigari is the documented, reviewed exception to the header/footer-only baseline (docs/STOREFRONT_THEME_CONTRACT.md):
   // its approved handoff explicitly specified its own checkout layout, so it owns and draws checkout itself.
   ['kaarigari', { slug: 'kaarigari', kind: 'bespoke', template: 'kaarigari', isBespoke: true, capabilities: { checkoutOwnership: 'full' } }],
+  // Outpace was missing from this seeded default entirely (a real, pre-existing bug found while adding
+  // Vishwakarma below, not introduced by it -- see the note a few lines down). Both are added here with the
+  // exact capabilities their own migrations (db/475, db/531) declare, so a cached visit on a slow/offline
+  // connection -- before loadThemeRegistry()'s live fetch resolves -- renders the right chrome from the very
+  // first paint instead of a wrong one that self-corrects via a reload a moment later.
+  ['outpace', { slug: 'outpace', kind: 'bespoke', template: 'outpace', isBespoke: true, capabilities: { checkoutOwnership: 'header_footer' } }],
+  ['vishwakarma', { slug: 'vishwakarma', kind: 'bespoke', template: 'vishwakarma', isBespoke: true, capabilities: { checkoutOwnership: 'header_footer', catalogueOnly: true } }],
 ]);
 let BESPOKE = new Set([...THEME_REGISTRY.values()].filter((t) => t.isBespoke).map((t) => t.slug));
 let BESPOKE_CAPS = Object.fromEntries([...THEME_REGISTRY.values()].filter((t) => t.isBespoke).map((t) => [t.slug, t.capabilities]));
