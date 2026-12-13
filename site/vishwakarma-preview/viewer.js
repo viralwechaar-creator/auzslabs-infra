@@ -5,6 +5,21 @@ import {OrbitControls} from './vendor/three/controls/OrbitControls.js';
 import {GLTFLoader} from './vendor/three/loaders/GLTFLoader.js';
 import { buildPump,pumpParts } from './pump.js';
 
+function swapContent(el, update, reducedMotion) {
+  if (!el) { update(); return; }
+  if (reducedMotion) { update(); return; }
+  const id = (el._swap = (el._swap || 0) + 1);
+  el.classList.add('swap-out');
+  setTimeout(() => {
+    if (el._swap !== id) return;
+    update();
+    el.classList.remove('swap-out');
+    el.classList.add('swap-pre');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('swap-pre')));
+  }, 190);
+}
+
+
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const blue = 0x86c9f2;
 const tourStages = [
@@ -161,8 +176,11 @@ async function init(figure) {
       const kids = [];
       const add = (tag,cls,text) => { if (!text) return; const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = text; kids.push(el); };
       add('strong','part-name',part.label); add('span','part-ref',part.reference); add('p','part-desc',part.description); add('p','part-specs',part.specs);
-      caption.replaceChildren(...kids);
+      if (caption.childElementCount && caption.classList.contains('had-part')) swapContent(caption,()=>caption.replaceChildren(...kids),reduce.matches);
+      else caption.replaceChildren(...kids);
+      caption.classList.add('had-part');
     } else {
+      caption.classList.remove('had-part');
       caption.textContent = tour?'Drag to orbit. Scroll to advance the assembly.':'Drag to orbit. Use the zoom controls to move closer.';
     }
     materialState();
@@ -266,9 +284,9 @@ async function init(figure) {
       stage=current;
       stageButtons.forEach((button,index)=>index===stage?button.setAttribute('aria-current','step'):button.removeAttribute('aria-current'));
       const [label,detail]=tourStages[stage];
-      stageTitle.textContent=label;
-      sceneWord.textContent=label;
-      description.textContent=stage===0 && intro ? intro : detail;
+      const text = stage===0 && intro ? intro : detail;
+      swapContent(stageTitle.parentElement,()=>{stageTitle.textContent=label;description.textContent=text;},reduce.matches);
+      swapContent(sceneWord,()=>{sceneWord.textContent=label;},reduce.matches);
       if (stage===3 && !selected) selectPart(parts.find(part=>part.node.name==='impeller') || null);
       if (stage!==3 && selected) selectPart(null);
     }
@@ -276,6 +294,8 @@ async function init(figure) {
     updateExplode();
     const turn = -.58*T.MathUtils.smoothstep(progress,.14,.42)+.58*T.MathUtils.smoothstep(progress,.83,1);
     holder.rotation.y=reduce.matches ? turn : T.MathUtils.lerp(holder.rotation.y,turn,.04);
+    const tilt = [0,.03,.07,-.1,.02][stage];
+    holder.rotation.x=reduce.matches ? tilt : T.MathUtils.lerp(holder.rotation.x,tilt,.045);
     const mobile = screenWidth<=760;
     const arrival = T.MathUtils.smoothstep(progress,0,.25);
     const detail = T.MathUtils.smoothstep(progress,.61,.78)*(1-T.MathUtils.smoothstep(progress,.79,.96));

@@ -1,6 +1,21 @@
 import * as T from 'three';
-import {stageNavigation} from './stage-navigation.js';
+import {stageNavigation} from './stage-navigation.js?v=native-scroll';
 import {RoomEnvironment} from './vendor/three/environments/RoomEnvironment.js';
+
+function swapContent(el, update, reducedMotion) {
+  if (!el) { update(); return; }
+  if (reducedMotion) { update(); return; }
+  const id = (el._swap = (el._swap || 0) + 1);
+  el.classList.add('swap-out');
+  setTimeout(() => {
+    if (el._swap !== id) return;
+    update();
+    el.classList.remove('swap-out');
+    el.classList.add('swap-pre');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('swap-pre')));
+  }, 190);
+}
+
 
 const stagePoints = [0, .43, .65, 1];
 const thresholds = [.15, .49, .72];
@@ -192,9 +207,9 @@ function init(tour) {
     if (stage!==current) {
       current = stage;
       buttons.forEach((button,index)=>index===stage?button.setAttribute('aria-current','step'):button.removeAttribute('aria-current'));
-      stageTitle.textContent=buttons[stage].textContent;
-      stageDescription.textContent=descriptions[stage].textContent;
-      sceneWord.textContent=buttons[stage].textContent;
+      const label = buttons[stage].textContent, text = descriptions[stage].textContent;
+      swapContent(stageTitle.parentElement,()=>{stageTitle.textContent=label;stageDescription.textContent=text;},reduced.matches);
+      swapContent(sceneWord,()=>{sceneWord.textContent=label;},reduced.matches);
     }
     progress.value = p;
     displayed = displayed===null || reduced.matches ? p : T.MathUtils.lerp(displayed,p,.12);
