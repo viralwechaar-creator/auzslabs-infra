@@ -298,7 +298,7 @@ export default async function run({ browser, stack }) {
     const cp = await (await newCtx(browser, stack, { w: 390, h: 844 })).newPage(); const e2 = watch(cp);
     await cp.goto(stack.url(TENANTS.rev, '/r.html?c=' + loc.code)); await cp.waitForSelector('.stars button');
     assert(/test reviews/i.test(await cp.locator('.biz').innerText()), 'business name missing');
-    await cp.locator('.stars button').nth(0).click(); await cp.waitForSelector('text=What is your feedback about?');
+    await cp.locator('.stars button').nth(0).click(); await cp.waitForSelector('text=What is it about?');
     await cp.locator('.chip', { hasText: 'Staff' }).click(); await cp.locator('.chip', { hasText: 'Place and facilities' }).click();
     await cp.locator('#txt').fill('The washroom was dirty and staff did not care.');
     await cp.locator('#mk').click(); await cp.waitForSelector('.draft'); assert((await cp.locator('.draft').count()) === 3, 'no drafts');
