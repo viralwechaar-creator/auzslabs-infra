@@ -21,6 +21,8 @@ export default async function run({ browser, stack }) {
     ctx = await ok(owner, 'rev_context', {});
     assert(ctx.perms.rev_manage && ctx.locations.length === 1 && ctx.locations[0].code.length === 8, 'owner context wrong');
     loc = ctx.locations[0];
+    assert(ctx.needsSetup === true, 'a new owner must be asked to add the Google link');
+    assert((await ok(staff, 'rev_context', {})).needsSetup === false, 'staff are asked to set up');
     const sc = await ok(staff, 'rev_context', {});
     assert(sc.perms.rev_view && !sc.perms.rev_data && !sc.perms.rev_manage, 'staff perms wrong');
     await fails(staff, 'rev_add_review', { p: { rating: 5, text: 'x' } }, /does not allow/i);
@@ -100,6 +102,7 @@ export default async function run({ browser, stack }) {
     await fails(owner, 'rev_location_save', { p: { id: loc.id, name: 'Main', googleReviewUrl: 'javascript:alert(1)' } }, /https/i);
     const l = await ok(owner, 'rev_location_save', { p: { id: loc.id, name: 'Main', googleReviewUrl: 'https://g.page/r/abc123/review' } });
     assert(l.googleReviewUrl === 'https://g.page/r/abc123/review', 'link not saved');
+    assert((await ok(owner, 'rev_context', {})).needsSetup === false, 'still asked to set up after adding the link');
     const st = await ok(owner, 'rev_save_settings', { p: { businessName: 'Test Reviews Cafe', tone: 'warm', guidelines: 'Invite them to call us.' } });
     assert(st.tone === 'warm', 'settings not saved');
   });
@@ -316,6 +319,30 @@ export default async function run({ browser, stack }) {
     assert(!real.length, JSON.stringify(real.slice(0, 3)));
     const wp = await (await newCtx(browser, stack, { w: 390, h: 800 })).newPage(); await wp.goto(stack.url(TENANTS.rev, '/rw.html?c=' + loc.code)); await wp.waitForSelector('.card');
     assert(/out of 5/.test(await wp.locator('h1').innerText()), 'wall heading wrong');
+  });
+  await s.check('First-run setup: the owner is asked for the Google link; asking for the Google connection tells the admin once; "later" stops the question', async () => {
+    await q('update rev_locations set google_review_url = null where id=$1', [loc.id]); await q('update rev_settings set setup_skipped=false, google_connect_requested=null where tenant_id=$1', [tid]);
+    assert((await ok(owner, 'rev_context', {})).needsSetup === true, 'not asked');
+    await q("delete from notifications where type='rev_google_request'");
+    await ok(owner, 'rev_google_connect_request', {}); await ok(owner, 'rev_google_connect_request', {});
+    assert((await q("select count(*)::int n from notifications where type='rev_google_request' and tenant_id is null"))[0].n === 1, 'admin not told exactly once');
+    assert((await ok(owner, 'rev_context', {})).googleRequested === true, 'request not remembered');
+    await fails(manager, 'rev_setup_skip', {}, /does not allow/i); await fails(staff, 'rev_google_connect_request', {}, /does not allow/i);
+    await ok(owner, 'rev_setup_skip', {});
+    assert((await ok(owner, 'rev_context', {})).needsSetup === false, 'still asked after "later"');
+    await q('update rev_settings set setup_skipped=false where tenant_id=$1', [tid]);
+  });
+  await s.check('The app sends a new owner to the setup page, and saving the link opens Get reviews', async () => {
+    const c3 = await newCtx(browser, stack, { w: 1280, h: 900 }); const pg = await c3.newPage(); const e3 = watch(pg);
+    await pg.goto(stack.url(TENANTS.rev, '/reviews.html')); await pg.waitForSelector('input[type=password]'); await pg.fill('input[type=email]', USERS.revOwner); await pg.fill('input[type=password]', PASSWORD);
+    await pg.locator('button.btn.fill.wide').first().click(); await pg.waitForSelector('.shell', { timeout: 15000 });
+    await pg.waitForSelector('text=Connect your Google Business account', { timeout: 10000 });
+    assert(/#\/setup/.test(pg.url()), 'not on the setup page: ' + pg.url());
+    assert(await pg.getByRole('button', { name: /Connect Google \(coming soon\)/ }).isDisabled(), 'Connect Google must say it is not open yet');
+    await pg.locator('.setup input').first().fill('https://g.page/r/abc123/review'); await pg.getByRole('button', { name: 'Save and continue' }).click();
+    await pg.waitForSelector('.link-box', { timeout: 10000 }); assert(/#\/collect/.test(pg.url()), 'did not continue to Get reviews');
+    assert((await q('select google_review_url u from rev_locations where id=$1', [loc.id]))[0].u === 'https://g.page/r/abc123/review', 'link not saved');
+    const e = e3.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3)));
   });
   await s.check('No script errors in the app', async () => { const e = errs.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3))); });
   return s;
