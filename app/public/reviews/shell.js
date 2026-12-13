@@ -138,6 +138,8 @@ async function boot() {
   try { S.ctx = await api('rev_context'); S.perms = S.ctx.perms || {}; } catch (e) { return blocked('Could not open AUZsReviews', e.message); }
   buildShell();
   if (window.auzBrandLoad) auzBrandLoad(sb);
+  // first run: ask the owner to connect Google and add the review link (once per visit; "Do this later" stops it)
+  if (S.ctx.needsSetup && !sessionStorage.getItem('rev.setupSeen')) { sessionStorage.setItem('rev.setupSeen', '1'); location.hash = '#/setup'; }
   window.addEventListener('hashchange', route_);
   route_();
 }

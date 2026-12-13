@@ -1227,6 +1227,8 @@ export const RPC = {
   rev_resolve: { params: ['p_id', 'p_note'], defaults: { p_note: null }, auth: true },
   rev_publish_now: { params: ['p_id'], auth: true },
   rev_feedback_counts: { params: [], auth: true },
+  rev_setup_skip: { params: [], auth: true },
+  rev_google_connect_request: { params: [], auth: true },
   public_rev_page: { params: ['p_code'], auth: false },
   public_rev_event: { params: ['p_code', 'p_kind'], auth: false },
   public_rev_private: { params: ['p_code', 'p'], jsonb: ['p'], auth: false },

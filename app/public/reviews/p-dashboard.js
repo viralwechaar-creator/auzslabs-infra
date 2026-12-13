@@ -41,6 +41,7 @@ page('dashboard', {
       root.append(banner('', 'spark', h('div', null, d.unanalysed + ' review' + (d.unanalysed === 1 ? '' : 's') + ' not analysed yet. '),
         h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; const all = await api('rev_list', { p: { limit: 300 } }); await analysePending(all.filter((x) => !x.analysedAt && x.text).map((x) => x.id)); toast('Done'); v.refresh(); } }, 'Analyse now')));
     }
+    if (can('rev_manage') && (S.ctx.locations || []).some((l) => !l.googleReviewUrl)) root.append(banner('orange', 'alert', h('div', null, 'Your Google review link is missing, so customers cannot reach Google yet. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('setup') }, 'Add it')));
     if (fc.resolve) root.append(banner('red', 'alert', h('div', null, fc.resolve + ' unhappy customer' + (fc.resolve === 1 ? '' : 's') + ' to resolve. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=resolve') }, 'Open')));
     if (fc.scheduled) root.append(banner('', 'clock', h('div', null, fc.scheduled + ' review' + (fc.scheduled === 1 ? '' : 's') + ' going live on your review page soon. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=scheduled') }, 'See')));
     root.append(figStrip([
