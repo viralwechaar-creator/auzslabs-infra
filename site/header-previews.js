@@ -8,7 +8,8 @@
         ['Vishwakarma', 'vishwakarma-preview/index.html', 'theme-previews/vishwakarma.jpg'],
         ['Outpace', 'outpace-preview/index.html', 'theme-previews/outpace.jpg'],
         ['Studs', 'studs-preview/index.html', 'theme-previews/studs.jpg'],
-        ['Salon', 'https://auzslab.in/salon/index.html?preview=1', 'theme-previews/salon.jpg'],      ],
+        ['Salon', 'https://auzslab.in/salon/index.html?preview=1', 'theme-previews/salon.jpg'],
+      ],
       all: 'See all themes',
     },
     'live-demo.html': {
@@ -17,6 +18,7 @@
         ['AUZsPOS', 'live-demo.html#pos', 'assets/demo-cards/pos.png'],
         ['AUZsLedger', 'live-demo.html#ledger', 'assets/demo-cards/ledger.png'],
         ['Salon Console', 'live-demo.html#salon', 'assets/demo-cards/salon.png'],
+        ['AUZsReviews', 'live-demo.html#reviews', 'assets/demo-cards/reviews.png'],
       ],
       all: 'See all live demos',
     },
