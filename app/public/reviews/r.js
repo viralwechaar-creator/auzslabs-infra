@@ -34,7 +34,7 @@
       h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : 'Tap a star to rate')));
     if (!r) return;
     app.append(h('div', { class: 'card' }, h('h2', null, h('span', { class: 'n' }, '1'), 'What is it about?'), h('p', { class: 'small' }, 'Pick everything that applies.'),
-      h('div', { class: 'chips' }, ASP.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); paint(); } }, l)))));
+      h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); paint(); } }, l)))));
     const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'What did you like?' : 'Tell us what happened', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; } }); ta.value = S.text;
     const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; paint(); } }, d))) : null;
     app.append(h('div', { class: 'card' }, h('h2', null, h('span', { class: 'n' }, '2'), 'Your thoughts'), ta,
@@ -80,7 +80,7 @@
   }
   async function makeDrafts() {
     const b = document.getElementById('mk'); b.disabled = true; b.textContent = 'Writing…';
-    const { data, error } = await sb.reviews.publicDraft(code, { rating: S.rating, aspects: [...S.aspects], good: [...S.aspects].filter((x) => x !== 'other'), item: S.item, lang: S.lang });
+    const { data, error } = await sb.reviews.publicDraft(code, { rating: S.rating, aspects: [...S.aspects], good: ((S.info && S.info.aspects) || ASP).filter(([k]) => S.aspects.has(k) && k !== 'other').map(([, l]) => l), item: S.item, lang: S.lang });
     if (error || !data || !data.drafts) { b.disabled = false; b.textContent = 'Try again'; return; }
     S.drafts = data.drafts; paint();
   }

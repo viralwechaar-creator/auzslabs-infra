@@ -15,11 +15,16 @@ page('settings', {
     const delay = input({ type: 'number', value: s.publishDelayHours, min: 0 }), hold = input({ type: 'number', value: s.negativeHoldDays, min: 1 });
     const fu = h('input', { type: 'checkbox', checked: s.autoFollowup !== false, id: 'fu' }), wall = h('input', { type: 'checkbox', checked: s.wallOn !== false, id: 'wl' });
     const ask = h('input', { type: 'checkbox', checked: !!s.autoAsk, id: 'ask' }), askH = input({ type: 'number', value: s.askDelayHours == null ? 2 : s.askDelayHours, min: 0 });
-    [ask, askH, biz, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
+    const remind = h('input', { type: 'checkbox', checked: s.askReminder !== false, id: 'rem' });
+    const packSel = selectEl((S.ctx.packs || []).map((k) => [k.key, k.label]), s.niche || S.ctx.nicheSuggested || 'general');
+    [remind, packSel, ask, askH, biz, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
-      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: ask.checked, askDelayHours: askH.value } });
+      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: ask.checked, askReminder: remind.checked, askDelayHours: askH.value } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');
     v.root.append(h('div', { class: 'g1' },
+      section('Business type', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('We fit the review questions, reply tone and ask timing to this', packSel),
+        ed ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_apply_pack', { p_key: packSel.value, p_auto: null }); S.ctx = await api('rev_context'); toast('Applied'); route_(); } }, 'Apply to my business') : null,
+        h('p', { class: 'muted small' }, 'Applying changes the questions customers see, the tone and the ask timing. It fills your business description only if it is empty.'))),
       section('Your reply voice', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business name', biz), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), field('Language', lang),
         h('div', { class: 'two' }, field('Greeting', greet), field('Sign-off', sign)), field('Words to avoid', avoid), field('Complaint guidelines', guide),
         h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'Use AI to analyse reviews and write reply drafts'),
@@ -32,7 +37,8 @@ page('settings', {
         h('p', { class: 'muted small' }, 'The AI only asks questions. Every other message to a customer is written or approved by you. Save with the button above.'))),
       section('Ask customers automatically', h('div', { class: 'card pad grid', style: { gap: '10px' } },
         h('label', { class: 'row', for: 'ask', style: { gap: '8px' } }, ask, 'After a customer gets their bill, ask for a review on WhatsApp'),
-        field('Hours after the bill', askH, 'Every customer is asked, never only happy ones. At most once per customer every 30 days. Needs WhatsApp switched on for your business. Save with the button above.'))),
+        h('label', { class: 'row', for: 'rem', style: { gap: '8px' } }, remind, 'Send one gentle reminder after 3 days if they have not replied'),
+        field('Hours after the bill', askH, 'Also after a repair is marked ready. Every customer is asked, never only happy ones. At most once per customer every 30 days. Needs WhatsApp switched on for your business. Save with the button above.'))),
       section('Locations and Google links', h('div', { class: 'list' }, locs.map((l) => liRow({ icon: 'building', title: l.name, sub: l.googleReviewUrl ? 'Google link added' : 'No Google link yet', badge: l.googleReviewUrl ? badge('Ready', 'green') : badge('Add link', 'orange'), onclick: ed ? () => locSheet(l) : null, chevron: ed }))),
         ed ? h('button', { class: 'btn', type: 'button', style: { marginTop: '10px' }, onclick: () => locSheet(null) }, icon('plus', 18), ' Add a location') : null,
         h('p', { class: 'muted small' }, 'To find your link: open your business on Google Maps, press “Ask for reviews” (or “Share review form”) and copy the link.')),
