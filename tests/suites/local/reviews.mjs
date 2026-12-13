@@ -380,6 +380,37 @@ export default async function run({ browser, stack }) {
     g.mode = 'revoked'; await post(owner, '/reviews/google/sync', {}); assert((await ok(owner, 'rev_google_status', {})).status === 'error', 'a revoked connection should show as broken');
     g.mode = 'ok'; await ok(owner, 'rev_google_disconnect', {}); assert((await ok(owner, 'rev_google_status', {})).connected === false, 'disconnect failed');
   });
+  await s.check('AI connector: read-only key reads all reviews but cannot change; a full key can draft, reply, message and resolve; auto review request after a bill', async () => {
+    const rpcJ = async (path, body, tok) => (await post(tok, path, body));
+    const mk = async (scope) => (await post(owner, '/rpc/mcp_create_key', { p_label: 'rv ' + scope, p_scope: scope })).data.key;
+    await q("update tenant_settings set caps = coalesce(caps,'{}'::jsonb) || '{\"ai_connector\":true}' where tenant_id=$1", [tid]);
+    const rk = await mk('read'), fk = await mk('full'); assert(rk && fk, 'keys: ' + JSON.stringify(await post(owner, '/rpc/mcp_create_key', { p_label: 'x', p_scope: 'read' })));
+    const mcp = async (tok, method, params) => { const r = await fetch(stack.apiBase + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: params || {} }) }); return r.json(); };
+    const tool = async (tok, name, args) => { const r = await mcp(tok, 'tools/call', { name, arguments: args || {} }); return r.result || r.error; };
+    const txt = (r) => { try { return JSON.parse(r.content[0].text); } catch { return r.content && r.content[0].text; } };
+    const rn = (await mcp(rk, 'tools/list')).result.tools.map((t) => t.name);
+    assert(rn.includes('reviews_list') && rn.includes('reviews_overview') && !rn.includes('reviews_reply') && !rn.includes('reviews_resolve'), 'read-only key sees wrong tools');
+    const list = txt(await tool(rk, 'reviews_list', { status: 'all' })); assert(Array.isArray(list) && list.length >= 3, 'cannot read reviews');
+    const ov = txt(await tool(rk, 'reviews_overview', {})); assert(ov.dashboard && ov.google, 'overview wrong');
+    const bad = await tool(rk, 'reviews_reply', { review_id: rv1.id, text: 'x' }); assert(bad.isError === true || bad.message, 'a read-only key replied');
+    const got = txt(await tool(fk, 'reviews_get', { review_id: rv2.id })); assert(got.review && got.review.id === rv2.id, 'get failed');
+    await tool(fk, 'reviews_save_draft', { review_id: rv2.id, text: 'Draft from chat' });
+    assert((await q('select draft_text d from rev_reviews where id=$1', [rv2.id]))[0].d === 'Draft from chat', 'draft not saved');
+    const rr = txt(await tool(fk, 'reviews_reply', { review_id: rv1.id, text: 'Thank you from chat' })); assert(rr.ok && rr.posted_on_google === false, 'reply failed: ' + JSON.stringify(rr));
+    assert((await q('select status s, reply_text r from rev_reviews where id=$1', [rv1.id]))[0].s === 'replied', 'review not marked replied');
+    await tool(fk, 'reviews_add_task', { title: 'Call Vik', review_id: rv2.id });
+    assert(txt(await tool(fk, 'reviews_tasks', {})).some((x) => x.title === 'Call Vik'), 'task missing');
+    // auto review request after a bill
+    await q("insert into wa_tenant_settings (tenant_id, enabled) values ($1, true) on conflict (tenant_id) do update set enabled=true", [tid]);
+    await ok(owner, 'rev_save_settings', { p: { autoAsk: true, askDelayHours: 0 } });
+    await q("insert into wa_outbox (tenant_id, to_phone, template, params, ref) values ($1,'919811100001','invoice_link','[\"Asha Rao\",\"x\"]','bill-1'),($1,'919811100001','invoice_link','[\"Asha Rao\",\"x\"]','bill-2')", [tid]);
+    assert((await q('select count(*)::int c from rev_asks where tenant_id=$1', [tid]))[0].c === 1, 'one ask per customer per 30 days');
+    assert((await q('select rev_ask_run() n'))[0].n === 1, 'ask not sent');
+    const m = await q("select params, template from wa_outbox where tenant_id=$1 and template='review_request'", [tid]);
+    assert(m.length === 1 && /\/r\//.test(JSON.stringify(m[0].params)) && m[0].params[0] === 'Asha', 'review request wrong: ' + JSON.stringify(m));
+    assert((await q('select rev_ask_run() n'))[0].n === 0, 'sent twice');
+    await ok(owner, 'rev_save_settings', { p: { autoAsk: false } });
+  });
   await s.check('No script errors in the app', async () => { const e = errs.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3))); });
   return s;
 }

@@ -30,6 +30,7 @@ import { resolveOauthAccessToken } from './oauth.js';
 import { API_URL } from '../config.js';
 import { searchGuide } from '../data/help-guides.js';
 import { readDocUpload, saveSiteUpload } from '../storage.js';
+import { sendReply as sendGoogleReply } from '../google-bp.js';
 
 const sha256 = (v) => createHash('sha256').update(String(v)).digest('hex');
 
@@ -649,6 +650,67 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   // ---- AUZsStyle (clothing/footwear retail): thin wrappers over the already-registered sty_* functions. ----
+  // ---- AUZsReviews: read and analyse every review and rating, draft/send replies, message customers, from the AI chat ----
+  {
+    name: 'reviews_overview',
+    description: "AUZsReviews summary for a period (default 30 days): number of reviews, average rating, rating spread, sentiment, top topics, how many still need a reply, unhappy customers still to resolve, Google connection and autopilot status. Start here, then use reviews_list for the detail. Read-only.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: 'object', properties: { days: { type: 'integer', description: '7 to 365, default 30' } } },
+  },
+  {
+    name: 'reviews_list',
+    description: "List reviews with rating, text, reviewer, source (google/link/manual...), sentiment, topics, urgency, safety flag, status and any reply. Use it to read ALL the data and analyse it yourself (patterns, topics, staff mentions, trends). Filters: status (open = needs a reply, replied, archived, all), rating 1-5, sentiment, a text search, lane (resolve = unhappy customers to resolve, scheduled, live), flagged. Read-only.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: 'object', properties: { status: { type: 'string', enum: ['open', 'new', 'drafted', 'replied', 'archived', 'all'] }, rating: { type: 'integer' }, sentiment: { type: 'string', enum: ['positive', 'neutral', 'negative', 'mixed'] }, q: { type: 'string' }, lane: { type: 'string', enum: ['resolve', 'scheduled', 'live'] }, flagged: { type: 'boolean' }, limit: { type: 'integer', description: 'default 100, max 300' } } },
+  },
+  {
+    name: 'reviews_get',
+    description: "One review in full, including photos, the customer's contact (if they gave it), the saved reply draft and, for feedback from the AUZsReviews link, the whole conversation with the customer. Read-only.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: 'object', required: ['review_id'], properties: { review_id: { type: 'string' } } },
+  },
+  {
+    name: 'reviews_tasks',
+    description: "Follow-up tasks AUZsReviews created or the team added (for example a safety concern or a serious complaint). Read-only.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: 'object', properties: { status: { type: 'string', enum: ['open', 'done'] } } },
+  },
+  {
+    name: 'reviews_save_draft',
+    description: "Save a reply draft on a review (nothing is sent). Write the draft yourself from the review and the business's voice settings (see reviews_overview). Most AI apps will ask you to confirm before running this.",
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    inputSchema: { type: 'object', required: ['review_id', 'text'], properties: { review_id: { type: 'string' }, text: { type: 'string' } } },
+  },
+  {
+    name: 'reviews_reply',
+    description: "Send a reply to a review. For a review that came from Google and a connected Google profile this POSTS THE REPLY ON GOOGLE, publicly. For other reviews it only records the reply. Never invent refunds, offers or facts; show the owner the exact text first when unsure. Most AI apps will ask you to confirm before running this.",
+    annotations: { readOnlyHint: false, destructiveHint: true },
+    inputSchema: { type: 'object', required: ['review_id', 'text'], properties: { review_id: { type: 'string' }, text: { type: 'string', description: 'the reply, up to 2000 characters' } } },
+  },
+  {
+    name: 'reviews_message_customer',
+    description: "Send a message to an unhappy customer who left feedback through the AUZsReviews link (they see it on their own feedback page). Use it to ask what went wrong or to offer to put it right. Not for Google reviews, which have no contact. Most AI apps will ask you to confirm before running this.",
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    inputSchema: { type: 'object', required: ['review_id', 'text'], properties: { review_id: { type: 'string' }, text: { type: 'string' } } },
+  },
+  {
+    name: 'reviews_resolve',
+    description: "Mark an unhappy customer's feedback as resolved (the customer is told) with an optional note. Most AI apps will ask you to confirm before running this.",
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    inputSchema: { type: 'object', required: ['review_id'], properties: { review_id: { type: 'string' }, note: { type: 'string' } } },
+  },
+  {
+    name: 'reviews_set_status',
+    description: "Archive a review, put it back to new, or flag/unflag it for attention. Most AI apps will ask you to confirm before running this.",
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    inputSchema: { type: 'object', required: ['review_id'], properties: { review_id: { type: 'string' }, status: { type: 'string', enum: ['new', 'archived'] }, flagged: { type: 'boolean' } } },
+  },
+  {
+    name: 'reviews_add_task',
+    description: "Add a follow-up task, optionally linked to a review. Most AI apps will ask you to confirm before running this.",
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    inputSchema: { type: 'object', required: ['title'], properties: { title: { type: 'string' }, notes: { type: 'string' }, review_id: { type: 'string' }, priority: { type: 'string', enum: ['low', 'normal', 'high'] } } },
+  },
   {
     name: 'style_catalog',
     description: "AUZsStyle's catalogue -- styles, colour/size variants, prices and current stock. Read this first to find variant_id values before selling or returning. Read-only.",
@@ -1576,6 +1638,46 @@ async function runTool(client, name, args, ctx) {
     case 'payroll_integrity_check':
       return callRpc(client, 'pay_integrity_check', {});
 
+    case 'reviews_overview':
+      return { dashboard: await callRpc(client, 'rev_dashboard', { p: { days: args.days || 30 } }), google: await callRpc(client, 'rev_google_status', {}), settings: (await callRpc(client, 'rev_context', {})).settings };
+    case 'reviews_list':
+      return callRpc(client, 'rev_list', { p: { status: args.status || 'all', rating: args.rating || null, sentiment: args.sentiment || null, q: args.q || null, lane: args.lane || '', flagged: !!args.flagged, limit: Math.min(args.limit || 100, 300) } });
+    case 'reviews_get': {
+      if (!args.review_id) throw new HttpError(400, 'review_id is required');
+      const review = await callRpc(client, 'rev_get', { p_id: args.review_id });
+      let thread = null; try { thread = await callRpc(client, 'rev_thread', { p_id: args.review_id }); } catch { /* no conversation */ }
+      return { review, conversation: thread };
+    }
+    case 'reviews_tasks':
+      return callRpc(client, 'rev_task_list', { p: { status: args.status || null } });
+    case 'reviews_save_draft':
+      if (!args.review_id || !args.text) throw new HttpError(400, 'review_id and text are required');
+      return callRpc(client, 'rev_set_draft', { p_id: args.review_id, p_text: String(args.text).slice(0, 2000) });
+    case 'reviews_reply': {
+      if (!args.review_id || !String(args.text || '').trim()) throw new HttpError(400, 'review_id and text are required');
+      const text = String(args.text).trim().slice(0, 2000);
+      const rev = await callRpc(client, 'rev_get', { p_id: args.review_id });
+      if (rev.source === 'google') {
+        const t = await callRpc(client, 'rev_google_reply_target', { p_id: args.review_id });
+        try { await sendGoogleReply(t.tenant, { id: args.review_id, location: t.location, external: t.external }, text, ctx.uid, false); }
+        catch (e) { throw new HttpError(502, 'Google did not accept the reply: ' + e.message); }
+        return { ok: true, posted_on_google: true };
+      }
+      await callRpc(client, 'rev_mark_replied', { p_id: args.review_id, p_text: text });
+      return { ok: true, posted_on_google: false };
+    }
+    case 'reviews_message_customer':
+      if (!args.review_id || !String(args.text || '').trim()) throw new HttpError(400, 'review_id and text are required');
+      return callRpc(client, 'rev_message_send', { p_id: args.review_id, p_body: String(args.text).trim().slice(0, 1500) });
+    case 'reviews_resolve':
+      if (!args.review_id) throw new HttpError(400, 'review_id is required');
+      return callRpc(client, 'rev_resolve', { p_id: args.review_id, p_note: args.note || null });
+    case 'reviews_set_status':
+      if (!args.review_id) throw new HttpError(400, 'review_id is required');
+      return callRpc(client, 'rev_set_status', { p_id: args.review_id, p_status: args.status || null, p_flagged: args.flagged == null ? null : !!args.flagged });
+    case 'reviews_add_task':
+      if (!args.title) throw new HttpError(400, 'title is required');
+      return callRpc(client, 'rev_task_save', { p: { title: args.title, notes: args.notes || null, reviewId: args.review_id || null, priority: args.priority || 'normal' } });
     case 'style_catalog':
       return callRpc(client, 'sty_catalog', { p_branch: args.branch_id || null });
     case 'style_list_sales':
