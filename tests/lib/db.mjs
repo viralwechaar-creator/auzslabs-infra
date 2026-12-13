@@ -47,8 +47,11 @@ export const USERS = {
   finOwner: 'owner-fin@test.local',
   finManager: 'manager-fin@test.local',
   finStaff: 'staff-fin@test.local',
+  revOwner: 'owner-rev@test.local',
+  revManager: 'manager-rev@test.local',
+  revStaff: 'staff-rev@test.local',
 };
-export const TENANTS = { cafe: 'testcafe', salon: 'testsalon', retail: 'testretail', acct: 'testacct', pay: 'testpay', mob: 'testmob', sty: 'teststyle', fin: 'testfin' };
+export const TENANTS = { cafe: 'testcafe', salon: 'testsalon', retail: 'testretail', acct: 'testacct', pay: 'testpay', mob: 'testmob', sty: 'teststyle', fin: 'testfin', rev: 'testrev' };
 
 export async function connect(database) {
   const c = new pg.Client({ host: PG.host, port: PG.port, user: PG.user, password: PG.password, database });
@@ -136,6 +139,11 @@ async function seed(c) {
   await user(c, USERS.styStaff, { tenant_id: sty, role: 'cashier' });
   // Finance's own pages now live inside the Accounting app (accounts.html), so a tenant with the old
   // "finance" flag also needs "accounting" to reach them -- same as a tenant that always had both.
+  // AUZsReviews: its own business with an owner, a manager and a plain staff login
+  const rev = await tenant(c, TENANTS.rev, 'Test Reviews Cafe', 'general', { reviews: true });
+  await user(c, USERS.revOwner, { tenant_id: rev, role: 'owner' });
+  await user(c, USERS.revManager, { tenant_id: rev, role: 'manager' });
+  await user(c, USERS.revStaff, { tenant_id: rev, role: 'cashier' });
   const fin = await tenant(c, TENANTS.fin, 'Test Finance Shop', 'retail', { finance: true, accounting: true });
   await user(c, USERS.finOwner, { tenant_id: fin, role: 'owner' });
   await user(c, USERS.finManager, { tenant_id: fin, role: 'manager' });

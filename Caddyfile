@@ -59,6 +59,9 @@
     # time instead of trusting the local cache blindly (same reasoning as
     # the /sw.js rule below already uses).
     header /*.html Cache-Control "no-cache"
+    # A customer's short review link: auzslab.in/r/<code> opens the review page of that business (AUZsReviews).
+    @revLink path_regexp rv ^/r/([A-Za-z0-9]{4,20})$
+    redir @revLink https://auzsreviews.{$DOMAIN}/r.html?c={re.rv.1} 302
     # A customer's short bill link: auzslab.in/b/<code>. The server finds which bill it is and forwards to the page that shows it.
     handle /b/* {
         uri replace /b /bill 1
@@ -184,6 +187,10 @@
     @a_dance host auzsdance.{$DOMAIN}
     handle @a_dance {
         import one_app /dance.html /dance.html /dance-public.html /dance/*
+    }
+    @a_reviews host auzsreviews.{$DOMAIN}
+    handle @a_reviews {
+        import one_app /reviews.html /reviews.html /r.html /reviews/*
     }
     # the AUZslab storefront platform's owner hub (catalog, collections, orders, theme, domains) -- a new,
     # separate product from AUZsStyle/Ledger/Salon (db/372). The public storefront it builds is NOT here:

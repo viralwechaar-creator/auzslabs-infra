@@ -91,6 +91,7 @@
       if (on('accounting')) apps.push(['AUZsLedger', 'Accounting and GST books', 'https://auzsledger.auzslab.in/accounts.html']);
       if (on('mobile')) apps.push(['AUZsMob', 'Sales, repairs, stock and dues', 'https://auzsmob.auzslab.in/mob.html']);
       if (on('dance')) apps.push(['AUZsDance', 'Classes, batches and event choreography', 'https://auzsdance.auzslab.in/dance.html']);
+      if (on('reviews')) apps.push(['AUZsReviews', 'Customer reviews, AI replies and feedback', 'https://auzsreviews.auzslab.in/reviews.html']);
       if (on('salon')) apps.push(['Salon console', 'Bookings, billing and your salon website', 'https://' + slug + '.auzslab.in/salon/admin/']);
       if (on('storefront')) apps.push(['Online store', 'Products, orders, themes and domains', 'https://auzslab.in/storefront.html']);
       if (apps.length === 1) return to(apps[0][2]);

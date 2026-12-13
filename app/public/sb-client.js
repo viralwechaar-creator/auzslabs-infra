@@ -37,6 +37,7 @@
     ['auzsstyle', /^\/style\.html$|^\/style\//], ['auzsmob', /^\/mob\.html$|^\/mob\//], ['auzspay', /^\/payroll\.html$|^\/payroll\//],
     ['auzsledger', /^\/accounts\.html$/], ['auzsscan', /^\/scan\.html$/], ['auzsfinance', /^\/finance\.html$|^\/finance\//], ['auzsshop', /^\/storefront\.html$|^\/storefront\//],
     ['auzsdance', /^\/dance(-public)?\.html$|^\/dance\//],
+    ['auzsreviews', /^\/(reviews|r)\.html$|^\/reviews\//],
     ['app', /^\/(start|my)\.html$/],
   ];
   function appUrlFor(hostname, protocol, page, sess) {
@@ -445,9 +446,16 @@
       async lookup(gstin) { return request('/gst/lookup', { method: 'POST', body: { gstin }, auth: true }); },
     };
 
+    // AUZsReviews AI steps (analyse reviews, draft a reply) and the customer page's own draft helper: the AI key stays on the server.
+    const reviews = {
+      async analyse(ids) { return request('/reviews/ai/analyse', { method: 'POST', body: { ids }, auth: true }); },
+      async reply(id, hint) { return request('/reviews/ai/reply', { method: 'POST', body: { id, hint }, auth: true }); },
+      async publicDraft(code, taps) { return request('/reviews/public/draft', { method: 'POST', body: { code, taps }, auth: false }); },
+    };
+
     // One request for a whole queue (POST /sync): see server/src/index.js. Resolves {data:{results:[{id,ok,data|status,error|skipped}]}}.
     async function sync(ops) { return request('/sync', { method: 'POST', body: { ops }, auth: true }); }
-    return { auth, from, rpc, sync, storage, channel, autorenew, whatsapp, styRefund, gst };
+    return { auth, from, rpc, sync, storage, channel, autorenew, whatsapp, styRefund, gst, reviews };
   }
 
   window.supabase = { createClient };
