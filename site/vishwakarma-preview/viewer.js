@@ -1,9 +1,9 @@
-import { productCAD } from '/product-cad.js';
-import {stageNavigation} from '/stage-navigation.js?v=native-scroll';
+import { productCAD } from './product-cad.js';
+import {stageNavigation} from './stage-navigation.js?v=native-scroll';
 import * as T from 'three';
-import {OrbitControls} from '/vendor/three/controls/OrbitControls.js';
-import {GLTFLoader} from '/vendor/three/loaders/GLTFLoader.js';
-import { buildPump,pumpParts } from '/pump.js';
+import {OrbitControls} from './vendor/three/controls/OrbitControls.js';
+import {GLTFLoader} from './vendor/three/loaders/GLTFLoader.js';
+import { buildPump,pumpParts } from './pump.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const blue = 0x86c9f2;
