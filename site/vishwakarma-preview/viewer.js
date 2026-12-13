@@ -1,9 +1,9 @@
-import { productCAD } from './product-cad.js';
-import {stageNavigation} from './stage-navigation.js';
+import { productCAD } from '/product-cad.js';
+import {stageNavigation} from '/stage-navigation.js?v=native-scroll';
 import * as T from 'three';
-import {OrbitControls} from './vendor/three/controls/OrbitControls.js';
-import {GLTFLoader} from './vendor/three/loaders/GLTFLoader.js';
-import { buildPump,pumpParts } from './pump.js';
+import {OrbitControls} from '/vendor/three/controls/OrbitControls.js';
+import {GLTFLoader} from '/vendor/three/loaders/GLTFLoader.js';
+import { buildPump,pumpParts } from '/pump.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const blue = 0x86c9f2;
@@ -157,7 +157,14 @@ async function init(figure) {
     selected = part;
     caption.classList.toggle('has-part',Boolean(part));
     select.value = part ? String(parts.indexOf(part)) : '';
-    caption.textContent = part ? [part.label,part.reference,part.description,part.specs].filter(Boolean).join(' · ') : tour?'Drag to orbit. Scroll to advance the assembly.':'Drag to orbit. Use the zoom controls to move closer.';
+    if (part) {
+      const kids = [];
+      const add = (tag,cls,text) => { if (!text) return; const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = text; kids.push(el); };
+      add('strong','part-name',part.label); add('span','part-ref',part.reference); add('p','part-desc',part.description); add('p','part-specs',part.specs);
+      caption.replaceChildren(...kids);
+    } else {
+      caption.textContent = tour?'Drag to orbit. Scroll to advance the assembly.':'Drag to orbit. Use the zoom controls to move closer.';
+    }
     materialState();
   }
   materialState();
