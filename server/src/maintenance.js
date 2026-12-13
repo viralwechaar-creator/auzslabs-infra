@@ -141,6 +141,12 @@ export async function runReviewsGoogle() {
   catch (err) { console.warn('reviews google run failed:', err.message); }
 }
 
+// AUZsReviews (db/541): send the review requests that are due after a paid bill. Every 10 minutes.
+export async function runReviewAsks() {
+  try { const { rows } = await pool.query('select rev_ask_run() as n'); if (rows[0]?.n) console.log(`review requests queued: ${rows[0].n}`); }
+  catch (err) { console.warn('review asks failed:', err.message); }
+}
+
 export function startMaintenance() {
   if (process.env.DISABLE_MAINTENANCE === '1') return;
   const runAll = () => {
@@ -152,5 +158,6 @@ export function startMaintenance() {
   setTimeout(() => { runTrialLock(); setInterval(runTrialLock, 5 * 60_000).unref(); }, 30_000).unref();
   setTimeout(() => { runReviewsPublish(); setInterval(runReviewsPublish, 5 * 60_000).unref(); }, 45_000).unref();
   setTimeout(() => { runReviewsGoogle(); setInterval(runReviewsGoogle, 30 * 60_000).unref(); }, 120_000).unref();
+  setTimeout(() => { runReviewAsks(); setInterval(runReviewAsks, 10 * 60_000).unref(); }, 100_000).unref();
   setTimeout(() => { runAlerts(); setInterval(runAlerts, 60 * 60_000).unref(); }, 90_000).unref();
 }

@@ -87,11 +87,11 @@
   function done(d) {
     const i = S.info, own = location.origin + location.pathname + '?t=' + d.token;
     clear(app).append(h('div', { class: 'ok' }, h('h1', null, 'Thank you'), h('p', null, 'Your feedback has reached ' + i.business + '.' + (d.negative ? ' We are sorry it was not a good experience. The team will look into it.' : ''))));
-    if (d.negative) app.append(h('div', { class: 'card' }, h('h2', null, 'Follow what happens'), h('p', { class: 'small' }, 'Keep this link. You can read the business\'s reply and answer questions there.'), h('a', { class: 'btn', href: own }, 'Open my feedback page')));
-    else app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, 'You can follow your feedback here:'), h('a', { class: 'btn ghost', href: own }, 'Open my feedback page')));
     if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, 'Share it on Google too'), h('p', { class: 'small' }, 'If you would like, you can post your review on Google as well. It is your choice and does not change anything above.'),
       S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy my text') : null,
       h('a', { class: 'btn', href: d.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google reviews')));
+    if (d.negative) app.append(h('div', { class: 'card' }, h('h2', null, 'Follow what happens'), h('p', { class: 'small' }, 'Keep this link. You can read the business\'s reply and answer questions there.'), h('a', { class: 'btn', href: own }, 'Open my feedback page')));
+    else app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, 'You can follow your feedback here:'), h('a', { class: 'btn ghost', href: own }, 'Open my feedback page')));
   }
   // ---- the customer's own page for one piece of feedback ----
   async function statusPage() {
