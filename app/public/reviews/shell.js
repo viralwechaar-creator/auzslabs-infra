@@ -161,7 +161,7 @@ function buildShell() {
     NAV.map((g) => [g.group ? h('div', { class: 'gh' }, h('span', { class: 'lbl-t' }, g.group)) : null, g.items.map((i) => navItem(i))]),
     h('div', { class: 'foot' }, S.ctx.tenant && S.ctx.tenant.is_demo ? h('span', { class: 'badge orange' }, 'Demo data') : null, h('span', null, S.user.email), h('span', null, cap1(S.user.role)),
       seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v), { full: true }),
-      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' Sign out'))));
+      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: () => auzHelp.open(sb) }, 'Help'), h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' Sign out'))));
   const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l', id: 'tb-l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r', id: 'tb-r' }));
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Main' },
     TABS.filter((id) => allowed(PAGES[id])).map((id) => h('button', { type: 'button', 'data-tab': id, 'aria-label': PAGES[id].title, title: PAGES[id].title, onclick: () => go(id) }, icon(PAGES[id].icon, 24), h('span', null, PAGES[id].title))),
@@ -180,6 +180,8 @@ function moreSheet() {
       liRow({ icon: 'moon', tone: 'gray', title: 'Appearance', badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => { auzTheme(v); }) }))),
     section('Account', h('div', { class: 'list' },
       liRow({ icon: 'user', tone: 'gray', title: S.user.email, sub: cap1(S.user.role) }),
+      liRow({ icon: 'user', tone: 'gray', title: 'Plan & account', noChev: true, onclick: () => { s.close(); auzPlan.open(sb); } }),
+      liRow({ icon: 'info', tone: 'gray', title: 'Help & report a problem', noChev: true, onclick: () => { s.close(); auzHelp.open(sb); } }),
       liRow({ icon: 'logout', tone: 'red', title: 'Sign out', noChev: true, onclick: signOut }))));
   const s = sheet({ title: 'Menu', closeLabel: 'Done', body });
 }
