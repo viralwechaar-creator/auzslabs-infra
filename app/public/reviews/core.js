@@ -80,10 +80,19 @@ const ICONS = {
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
   task: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
 };
+const ICONS_F = {
+  home: 'M3 11.500 12 3.500l9 8h-2.500V21h-5v-6h-3v6h-5v-9.500H3Z',
+  msg: 'M5 3.500h14a1.500 1.500 0 0 1 1.500 1.500v11a1.500 1.500 0 0 1-1.500 1.500H9.500L4 21.500V5A1.500 1.500 0 0 1 5.500 3.500ZM7.500 8.500v1.700h9V8.500h-9Zm0 3.500v1.700h5.500V12H7.500Z',
+  qr: 'M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm8-2h3v3h-3v-3Zm5 0h3v3h-3v-3Zm-5 5h3v3h-3v-3Zm5 0h3v3h-3v-3Z',
+  spark: 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z',
+  task: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm10.700 6.300-5.200 5.200-2.200-2.200-1.400 1.400 3.600 3.600 6.600-6.600-1.400-1.400Z',
+  gear: 'M10.500 2h3l.5 2.600 1.800.8 2.200-1.500 2.100 2.100-1.500 2.200.8 1.800 2.600.5v3l-2.600.5-.8 1.800 1.500 2.200-2.100 2.100-2.200-1.500-1.800.8-.5 2.600h-3l-.5-2.600-1.800-.8-2.200 1.500-2.100-2.100 1.500-2.200-.8-1.800L2 13.500v-3l2.600-.5.8-1.800-1.500-2.200 2.100-2.100 2.200 1.500 1.800-.8L10.500 2ZM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z',
+  star: 'M12 2.500l2.900 6.100 6.600.8-4.900 4.600 1.300 6.600-5.900-3.300-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.8z',
+};
 function icon(name, size = 22) {
   const s = document.createElement('span');
   s.className = 'ic'; s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24">${ICONS[name] || ICONS.box}</svg>`;
+  s.innerHTML = ICONS_F[name] ? `<svg class="f" width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${ICONS_F[name]}"/></svg>` : `<svg width="${size}" height="${size}" viewBox="0 0 24 24">${ICONS[name] || ICONS.box}</svg>`;
   return s;
 }
 
