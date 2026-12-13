@@ -2,6 +2,7 @@ import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
 import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
+import { googleConfigured, authUrl, signState, readState, exchangeCode, encryptToken, listAccounts, listLocations, sendReply, syncTenant } from '../google-bp.js';
 
 // AUZsReviews AI routes. Signed-in: POST /reviews/ai/analyse {ids:[...]} and POST /reviews/ai/reply {id, hint}.
 // Public (the customer's own page): POST /reviews/public/draft {code, taps}. All results are only DRAFTS: nothing is posted anywhere.
@@ -60,7 +61,53 @@ export async function handle(ctx) {
     return reply(200, { sent: !!ok });
   }
 
+  // Google sign-in lands here (no login header: the signed state carries who asked)
+  if (url.pathname === '/reviews/google/callback' && req.method === 'GET') {
+    const back = (m) => { ctx.res.writeHead(302, { Location: `https://auzsreviews.${process.env.DOMAIN || 'auzslab.in'}/reviews.html#/google${m}`, 'Cache-Control': 'no-store' }); ctx.res.end(); return true; };
+    try {
+      const st = readState(url.searchParams.get('state'));
+      if (url.searchParams.get('error') || !url.searchParams.get('code')) return back('?e=denied');
+      const tok = await exchangeCode(url.searchParams.get('code'));
+      if (!tok.refresh_token) return back('?e=norefresh');
+      const accounts = await listAccounts(tok.access_token);
+      const acct = accounts[0];
+      if (!acct) return back('?e=noaccount');
+      let email = null; try { email = JSON.parse(Buffer.from(String(tok.id_token || '').split('.')[1] || '', 'base64url').toString() || '{}').email || null; } catch { /* no email */ }
+      await pool.query('select rev_sys_google_save($1,$2,$3,$4,$5)', [st.t, acct.name, email, encryptToken(tok.refresh_token), st.u]);
+      return back('?ok=1');
+    } catch (e) { console.warn('reviews google callback:', e.message); return back('?e=failed'); }
+  }
+
   if (!user) throw new HttpError(401, 'Sign in first.');
+
+  if (url.pathname === '/reviews/google/start' && req.method === 'POST') {
+    if (!googleConfigured()) return reply(200, { configured: false });
+    const tid = await withAuth(user.id, async (c) => (await c.query("select rev_guard('rev_manage') as t")).rows[0].t);
+    return reply(200, { configured: true, url: authUrl(signState({ t: tid, u: user.id })) });
+  }
+  if (url.pathname === '/reviews/google/locations' && req.method === 'GET') {
+    const tid = await withAuth(user.id, async (c) => (await c.query("select rev_guard('rev_manage') as t")).rows[0].t);
+    const { accessFor } = await import('../google-bp.js');
+    const { at, account } = await accessFor(tid);
+    return reply(200, { locations: await listLocations(at, account) });
+  }
+  if (url.pathname === '/reviews/google/sync' && req.method === 'POST') {
+    if (rateLimited('revgsync:' + user.id, 6, 10 * 60_000)) throw new HttpError(429, 'Please wait a few minutes.');
+    const tid = await withAuth(user.id, async (c) => (await c.query("select rev_guard('rev_manage') as t")).rows[0].t);
+    const s = (await pool.query('select rev_sys_settings($1) as r', [tid])).rows[0].r || {};
+    return reply(200, await syncTenant(tid, { autopilot: s.autopilot, delay: s.autopilotDelayMinutes }));
+  }
+  // post the saved/edited reply to Google (the owner pressed Send)
+  if (url.pathname === '/reviews/google/reply' && req.method === 'POST') {
+    if (rateLimited('revgrep:' + user.id, 60, 10 * 60_000)) throw new HttpError(429, 'Too many replies. Try again in a few minutes.');
+    const body = await readJsonBody(req, 10_000);
+    const id = String(body.id || ''); const text = String(body.text || '').trim().slice(0, 2000);
+    if (!/^[0-9a-f-]{36}$/.test(id) || !text) throw new HttpError(400, 'Write the reply first.');
+    const t = await withAuth(user.id, async (c) => (await c.query('select rev_google_reply_target($1::uuid) as t', [id])).rows[0].t);
+    try { await sendReply(t.tenant, { id, location: t.location, external: t.external }, text, user.id, false); }
+    catch (e) { throw new HttpError(502, 'Google did not accept the reply: ' + e.message); }
+    return reply(200, { ok: true });
+  }
 
   if (url.pathname === '/reviews/ai/analyse' && req.method === 'POST') {
     if (rateLimited('revai:' + user.id, 40, 10 * 60_000)) throw new HttpError(429, 'Too many requests. Try again in a few minutes.');

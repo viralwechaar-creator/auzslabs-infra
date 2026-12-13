@@ -135,6 +135,12 @@ export async function runReviewsPublish() {
   catch (err) { console.warn('reviews publish failed:', err.message); }
 }
 
+// AUZsReviews (db/540): read new Google reviews, draft replies, and post the safe ones when the owner turned autopilot on. Every 30 minutes.
+export async function runReviewsGoogle() {
+  try { const { syncAll } = await import('./google-bp.js'); await syncAll(); }
+  catch (err) { console.warn('reviews google run failed:', err.message); }
+}
+
 export function startMaintenance() {
   if (process.env.DISABLE_MAINTENANCE === '1') return;
   const runAll = () => {
@@ -145,5 +151,6 @@ export function startMaintenance() {
   setTimeout(() => { runAll(); setInterval(runAll, DAY).unref(); }, 60_000).unref();
   setTimeout(() => { runTrialLock(); setInterval(runTrialLock, 5 * 60_000).unref(); }, 30_000).unref();
   setTimeout(() => { runReviewsPublish(); setInterval(runReviewsPublish, 5 * 60_000).unref(); }, 45_000).unref();
+  setTimeout(() => { runReviewsGoogle(); setInterval(runReviewsGoogle, 30 * 60_000).unref(); }, 120_000).unref();
   setTimeout(() => { runAlerts(); setInterval(runAlerts, 60 * 60_000).unref(); }, 90_000).unref();
 }

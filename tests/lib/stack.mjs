@@ -61,6 +61,24 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
     });
   });
   await new Promise((ok) => aiSrv.listen(0, '127.0.0.1', ok));
+  // A stand-in for Google Business Profile + its OAuth token endpoint (AUZsReviews): google.reviews is what Google "has", google.replies what was posted.
+  const google = { reviews: [], replies: [], mode: 'ok' };
+  const googleSrv = http.createServer((rq, rs) => {
+    let b = ''; rq.on('data', (d) => { b += d; }); rq.on('end', () => {
+      const send = (c, o) => { rs.writeHead(c, { 'content-type': 'application/json' }); rs.end(JSON.stringify(o)); };
+      const u = rq.url.split('?')[0];
+      if (u === '/token') { const f = new URLSearchParams(b); if (google.mode === 'revoked' && f.get('grant_type') === 'refresh_token') return send(400, { error: 'invalid_grant' }); return send(200, { access_token: 'at-1', refresh_token: f.get('grant_type') === 'authorization_code' ? 'rt-1' : undefined, id_token: 'x.' + Buffer.from(JSON.stringify({ email: 'owner@gmail.test' })).toString('base64url') + '.y' }); }
+      if (rq.headers.authorization !== 'Bearer at-1') return send(401, { error: { message: 'bad token' } });
+      if (google.mode === 'forbidden') return send(403, { error: { message: 'API not approved' } });
+      if (u === '/v1/accounts') return send(200, { accounts: [{ name: 'accounts/1' }] });
+      if (u === '/v1/accounts/1/locations') return send(200, { locations: [{ name: 'locations/9', title: 'Test Cafe', storefrontAddress: { addressLines: ['1 Main Rd'], locality: 'Jodhpur' }, metadata: { newReviewUri: 'https://g.page/r/test9/review' } }] });
+      if (u === '/v4/accounts/1/locations/locations/9/reviews' || u === '/v4/accounts/1/locations/9/reviews') return send(200, { reviews: google.reviews });
+      const m = u.match(/\/reviews\/([^/]+)\/reply$/);
+      if (m && rq.method === 'PUT') { google.replies.push({ id: m[1], comment: JSON.parse(b).comment }); const r = google.reviews.find((x) => x.reviewId === m[1]); if (r) r.reviewReply = { comment: JSON.parse(b).comment }; return send(200, {}); }
+      send(404, {});
+    });
+  });
+  await new Promise((ok) => googleSrv.listen(0, '127.0.0.1', ok));
   // A stand-in for Razorpay's orders API: hands back an order id and remembers it (rzp.orders).
   const rzp = { orders: [], plans: [], subs: [], cancelled: [], webhookSecret: 'rzp-webhook-secret-test', accounts: [], steps: [], activation: 'under_review', accountStatus: 'created', pays: {} };
   const rzpSrv = http.createServer((rq, rs) => {
@@ -107,7 +125,7 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
     });
   });
   await new Promise((ok) => gwSrv.listen(0, '127.0.0.1', ok));
-  const env = { ANTHROPIC_API_KEY: 'test-ai-key', ANTHROPIC_API_URL: 'http://127.0.0.1:' + aiSrv.address().port + '/v1/messages', WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', STRIPE_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, PAYPAL_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, RAZORPAY_ROUTE_ENABLED: '1', RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
+  const env = { GOOGLE_BP_CLIENT_ID: 'gid', GOOGLE_BP_CLIENT_SECRET: 'gsecret', GOOGLE_BP_BASE: 'http://127.0.0.1:' + googleSrv.address().port, GOOGLE_OAUTH_TOKEN_URL: 'http://127.0.0.1:' + googleSrv.address().port + '/token', GOOGLE_BP_REDIRECT: 'http://127.0.0.1/cb', ANTHROPIC_API_KEY: 'test-ai-key', ANTHROPIC_API_URL: 'http://127.0.0.1:' + aiSrv.address().port + '/v1/messages', WEBHOOK_ALLOW_PRIVATE: '1', WEBHOOK_WORKER_MS: '300', RAZORPAY_API_URL: 'http://127.0.0.1:' + rzpSrv.address().port + '/v1', STRIPE_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, PAYPAL_API_URL: 'http://127.0.0.1:' + gwSrv.address().port, RAZORPAY_ROUTE_ENABLED: '1', RAZORPAY_KEY_ID: 'rzp_test_TESTKEY', RAZORPAY_KEY_SECRET: 'rzp-test-secret', RAZORPAY_WEBHOOK_SECRET: rzp.webhookSecret, WA_GRAPH_URL: 'http://127.0.0.1:' + waSrv.address().port, WA_PHONE_NUMBER_ID: 'PLATFORM1', WA_ACCESS_TOKEN: 'platform-token-platform-token', WA_APP_SECRET: 'wa-app-secret', WA_VERIFY_TOKEN: 'wa-verify', WA_WORKER_MS: '250', WA_RETRY_BASE_S: '0', ...process.env, PORT: String(apiPort), PGHOST: PG.host, PGPORT: String(PG.port), POSTGRES_APP_PASSWORD: PG.appPassword, POSTGRES_DB: PG.db,
     JWT_SECRET: 'test-secret-test-secret-test-secret-123', DOMAIN: 'localhost', APP_ROOT: path.join(root, 'app/public'), DISABLE_RATE_LIMIT: '1', UPLOAD_ROOT: uploads, DOC_UPLOAD_ROOT: uploads + '-private' };
   const api = spawn('node', ['src/index.js'], { cwd: path.join(root, 'server'), env, stdio: ['ignore', 'pipe', 'pipe'] });
   process.on('exit', () => { try { api.kill('SIGKILL'); } catch {} });
@@ -161,7 +179,7 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
   return {
     apiPort, webPort, apiBase,
     url: (sub, p = '/') => `http://${sub ? sub + '.' : ''}localhost:${webPort}${p}`,
-    attach, getLog: () => apiLog, wa, rzp, gw, ai,
-    async stop() { api.kill('SIGTERM'); waSrv.close(); aiSrv.close(); rzpSrv.close(); gwSrv.close(); await new Promise((ok) => web.close(ok)); fs.rmSync(uploads, { recursive: true, force: true }); },
+    attach, getLog: () => apiLog, wa, rzp, gw, ai, google,
+    async stop() { api.kill('SIGTERM'); waSrv.close(); aiSrv.close(); googleSrv.close(); rzpSrv.close(); gwSrv.close(); await new Promise((ok) => web.close(ok)); fs.rmSync(uploads, { recursive: true, force: true }); },
   };
 }

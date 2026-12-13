@@ -344,6 +344,42 @@ export default async function run({ browser, stack }) {
     assert((await q('select google_review_url u from rev_locations where id=$1', [loc.id]))[0].u === 'https://g.page/r/abc123/review', 'link not saved');
     const e = e3.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3)));
   });
+  await s.check('Google connection: connect once, reviews arrive by themselves, replies are drafted, autopilot answers only safe 4-5 star reviews, a person answers the rest', async () => {
+    const g = stack.google; g.mode = 'ok'; g.replies.length = 0;
+    g.reviews = [{ reviewId: 'g1', reviewer: { displayName: 'Meera' }, starRating: 'FIVE', comment: 'Great coffee and lovely staff', createTime: '2026-10-01T10:00:00Z' },
+      { reviewId: 'g2', reviewer: { displayName: 'Raj' }, starRating: 'ONE', comment: 'Got food poisoning here. Awful.', createTime: '2026-10-02T10:00:00Z' }];
+    await fails(manager, 'rev_google_disconnect', {}, /does not allow/i);
+    assert((await post(manager, '/reviews/google/start', {})).status >= 400, 'a manager must not connect Google');
+    const st0 = await ok(owner, 'rev_google_status', {}); assert(st0.connected === false, 'should start disconnected');
+    const start = (await post(owner, '/reviews/google/start', {})).data; assert(start.configured && /state=/.test(start.url), 'no connect link');
+    const state = new URL(start.url).searchParams.get('state');
+    const cb = await fetch(stack.apiBase + '/reviews/google/callback?code=abc&state=' + encodeURIComponent(state), { redirect: 'manual' });
+    assert(cb.status === 302 && /#\/google\?ok=1/.test(cb.headers.get('location')), 'callback did not finish: ' + cb.status + ' ' + cb.headers.get('location'));
+    assert((await fetch(stack.apiBase + '/reviews/google/callback?code=abc&state=bad', { redirect: 'manual' })).headers.get('location').includes('e=failed'), 'a forged state must fail');
+    const st = await ok(owner, 'rev_google_status', {}); assert(st.connected && st.email === 'owner@gmail.test' && st.account === 'accounts/1', JSON.stringify(st));
+    const enc = (await q('select refresh_enc e from rev_google where tenant_id=$1', [tid]))[0].e; assert(/^enc:/.test(enc) && !enc.includes('rt-1'), 'refresh token not encrypted');
+    const locs = (await (await fetch(stack.apiBase + '/reviews/google/locations', { headers: { authorization: 'Bearer ' + owner } })).json()); const gl = (locs.data || locs).locations;
+    assert(gl.length === 1 && gl[0].reviewUrl === 'https://g.page/r/test9/review', 'locations wrong');
+    await fails(owner, 'rev_location_google', { p_location: loc.id, p_google: 'bad' }, /not valid/i);
+    await ok(owner, 'rev_location_google', { p_location: loc.id, p_google: gl[0].name, p_url: gl[0].reviewUrl });
+    await ok(owner, 'rev_save_settings', { p: { autopilot: 'positive', autopilotDelayMinutes: 0 } });
+    const sy = (await post(owner, '/reviews/google/sync', {})).data; assert(sy.added === 2 && sy.drafted === 2 && sy.autoReplied === 1, 'sync: ' + JSON.stringify(sy));
+    assert(g.replies.length === 1 && g.replies[0].id === 'g1' && /AI reply/.test(g.replies[0].comment), 'autopilot should answer only the happy review: ' + JSON.stringify(g.replies));
+    const rows = await q("select external_id, status, safety, auto_replied, google_reply_state, draft_text from rev_reviews where tenant_id=$1 and source='google' order by external_id", [tid]);
+    assert(rows[0].status === 'replied' && rows[0].auto_replied && rows[0].google_reply_state === 'posted', 'g1 not marked replied');
+    assert(rows[1].status === 'drafted' && rows[1].safety && !rows[1].auto_replied && rows[1].draft_text, 'g2 must wait for a person: ' + JSON.stringify(rows[1]));
+    assert((await q("select 1 from rev_tasks where tenant_id=$1 and auto and title ilike '%safety%'", [tid])).length >= 1, 'safety task missing');
+    const again = (await post(owner, '/reviews/google/sync', {})).data; assert(again.added === 0 && again.autoReplied === 0 && g.replies.length === 1, 'second sync must change nothing');
+    const g2 = await q("select id from rev_reviews where tenant_id=$1 and external_id='g2'", [tid]);
+    assert((await post(owner, '/reviews/google/reply', { id: g2[0].id, text: 'We are sorry. Please call us.' })).status === 200 && g.replies.length === 2 && g.replies[1].id === 'g2', 'owner reply not posted');
+    assert((await post(staff, '/reviews/google/reply', { id: g2[0].id, text: 'x' })).status >= 400, 'staff must not reply');
+    assert((await post(owner, '/reviews/google/reply', { id: rv1.id, text: 'x' })).status >= 400, 'a non-Google review cannot be posted to Google');
+    g.reviews[1].starRating = 'TWO'; g.reviews[0].reviewReply = undefined;
+    g.mode = 'forbidden'; const bad = (await post(owner, '/reviews/google/sync', {})).data; assert(bad.error === true, 'a Google refusal must be reported');
+    assert(/403|approved/.test((await ok(owner, 'rev_google_status', {})).error || ''), 'status should show the Google error');
+    g.mode = 'revoked'; await post(owner, '/reviews/google/sync', {}); assert((await ok(owner, 'rev_google_status', {})).status === 'error', 'a revoked connection should show as broken');
+    g.mode = 'ok'; await ok(owner, 'rev_google_disconnect', {}); assert((await ok(owner, 'rev_google_status', {})).connected === false, 'disconnect failed');
+  });
   await s.check('No script errors in the app', async () => { const e = errs.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3))); });
   return s;
 }
