@@ -5,6 +5,7 @@
     'themes.html': {
       items: [
         ['Kaarigari', 'kaarigari-preview/index.html', 'theme-previews/kaarigari.jpg?v=2'],
+        ['Vishwakarma', 'vishwakarma-preview/index.html', 'theme-previews/vishwakarma.jpg'],
         ['Outpace', 'outpace-preview/index.html', 'theme-previews/outpace.jpg'],
         ['Studs', 'studs-preview/index.html', 'theme-previews/studs.jpg'],
         ['Salon', 'https://auzslab.in/salon/index.html?preview=1', 'theme-previews/salon.jpg'],      ],
