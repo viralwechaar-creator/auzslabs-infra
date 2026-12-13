@@ -2,6 +2,22 @@ import * as T from 'three';
 import {stageNavigation} from './stage-navigation.js?v=native-scroll';
 import {RoomEnvironment} from './vendor/three/environments/RoomEnvironment.js';
 
+function follow(current, target, dt) {
+  const diff = target - current;
+  if (Math.abs(diff) < .0002) return target;
+  const step = diff * (1 - Math.exp(-dt * 7));
+  const cap = 1.5 * dt;
+  return current + Math.max(-cap, Math.min(cap, step));
+}
+function addHint(host, text, cls) {
+  const hint = document.createElement('div');
+  hint.className = 'tour-hint ' + (cls || '');
+  hint.setAttribute('aria-hidden', 'true');
+  hint.textContent = text;
+  host.appendChild(hint);
+  return () => { hint.classList.add('gone'); setTimeout(() => hint.remove(), 500); };
+}
+
 function swapContent(el, update, reducedMotion) {
   if (!el) { update(); return; }
   if (reducedMotion) { update(); return; }
@@ -194,7 +210,9 @@ function init(tour) {
   let frame = 0;
   let visible = false;
   let orbit = 0;
-  let pointerX;
+  let pointerX, lastTime = 0, orbitV = 0, dragging = false, zoomTarget = 1, hideScrollHint = null, hideDragHint = null;
+  const pointers = new Map();
+  let pinchStart = 0;
   const navigation = stageNavigation(tour,sticky,stagePoints,()=>!reduced.matches,point=>{
     chosen=point;
     schedule();
@@ -202,7 +220,19 @@ function init(tour) {
 
   function render() {
     frame = 0;
-    const p = reduced.matches ? chosen : navigation.measure().progress;
+    const raw = reduced.matches ? chosen : navigation.measure().progress;
+    const now = performance.now();
+    const dt = Math.min(.05,Math.max(.001,(now-(lastTime||now-16))/1000));
+    lastTime = now;
+    displayed = displayed===null || reduced.matches ? raw : follow(displayed,raw,dt);
+    const p = displayed;
+    if (hideScrollHint && p>.02) { hideScrollHint(); hideScrollHint=null; }
+    if (!dragging && !reduced.matches) {
+      orbit += orbitV*dt*60; orbitV *= Math.exp(-dt*3.2);
+      if (Math.abs(orbitV)<.0004) orbitV=0;
+    }
+    const zoomTo = reduced.matches ? zoomTarget : camera.zoom+(zoomTarget-camera.zoom)*(1-Math.exp(-dt*10));
+    if (Math.abs(zoomTo-camera.zoom)>.0005) { camera.zoom=zoomTo; camera.updateProjectionMatrix(); }
     const stage = thresholds.filter(threshold=>p>=threshold).length;
     if (stage!==current) {
       current = stage;
@@ -212,10 +242,9 @@ function init(tour) {
       swapContent(sceneWord,()=>{sceneWord.textContent=label;},reduced.matches);
     }
     progress.value = p;
-    displayed = displayed===null || reduced.matches ? p : T.MathUtils.lerp(displayed,p,.12);
     pose(displayed,orbit);
     renderer.render(scene,camera);
-    if (Math.abs(displayed-p)>.0002) schedule();
+    if (Math.abs(displayed-raw)>.0002 || orbitV!==0 || dragging || Math.abs(zoomTarget-camera.zoom)>.0005) schedule();
   }
 
   function schedule() {
@@ -245,18 +274,44 @@ function init(tour) {
   figure.querySelector('img').hidden = true;
   canvas.hidden = false;
   canvas.addEventListener('pointerdown',event=>{
-    if (event.pointerType==='touch' || event.button!==0) return;
-    pointerX=event.clientX;
-    canvas.setPointerCapture(event.pointerId);
+    if (event.button!==0) return;
+    pointers.set(event.pointerId,[event.clientX,event.clientY]);
+    try { canvas.setPointerCapture(event.pointerId); } catch {}
+    if (pointers.size===1) { pointerX=event.clientX; dragging=true; orbitV=0; }
+    if (pointers.size===2) { const [a,b]=[...pointers.values()]; pinchStart=Math.hypot(a[0]-b[0],a[1]-b[1]); }
+    if (hideDragHint) { hideDragHint(); hideDragHint=null; }
   });
   canvas.addEventListener('pointermove',event=>{
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId,[event.clientX,event.clientY]);
+    if (pointers.size>=2) {
+      const [a,b]=[...pointers.values()];
+      const now = Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if (pinchStart>0) zoomTarget=Math.min(2.2,Math.max(.8,zoomTarget*now/pinchStart));
+      pinchStart=now; schedule(); return;
+    }
     if (pointerX===undefined) return;
-    orbit+=(event.clientX-pointerX)*.009;
+    const delta=(event.clientX-pointerX)*.009;
+    orbit+=delta; orbitV=delta*.6;
     pointerX=event.clientX;
     schedule();
   });
-  canvas.addEventListener('lostpointercapture',()=>{pointerX=undefined;});
+  const release = event=>{
+    pointers.delete(event.pointerId);
+    pinchStart=0;
+    if (pointers.size===0) { pointerX=undefined; dragging=false; schedule(); }
+    else { const rest=[...pointers.values()][0]; pointerX=rest[0]; }
+  };
+  canvas.addEventListener('pointerup',release);
+  canvas.addEventListener('pointercancel',release);
+  canvas.addEventListener('dblclick',()=>{zoomTarget=1;orbit=0;orbitV=0;schedule();});
+  canvas.addEventListener('wheel',event=>{
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    zoomTarget=Math.min(2.2,Math.max(.8,zoomTarget*(event.deltaY<0?1.08:.92))); schedule();
+  },{passive:false});
   progress.hidden = false;
+  if (!reduced.matches) { hideScrollHint = addHint(figure,'Scroll to continue','scroll'); hideDragHint = addHint(figure,'Drag to spin, pinch to zoom','drag'); }
   stageTitle.parentElement.hidden=false;
   tour.classList.add('is-ready');
   new ResizeObserver(resize).observe(figure);
