@@ -1232,6 +1232,7 @@ export const RPC = {
   rev_location_google: { params: ['p_location', 'p_google', 'p_url'], defaults: { p_url: null }, auth: true },
   rev_setup_skip: { params: [], auth: true },
   rev_google_connect_request: { params: [], auth: true },
+  rev_apply_pack: { params: ['p_key', 'p_auto'], defaults: { p_auto: true }, auth: true },
   public_rev_page: { params: ['p_code'], auth: false },
   public_rev_event: { params: ['p_code', 'p_kind'], auth: false },
   public_rev_private: { params: ['p_code', 'p'], jsonb: ['p'], auth: false },

@@ -299,7 +299,7 @@ export default async function run({ browser, stack }) {
     await cp.goto(stack.url(TENANTS.rev, '/r.html?c=' + loc.code)); await cp.waitForSelector('.stars button');
     assert(/test reviews/i.test(await cp.locator('.biz').innerText()), 'business name missing');
     await cp.locator('.stars button').nth(0).click(); await cp.waitForSelector('text=What is it about?');
-    await cp.locator('.chip', { hasText: 'Staff' }).click(); await cp.locator('.chip', { hasText: 'Place and facilities' }).click();
+    await cp.locator('.chips .chip').nth(0).click(); await cp.locator('.chips .chip').nth(1).click();
     await cp.locator('#txt').fill('The washroom was dirty and staff did not care.');
     await cp.locator('#mk').click(); await cp.waitForSelector('.draft'); assert((await cp.locator('.draft').count()) === 3, 'no drafts');
     await cp.locator('.draft').first().click(); assert(/AI draft one/.test(await cp.locator('#txt').inputValue()), 'draft not used');
@@ -339,7 +339,7 @@ export default async function run({ browser, stack }) {
     await pg.waitForSelector('text=Connect your Google Business account', { timeout: 10000 });
     assert(/#\/setup/.test(pg.url()), 'not on the setup page: ' + pg.url());
     assert(await pg.getByRole('button', { name: /Connect Google \(coming soon\)/ }).isDisabled(), 'Connect Google must say it is not open yet');
-    await pg.locator('.setup input').first().fill('https://g.page/r/abc123/review'); await pg.getByRole('button', { name: 'Save and continue' }).click();
+    await pg.locator('.setup input[placeholder^="https"]').first().fill('https://g.page/r/abc123/review'); await pg.getByRole('button', { name: 'Save and continue' }).click();
     await pg.waitForSelector('.link-box', { timeout: 10000 }); assert(/#\/collect/.test(pg.url()), 'did not continue to Get reviews');
     assert((await q('select google_review_url u from rev_locations where id=$1', [loc.id]))[0].u === 'https://g.page/r/abc123/review', 'link not saved');
     const e = e3.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3)));
@@ -409,6 +409,36 @@ export default async function run({ browser, stack }) {
     const m = await q("select params, template from wa_outbox where tenant_id=$1 and template='review_request'", [tid]);
     assert(m.length === 1 && /\/r\//.test(JSON.stringify(m[0].params)) && m[0].params[0] === 'Asha', 'review request wrong: ' + JSON.stringify(m));
     assert((await q('select rev_ask_run() n'))[0].n === 0, 'sent twice');
+    await ok(owner, 'rev_save_settings', { p: { autoAsk: false } });
+  });
+  await s.check('Business-type packs: the customer page is worded for the business, a repair ready asks later, one reminder only if they did not reply', async () => {
+    const c0 = await ok(owner, 'rev_context', {});
+    assert(c0.packs.length >= 6 && c0.nicheSuggested, 'packs missing');
+    const st = await ok(owner, 'rev_apply_pack', { p_key: 'salon', p_auto: true });
+    assert(st.niche === 'salon' && st.autoAsk === true && st.tone === 'warm' && st.askReminder === true, 'pack not applied: ' + JSON.stringify(st));
+    await fails(owner, 'rev_apply_pack', { p_key: 'nonsense', p_auto: true }, /choose a business type/i);
+    await fails(manager, 'rev_apply_pack', { p_key: 'cafe', p_auto: true }, /does not allow/i);
+    const pg = await ok(null, 'public_rev_page', { p_code: loc.code });
+    const lab = Object.fromEntries(pg.aspects.map(([k, l]) => [k, l]));
+    assert(pg.aspects.length === 8 && lab.staff === 'Stylist or therapist' && lab.service === 'Haircut, colour or treatment', 'page not worded for a salon: ' + JSON.stringify(pg.aspects));
+    await q('delete from rev_asks where tenant_id=$1', [tid]); await q("delete from wa_outbox where tenant_id=$1 and template='review_request'", [tid]);
+    await q("insert into wa_outbox (tenant_id, to_phone, template, params, ref) values ($1,'919822200002','repair_ready','[\"Ravi Kumar\",\"phone\",\"shop\"]','rep-1')", [tid]);
+    const a = (await q('select due_at > now() + interval \'20 hours\' late from rev_asks where tenant_id=$1', [tid]));
+    assert(a.length === 1 && a[0].late, 'repair ask should wait about a day');
+    await q("update rev_asks set due_at = now() where tenant_id=$1", [tid]);
+    assert((await q('select rev_ask_run() n'))[0].n === 1, 'ask not sent');
+    assert((await q('select reminder_due_at is not null r from rev_asks where tenant_id=$1', [tid]))[0].r, 'no reminder planned');
+    await q("update rev_asks set reminder_due_at = now() where tenant_id=$1", [tid]);
+    assert((await q('select rev_ask_run() n'))[0].n === 1, 'reminder not sent');
+    assert((await q("select count(*)::int c from wa_outbox where tenant_id=$1 and template='review_request'", [tid]))[0].c === 2, 'expected the ask and one reminder');
+    assert((await q('select rev_ask_run() n'))[0].n === 0, 'reminder sent twice');
+    // a customer who already left feedback gets no reminder
+    await q('delete from rev_asks where tenant_id=$1', [tid]);
+    await q("insert into rev_asks (tenant_id, phone, name, due_at, sent_at, reminder_due_at) values ($1,'919833300003','Meena', now(), now() - interval '4 days', now())", [tid]);
+    await q("insert into rev_reviews (tenant_id, location_id, source, rating, body, contact_phone) values ($1,$2,'link',5,'Great','+91 98333 00003')", [tid, loc.id]);
+    const before = (await q("select count(*)::int c from wa_outbox where tenant_id=$1 and template='review_request'", [tid]))[0].c;
+    await q('select rev_ask_run()');
+    assert((await q("select count(*)::int c from wa_outbox where tenant_id=$1 and template='review_request'", [tid]))[0].c === before, 'reminded a customer who already replied');
     await ok(owner, 'rev_save_settings', { p: { autoAsk: false } });
   });
   await s.check('No script errors in the app', async () => { const e = errs.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3))); });

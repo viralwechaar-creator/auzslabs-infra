@@ -11,6 +11,10 @@ page('setup', {
     const asked = !!S.ctx.googleRequested;
     const askBtn = h('button', { class: 'btn', type: 'button', disabled: asked, onclick: async (e) => {
       e.currentTarget.disabled = true; try { await api('rev_google_connect_request'); S.ctx.googleRequested = true; toast('Noted. We will tell you when it is ready.'); e.currentTarget.textContent = 'We will tell you when it is ready'; } catch (er) { e.currentTarget.disabled = false; fail(er); } } }, asked ? 'We will tell you when it is ready' : 'Tell me when it is ready');
+    const packs = S.ctx.packs || []; let pick = (S.ctx.settings && S.ctx.settings.niche) || S.ctx.nicheSuggested || 'general';
+    const autoBox = h('input', { type: 'checkbox', id: 'pk-auto', checked: S.ctx.settings ? S.ctx.settings.autoAsk !== false || !S.ctx.nicheChosen : true });
+    const tiles = h('div', { class: 'chips' }, packs.map((k) => h('button', { type: 'button', class: 'chip' + (k.key === pick ? ' on' : ''), 'aria-pressed': String(k.key === pick), onclick: (e) => { pick = k.key; tiles.querySelectorAll('.chip').forEach((c) => { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); }); e.currentTarget.classList.add('on'); e.currentTarget.setAttribute('aria-pressed', 'true'); } }, k.label)));
+    const packBtn = h('button', { class: 'btn fill', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await api('rev_apply_pack', { p_key: pick, p_auto: autoBox.checked }); S.ctx = await api('rev_context'); toast('Done. Your review page and replies now fit your business.'); } catch (er) { fail(er); } e.currentTarget.disabled = false; } }, 'Use this');
     const msg = h('div', { class: 'small', role: 'alert', style: { minHeight: '18px', color: 'var(--red)' } });
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async (e) => {
       msg.textContent = ''; const todo = inputs.filter((x) => x.el.value.trim());
@@ -21,6 +25,11 @@ page('setup', {
       } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Save and continue');
     v.root.append(h('div', { class: 'setup' },
       h('p', { class: 'muted' }, 'Two quick steps so customers can review you on Google. You can change this later in Settings.'),
+      h('div', { class: 'card pad' }, h('h3', null, 'What kind of business is it?'),
+        h('p', { class: 'muted small' }, 'We set up the questions your customers see, the tone of your replies and when to ask for a review. You can change any of it later.'),
+        tiles,
+        h('label', { class: 'row', for: 'pk-auto', style: { gap: '8px', margin: '8px 0' } }, autoBox, 'Ask every customer for a review on WhatsApp after their bill (needs WhatsApp on)'),
+        packBtn),
       h('div', { class: 'card pad' }, h('div', { class: 'step-n' }, '1'), h('h3', null, 'Connect your Google Business account'),
         h('p', { class: 'muted small' }, 'Connecting lets AUZsReviews read the reviews on your Google profile for you. Google has to approve this for AUZslab first, so it is not open yet. Until then, step 2 is all you need.'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn', type: 'button', disabled: true }, 'Connect Google (coming soon)'), askBtn)),
