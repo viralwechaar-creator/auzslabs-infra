@@ -51,7 +51,11 @@
     app.append(h('div', { class: 'card' }, h('h2', null, h('span', { class: 'n' }, '4'), 'About you ', h('span', { class: 'opt' }, 'optional')), f('name', 'Your name'), f('phone', 'Phone, so the business can reach you', 'tel'), f('email', 'Email', 'email'),
       h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show my review on ' + i.business + "'s review page once it has been checked. Only my first name and initial are shown.")),
       msg));
-    app.append(h('div', { class: 'bar' }, h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg) }, 'Send my feedback')));
+    const g = !!(S.info && S.info.googleUrl);
+    app.append(h('div', { class: 'bar' }, g
+      ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, true) }, 'Send and post on Google'),
+        h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, false) }, 'Send feedback only')]
+      : h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send my feedback')));
   }
   async function addPhotos(ev) {
     const files = [...ev.target.files].slice(0, 3 - S.photos.length); const m = document.getElementById('phmsg'); if (!files.length) return;
@@ -80,20 +84,33 @@
     if (error || !data || !data.drafts) { b.disabled = false; b.textContent = 'Try again'; return; }
     S.drafts = data.drafts; paint();
   }
-  async function submit(msg) {
+  async function submit(msg, toGoogle) {
     if (S.busy) return; const b = document.getElementById('go'); msg.textContent = '';
+    /* The browser only allows copying and opening a new tab straight from the tap, so both happen now, before we wait for the server. */
+    let win = null, copied = false;
+    if (toGoogle) {
+      try { await navigator.clipboard.writeText(S.text || ''); copied = !!S.text; } catch { /* the thank-you page offers Copy again */ }
+      try { win = window.open('', '_blank'); } catch { win = null; }
+    }
     S.busy = true; b.disabled = true; b.textContent = 'Sending…';
     const { data, error } = await sb.rpc('public_rev_submit', { p_code: code, p: { rating: S.rating, aspects: [...S.aspects], text: S.text, name: S.name, phone: S.phone, email: S.email, consent: S.consent, photos: S.photos } });
     S.busy = false;
-    if (error || !data || !data.ok) { b.disabled = false; b.textContent = 'Send my feedback'; msg.textContent = msgOf(error); return; }
+    if (error || !data || !data.ok) { if (win) try { win.close(); } catch { /* ignore */ } b.disabled = false; b.textContent = toGoogle ? 'Send and post on Google' : 'Send my feedback'; msg.textContent = msgOf(error); return; }
     try { localStorage.setItem('rev.t.' + data.token, '1'); } catch { /* private mode */ }
     if (data.negative && data.autoFollowup) fetch(String(CFG.url).replace(/\/$/, '') + '/reviews/public/followup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: data.token }) }).catch(() => {});
-    done(data);
+    let opened = false;
+    if (toGoogle && data.googleUrl) {
+      if (copied) sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' });
+      sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' });
+      if (win) { try { win.location.href = data.googleUrl; opened = true; } catch { /* fall through */ } }
+    }
+    done(data, copied, opened);
   }
-  function done(d) {
+  function done(d, copied, opened) {
     const i = S.info, own = location.origin + location.pathname + '?t=' + d.token;
     clear(app).append(h('div', { class: 'ok' }, CHECK(), h('h1', null, 'Thank you'), h('p', null, 'Your feedback has reached ' + i.business + '.' + (d.negative ? ' We are sorry it was not a good experience. The team will look into it.' : ''))));
-    if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, 'Share it on Google too'), h('p', { class: 'small' }, 'If you would like, you can post your review on Google as well. It is your choice and does not change anything above.'),
+    if (copied) app.append(h('div', { class: 'card hint' }, h('b', null, 'Your text is copied.'), h('p', { class: 'small' }, opened ? 'Google opened in a new tab. Press and hold in the review box, then tap Paste, then Post.' : 'Tap the button below, then press and hold in the review box, tap Paste, then Post.')));
+    if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, copied ? 'Post it on Google' : 'Share it on Google too'), h('p', { class: 'small' }, 'If you would like, you can post your review on Google as well. It is your choice and does not change anything above.'),
       S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy my text') : null,
       h('a', { class: 'btn', href: d.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google reviews')));
     if (d.negative) app.append(h('div', { class: 'card' }, h('h2', null, 'Follow what happens'), h('p', { class: 'small' }, 'Keep this link. You can read the business\'s reply and answer questions there.'), h('a', { class: 'btn', href: own }, 'Open my feedback page')));
