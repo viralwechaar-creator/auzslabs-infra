@@ -8,7 +8,7 @@ const NAV = [
   { group: '', items: ['dashboard', 'inbox'] },
   { group: 'Grow', items: ['collect', 'insights'] },
   { group: 'Follow up', items: ['tasks'] },
-  { group: 'Setup', items: ['settings'] },
+  { group: 'Setup', items: ['google', 'settings'] },
 ];
 const TABS = ['dashboard', 'inbox', 'collect', 'tasks'];
 let route = { id: 'dashboard', args: [], q: new URLSearchParams() };
