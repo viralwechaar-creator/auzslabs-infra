@@ -178,6 +178,41 @@ export async function saveSiteUpload({ tenantId, uid, prefix, buffer }) {
   return { path: publicPath };
 }
 
+// A .glb (binary glTF) file starts with the 4-byte ASCII magic "glTF" followed by a uint32 version -- checked
+// by magic bytes, never the (client-supplied, untrustworthy) filename or content-type, same discipline as
+// looksLikeImage() above. Deliberately only .glb (a single self-contained binary file): a multi-file .gltf +
+// separate .bin/texture bundle would need a zip-and-unpack step this single-file upload route doesn't have
+// -- see db/533_sfx_product_cad.sql's own comment on this.
+export function looksLikeGlb(buffer) {
+  return buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'glTF';
+}
+
+// Per-product 3D CAD models for the storefront's product viewer (Vishwakarma and any future theme that wants
+// one). Public, tenant-scoped, same "public read, owner-only write, one folder per tenant" shape as
+// saveSiteUpload above (the model must be fetchable by an anonymous visitor's GLTFLoader) -- just under its
+// own `storefront-cad` prefix so it is never mistaken for a resizable picture, and never passed through
+// squeezeImage/makeThumbs (sharp cannot touch a binary glTF file; a .glb is kept byte-for-byte as uploaded).
+export async function saveCadUpload({ tenantId, uid, buffer }) {
+  if (!looksLikeGlb(buffer)) {
+    const err = new Error('file does not look like a .glb (binary glTF) 3D model');
+    err.status = 400;
+    throw err;
+  }
+  if (buffer.length > 40_000_000) {
+    const err = new Error('the 3D model is too large (40 MB limit)');
+    err.status = 400;
+    throw err;
+  }
+  const { rows } = await withAuth(uid, (client) => client.query('select slug from tenants where id = $1', [tenantId]));
+  const slug = rows[0]?.slug;
+  if (!slug) throw new Error('unknown tenant');
+  const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.glb`;
+  const dir = path.join(UPLOAD_ROOT, 'site', safeSegment(slug), 'storefront-cad');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, filename), buffer);
+  return { path: `/uploads/site/${safeSegment(slug)}/storefront-cad/${filename}` };
+}
+
 // AUZsStyle Cloud Sync photo upload (db/280): a style's photo lives only on the offline PC's own disk until the
 // sync worker uploads it here. Deliberately NOT under /uploads/site/<slug>/... like saveSiteUpload above -- that
 // is exactly the path shape the PC's own push logic treats as "still local, needs uploading", so a cloud-side

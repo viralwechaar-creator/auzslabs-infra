@@ -12,6 +12,15 @@
 <link rel="stylesheet" href="/store/store.css?v=102">
 <link rel="stylesheet" href="/store/minimal.css?v=49">
 <link rel="stylesheet" href="/store/fx.css?v=2">
+<!-- Vishwakarma's 3D CAD product viewer is dynamically imported from /store/vishwakarma/viewer.js (see
+     loadBespokeChrome in store.js) -- that module and its vendored OrbitControls/GLTFLoader all use a bare
+     "three" specifier, so this import map is required. The vendored build is copied under /store/vishwakarma/
+     (app/public/), NOT referenced from /vishwakarma-preview/ (site/): a shop subdomain's Caddy block only
+     ever serves app/public/ (root * /srv/app on the *.{$DOMAIN} block) -- site/ is the marketing site only,
+     reachable on the bare domain, never on a tenant's own shop address. Referencing it directly 404s in
+     production even though it resolves in this editor's own preview of the static files. Harmless for every
+     other theme: an import map that's never imported from costs nothing. -->
+<script type="importmap">{"imports":{"three":"/store/vishwakarma/vendor/three/three.module.js"}}</script>
 </head>
 <body>
 <div id="app"></div>
@@ -21,7 +30,7 @@
 <script src="/store/sb-client.js?v=13"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/store/demo.js?v=4"></script>
-<script src="/store/store.js?v=159"></script>
+<script src="/store/store.js?v=160"></script>
 <script src="/store/langs.js?v=1"></script>
 <script src="/store/hi.js?v=3"></script>
 <script src="/store/fx.js?v=2"></script>

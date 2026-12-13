@@ -17,6 +17,7 @@ export const menu = [
   { id: 'orders', name: 'Orders', icon: 'bag', children: [['drafts', 'Drafts'], ['abandoned-checkouts', 'Abandoned checkouts'], ['returns', 'Returns'], ['shipping', 'Shipping'], ['taxes', 'Taxes']] },
   { id: 'products', name: 'Products', icon: 'box', children: [['collections', 'Collections'], ['inventory', 'Inventory'], ['transfers', 'Transfers'], ['purchase-orders', 'Purchase orders'], ['gift-cards', 'Gift cards'], ['categories', 'Categories and tags']] },
   { id: 'customers', name: 'Customers', icon: 'user', children: [['segments', 'Segments'], ['companies', 'Companies']] },
+  { id: 'enquiries', name: 'Enquiries', icon: 'bell' },
   { id: 'growth', name: 'Growth', icon: 'spark' },
   { id: 'bookings', name: 'Bookings', icon: 'calendar' },
   { id: 'memberships', name: 'Memberships', icon: 'ticket' },
@@ -32,6 +33,19 @@ export const menu = [
   { id: 'team', name: 'Staff and access', icon: 'team', children: [['roles', 'Roles'], ['locations', 'Locations']] },
   { id: 'settings', name: 'Settings', icon: 'settings', children: [['notifications', 'Notifications'], ['policies', 'Store policies'], ['privacy-settings', 'Customer privacy'], ['billing', 'Billing and renewals'], ['activity', 'Activity log'], ['staff-security', 'Staff security'], ['messages', 'Customer messages'], ['security', 'Sign-in and support'], ['businesses', 'Your businesses'], ['switch-apps', 'Switch apps']] },
 ];
+
+// Catalogue-only mode (config.catalogueOnly, db/532 -- Vishwakarma and any other theme the owner switches to
+// "browse only, no checkout"): the nav items and sub-items that only make sense with real orders/money
+// moving are dropped from the sidebar. This is cosmetic only -- the actual refusal lives in the database
+// (the sfx_orders_catalogue_block trigger), so even a direct RPC call is refused; hiding these here just
+// keeps the admin from offering fields/pages a catalogue-only merchant has nothing to do with (CLAUDE.md
+// "a feature flag is not real until every layer that matters checks it").
+const CATALOGUE_ONLY_HIDE_TOP = new Set(['orders', 'discounts']);
+const CATALOGUE_ONLY_HIDE_CHILD = new Set(['purchase-orders', 'gift-cards', 'checkout', 'abandoned-checkouts', 'returns', 'shipping', 'taxes']);
+export function menuFor(catalogueOnly) {
+  if (!catalogueOnly) return menu;
+  return menu.filter((item) => !item.id || !CATALOGUE_ONLY_HIDE_TOP.has(item.id)).map((item) => item.children ? { ...item, children: item.children.filter(([id]) => !CATALOGUE_ONLY_HIDE_CHILD.has(id)) } : item);
+}
 
 export const icons = {
   accountCircle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6.500 18.500a6.500 6.500 0 0 1 11 0',
@@ -103,6 +117,7 @@ export const emptyState = () => ({
   sectionTypes: [], // sfx_section_registry(): the section types and their settings (db/452)
   installs: [],     // sfx_theme_install_list(): this store's own installed copies
   notifications: [],
+  enquiries: [], // sfx_enquiry_list(): contact/quotation-form submissions, db/534
   campaigns: [],
   analyticsReports: [],
   analyticsPins: [],

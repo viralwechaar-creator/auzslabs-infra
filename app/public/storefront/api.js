@@ -105,6 +105,21 @@ export async function refreshBusinesses() { state.businesses = await api('my_bus
 export async function refreshBookings() { [state.bookings, state.bookingSettings] = await Promise.all([api('sfx_bookings_list'), api('sfx_booking_settings_get')]); }
 export async function refreshRedirects() { state.redirects = await api('sfx_redirect_list'); }
 export async function refreshRevisions() { state.revisions = await api('sfx_revision_list'); }
+export async function refreshEnquiries() { state.enquiries = await api('sfx_enquiry_list'); }
+// Uploads a .glb 3D model straight through (no browser re-encoding -- unlike uploadImage above, a binary
+// glTF file cannot be squeezed by a canvas). Same bearer-token auth shape as apiPost, but the body is the
+// raw file bytes, not JSON -- see server/src/storage.js's saveCadUpload for the server side.
+export async function uploadCadModel(file) {
+  if (!/\.glb$/i.test(file.name)) throw new Error('"' + file.name + '" is not a .glb 3D model file.');
+  if (file.size > 40_000_000) throw new Error('"' + file.name + '" is larger than 40 MB.');
+  const { data: { session } } = await sb.auth.getSession();
+  const res = await fetch(CFG.url.replace(/\/$/, '') + '/storage/sfx-cad', {
+    method: 'POST', headers: { authorization: 'Bearer ' + (session?.access_token || '') }, body: await file.arrayBuffer(),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || 'Could not upload the 3D model.');
+  return out.path;
+}
 export async function refreshCustomFields() { const [d, o] = await Promise.all([api('sfx_metafield_def_list'), api('sfx_metaobject_def_list')]); state.metaDefs = d; state.metaObjectDefs = o; }
 export async function refreshDiscounts() { state.discounts = await api('sfx_discount_list'); }
 export async function refreshInventory() { const [inv, mv, ck] = await Promise.all([api('sfx_inventory_list'), api('sfx_stock_moves_list', {}), api('sfx_checkout_settings_get')]); state.checkout = ck; state.inventory = inv; state.stockMoves = mv; }

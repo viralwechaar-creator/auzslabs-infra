@@ -12,7 +12,7 @@ import { domainPage, domainDispatch } from './domains.js';
 import { homeOverview } from './home.js';
 import { templates } from './data.js';
 import { dirty, appLinks, $, badge, button, close, dialog, esc, flash, image, link, money, pathFor, rerender, save, state, uid, icon, settingsGroups, settingsRoutes } from './ecosystem.js';
-import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshBookings, refreshPlans, refreshBusinesses, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan } from './api.js';
+import { sb, api, apiPost, applyContext, refreshLanguages, refreshCountries, refreshStoreDir, refreshStyleLink, refreshRoles, refreshCollections, refreshMemberships, uploadImage, uploadCadModel, refreshAbandoned, refreshCampaigns, refreshCategories, refreshCheckout, refreshCompanies, refreshCustomers, refreshDrafts, refreshReturns, refreshSegments, refreshDiscounts, refreshDomains, refreshInventory, refreshLocations, refreshOrders, refreshProducts, toCollection, toOrder, toProduct, refreshInsights, refreshAccess, refreshBlog, refreshBookings, refreshPlans, refreshBusinesses, refreshRedirects, refreshGifts, refreshPOs, refreshRevisions, refreshCustomFields, refreshInstalls, refreshMarketplace, refreshPlan, refreshEnquiries } from './api.js';
 
 const table = (heading, rows, emptyNote) => '<div class="table-scroll"><table><thead><tr>' + heading.map((x) => '<th scope="col">' + x + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.map((x) => '<tr>' + x.map((y, i) => '<td data-label="' + esc(String(heading[i] || '')) + '">' + y + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + heading.length + '">' + (emptyNote || '<p class="empty">No records yet.</p>') + '</td></tr>') + '</tbody></table></div>';
 const filteredEmpty = (total, shown) => total > 0 && shown === 0 ? '<p class="empty">No results match your filters.</p><p><button type="button" class="btn compact" data-action="clear-filters">Clear filters</button></p>' : undefined;
@@ -30,6 +30,12 @@ const STATUS_TONE = { Active: 'ok', Subscribed: 'ok', Delivered: 'ok', Published
 const status = (value) => badge(value, STATUS_TONE[value] || '');
 const editForm = (key, id, fields, label = 'Save') => '<form data-form="edit" data-key="' + key + '" data-id="' + esc(id || '') + '"><div class="field-grid">' + fields + '</div><div class="actions"><button class="btn primary">' + label + '</button>' + button('Cancel', 'close-dialog') + '</div></form>';
 const canWrite = () => !!state.perms?.sfx_manage;
+// Catalogue-only mode (db/532): a client with no pricing, stock or checkout -- Pricing/Pricing details/Stock
+// panels and the Variants tab are hidden in the product editor, and Discounts/Orders/Payments never show in
+// the nav at all (data.js's menuFor()). The actual refusal is server-side (sfx_orders_catalogue_block); this
+// is purely "don't show fields a client who told us they have no pricing shouldn't see" (CLAUDE.md's own
+// framing of the ask).
+const catalogueOnly = () => !!state.store?.config?.catalogueOnly;
 const comingSoon = (title, note, parent) => {
   const text = note || 'This part of the storefront platform is coming in a later release. Nothing on this page is saved yet.';
   return head(title, 'Coming soon.', badge('Coming soon', 'neutral'), parent) + panel(title, body('<p class="compact-copy">' + esc(text) + '</p>'));
@@ -41,6 +47,19 @@ function setupSteps() {
   const b = state.business || {}, cfg = state.store?.config || {}, sh = state.checkout?.shipping || {};
   const pol = cfg.policies || {}, real = state.orders.filter((o) => !o.isTest);
   const shipped = Number(sh.fee) > 0 || (sh.tiers || []).length > 0 || (sh.zones || []).length > 0;
+  if (catalogueOnly()) {
+    return [
+      ['Set up your catalogue', [
+        ['Add your store name and contact details', !!(b.name && (b.email || b.phone)), 'settings'],
+        ['Add your first product', state.products.length > 0, 'products/new'],
+        ['Choose and customize a theme', state.installs.length > 0, 'builder'],
+      ]],
+      ['Go live', [
+        ['Connect a domain', (state.domains || []).some((d) => d.status === 'verified'), 'domains'],
+        ['Publish your catalogue', !!state.store?.published, 'website'],
+      ]],
+    ];
+  }
   return [
     ['Set up your store', [
       ['Add your store name and contact details', !!(b.name && (b.email || b.phone)), 'settings'],
@@ -277,7 +296,8 @@ function productsList(query = '') {
     && (!pf.stock || (pf.stock === 'out' ? Number(p.stock) <= 0 : pf.stock === 'low' ? Number(p.stock) > 0 && Number(p.stock) < 5 : Number(p.stock) >= 5)));
   const sorters = { name: (a, b) => cmp((a.name || '').toLowerCase(), (b.name || '').toLowerCase()), 'price-asc': (a, b) => a.price - b.price, 'price-desc': (a, b) => b.price - a.price, 'stock-asc': (a, b) => a.stock - b.stock, 'stock-desc': (a, b) => b.stock - a.stock };
   if (sorters[pf.sort]) items.sort(sorters[pf.sort]);
-  return table(canWrite() ? ['', 'Product', 'Category', 'Status', 'Price', 'Available'] : ['Product', 'Category', 'Status', 'Price', 'Available'], items.map((p) => (canWrite() ? ['<input type="checkbox" data-bulk="' + esc(p.id) + '" aria-label="Select ' + esc(p.name) + '">'] : []).concat([productLabel(p), esc(p.category || 'Uncategorized'), status(p.status), money(p.price), p.stock])), filteredEmpty(state.products.length, items.length)) +
+  const priceCols = catalogueOnly() ? [] : ['Price', 'Available'];
+  return table((canWrite() ? ['', 'Product', 'Category', 'Status'] : ['Product', 'Category', 'Status']).concat(priceCols), items.map((p) => (canWrite() ? ['<input type="checkbox" data-bulk="' + esc(p.id) + '" aria-label="Select ' + esc(p.name) + '">'] : []).concat([productLabel(p), esc(p.category || 'Uncategorized'), status(p.status)]).concat(catalogueOnly() ? [] : [money(p.price), p.stock])), filteredEmpty(state.products.length, items.length)) +
     (canWrite() && items.length ? '<p class="compact-copy" id="bulk-scope" data-total="' + items.length + '" aria-live="polite"></p>' : '');
 }
 function productFilters() {
@@ -321,7 +341,7 @@ function collectionDetail(id) {
 }
 
 // ---------- Product detail ----------
-const recordTabs = [['details', 'Details'], ['media', 'Media'], ['variants', 'Variants']];
+const recordTabs = () => catalogueOnly() ? [['details', 'Details'], ['media', 'Media']] : [['details', 'Details'], ['media', 'Media'], ['variants', 'Variants']];
 // Safe formatting for product descriptions: **bold**, *italic*, "- " lists and [text](https://link). Everything is escaped first.
 function richHtml(t) {
   const inline = (x) => esc(x).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>').replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -414,21 +434,23 @@ function productDetail(id) {
   if (!p && id !== 'new') return head('Product unavailable', 'This product could not be found.', wl('Back to products', 'products'));
   const r = p || { status: 'Draft', variants: [{ label: 'Default', sku: '', price: 0, stock: 0 }], media: [] };
   const candidate = new URLSearchParams(location.hash.split('?')[1] || '').get('tab');
-  const tab = p && recordTabs.some(([k]) => k === candidate) ? candidate : 'details';
-  const tabNav = !p ? '<nav class="tabs" aria-label="Product detail"><a aria-current="page" href="#" onclick="return false">Details</a><span class="tab-off" title="Save the details first">Media</span><span class="tab-off" title="Save the details first">Variants</span></nav><p class="compact-copy">Step 1 of 3: save the details as a draft, then add media and variants. You can leave and come back; drafts stay in Products.</p>' : p ? '<nav class="tabs" aria-label="Product detail">' + recordTabs.map(([k, name]) => '<a href="' + pathFor('products/' + encodeURIComponent(p.id) + '?tab=' + k) + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + name + '</a>').join('') + '</nav>' : '';
+  const tabList = recordTabs();
+  const tab = p && tabList.some(([k]) => k === candidate) ? candidate : 'details';
+  const tabNav = !p ? '<nav class="tabs" aria-label="Product detail"><a aria-current="page" href="#" onclick="return false">Details</a><span class="tab-off" title="Save the details first">Media</span>' + (catalogueOnly() ? '' : '<span class="tab-off" title="Save the details first">Variants</span>') + '</nav><p class="compact-copy">Step 1 of 2: save the details as a draft, then add media. You can leave and come back; drafts stay in Products.</p>' : p ? '<nav class="tabs" aria-label="Product detail">' + tabList.map(([k, name]) => '<a href="' + pathFor('products/' + encodeURIComponent(p.id) + '?tab=' + k) + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + name + '</a>').join('') + '</nav>' : '';
   const dis = canWrite() ? '' : 'disabled';
   const ex = r.extra || {};
   let view = '';
   if (tab === 'details') {
     view = '<form data-form="edit" data-key="product-record" data-id="' + esc(p?.id || '') + '" class="product-record"><div class="record-layout"><div>' +
       panel('Product information', body('<div class="field-grid">' + input('Title', 'name', r.name, 'text', 'required maxlength="160" ' + dis) + richArea('Description', 'description', r.description, dis) + '</div>')) +
+      (catalogueOnly() ? '' :
       panel('Pricing', body('<div class="field-grid">' + input('Price in ₹', 'price', r.price ?? 0, 'number', 'min="0" step="0.01" required ' + dis) + input('Compare-at price in ₹', 'compareAt', r.compare, 'number', 'min="0" step="0.01" ' + dis) + '</div>')) +
-      panel('Pricing details', body('<div class="field-grid">' + input('Cost per unit in ₹', 'cost', ex.cost ?? '', 'number', 'min="0" step="0.01" ' + dis) + input('HSN or HS code (also used on export invoices)', 'hsn', ex.hsn || '', 'text', 'maxlength="20" ' + dis) + '</div>')) +
+      panel('Pricing details', body('<div class="field-grid">' + input('Cost per unit in ₹', 'cost', ex.cost ?? '', 'number', 'min="0" step="0.01" ' + dis) + input('HSN or HS code (also used on export invoices)', 'hsn', ex.hsn || '', 'text', 'maxlength="20" ' + dis) + '</div>'))) +
       panel('Organization', body('<div class="field-grid">' + '<label>Category<input name="category2" list="cat-list" value="' + esc(r.category) + '" ' + dis + '></label><datalist id="cat-list">' + ((state.categories?.categories) || []).map((c) => '<option value="' + esc(c.name) + '">').join('') + '</datalist>' + input('Product type', 'type', ex.type || '', 'text', 'maxlength="80" ' + dis) + input('Vendor or maker', 'vendor', ex.vendor || '', 'text', 'maxlength="80" ' + dis) + input('Weight in grams', 'weight', ex.weight ?? '', 'number', 'min="0" step="0.01" ' + dis) + input('Country of origin', 'origin', ex.origin || '', 'text', 'maxlength="60" ' + dis) + '</div>')) +
       tagsCollectionsPanel(p, dis) + customFieldInputs(ex.custom) +
       panel('Search listing', body('<div class="field-grid">' + input('Page title', 'seoTitle', ex.seoTitle || '', 'text', 'maxlength="70" ' + dis) + input('URL handle', 'handle', p ? r.handle : '', 'text', 'pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="made-from-title" ' + dis) + area('Search description', 'seoDescription', ex.seoDescription || '', 'maxlength="160" ' + dis) + '</div><div data-seo-preview>' + seoPreview(ex.seoTitle || r.name, p ? r.handle : '', ex.seoDescription || r.description) + '</div>')) +
       '</div><aside>' + panel('Status', body('<div class="stack">' + select('Catalog status', 'status', ['Draft', 'Active', 'Archived'], r.status) + (canWrite() ? '' : '<p class="compact-copy">Only an owner or manager can change this.</p>') + '</div>')) +
-      (p && r.status === 'Draft' ? panel('Finish setting up', body('<ul class="checklist"><li>Details: saved</li><li>' + wl('Media: ' + ((r.media || []).length || 'none yet'), 'products/' + encodeURIComponent(p.id) + '?tab=media') + '</li><li>' + wl('Variants: ' + (r.variants || []).length, 'products/' + encodeURIComponent(p.id) + '?tab=variants') + '</li></ul><p class="compact-copy">Set the status to Active when it is ready to sell.</p>')) : '') + (p ? panel('Stock', body('<p>' + esc(r.stock) + ' available across ' + (r.variants || []).length + ' variant(s)</p>')) : '') + (p ? productSales(r) : '') + '</aside></div>' +
+      (p && r.status === 'Draft' ? panel('Finish setting up', body('<ul class="checklist"><li>Details: saved</li><li>' + wl('Media: ' + ((r.media || []).length || 'none yet'), 'products/' + encodeURIComponent(p.id) + '?tab=media') + '</li>' + (catalogueOnly() ? '' : '<li>' + wl('Variants: ' + (r.variants || []).length, 'products/' + encodeURIComponent(p.id) + '?tab=variants') + '</li>') + '</ul><p class="compact-copy">Set the status to Active when it is ready to show on the catalogue.</p>')) : '') + (p && !catalogueOnly() ? panel('Stock', body('<p>' + esc(r.stock) + ' available across ' + (r.variants || []).length + ' variant(s)</p>')) : '') + (p && !catalogueOnly() ? productSales(r) : '') + '</aside></div>' +
       '<div class="product-save actions">' + (canWrite() ? '<button class="btn primary">' + (p ? 'Save changes' : 'Create product') + '</button>' + (p ? '' : '<button class="btn" name="intent" value="draft">Save draft and add media</button>') : '') + wl('Cancel', 'products') + '</div></form>';
   } else if (tab === 'media') {
     const existing = [...new Set([r.image, ...(r.media || [])].filter(Boolean))];
@@ -437,7 +459,10 @@ function productDetail(id) {
     view = panel('Product media', body(canWrite()
       ? '<form data-form="edit" data-key="product-media" data-id="' + esc(p.id) + '">' + (photos ? '<div class="media-grid">' + photos + '</div>' : '<p class="compact-copy">No images yet. Add up to six. The main image shows on the storefront card.</p>') +
         '<input type="hidden" name="existing" value="' + esc(JSON.stringify(existing)) + '"><div class="field-grid" style="margin-top:12px">' + '<label class="wide">Upload photos from this device<input type="file" accept="image/*" multiple></label>' + input('Or add an image link (https://...)', 'imageUrl', '', 'url') + '</div><div class="actions"><button class="btn primary">Save images</button></div></form>'
-      : (photos ? '<div class="media-grid">' + photos + '</div>' : '<p class="compact-copy">No images yet.</p>')));
+      : (photos ? '<div class="media-grid">' + photos + '</div>' : '<p class="compact-copy">No images yet.</p>'))) +
+      panel('3D model (CAD)', body('<p class="compact-copy">A .glb 3D model customers can rotate and zoom on the product page (used by the Vishwakarma theme\'s viewer; shown on any theme that supports a 3D viewer).</p>' + (ex.cadUrl ? '<p><a class="btn compact" href="' + esc(ex.cadUrl) + '" target="_blank" rel="noopener">View current model file</a></p>' : '<p class="compact-copy">No model uploaded yet.</p>') + (canWrite()
+        ? '<form data-form="edit" data-key="product-cad" data-id="' + esc(p.id) + '"><div class="field-grid"><label class="wide">Upload a .glb file<input type="file" accept=".glb,model/gltf-binary"></label></div><div class="actions"><button class="btn primary">Save 3D model</button>' + (ex.cadUrl ? button('Remove 3D model', 'cad-remove', 'compact danger') : '') + '</div></form>'
+        : '')));
   } else if (tab === 'variants') {
     editImages = [...new Set([r.image, ...(r.media || [])].filter(Boolean))];
     const intro = '<p class="compact-copy">Define options such as Material and Finish, then generate every combination. Each variant has its own SKU, barcode, price and stock.</p>';
@@ -450,9 +475,9 @@ function productDetail(id) {
       : '<div class="product-variant-grid">' + grid + '</div>';
     view = panel('Options and variants', body(intro + editable));
   }
-  const quick = p ? panel('Summary', body('<div class="stack">' + status(r.status) + '<strong>' + money(r.price) + '</strong><small>' + esc(r.stock) + ' available</small></div>')) : '';
+  const quick = p ? panel('Summary', body('<div class="stack">' + status(r.status) + (catalogueOnly() ? '' : '<strong>' + money(r.price) + '</strong><small>' + esc(r.stock) + ' available</small>') + '</div>')) : '';
   const viewLink = p && r.status === 'Active' && state.store.published && state.tenant?.slug ? link('View on storefront', 'https://' + esc(state.tenant.slug) + '.auzslab.in/store.html?view=p&p=' + encodeURIComponent(p.id)) : '';
-  return head(p ? esc(p.name) : 'Add product', p ? 'Manage its details, media, and variants.' : 'Create a listing for your storefront.', viewLink, ['products', 'Products']) + tabNav + (view.includes('class="product-record"') ? view.replace('</aside>', quick + '</aside>') : '<div class="record-layout"><div>' + view + '</div><aside>' + quick + '</aside></div>');
+  return head(p ? esc(p.name) : 'Add product', p ? ('Manage its details and media' + (catalogueOnly() ? '.' : ', and variants.')) : 'Create a listing for your catalogue.', viewLink, ['products', 'Products']) + tabNav + (view.includes('class="product-record"') ? view.replace('</aside>', quick + '</aside>') : '<div class="record-layout"><div>' + view + '</div><aside>' + quick + '</aside></div>');
 }
 // a variant row added purely client-side (no id yet) before the form is submitted
 let pendingVariants = null;
@@ -943,10 +968,45 @@ function studsEditor(i) {
     ['desktop', 'mobile'].map((d) => '<button type="button" class="btn compact" data-action="studs-device:' + d + '">' + d[0].toUpperCase() + d.slice(1) + '</button>').join('') + '</div></div>' +
     '<div class="te-stage"><iframe id="studs-frame" class="te-frame desktop" src="/store.html?preview=studs&shop=' + encodeURIComponent(state.tenant?.slug || '') + '#/" title="Preview of your Studs draft"></iframe></div></div></div>';
 }
+// ---------- Vishwakarma theme: editable marketing-page copy (db/535), same draft/publish/preview shape as Studs above ----------
+const VK_PAGES = [['home', 'Home'], ['our-story', 'Our Story'], ['industries', 'Industries'], ['infrastructure', 'Infrastructure'], ['quality', 'Quality'], ['legacy', 'Legacy'], ['news', 'News'], ['gallery', 'Gallery'], ['work-culture', 'Work Culture'], ['faq', 'FAQ'], ['portfolio', 'Portfolio']];
+let vd = null; // { id, settings, saved }
+function vkRead() {
+  const f = document.querySelector('#vk-form'); if (!f || !vd) return;
+  const pages = {};
+  for (const [slug] of VK_PAGES) {
+    const heading = f.elements['h_' + slug]?.value.trim(), sub = f.elements['s_' + slug]?.value.trim(), body = f.elements['b_' + slug]?.value.trim(), image = f.elements['i_' + slug]?.value.trim();
+    const p = {}; if (heading) p.heading = heading; if (sub) p.subheading = sub; if (body) p.body = body; if (image) p.image = image;
+    if (Object.keys(p).length) pages[slug] = p;
+  }
+  vd.settings = { pages }; vkPush();
+}
+function vkPush() { const fr = document.querySelector('#vk-frame'); if (fr && fr.contentWindow && vd) { try { fr.contentWindow.postMessage({ type: 'vishwakarma-settings', settings: vd.settings }, location.origin); } catch (e) { /* frame not ready */ } } }
+window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'vishwakarma-ready') vkPush(); });
+function vkEditor(i) {
+  if (!vd || vd.id !== i.id) { const s0 = structuredClone(i.draftContent?.settings || { pages: {} }); vd = { id: i.id, settings: s0, saved: JSON.stringify(s0) }; }
+  const pages = vd.settings.pages || {}, w = canWrite(), dis = w ? '' : 'disabled';
+  const form = '<form id="vk-form" data-form="vishwakarma" class="stack">' + VK_PAGES.map(([slug, label]) => {
+    const p = pages[slug] || {};
+    return '<details class="vk-page" open><summary>' + esc(label) + '</summary><div class="field-grid">' +
+      input('Heading', 'h_' + slug, p.heading || '', 'text', 'maxlength="200" ' + dis) +
+      input('Subheading', 's_' + slug, p.subheading || '', 'text', 'maxlength="200" ' + dis) +
+      '<div class="wide">' + area('Body text', 'b_' + slug, p.body || '', 'rows="4" maxlength="6000" ' + dis) + '</div>' +
+      input('Image address (https:// or /uploads/...)', 'i_' + slug, p.image || '', 'text', 'maxlength="500" ' + dis) +
+      '</div></details>';
+  }).join('') + '</form>';
+  const live = i.active ? badge('Live on your storefront') : badge('Draft, not live', 'warn');
+  const actions = w ? button('Save draft', 'vk-save') + button(i.active ? 'Publish changes' : 'Publish and make live', 'vk-publish', 'primary') + (i.active ? button('Go back to my previous theme', 'vk-revert', 'danger') : '') : '';
+  return head(esc(i.themeName), 'Edit the text and images on every page -- Home, Our Story, Industries, Infrastructure, Quality, Legacy, News, Gallery, Work Culture, FAQ and Portfolio. The product catalogue, 3D models and the enquiries inbox are managed from Products and Enquiries. Nothing here changes your live site until you publish.', '<span class="te-actions">' + live + actions + '</span>', ['builder', 'Theme']) +
+    '<div class="te studs-te"><div class="te-left" style="min-width:0">' + form + '</div><div class="te-mid"><div class="te-bar"><div class="seg" role="group" aria-label="Device">' +
+    ['desktop', 'mobile'].map((d) => '<button type="button" class="btn compact" data-action="vk-device:' + d + '">' + d[0].toUpperCase() + d.slice(1) + '</button>').join('') + '</div></div>' +
+    '<div class="te-stage"><iframe id="vk-frame" class="te-frame desktop" src="/store.html?preview=vishwakarma&shop=' + encodeURIComponent(state.tenant?.slug || '') + '#/" title="Preview of your Vishwakarma draft"></iframe></div></div></div>';
+}
 function editorPage(installId) {
   const i = state.installs.find((x) => x.id === installId);
   if (!i) return head('Theme not found', 'This install could not be found.', wl('Theme', 'builder'));
   if (i.draftContent?.kind === 'studs') return studsEditor(i);
+  if (i.draftContent?.kind === 'vishwakarma') return vkEditor(i);
   if (!ed || ed.id !== installId) { const dc = i.draftContent || {}; const sections = structuredClone(dc.sections || []); ed = { id: installId, blk: -1, rev: i.revision || 0, groups: normGroups(dc.groups), design: structuredClone(dc.design || {}), home: sections, sections, tpl: normTpl(dc.templates), header: structuredClone(dc.header || { announceText: '', announceHref: '', links: [] }), footer: structuredClone(dc.footer || { about: '', note: '', links: [] }), pages: structuredClone(dc.pages || []), cur: 'home', sel: sections.length ? 0 : -1, undo: [], redo: [], saved: '', device: 'desktop', snapped: false }; ed.saved = edJson(); }
   const w = canWrite();
   const types = (state.sectionTypes?.length ? state.sectionTypes.map((x) => [x.type, x.label]) : Object.entries(sectionLabel)).map(([t, l]) => '<option value="' + t + '">' + l + '</option>').join('');
@@ -1323,6 +1383,33 @@ function management(id) {
     apps: 'A marketplace of extra apps for your storefront is coming in a later release.',
   };
   return comingSoon(titles[id] || 'Settings', notes[id], id === 'settings' ? '' : ['settings', 'Settings']);
+}
+
+// ---------- Enquiries (contact/quotation form submissions, db/534) ----------
+// Reuses the Orders list look/feel (table + status chips) since the owner should recognise this the same
+// way as any other inbox in this admin -- see the PR description for why this is its own real table rather
+// than a records-engine kind.
+const ENQUIRY_STATUS = { new: 'Pending', read: 'Draft', replied: 'Fulfilled', archived: 'Archived' };
+function enquiriesPage() {
+  const list = (state.enquiries || []).slice().sort((a, b) => cmp(b.createdAt, a.createdAt));
+  const unread = list.filter((e) => e.status === 'new').length;
+  if (!list.length) return head('Enquiries', 'Messages visitors send through your contact and quotation forms.', '') + '<p class="empty">No enquiries yet. They will show up here as visitors send them.</p>';
+  const rows = table(['From', 'Date', 'Type', 'Reference', 'Status', ''], list.map((e) => [
+    '<a href="' + pathFor('enquiries/' + e.id) + '">' + esc(e.name) + '</a>' + (e.company ? '<br><small>' + esc(e.company) + '</small>' : ''),
+    dateValue(e.createdAt), esc(e.type.replace(/^./, (c) => c.toUpperCase())), esc(e.reference || e.destination || '—'), status(ENQUIRY_STATUS[e.status] || 'Draft'),
+    link('View', pathFor('enquiries/' + e.id)),
+  ]));
+  return head('Enquiries', (unread ? unread + ' new. ' : '') + 'Messages visitors send through your contact and quotation forms.', '') + panel('', '<div class="table-scroll">' + rows + '</div>');
+}
+function enquiryDetail(id) {
+  const e = (state.enquiries || []).find((x) => x.id === id);
+  if (!e) return head('Enquiry unavailable', 'This enquiry could not be found.', wl('Back to enquiries', 'enquiries'));
+  const rows = [['Name', esc(e.name)], ['Company', esc(e.company || '—')], ['Email', e.email ? '<a href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a>' : '—'], ['Phone', esc(e.phone || '—')],
+    ['Type', esc(e.type.replace(/^./, (c) => c.toUpperCase()))], ['Product or project reference', esc(e.reference || '—')], ['Destination', esc(e.destination || '—')], ['Quantity', esc(e.quantity || '—')], ['Received', dateValue(e.createdAt)]];
+  const info = '<dl class="kv">' + rows.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>';
+  const statusForm = canWrite() ? editForm('enquiry-status', e.id, select('Status', 'status', Object.entries(ENQUIRY_STATUS).map(([k, l]) => [k, l]), e.status), 'Update') : '';
+  return head('Enquiry from ' + esc(e.name), status(ENQUIRY_STATUS[e.status] || 'Draft'), '', ['enquiries', 'Enquiries']) +
+    '<div class="record-layout"><div>' + panel('Message', body('<p>' + esc(e.message).replace(/\n/g, '<br>') + '</p>')) + '</div><aside>' + panel('Details', body(info)) + panel('Status', body(statusForm)) + '</aside></div>';
 }
 
 // ---------- Customers ----------
@@ -1843,7 +1930,7 @@ const bulkIds = () => [...document.querySelectorAll('input[data-bulk]:checked')]
 function bulkForm(count) {
   return editForm('bulk-apply', '', '<p class="compact-copy wide">Changing ' + count + ' product' + (count === 1 ? '' : 's') + '. Leave a field empty to keep it as it is.</p>' +
     select('Status', 'status', [['', 'No change'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']], '') + input('Move to category', 'category', '', 'text', 'list="cat-list" maxlength="80"') +
-    '<datalist id="cat-list">' + ((state.categories?.categories) || []).map((c) => '<option value="' + esc(c.name) + '">').join('') + '</datalist>' + input('Change price by % (e.g. -10 or 5)', 'pricePct', '', 'number', 'min="-90" max="500" step="0.1"'), 'Apply to selected');
+    '<datalist id="cat-list">' + ((state.categories?.categories) || []).map((c) => '<option value="' + esc(c.name) + '">').join('') + '</datalist>' + (catalogueOnly() ? '' : input('Change price by % (e.g. -10 or 5)', 'pricePct', '', 'number', 'min="-90" max="500" step="0.1"')), 'Apply to selected');
 }
 function downloadProductsCsv() {
   const q = (v) => '"' + String(v ?? '').replace(/^[=+\-@\t\r]/, (c) => "'" + c).replace(/"/g, '""') + '"';
@@ -1860,9 +1947,15 @@ function preferencesPage() {
     + input('Social sharing picture (address)', 'shareImage', pr.shareImage || '', 'text', 'maxlength="500" placeholder="https://..." ' + dis)
     + input('Favicon (address)', 'favicon', pr.favicon || '', 'text', 'maxlength="500" placeholder="https://..." ' + dis);
   const pw = canWrite() ? editForm('prefs-password', '', input(pr.locked ? 'New password (leave empty to remove it)' : 'Password', 'password', '', 'password', 'autocomplete="new-password" maxlength="60"'), pr.locked ? 'Change or remove password' : 'Turn on password') : '';
-  return head('Preferences', 'How your store appears in search results and when it is shared, and an optional password for visitors.', '', ['website', 'Online store']) +
+  const catOn = catalogueOnly();
+  const catalogue = panel('Catalogue only (no checkout)', body('<p class="compact-copy">Turn this on for a browse-only website: visitors see your products but there is no bag, checkout or online payment anywhere, and placing an order is refused even if attempted directly. Use this for a client who only wants a catalogue, not an online store.</p>' +
+    (canWrite()
+      ? '<form data-form="edit" data-key="catalogue-mode-save"><label class="check"><input type="checkbox" name="catalogueOnly"' + (catOn ? ' checked' : '') + '> This store is catalogue only -- hide the bag, checkout and online payment</label><div class="actions"><button class="btn primary">Save</button></div></form>'
+      : '<p class="compact-copy">Only an owner or manager can change this. Currently ' + (catOn ? 'catalogue only.' : 'checkout is on.') + '</p>')));
+  return head('Preferences', 'How your store appears in search results and when it is shared, an optional password for visitors, and catalogue-only mode.', '', ['website', 'Online store']) +
     panel('Search and sharing', body(canWrite() ? editForm('prefs-save', '', fields, 'Save preferences') : '<p class="compact-copy">Only an owner or manager can change preferences.</p>')) +
-    panel('Store password', body('<p class="compact-copy">' + (pr.locked ? 'Your store is password protected. Visitors must enter the password before they can see anything.' : 'Keep your store private while you set it up. Visitors must enter the password to see products.') + '</p>' + pw));
+    panel('Store password', body('<p class="compact-copy">' + (pr.locked ? 'Your store is password protected. Visitors must enter the password before they can see anything.' : 'Keep your store private while you set it up. Visitors must enter the password to see products.') + '</p>' + pw)) +
+    catalogue;
 }
 // ---------- Products: Purchase orders (db/493). Order stock from a supplier, receive it in parts; received units go to online stock ----------
 const PO_STATUS = { draft: 'Draft', ordered: 'Ordered', partial: 'Partly received', received: 'Received', cancelled: 'Cancelled' };
@@ -1923,6 +2016,10 @@ async function settingsSubmit(key, data) {
   }
   if (key === 'privacy-save') {
     await saveObj({ privacy: { contactEmail: (data.contactEmail || '').trim(), retention: (data.retention || '').trim() } }); save('Saved.'); rerender(true); return true;
+  }
+  if (key === 'catalogue-mode-save') {
+    const ctx = await api('sfx_catalogue_mode_save', { p_on: data.catalogueOnly === 'on' }); applyContext(ctx);
+    save(data.catalogueOnly === 'on' ? 'Catalogue-only mode is on. Checkout is hidden and refused.' : 'Catalogue-only mode is off. Checkout is back on.'); rerender(true); return true;
   }
   return false;
 }
@@ -2017,6 +2114,8 @@ export function workspace(id, record) {
   else if (id === 'builder' && record) html = editorPage(record);
   else if (['website', 'templates', 'builder', 'domains', 'checkout', 'store-pages', 'store-directory'].includes(id)) html = websitePage(id);
   else if (id === 'insights') html = insightsPage();
+  else if (id === 'enquiries' && record) html = enquiryDetail(record);
+  else if (id === 'enquiries') html = enquiriesPage();
   else if (id === 'customers') html = customersPage();
   else if (id === 'discounts' && record) html = discountPage(record);
   else if (id === 'bookings') html = bookingsPage();
@@ -2054,6 +2153,7 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
   if (type === 'change' && target.matches && target.matches('select[data-link-pick]')) { linkPick(target); return; }
   if (type === 'change' && target.id === 'report-range') { reportRange = target.value; rerender(); return; }
   if (id === 'builder' && sd && (type === 'input' || type === 'change') && target.closest && target.closest('#studs-form')) { studsRead(); return; }
+  if (id === 'builder' && vd && (type === 'input' || type === 'change') && target.closest && target.closest('#vk-form')) { vkRead(); return; }
   if (id === 'builder' && ed && type === 'change' && target.id === 'te-page') { edPicked(target.value); return; }
   if (id === 'builder' && ed && type === 'input' && target.closest && target.closest('form[data-form="te-chrome"], form[data-form="te-page"]')) { edChromeInput(target); return; }
   if (id === 'builder' && ed && (type === 'input' || type === 'change') && target.closest && target.closest('form[data-form="te-design"]')) { edDesignInput(target, type); return; }
@@ -2121,6 +2221,15 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
         if (list.length > 6) { flash('Keep up to six images.'); return; }
         await api('sfx_product_save', { p_id: rid, p: { ...keepFields(state.products.find((p) => p.id === rid)), images: list } });
         await refreshProducts(); save('Images saved.'); rerender();
+      } else if (key === 'product-cad') {
+        const file = target.querySelector('input[type=file]')?.files?.[0];
+        if (!file) { flash('Choose a .glb file first.'); return; }
+        const cadUrl = await uploadCadModel(file);
+        await api('sfx_product_extra_save', { p_id: rid, p: { cadUrl } });
+        await refreshProducts(); save('3D model saved.'); rerender();
+      } else if (key === 'enquiry-status') {
+        await api('sfx_enquiry_update', { p_id: rid, p_status: data.status });
+        await refreshEnquiries(); save('Enquiry updated.'); rerender(true);
       } else if (key === 'product-variants') {
         const variants = collectVariants(target);
         if (!variants.length) { flash('Add at least one variant.'); return; }
@@ -2530,6 +2639,10 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
     boxes.forEach((x, i) => { const r = x.querySelector('[name=mainIndex]'), c = x.querySelector('[name=remove]'); if (r) r.value = i; if (c) c.value = i; });
     flash('Order changed. Press Save images to keep it.'); return;
   }
+  if (a === 'cad-remove') {
+    const f = target.closest('form'), pid = f?.dataset.id; if (!pid) return;
+    return withBusy(async () => { await api('sfx_product_extra_save', { p_id: pid, p: { cadUrl: '' } }); await refreshProducts(); save('3D model removed.'); rerender(); });
+  }
   if (a === 'variant-add') { addVariantRow(target.closest('form')); return; }
   if (a === 'variant-generate') { try { const r = generateVariants(target.closest('form')); flash(r.total + ' variants: ' + r.fresh + ' new, ' + r.kept + ' kept' + (r.removed ? ', ' + r.removed + ' will be removed when you save' : '') + '. Review the rows, then Save variants.'); } catch (e) { flash(e.message); } return; }
   if (a === 'variant-remove') { const f = target.closest('form'); const list = collectVariants(f); list.splice(Number(key), 1); f.querySelector('.product-variant-grid').innerHTML = variantEditor(list); return; }
@@ -2600,6 +2713,17 @@ async function dispatch(id, type, target, event, clickKey, clickDetail) {
     await api('sfx_theme_revert_active', {}); await refreshInstalls(); const ctx = await api('sfx_context'); applyContext(ctx); save('Your previous theme is live again.'); rerender();
   });
   if (a === 'studs-device') { const f = document.querySelector('#studs-frame'); if (f) f.className = 'te-frame ' + key; return; }
+  if (a === 'vk-save') return withBusy(async () => { vkRead(); const r = await api('sfx_vishwakarma_settings_save', { p_install_id: vd.id, p: vd.settings }); vd.settings = r.settings; vd.saved = JSON.stringify(r.settings); await refreshInstalls(); save('Draft saved. Your live site has not changed.'); rerender(); });
+  if (a === 'vk-publish') return withBusy(async () => {
+    if (!confirm('Publish Vishwakarma and make it live on your website? You can go back to your previous theme afterwards.')) return;
+    vkRead(); await api('sfx_vishwakarma_settings_save', { p_install_id: vd.id, p: vd.settings }); await api('sfx_vishwakarma_publish', { p_install_id: vd.id });
+    await refreshInstalls(); const ctx = await api('sfx_context'); applyContext(ctx); save('Vishwakarma is live on your website.'); rerender();
+  });
+  if (a === 'vk-revert') return withBusy(async () => {
+    if (!confirm('Go back to the theme you used before Vishwakarma? Vishwakarma stays saved as a draft.')) return;
+    await api('sfx_theme_revert_active', {}); await refreshInstalls(); const ctx = await api('sfx_context'); applyContext(ctx); save('Your previous theme is live again.'); rerender();
+  });
+  if (a === 'vk-device') { const f = document.querySelector('#vk-frame'); if (f) f.className = 'te-frame ' + key; return; }
   if (a === 'theme-activate') return withBusy(async () => {
     const inst = state.installs.find((x) => x.id === key); if (inst?.draftContent?.kind === 'studs' && !confirm('Make Studs live on your storefront? Your products, prices, links and checkout stay the same, and you can go back to your previous theme.')) return;
     await api('sfx_theme_install_set_active', { p_install_id: key });
