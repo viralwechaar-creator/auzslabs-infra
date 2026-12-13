@@ -270,3 +270,29 @@
 .thread{display:grid;gap:8px;margin:10px 0}.msg{border-radius:14px;padding:10px 12px;background:var(--fill)}.msg.me{background:var(--label);color:var(--bg);margin-left:28px}.msg.them{margin-right:28px}.msg b{font-size:12px;opacity:.7}.msg p{margin:2px 0 0;white-space:pre-wrap}
 .ai-steps{background:var(--fill2);border-radius:14px;padding:10px 12px;margin:8px 0}.ai-steps pre{margin:6px 0 0;white-space:pre-wrap;font:inherit;font-size:14px}
 .setup{display:grid;gap:12px;max-width:640px}.setup .card{position:relative;padding-left:64px}.step-n{position:absolute;left:16px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--label);color:var(--bg);display:grid;place-items:center;font-weight:800}
+
+/* Compact pass: smaller text and buttons everywhere, and no empty space on wide screens */
+.btn{font-size:13px!important;min-height:36px!important;padding:0 13px!important;border-radius:18px!important;gap:6px}
+.btn.sm{min-height:30px!important;padding:0 11px!important;font-size:12px!important}
+.btn svg{width:16px;height:16px}
+.page h3,.card h3{font-size:14.5px!important;margin:0 0 4px}
+.page p,.card p,.page .li,.field label{font-size:13px}
+.muted.small,.small,.hint{font-size:12px!important}
+.input,input.input,select.input,textarea.input{font-size:14px!important;min-height:38px!important;padding:0 12px!important;border-radius:12px!important}
+textarea.input{padding:8px 12px!important}
+.card.pad{padding:11px 13px!important;border-radius:14px!important}
+.link-box{font-size:12px;padding:8px 10px}
+.page{gap:12px!important}
+.setup{max-width:none!important}.setup .card{padding-left:54px!important}.step-n{width:30px;height:30px;left:14px;top:12px;font-size:13px}
+.rv-detail{max-width:none!important}
+.rv-text{font-size:14px}
+.chip{font-size:12px}
+.kpi .v,.kpi .n{font-size:20px!important}
+@media (min-width:1000px){
+  .page:not([data-p=inbox]){display:block!important;column-count:2;column-gap:14px;max-width:1500px!important}
+  .page:not([data-p=inbox])>*{break-inside:avoid;margin:0 0 12px;display:block}
+  .page:not([data-p=inbox])>.g1,.page:not([data-p=inbox])>.banner,.page:not([data-p=inbox])>.kpis,.page:not([data-p=inbox])>.tbl-wrap,.page:not([data-p=inbox])>.filters,.page:not([data-p=inbox])>.seg,.page:not([data-p=inbox])>.large-title,.page:not([data-p=inbox])>.page-sub,.page:not([data-p=inbox])>.tabs{column-span:all}
+  .page:not([data-p=inbox])>.card,.page:not([data-p=inbox])>.sec{width:100%}
+  .g1{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))!important;gap:12px}
+  .page[data-p=inbox]{max-width:none!important}
+}
