@@ -14,3 +14,8 @@ input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);backgroun
 .drafts{display:grid;gap:8px;margin-bottom:10px}.draft{text-align:left;border:1px solid var(--line);background:none;color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:15px;cursor:pointer}.draft.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .small{font-size:13px;color:var(--mute)}.ok{text-align:center;padding:20px 6px}.ok h1{margin-bottom:8px}
 details summary{cursor:pointer;font-weight:600;padding:6px 0}
+.chips{margin-top:2px}.pics{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.pic{position:relative;width:92px;height:92px;border-radius:14px;overflow:hidden;background:var(--fill)}.pic img{width:100%;height:100%;object-fit:cover;display:block}.pic button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--mute)}.check input{width:22px;height:22px;margin:2px 0 0;flex:none}
+.err{color:#c9423a;min-height:18px}.stars.ro{font-size:26px;color:var(--gold);justify-content:flex-start;letter-spacing:2px}.mine{white-space:pre-wrap;margin:8px 0}
+.thread{display:grid;gap:8px;margin-bottom:10px}.msg{border-radius:14px;padding:10px 12px;background:var(--fill)}.msg.me{background:var(--ink);color:var(--bg);margin-left:24px}.msg.them{margin-right:24px}.msg b{font-size:12px;opacity:.7}.msg p{margin:2px 0 0;white-space:pre-wrap}
+.drafts{margin-top:10px}

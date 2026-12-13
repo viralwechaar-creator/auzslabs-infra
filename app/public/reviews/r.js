@@ -1,59 +1,114 @@
 'use strict';
-/* AUZsReviews: the customer's own page (auzslab.in/r/<code>). Anyone can open it; the Google link is shown to everyone.
-   The AI only turns the customer's own taps into draft wording; the customer edits it and posts it from their own account. */
+/* AUZsReviews: the customer's own page (auzslab.in/r/<code>).
+   Stars, what it is about, their words (AI can suggest wording), photos, optional contact and "show it publicly" tick.
+   The feedback goes to the business's dashboard first. The Google link is shown to EVERY customer afterwards.
+   r.html?t=<token> is the customer's own page for one piece of feedback (the business's replies, their answers). */
 (function () {
   const CFG = window.CFG || {}; const sb = window.supabase.createClient(CFG.url, CFG.key);
-  const code = (new URLSearchParams(location.search).get('c') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const qs = new URLSearchParams(location.search);
+  const code = (qs.get('c') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const token = (qs.get('t') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const app = document.getElementById('app');
   const h = (tag, p, ...kids) => { const e = document.createElement(tag); for (const k in (p || {})) { const v = p[k]; if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } kids.flat(Infinity).forEach((c) => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
   const clear = (e) => { while (e.firstChild) e.removeChild(e.firstChild); return e; };
-  const POS = [['food', 'Food and drinks'], ['service', 'Service'], ['staff', 'Friendly staff'], ['place', 'The place'], ['price', 'Value for money'], ['speed', 'Speed'], ['cleanliness', 'Cleanliness'], ['quality', 'Quality']];
-  const NEG = [['food', 'Food and drinks'], ['service', 'Service'], ['staff', 'Staff behaviour'], ['place', 'The place'], ['price', 'Price'], ['speed', 'Waiting time'], ['cleanliness', 'Cleanliness'], ['quality', 'Quality']];
-  const S = { rating: 0, pts: new Set(), item: '', lang: 'en', drafts: [], pick: -1, info: null };
+  const ASP = [['staff', 'Staff'], ['infrastructure', 'Place and facilities'], ['service', 'Service'], ['food', 'Food, drinks or products'], ['price', 'Price'], ['cleanliness', 'Cleanliness'], ['speed', 'Waiting time'], ['other', 'Something else']];
+  const S = { rating: 0, aspects: new Set(), text: '', item: '', lang: 'en', drafts: [], photos: [], name: '', phone: '', email: '', consent: true, info: null, busy: false };
   const note = (t) => clear(app).append(h('div', { class: 'note' }, t));
+  const fileUrl = (p) => (/^https?:/.test(p) ? p : String(CFG.url || '').replace(/\/$/, '') + p);
   async function boot() {
+    if (token) return statusPage();
     if (!code) return note('This link is not active.');
     const { data, error } = await sb.rpc('public_rev_page', { p_code: code });
     if (error || !data || !data.ok) return note('This link is not active.');
     S.info = data; paint();
   }
+  const msgOf = (e) => (e && e.message) || 'Something went wrong. Please try again.';
   function paint() {
     const i = S.info, r = S.rating; clear(app);
-    app.append(h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' · ' + i.location : '')), h('h1', null, 'How was your visit?'));
-    const stars = h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', onclick: () => { S.rating = n; S.pts = new Set(); S.drafts = []; S.pick = -1; paint(); } }, '★')));
-    app.append(h('div', { class: 'card' }, stars));
+    app.append(h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' · ' + i.location : '')), h('h1', null, 'How was your experience?'));
+    app.append(h('div', { class: 'card' }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', onclick: () => { S.rating = n; S.drafts = []; paint(); } }, '★')))));
     if (!r) return;
-    const list = r >= 4 ? POS : NEG;
-    app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'What was good?' : r === 3 ? 'What could be better?' : 'What went wrong?'),
-      h('div', { class: 'chips' }, list.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.pts.has(k) ? ' on' : ''), onclick: () => { S.pts.has(k) ? S.pts.delete(k) : S.pts.add(k); paint(); } }, l))),
-      h('input', { placeholder: 'A dish or person you want to mention (optional)', maxlength: 60, value: S.item, oninput: (e) => { S.item = e.target.value; }, 'aria-label': 'Anything specific' }),
-      h('div', { class: 'chips', style: 'margin-top:12px' }, [['en', 'English'], ['hi', 'हिन्दी'], ['hinglish', 'Hinglish']].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.lang === k ? ' on' : ''), onclick: () => { S.lang = k; paint(); } }, l))),
-      h('button', { type: 'button', class: 'btn', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'Write different wording' : 'Help me put it in words')));
-    if (S.drafts.length) {
-      const ta = h('textarea', { id: 'txt', 'aria-label': 'Your review' }); ta.value = S.pick >= 0 ? S.drafts[S.pick] : '';
-      app.append(h('div', { class: 'card' }, h('h2', null, 'Pick a draft, then change it to say what you really felt'),
-        h('div', { class: 'drafts' }, S.drafts.map((d, n) => h('button', { type: 'button', class: 'draft' + (n === S.pick ? ' on' : ''), onclick: () => { S.pick = n; paint(); } }, d))), ta,
-        h('p', { class: 'small' }, 'These are only suggestions made from your own taps. Only post what is true.'),
-        h('button', { type: 'button', class: 'btn', onclick: () => toGoogle(ta.value) }, 'Copy and open Google')));
+    app.append(h('div', { class: 'card' }, h('h2', null, 'What is your feedback about?'), h('p', { class: 'small' }, 'Pick everything that applies.'),
+      h('div', { class: 'chips' }, ASP.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); paint(); } }, l)))));
+    const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'What did you like?' : 'Tell us what happened', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; } }); ta.value = S.text;
+    const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; paint(); } }, d))) : null;
+    app.append(h('div', { class: 'card' }, h('h2', null, 'Your thoughts'), ta,
+      h('input', { placeholder: 'A dish, product or person you want to mention (optional)', maxlength: 60, value: S.item, oninput: (e) => { S.item = e.target.value; }, 'aria-label': 'Anything specific' }),
+      h('div', { class: 'chips', style: 'margin-top:10px' }, [['en', 'English'], ['hi', 'हिन्दी'], ['hinglish', 'Hinglish']].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.lang === k ? ' on' : ''), onclick: () => { S.lang = k; paint(); } }, l))),
+      h('button', { type: 'button', class: 'btn ghost', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'Suggest different wording' : 'Help me put it in words'), drafts,
+      h('p', { class: 'small' }, 'Suggestions are made only from what you picked. Change them so they say what you really felt.')));
+    const pics = h('div', { class: 'pics' }, S.photos.map((p, n) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo ' + (n + 1) }), h('button', { type: 'button', 'aria-label': 'Remove photo', onclick: () => { S.photos.splice(n, 1); paint(); } }, '×'))));
+    const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, id: 'ph', onchange: addPhotos });
+    app.append(h('div', { class: 'card' }, h('h2', null, 'Add photos (optional)'), pics, file, S.photos.length < 3 ? h('button', { type: 'button', class: 'btn ghost', onclick: () => file.click() }, 'Add a photo') : h('p', { class: 'small' }, 'Up to 3 photos.'), h('p', { class: 'small', id: 'phmsg' })));
+    const f = (k, ph, type) => h('input', { type: type || 'text', placeholder: ph, value: S[k], maxlength: 120, oninput: (e) => { S[k] = e.target.value; }, 'aria-label': ph });
+    const consent = h('input', { type: 'checkbox', id: 'cn', onchange: (e) => { S.consent = e.target.checked; } }); consent.checked = S.consent;
+    const msg = h('p', { class: 'small err', role: 'alert' });
+    app.append(h('div', { class: 'card' }, h('h2', null, 'About you (optional)'), f('name', 'Your name'), f('phone', 'Phone, so the business can reach you', 'tel'), f('email', 'Email', 'email'),
+      h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show my review on ' + i.business + "'s review page once it has been checked. Only my first name and initial are shown.")),
+      h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg) }, 'Send my feedback'), msg));
+  }
+  async function addPhotos(ev) {
+    const files = [...ev.target.files].slice(0, 3 - S.photos.length); const m = document.getElementById('phmsg'); if (!files.length) return;
+    m.textContent = 'Adding…';
+    for (const f of files) {
+      try {
+        const blob = await shrink(f);
+        const r = await fetch(String(CFG.url).replace(/\/$/, '') + '/reviews/public/photo?c=' + encodeURIComponent(code), { method: 'POST', body: blob });
+        const d = await r.json().catch(() => ({})); const path = d.data ? d.data.path : d.path;
+        if (!r.ok || !path) throw new Error((d.error && (d.error.message || d.error)) || d.message || 'Could not add that photo.');
+        S.photos.push(path);
+      } catch (e) { m.textContent = msgOf(e); return; }
     }
-    app.append(h('div', { class: 'card' }, h('h2', null, 'Prefer to write it yourself?'), h('p', { class: 'small' }, 'You can go straight to Google and write whatever you like.'), i.googleUrl ? h('a', { class: 'btn ghost', href: i.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google reviews') : h('p', { class: 'small' }, 'This business has not added its Google link yet.')));
-    const nm = h('input', { placeholder: 'Your name (optional)', maxlength: 80, 'aria-label': 'Your name' }), tx = h('textarea', { placeholder: 'Anything you want to tell us privately', 'aria-label': 'Private note' });
-    const msg = h('p', { class: 'small', role: 'status' });
-    app.append(h('details', { class: 'card' }, h('summary', null, 'Tell the business privately as well'), h('p', { class: 'small' }, 'This goes only to the business. It does not replace or hide your public review.'), nm, tx,
-      h('button', { type: 'button', class: 'btn ghost', onclick: async (e) => { e.currentTarget.disabled = true; const { error } = await sb.rpc('public_rev_private', { p_code: code, p: { rating: S.rating, name: nm.value, text: tx.value } }); e.currentTarget.disabled = false; if (error) { msg.textContent = error.message; return; } clear(app).append(h('div', { class: 'ok' }, h('h1', null, 'Thank you'), h('p', { class: 'small' }, 'Your note has reached ' + i.business + '.'))); } }, 'Send privately'), msg));
+    paint();
+  }
+  function shrink(file) {
+    return new Promise((ok, no) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => { const s = Math.min(1, 1400 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob((b) => (b ? ok(b) : no(new Error('Could not read that photo.'))), 'image/jpeg', 0.8); };
+      img.onerror = () => { URL.revokeObjectURL(u); no(new Error('That does not look like a photo.')); }; img.src = u;
+    });
   }
   async function makeDrafts() {
     const b = document.getElementById('mk'); b.disabled = true; b.textContent = 'Writing…';
-    const { data, error } = await sb.reviews.publicDraft(code, { rating: S.rating, good: [...S.pts], item: S.item, lang: S.lang });
+    const { data, error } = await sb.reviews.publicDraft(code, { rating: S.rating, aspects: [...S.aspects], good: [...S.aspects].filter((x) => x !== 'other'), item: S.item, lang: S.lang });
     if (error || !data || !data.drafts) { b.disabled = false; b.textContent = 'Try again'; return; }
-    S.drafts = data.drafts; S.pick = 0; paint(); document.getElementById('txt') && document.getElementById('txt').scrollIntoView({ block: 'center' });
+    S.drafts = data.drafts; paint();
   }
-  async function toGoogle(text) {
-    try { await navigator.clipboard.writeText(text); } catch { const t = document.getElementById('txt'); if (t) { t.select(); } }
-    sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' });
-    const u = S.info.googleUrl; if (!u) { alert('Your text is copied. This business has not added its Google link yet.'); return; }
-    sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' });
-    setTimeout(() => { location.href = u; }, 200);
+  async function submit(msg) {
+    if (S.busy) return; const b = document.getElementById('go'); msg.textContent = '';
+    S.busy = true; b.disabled = true; b.textContent = 'Sending…';
+    const { data, error } = await sb.rpc('public_rev_submit', { p_code: code, p: { rating: S.rating, aspects: [...S.aspects], text: S.text, name: S.name, phone: S.phone, email: S.email, consent: S.consent, photos: S.photos } });
+    S.busy = false;
+    if (error || !data || !data.ok) { b.disabled = false; b.textContent = 'Send my feedback'; msg.textContent = msgOf(error); return; }
+    try { localStorage.setItem('rev.t.' + data.token, '1'); } catch { /* private mode */ }
+    if (data.negative && data.autoFollowup) fetch(String(CFG.url).replace(/\/$/, '') + '/reviews/public/followup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: data.token }) }).catch(() => {});
+    done(data);
+  }
+  function done(d) {
+    const i = S.info, own = location.origin + location.pathname + '?t=' + d.token;
+    clear(app).append(h('div', { class: 'ok' }, h('h1', null, 'Thank you'), h('p', null, 'Your feedback has reached ' + i.business + '.' + (d.negative ? ' We are sorry it was not a good experience. The team will look into it.' : ''))));
+    if (d.negative) app.append(h('div', { class: 'card' }, h('h2', null, 'Follow what happens'), h('p', { class: 'small' }, 'Keep this link. You can read the business\'s reply and answer questions there.'), h('a', { class: 'btn', href: own }, 'Open my feedback page')));
+    else app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, 'You can follow your feedback here:'), h('a', { class: 'btn ghost', href: own }, 'Open my feedback page')));
+    if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, 'Share it on Google too'), h('p', { class: 'small' }, 'If you would like, you can post your review on Google as well. It is your choice and does not change anything above.'),
+      S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy my text') : null,
+      h('a', { class: 'btn', href: d.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google reviews')));
+  }
+  // ---- the customer's own page for one piece of feedback ----
+  async function statusPage() {
+    const { data, error } = await sb.rpc('public_rev_thread', { p_token: token });
+    if (error || !data || !data.ok) return note('This link is not active.');
+    clear(app).append(h('div', { class: 'biz' }, data.business), h('h1', null, 'Your feedback'));
+    app.append(h('div', { class: 'card' }, h('div', { class: 'stars ro' }, '★'.repeat(data.rating) + '☆'.repeat(5 - data.rating)), data.text ? h('p', { class: 'mine' }, data.text) : null,
+      (data.photos || []).length ? h('div', { class: 'pics' }, data.photos.map((p) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo' })))) : null,
+      h('p', { class: 'small' }, data.resolution === 'resolved' ? 'The business has marked this as resolved.' : data.resolution === 'open' ? 'The business is looking into this.' : 'Thank you for your feedback.')));
+    const thread = h('div', { class: 'thread' }, (data.messages || []).map((m) => h('div', { class: 'msg ' + (m.from === 'customer' ? 'me' : 'them') }, h('b', null, m.from === 'customer' ? 'You' : data.business), h('p', null, m.body))));
+    const box = h('textarea', { placeholder: 'Write a message to the business', 'aria-label': 'Your message' }); const m = h('p', { class: 'small err', role: 'alert' });
+    app.append(h('div', { class: 'card' }, h('h2', null, 'Messages'), (data.messages || []).length ? thread : h('p', { class: 'small' }, 'No messages yet.'), box,
+      h('button', { type: 'button', class: 'btn', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const { error: er } = await sb.rpc('public_rev_reply', { p_token: token, p_body: box.value }); b.disabled = false; if (er) { m.textContent = msgOf(er); return; } statusPage(); } }, 'Send'), m));
+    if (data.publishState === 'scheduled' || data.publishState === 'live')
+      app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, data.publishState === 'live' ? 'Your review is shown on the business\'s review page.' : 'Your review will be shown on the business\'s review page after it has been checked.'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: async () => { await sb.rpc('public_rev_withdraw', { p_token: token }); statusPage(); } }, 'Do not show my review publicly')));
+    if (data.googleUrl) app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: data.googleUrl, target: '_blank', rel: 'noopener' }, 'Open Google reviews')));
   }
   boot();
 })();

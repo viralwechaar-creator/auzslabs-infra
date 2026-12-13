@@ -37,7 +37,7 @@
     ['auzsstyle', /^\/style\.html$|^\/style\//], ['auzsmob', /^\/mob\.html$|^\/mob\//], ['auzspay', /^\/payroll\.html$|^\/payroll\//],
     ['auzsledger', /^\/accounts\.html$/], ['auzsscan', /^\/scan\.html$/], ['auzsfinance', /^\/finance\.html$|^\/finance\//], ['auzsshop', /^\/storefront\.html$|^\/storefront\//],
     ['auzsdance', /^\/dance(-public)?\.html$|^\/dance\//],
-    ['auzsreviews', /^\/(reviews|r)\.html$|^\/reviews\//],
+    ['auzsreviews', /^\/(reviews|r|rw)\.html$|^\/reviews\//],
     ['app', /^\/(start|my)\.html$/],
   ];
   function appUrlFor(hostname, protocol, page, sess) {
@@ -449,6 +449,7 @@
     // AUZsReviews AI steps (analyse reviews, draft a reply) and the customer page's own draft helper: the AI key stays on the server.
     const reviews = {
       async analyse(ids) { return request('/reviews/ai/analyse', { method: 'POST', body: { ids }, auth: true }); },
+      async resolve(id) { return request('/reviews/ai/resolve', { method: 'POST', body: { id }, auth: true }); },
       async reply(id, hint) { return request('/reviews/ai/reply', { method: 'POST', body: { id, hint }, auth: true }); },
       async publicDraft(code, taps) { return request('/reviews/public/draft', { method: 'POST', body: { code, taps }, auth: false }); },
     };
