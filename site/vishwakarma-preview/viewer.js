@@ -279,8 +279,8 @@ async function init(figure) {
     const mobile = screenWidth<=760;
     const arrival = T.MathUtils.smoothstep(progress,0,.25);
     const detail = T.MathUtils.smoothstep(progress,.61,.78)*(1-T.MathUtils.smoothstep(progress,.79,.96));
-    const zoom = (mobile ? .63 : .83)+arrival*(mobile ? .19 : .25)-target*(mobile ? .16 : .15)+.10*detail;
-    const offset = reduce.matches ? 0 : (mobile ? .12 : .22)*(1-arrival);
+    const zoom = mobile ? .88+arrival*.5-amount*.5+.1*detail : .83+arrival*.25-target*.15+.10*detail;
+    const offset = reduce.matches ? 0 : (mobile ? 0 : .22)*(1-arrival);
     detailZoom = reduce.matches?zoom:T.MathUtils.lerp(detailZoom,zoom,.08);
     horizontalOffset = reduce.matches?offset:T.MathUtils.lerp(horizontalOffset,offset,.075);
     camera.zoom=detailZoom;
