@@ -877,3 +877,20 @@ body:has(.public-top) .page-hero p:not(.kicker){font-size:clamp(.9rem,1.15vw,1re
 .home .tour-inner .part-info:not(.has-part){transform:translateY(10px)}
 .tour-progress,.die-progress{transition:none}
 @media(prefers-reduced-motion:reduce){.stage-detail,.scene-word,.part-info{transition:none!important}}
+
+/* ---- touch feel, hints, smooth progress ---- */
+.tour-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;pointer-events:none;background:#253336;color:#fff;font-size:.74rem;padding:.38rem .8rem;border-radius:99px;opacity:.92;white-space:nowrap;transition:opacity .45s ease,transform .45s ease;animation:hintFloat 1.8s ease-in-out infinite}
+.tour-hint.drag{bottom:auto;top:12px;background:#ffffffd9;color:#253336;border:1px solid #9da9ac;animation:none}
+.tour-hint.gone{opacity:0;transform:translate(-50%,8px)}
+@keyframes hintFloat{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-6px)}}
+.tour-stages button,.die-steps button,.viewer-tools button,.viewer-tools select{-webkit-tap-highlight-color:transparent;transition:background-color .25s ease,color .25s ease,border-color .25s ease,transform .18s cubic-bezier(.2,.7,.2,1),box-shadow .25s ease}
+.tour-stages button:active,.die-steps button:active,.viewer-tools button:active{transform:scale(.94)}
+.tour-stages button[aria-current],.die-tour.is-ready .die-steps button[aria-current]{box-shadow:0 4px 12px #25333640}
+.tour-progress,.die-progress{appearance:none;-webkit-appearance:none;border:0;border-radius:99px;overflow:hidden;background:#cdd5d6;height:4px}
+.tour-progress::-webkit-progress-bar,.die-progress::-webkit-progress-bar{background:#cdd5d6}
+.tour-progress::-webkit-progress-value{background:#52686e;border-radius:99px}
+.die-progress::-webkit-progress-value{background:#c4552f;border-radius:99px}
+.tour-progress::-moz-progress-bar{background:#52686e}.die-progress::-moz-progress-bar{background:#c4552f}
+@media(max-width:760px){.tour-progress{display:block!important;margin-top:.2rem}.tour-stages{scroll-behavior:smooth}}
+.viewer canvas,.die-visual canvas{overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){.tour-hint{animation:none}}

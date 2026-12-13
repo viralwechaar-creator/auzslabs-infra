@@ -5,6 +5,22 @@ import {OrbitControls} from './vendor/three/controls/OrbitControls.js';
 import {GLTFLoader} from './vendor/three/loaders/GLTFLoader.js';
 import { buildPump,pumpParts } from './pump.js';
 
+function follow(current, target, dt) {
+  const diff = target - current;
+  if (Math.abs(diff) < .0002) return target;
+  const step = diff * (1 - Math.exp(-dt * 7));
+  const cap = 1.5 * dt;
+  return current + Math.max(-cap, Math.min(cap, step));
+}
+function addHint(host, text, cls) {
+  const hint = document.createElement('div');
+  hint.className = 'tour-hint ' + (cls || '');
+  hint.setAttribute('aria-hidden', 'true');
+  hint.textContent = text;
+  host.appendChild(hint);
+  return () => { hint.classList.add('gone'); setTimeout(() => hint.remove(), 500); };
+}
+
 function swapContent(el, update, reducedMotion) {
   if (!el) { update(); return; }
   if (reducedMotion) { update(); return; }
@@ -141,7 +157,7 @@ async function init(figure) {
   let selected = null;
   let target = 0;
   let amount = 0;
-  let progress = 0;
+  let progress = 0, rawProgress = 0, lastTime = 0, snapped = false;
   let stage = -1;
   let manualAmount = null;
   let manualAt = 0;
@@ -272,11 +288,38 @@ async function init(figure) {
   const followsScroll = ()=>!reduce.matches && !shortViewport.matches;
   const navigation = tour && stageNavigation(tour,sticky,stagePoints,followsScroll,value=>{
     manualAmount=null;
-    if (!followsScroll()) progress=value;
+    if (!followsScroll()) rawProgress=value;
   });
   stageButtons.forEach((button,index)=>button.addEventListener('click',()=>navigation.jump(index)));
+  let hideScrollHint = tour && !reduce.matches ? addHint(sticky,'Scroll to explore','scroll') : null;
+  if (tour) {
+    const touches = new Map();
+    let pinchStart = 0;
+    area.addEventListener('pointerdown',event=>{
+      if (event.pointerType!=='touch') return;
+      touches.set(event.pointerId,[event.clientX,event.clientY]);
+      if (touches.size===2) { const [a,b]=[...touches.values()]; pinchStart=Math.hypot(a[0]-b[0],a[1]-b[1]); }
+    });
+    area.addEventListener('pointermove',event=>{
+      if (!touches.has(event.pointerId)) return;
+      touches.set(event.pointerId,[event.clientX,event.clientY]);
+      if (touches.size===2 && pinchStart>0) {
+        const [a,b]=[...touches.values()];
+        const now = Math.hypot(a[0]-b[0],a[1]-b[1]);
+        zoomBy(pinchStart/now); pinchStart=now;
+      }
+    });
+    const lift = event=>{touches.delete(event.pointerId);pinchStart=0;};
+    area.addEventListener('pointerup',lift); area.addEventListener('pointercancel',lift);
+  }
   function updateTour() {
-    if (followsScroll()) progress = navigation.measure().progress;
+    if (followsScroll()) rawProgress = navigation.measure().progress;
+    const now = performance.now();
+    const dt = Math.min(.05,Math.max(.001,(now-(lastTime||now-16))/1000));
+    lastTime = now;
+    if (reduce.matches || !snapped) { progress = rawProgress; snapped = true; }
+    else progress = follow(progress,rawProgress,dt);
+    if (hideScrollHint && progress>.03) { hideScrollHint(); hideScrollHint=null; }
     if (manualAmount!==null && Math.abs(progress-manualAt)>.018) manualAmount=null;
     target = parts.length>1 ? manualAmount ?? T.MathUtils.smoothstep(progress,.28,.54)*(1-T.MathUtils.smoothstep(progress,.80,1)) : 0;
     const current = progress<.12?0:progress<.39?1:progress<.66?2:progress<.88?3:4;
