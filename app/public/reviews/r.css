@@ -44,3 +44,6 @@ textarea,input{border-radius:16px;background:var(--bg);border-color:transparent}
 .btn{min-height:54px;font-size:16px}
 .ok{padding:34px 6px 14px}.tick{width:76px;height:76px;margin:0 auto 14px;display:block}.tick circle{fill:var(--ink)}.tick path{fill:none;stroke:var(--bg);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:44;stroke-dashoffset:44;animation:draw .5s .25s ease forwards}.ok h1{font-size:30px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.tick path{stroke-dashoffset:0}}
+
+.bar .link{display:block;width:100%;max-width:488px;margin:6px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:14px;padding:8px;cursor:pointer;text-decoration:underline}
+.hint{text-align:center}.hint p{margin:4px 0 0}
