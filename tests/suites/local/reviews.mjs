@@ -161,6 +161,19 @@ export default async function run({ browser, stack }) {
     await q("update tenant_settings set enabled_features = '{}' where tenant_id=$1", [tid]);
   }, 'critical');
 
+  await s.check('The shared demo business has AUZsReviews with sample reviews, and its demo review link works', async () => {
+    const dt = (await q("select id from tenants where slug='demo'"))[0];
+    assert(dt, 'no demo tenant');
+    await q("update auth_users set password_hash=(select password_hash from auth_users where email=$1) where email='demo@auzslab.in'", [USERS.revOwner]);
+    const dtok = (await (await fetch(stack.apiBase + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'demo@auzslab.in', password: PASSWORD }) })).json()); const demo = (dtok.data || dtok).access_token;
+    const c = await ok(demo, 'rev_context', {});
+    assert(c.locations[0].code === 'demo0001' && c.settings.businessName === 'AUZslab Demo Cafe', JSON.stringify(c.locations));
+    const rows = await ok(demo, 'rev_list', { p: { status: 'all', limit: 50 } });
+    assert(rows.length === 10 && rows.some((r) => r.safety) && rows.some((r) => r.status === 'replied'), 'sample reviews wrong: ' + rows.length);
+    assert((await ok(null, 'public_rev_page', { p_code: 'demo0001' })).ok, 'demo link closed');
+    assert((await ok(demo, 'rev_task_list', {})).length === 2, 'demo tasks missing');
+  });
+
   // ---------- in a real browser ----------
   const ctx2 = await newCtx(browser, stack, { w: 1280, h: 900 }); const page = await ctx2.newPage(); const errs = watch(page);
   await s.check('The app opens: overview, reviews, detail with a reply draft, get reviews, settings', async () => {
