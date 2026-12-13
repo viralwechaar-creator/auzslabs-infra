@@ -54,6 +54,8 @@ export async function startStack({ apiPort, webPort, log = () => {} } = {}) {
       let text = 'ok';
       if (/label customer reviews/.test(sys)) text = JSON.stringify({ sentiment: /slow|wait/i.test(user) ? 'mixed' : 'positive', topics: ['food', 'wait'], urgency: /food poison/i.test(user) ? 'high' : 'low', safety: /food poison/i.test(user), summary: 'AI summary', language: 'en' });
       else if (/write replies to customer reviews/.test(sys)) text = 'AI reply: thank you for your feedback.';
+      else if (/first reply to an unhappy customer/.test(sys)) text = 'AI follow-up: sorry about this. What happened?';
+      else if (/resolve an unhappy customer/.test(sys)) text = JSON.stringify({ steps: ['Call the customer', 'Fix the cause'], message: 'AI suggested message to the customer.' });
       else if (/put their own experience/.test(sys)) text = JSON.stringify(['AI draft one', 'AI draft two', 'AI draft three']);
       rs.writeHead(200, { 'content-type': 'application/json' }); rs.end(JSON.stringify({ content: [{ type: 'text', text }] }));
     });

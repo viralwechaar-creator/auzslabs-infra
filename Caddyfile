@@ -190,7 +190,7 @@
     }
     @a_reviews host auzsreviews.{$DOMAIN}
     handle @a_reviews {
-        import one_app /reviews.html /reviews.html /r.html /reviews/*
+        import one_app /reviews.html /reviews.html /r.html /rw.html /reviews/*
     }
     # the AUZslab storefront platform's owner hub (catalog, collections, orders, theme, domains) -- a new,
     # separate product from AUZsStyle/Ledger/Salon (db/372). The public storefront it builds is NOT here:

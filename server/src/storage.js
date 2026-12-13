@@ -178,6 +178,20 @@ export async function saveSiteUpload({ tenantId, uid, prefix, buffer }) {
   return { path: publicPath };
 }
 
+// AUZsReviews: a customer's photo for their feedback. Public (the review link is the credential), so it is checked by magic bytes,
+// shrunk, and filed under the business's own folder; the path is what public_rev_submit accepts.
+export async function saveReviewPhoto({ tenantId, buffer }) {
+  if (!looksLikeImage(buffer)) { const err = new Error('That does not look like a photo (jpeg, png or webp).'); err.status = 400; throw err; }
+  const filename = `${Date.now()}-${crypto.randomBytes(5).toString('hex')}.jpg`;
+  const dir = path.join(UPLOAD_ROOT, 'reviews', safeSegment(tenantId));
+  await fs.mkdir(dir, { recursive: true });
+  let out = await squeezeImage(buffer);
+  try { const sharp = (await import('sharp')).default; out = await sharp(out).rotate().resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer(); } catch { /* keep as is */ }
+  await fs.writeFile(path.join(dir, filename), out);
+  makeThumbs(path.join(dir, filename));
+  return { path: `/uploads/reviews/${safeSegment(tenantId)}/${filename}` };
+}
+
 // A .glb (binary glTF) file starts with the 4-byte ASCII magic "glTF" followed by a uint32 version -- checked
 // by magic bytes, never the (client-supplied, untrustworthy) filename or content-type, same discipline as
 // looksLikeImage() above. Deliberately only .glb (a single self-contained binary file): a multi-file .gltf +

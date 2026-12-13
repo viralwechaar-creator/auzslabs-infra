@@ -27,7 +27,7 @@ const APP_PAGES = [
   ['auzsfinance', /^\/(finance\.html|finance\/)/],
   ['auzsshop', /^\/(storefront\.html|storefront\/)/],
   ['auzsdance', /^\/(dance(-public)?\.html|dance\/)/],
-  ['auzsreviews', /^\/(reviews|r)\.html|^\/reviews\//],
+  ['auzsreviews', /^\/(reviews|r|rw)\.html|^\/reviews\//],
   ['app', /^\/(start\.html|my\.html)/],
 ];
 // files a shop's own website / bill pages use: never an app page, whatever folder they live in

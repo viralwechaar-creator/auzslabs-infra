@@ -27,6 +27,7 @@ page('dashboard', {
     const range = +(sessionStorage.getItem('rev.days') || 30);
     v.header({ title: 'Overview', actions: [can('rev_data') ? { label: 'Add review', icon: 'plus', primary: true, run: () => addReviewSheet(() => v.refresh()) } : null] });
     const d = await api('rev_dashboard', { p: { days: range } });
+    const fc = await api('rev_feedback_counts').catch(() => ({}));
     const root = v.root;
     const tabs = seg([['30', '30 days'], ['90', '90 days'], ['365', 'Year']], String(range), (x) => { sessionStorage.setItem('rev.days', x); v.refresh(); }, { label: 'Period' });
     const delta = d.avg != null && d.avgPrev != null ? r2(d.avg - d.avgPrev) : null;
@@ -40,6 +41,8 @@ page('dashboard', {
       root.append(banner('', 'spark', h('div', null, d.unanalysed + ' review' + (d.unanalysed === 1 ? '' : 's') + ' not analysed yet. '),
         h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; const all = await api('rev_list', { p: { limit: 300 } }); await analysePending(all.filter((x) => !x.analysedAt && x.text).map((x) => x.id)); toast('Done'); v.refresh(); } }, 'Analyse now')));
     }
+    if (fc.resolve) root.append(banner('red', 'alert', h('div', null, fc.resolve + ' unhappy customer' + (fc.resolve === 1 ? '' : 's') + ' to resolve. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=resolve') }, 'Open')));
+    if (fc.scheduled) root.append(banner('', 'clock', h('div', null, fc.scheduled + ' review' + (fc.scheduled === 1 ? '' : 's') + ' going live on your review page soon. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=scheduled') }, 'See')));
     root.append(figStrip([
       { label: 'Average rating', value: d.avg != null ? d.avg + ' / 5' : '-', hint: delta ? (delta > 0 ? '+' : '') + delta + ' vs the period before' : null },
       { label: 'Reviews', value: d.total },

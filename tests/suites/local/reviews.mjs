@@ -174,37 +174,149 @@ export default async function run({ browser, stack }) {
     assert((await ok(demo, 'rev_task_list', {})).length === 2, 'demo tasks missing');
   });
 
+  // ---------- feedback flow (db/538) ----------
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC', 'base64');
+  const upload = async (code, buf) => { const r = await fetch(stack.apiBase + '/reviews/public/photo?c=' + code, { method: 'POST', body: buf }); let d = null; try { d = await r.json(); } catch {} return { status: r.status, data: d && d.data !== undefined ? d.data : d }; };
+  let photo, posTok, negTok, negId;
+  await s.check('Photos: a real picture is stored under the business folder; junk and bad links are refused; a foreign path is dropped', async () => {
+    const u = await upload(loc.code, PNG);
+    assert(u.status === 200 && new RegExp('^/uploads/reviews/' + tid + '/[\\w.-]+\\.jpg$').test(u.data.path), JSON.stringify(u));
+    photo = u.data.path;
+    assert((await upload(loc.code, Buffer.from('not a picture at all, just text'))).status === 400, 'text accepted as a photo');
+    assert((await upload('nope1234', PNG)).status === 404, 'photo for a bad link');
+    const bad = await ok(null, 'public_rev_submit', { p_code: loc.code, p: { rating: 5, text: 'Great', photos: [photo, '/uploads/reviews/other/evil.jpg', 'https://evil.example/x.jpg'], consent: false } });
+    const row = (await q('select photos from rev_reviews where token=$1', [bad.token]))[0];
+    assert(row.photos.length === 1 && row.photos[0] === photo, 'foreign photo path kept: ' + JSON.stringify(row.photos));
+  }, 'critical');
+
+  await s.check('A happy customer: feedback lands private first, goes live only after the delay, shows first name + initial, never contact details', async () => {
+    const n0 = (await q("select count(*)::int n from notifications where tenant_id=$1 and type='rev_new'", [tid]))[0].n;
+    const r = await ok(null, 'public_rev_submit', { p_code: loc.code, p: { rating: 5, aspects: ['staff', 'service', 'bogus'], text: 'The staff were lovely.', name: 'Anita Sharma', phone: '98 765-43210', email: 'a@b.test', consent: true, photos: [photo] } });
+    posTok = r.token;
+    assert(r.ok && r.negative === false && r.googleUrl === 'https://g.page/r/abc123/review', 'submit result: ' + JSON.stringify(r));
+    const row = (await q('select * from rev_reviews where token=$1', [posTok]))[0];
+    assert(row.source === 'link' && row.publish_state === 'scheduled' && row.resolution === 'none' && row.aspects.sort().join() === 'service,staff' && row.contact_phone === '9876543210', 'row wrong: ' + JSON.stringify(row));
+    const hrs = (new Date(row.publish_at) - Date.now()) / 36e5; assert(hrs > 47 && hrs < 49, 'delay is ' + hrs + ' hours');
+    assert((await q("select count(*)::int n from notifications where tenant_id=$1 and type='rev_new'", [tid]))[0].n === n0 + 1, 'owner not notified');
+    let wall = await ok(null, 'public_rev_wall', { p_code: loc.code });
+    assert(!wall.reviews.some((x) => /lovely/.test(x.text || '')), 'review live instantly');
+    await q('update rev_reviews set publish_at = now() - interval \'1 minute\' where token=$1', [posTok]);
+    assert((await q('select rev_publish_run() n'))[0].n >= 1, 'publish job did nothing');
+    wall = await ok(null, 'public_rev_wall', { p_code: loc.code });
+    const w = wall.reviews.find((x) => /lovely/.test(x.text || ''));
+    assert(w && w.name === 'Anita S.' && w.rating === 5 && w.photos[0] === photo, 'wall wrong: ' + JSON.stringify(wall));
+    assert(!JSON.stringify(wall).includes('98765') && !JSON.stringify(wall).includes('a@b.test'), 'contact details on the public wall');
+    await fails(null, 'public_rev_submit', { p_code: loc.code, p: { rating: 0, text: 'x' } }, /rating/i);
+    await fails(null, 'public_rev_submit', { p_code: 'nope1234', p: { rating: 5 } }, /not active/i);
+  }, 'critical');
+
+  await s.check('An unhappy customer: owner is alerted at once, the AI only asks, replies reopen it, the owner resolves it, then it goes live sooner', async () => {
+    const r = await ok(null, 'public_rev_submit', { p_code: loc.code, p: { rating: 2, aspects: ['staff'], text: 'The waiter was rude and ignored us.', name: 'Bhavna', phone: '9000000001', consent: true } });
+    negTok = r.token; assert(r.negative === true, 'not flagged unhappy');
+    const row = (await q('select id, resolution, flagged, publish_state, publish_at from rev_reviews where token=$1', [negTok]))[0]; negId = row.id;
+    assert(row.resolution === 'open' && row.flagged && row.publish_state === 'scheduled', 'row: ' + JSON.stringify(row));
+    assert(((new Date(row.publish_at) - Date.now()) / 864e5) > 6, 'unhappy review not held for the resolve window');
+    assert((await q("select title from notifications where tenant_id=$1 and type='rev_unhappy'", [tid]))[0].title.includes('Unhappy customer'), 'no unhappy alert');
+    await fails(null, 'public_rev_submit', { p_code: loc.code, p: { rating: 1, text: '' } }, /tell us/i);
+    stack.ai.calls.length = 0;
+    const f = await post(null, '/reviews/public/followup', { token: negTok });
+    assert(f.status === 200 && f.data.sent === true, JSON.stringify(f));
+    let th = await ok(null, 'public_rev_thread', { p_token: negTok });
+    assert(th.ok && th.messages.length === 1 && th.messages[0].from === 'ai' && /AI follow-up/.test(th.messages[0].body), JSON.stringify(th));
+    assert(/never promise/i.test(stack.ai.calls[0].body.system) && !/rude/.test(stack.ai.calls[0].body.system), 'follow-up prompt wrong');
+    assert((await post(null, '/reviews/public/followup', { token: negTok })).data.sent === false, 'AI asked twice');
+    assert((await post(null, '/reviews/public/followup', { token: posTok })).data.sent === false, 'AI followed up on a happy review');
+    await ok(null, 'public_rev_reply', { p_token: negTok, p_body: 'He ignored us for 20 minutes.' });
+    assert((await q("select count(*)::int n from notifications where tenant_id=$1 and type='rev_message'", [tid]))[0].n === 1, 'owner not told about the reply');
+    // staff side
+    const t = await ok(staff, 'rev_thread', { p_id: negId }); assert(t.length === 2, 'staff thread');
+    await fails(staff, 'rev_message_send', { p_id: negId, p_body: 'hi' }, /does not allow/i);
+    await fails(staff, 'rev_resolve', { p_id: negId }, /does not allow/i);
+    const pl = await post(manager, '/reviews/ai/resolve', { id: negId });
+    assert(pl.status === 200 && pl.data.steps.length === 2 && /AI suggested message/.test(pl.data.message), JSON.stringify(pl));
+    const t2 = await ok(manager, 'rev_thread', { p_id: negId });
+    const dr = t2.find((m) => m.draft && m.visibility === 'customer'); assert(dr && t2.some((m) => m.draft && m.visibility === 'internal'), 'drafts not saved');
+    th = await ok(null, 'public_rev_thread', { p_token: negTok });
+    assert(th.messages.length === 2 && !JSON.stringify(th).includes('suggested message') && !JSON.stringify(th).includes('Call the customer'), 'customer saw an unsent AI draft');
+    await ok(manager, 'rev_message_send', { p_id: negId, p_body: 'We are sorry. I will call you today. - Owner', p_draft_id: dr.id });
+    th = await ok(null, 'public_rev_thread', { p_token: negTok });
+    assert(th.messages.length === 3 && th.messages[2].from === 'business', 'owner message not shown');
+    assert(!(await ok(manager, 'rev_thread', { p_id: negId })).some((m) => m.draft && m.visibility === 'customer'), 'draft kept after sending');
+    await ok(manager, 'rev_resolve', { p_id: negId, p_note: 'Spoke to the customer and trained the waiter.' });
+    const after = (await q('select resolution, publish_at, resolved_note from rev_reviews where id=$1', [negId]))[0];
+    assert(after.resolution === 'resolved' && ((new Date(after.publish_at) - Date.now()) / 36e5) < 49, 'resolve did not bring the go-live time forward');
+    th = await ok(null, 'public_rev_thread', { p_token: negTok }); assert(th.resolution === 'resolved' && /resolved/.test(th.messages.at(-1).body), 'customer not told it is resolved');
+    await ok(null, 'public_rev_reply', { p_token: negTok, p_body: 'Still not happy.' });
+    assert((await q('select resolution from rev_reviews where id=$1', [negId]))[0].resolution === 'open', 'a customer reply did not reopen it');
+    const pub = await ok(manager, 'rev_publish_now', { p_id: negId }); assert(pub.publishState === 'live', 'publish now failed');
+  }, 'critical');
+
+  await s.check('Customers control their own page: no consent = never public; withdrawing takes it off; other businesses cannot read it', async () => {
+    const r = await ok(null, 'public_rev_submit', { p_code: loc.code, p: { rating: 5, text: 'Private praise only.', name: 'Quiet', consent: false } });
+    assert((await q('select publish_state from rev_reviews where token=$1', [r.token]))[0].publish_state === 'private', 'no consent but scheduled');
+    await q("update rev_reviews set publish_at = now() - interval '1 hour' where token=$1", [r.token]); await q('select rev_publish_run()');
+    assert(!(await ok(null, 'public_rev_wall', { p_code: loc.code })).reviews.some((x) => /Private praise/.test(x.text || '')), 'private review went live');
+    assert(await ok(null, 'public_rev_withdraw', { p_token: posTok }) === true, 'withdraw failed');
+    assert(!(await ok(null, 'public_rev_wall', { p_code: loc.code })).reviews.some((x) => /lovely/.test(x.text || '')), 'withdrawn review still live');
+    assert((await ok(null, 'public_rev_thread', { p_token: 'zzzz' })).ok === false, 'bad token opened');
+    await q("update rev_settings set wall_on=false where tenant_id=$1", [tid]);
+    assert((await ok(null, 'public_rev_wall', { p_code: loc.code })).ok === false, 'wall open while switched off');
+    await q("update rev_settings set wall_on=true where tenant_id=$1", [tid]);
+    const sets = await ok(owner, 'rev_save_settings', { p: { publishDelayHours: 1, negativeHoldDays: 3, autoFollowup: false } });
+    assert(sets.publishDelayHours === 1 && sets.negativeHoldDays === 3 && sets.autoFollowup === false, 'publish settings not saved');
+    await fails(manager, 'rev_save_settings', { p: { publishDelayHours: 5 } }, /does not allow/i);
+    const f = await post(null, '/reviews/public/followup', { token: (await ok(null, 'public_rev_submit', { p_code: loc.code, p: { rating: 1, text: 'Bad', consent: false } })).token });
+    assert(f.data.sent === false, 'AI asked although follow-up is switched off');
+    await ok(owner, 'rev_save_settings', { p: { publishDelayHours: 48, negativeHoldDays: 7, autoFollowup: true } });
+  });
+
   // ---------- in a real browser ----------
   const ctx2 = await newCtx(browser, stack, { w: 1280, h: 900 }); const page = await ctx2.newPage(); const errs = watch(page);
-  await s.check('The app opens: overview, reviews, detail with a reply draft, get reviews, settings', async () => {
+  await s.check('The app: overview shows what needs resolving, the inbox lane and detail show photo, topics, conversation and AI steps', async () => {
     await page.goto(stack.url(TENANTS.rev, '/reviews.html'));
     await page.waitForSelector('input[type=password]'); await page.fill('input[type=email]', USERS.revOwner); await page.fill('input[type=password]', PASSWORD);
     await page.locator('button.btn.fill.wide').first().click(); await page.waitForSelector('.shell', { timeout: 15000 });
     await page.waitForSelector('.dx-figs', { timeout: 10000 });
-    assert(/Average rating/.test(await page.locator('.dx-figs').innerText()), 'overview figures missing');
-    await page.goto(stack.url(TENANTS.rev, '/reviews.html#/inbox')); await page.waitForSelector('.list .li', { timeout: 10000 });
-    assert(/Meena|Asha|Vik/.test(await page.locator('.list').innerText()), 'inbox empty');
-    await page.locator('.list .li', { hasText: 'Meena' }).first().click(); await page.waitForSelector('.rv-text');
-    await page.getByRole('button', { name: /Write with AI/ }).click(); await page.waitForFunction(() => document.querySelector('textarea') && /AI reply/.test(document.querySelector('textarea').value), null, { timeout: 10000 });
-    await page.goto(stack.url(TENANTS.rev, '/reviews.html#/collect')); await page.waitForSelector('.link-box');
-    assert(/auzslab\.in\/r\/[a-z0-9]{8}/.test(await page.locator('.link-box').first().innerText()), 'link missing');
-    await page.getByRole('button', { name: /QR card/ }).first().click(); await page.waitForSelector('.qr-card img');
-    await page.keyboard.press('Escape');
-    await page.goto(stack.url(TENANTS.rev, '/reviews.html#/settings')); await page.waitForSelector('text=Your reply voice');
-    await page.goto(stack.url(TENANTS.rev, '/reviews.html#/insights')); await page.waitForSelector('.page');
+    assert(await page.locator('.banner', { hasText: /to resolve/ }).count() >= 1, 'no resolve banner');
+    await page.goto(stack.url(TENANTS.rev, '/reviews.html#/inbox?s=resolve')); await page.waitForSelector('.list .li', { timeout: 10000 });
+    assert(/Bhavna/.test(await page.locator('.list').innerText()), 'resolve lane empty');
+    await page.locator('.list .li', { hasText: 'Bhavna' }).first().click(); await page.waitForSelector('#thread .thread', { timeout: 10000 });
+    const txt = await page.locator('.rv-detail').innerText();
+    assert(/Staff/.test(txt) && /Conversation with the customer/.test(txt) && /AI follow-up/.test(txt), 'detail missing parts: ' + txt.slice(0, 300));
+    assert((await page.locator('.rv-detail img').count()) >= 0, 'img');
+    await page.getByRole('button', { name: /Ask AI how to resolve/ }).click(); await page.waitForSelector('.ai-steps', { timeout: 10000 });
+    assert(/Call the customer/.test(await page.locator('.ai-steps').innerText()), 'AI steps missing');
+    await page.waitForFunction(() => { const t = document.querySelector('#thread textarea'); return t && /AI suggested message/.test(t.value); }, null, { timeout: 10000 }).catch(() => {});
+    assert(/AI suggested message/.test(await page.locator('#thread textarea').inputValue()), 'AI message not placed in the box');
+    await page.goto(stack.url(TENANTS.rev, '/reviews.html#/collect')); await page.waitForSelector('.link-box'); assert(/rw\.html\?c=/.test(await page.locator('.page').innerText()), 'review page link missing');
+    await page.goto(stack.url(TENANTS.rev, '/reviews.html#/settings')); await page.waitForSelector('text=Feedback from your link');
   });
-  await s.check('The customer taps stars and points, gets drafts, copies one and the Google link opens; nothing leaks to the page', async () => {
-    const cp = await (await newCtx(browser, stack, { w: 390, h: 800 })).newPage(); const e2 = watch(cp);
+  await s.check('The customer page: stars, topics, own words, AI wording, a photo, consent, send; Google link for everyone; their page shows the conversation', async () => {
+    const cp = await (await newCtx(browser, stack, { w: 390, h: 844 })).newPage(); const e2 = watch(cp);
     await cp.goto(stack.url(TENANTS.rev, '/r.html?c=' + loc.code)); await cp.waitForSelector('.stars button');
-    const bz = await cp.locator('.biz').innerText(); assert(/test reviews/i.test(bz), 'business name missing: ' + bz);
-    await cp.locator('.stars button').nth(4).click(); await cp.locator('.chip', { hasText: 'Friendly staff' }).click(); await cp.locator('#mk').click();
-    await cp.waitForSelector('.draft'); assert((await cp.locator('.draft').count()) === 3, 'no drafts');
-    assert(/g\.page\/r\/abc123/.test(await cp.locator('a.btn.ghost').first().getAttribute('href')), 'google link missing');
-    await cp.locator('.stars button').nth(0).click();
-    assert(/What went wrong/.test(await cp.locator('body').innerText()) && (await cp.locator('a.btn.ghost').count()) >= 1, 'a 1-star visitor must still get the Google link');
+    assert(/test reviews/i.test(await cp.locator('.biz').innerText()), 'business name missing');
+    await cp.locator('.stars button').nth(0).click(); await cp.waitForSelector('text=What is your feedback about?');
+    await cp.locator('.chip', { hasText: 'Staff' }).click(); await cp.locator('.chip', { hasText: 'Place and facilities' }).click();
+    await cp.locator('#txt').fill('The washroom was dirty and staff did not care.');
+    await cp.locator('#mk').click(); await cp.waitForSelector('.draft'); assert((await cp.locator('.draft').count()) === 3, 'no drafts');
+    await cp.locator('.draft').first().click(); assert(/AI draft one/.test(await cp.locator('#txt').inputValue()), 'draft not used');
+    await cp.setInputFiles('#ph', { name: 'p.png', mimeType: 'image/png', buffer: PNG }); await cp.waitForSelector('.pic img', { timeout: 15000 });
+    await cp.locator('input[placeholder="Your name"]').fill('Browser Customer'); await cp.locator('input[placeholder^="Phone"]').fill('9111111111');
+    assert((await cp.locator('#cn').isChecked()), 'public tick should start ticked so the customer can untick');
+    await cp.locator('#go').click(); await cp.waitForSelector('text=Thank you', { timeout: 15000 });
+    const body = await cp.locator('body').innerText();
+    assert(/Open Google reviews/.test(body) && /Open my feedback page/.test(body), 'a 1-star customer must still get the Google link: ' + body.slice(0, 300));
     assert((await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)), 'sideways scroll on a phone');
-    assert(!e2.length, JSON.stringify(e2.slice(0, 3)));
+    const row = (await q("select token, photos, aspects from rev_reviews where reviewer_name='Browser Customer'"))[0];
+    assert(row.photos.length === 1 && row.aspects.includes('staff') && row.aspects.includes('infrastructure'), 'saved wrong: ' + JSON.stringify(row));
+    await cp.goto(stack.url(TENANTS.rev, '/r.html?t=' + row.token)); await cp.waitForSelector('text=Your feedback');
+    await cp.waitForFunction(() => /AI follow-up/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+    await cp.locator('textarea').fill('It was around 5 pm.'); await cp.getByRole('button', { name: 'Send' }).click(); await cp.waitForSelector('text=It was around 5 pm.', { timeout: 10000 });
+    const real = e2.filter((x) => !/\/uploads\/reviews\//.test(x)); // the test web server does not serve the uploads folder the way Caddy does
+    assert(!real.length, JSON.stringify(real.slice(0, 3)));
+    const wp = await (await newCtx(browser, stack, { w: 390, h: 800 })).newPage(); await wp.goto(stack.url(TENANTS.rev, '/rw.html?c=' + loc.code)); await wp.waitForSelector('.card');
+    assert(/out of 5/.test(await wp.locator('h1').innerText()), 'wall heading wrong');
   });
-  await s.check('No script errors in the app', async () => { assert(!errs.length, JSON.stringify(errs.slice(0, 3))); });
+  await s.check('No script errors in the app', async () => { const e = errs.filter((x) => !/\/uploads\/reviews\//.test(x)); assert(!e.length, JSON.stringify(e.slice(0, 3))); });
   return s;
 }

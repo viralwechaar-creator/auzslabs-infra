@@ -1,0 +1,22 @@
+'use strict';
+/* AUZsReviews: the business's own page of live customer reviews (rw.html?c=<code>). Only reviews the customer agreed to share and that have
+   passed their waiting time appear here. */
+(function () {
+  const CFG = window.CFG || {}; const sb = window.supabase.createClient(CFG.url, CFG.key);
+  const code = (new URLSearchParams(location.search).get('c') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const app = document.getElementById('app');
+  const h = (tag, p, ...kids) => { const e = document.createElement(tag); for (const k in (p || {})) { const v = p[k]; if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat(Infinity).forEach((c) => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  const ASP = { staff: 'Staff', infrastructure: 'Place and facilities', service: 'Service', food: 'Food, drinks or products', price: 'Price', cleanliness: 'Cleanliness', speed: 'Waiting time', other: 'Other' };
+  const fileUrl = (p) => (/^https?:/.test(p) ? p : String(CFG.url || '').replace(/\/$/, '') + p);
+  (async () => {
+    const { data, error } = code ? await sb.rpc('public_rev_wall', { p_code: code, p_limit: 30 }) : { error: true };
+    if (error || !data || !data.ok) { app.textContent = 'This page is not available.'; return; }
+    app.textContent = '';
+    app.append(h('div', { class: 'biz' }, data.business), h('h1', null, data.count ? (data.avg + ' out of 5') : 'Customer reviews'), h('p', { class: 'small', style: 'text-align:center' }, data.count ? 'from ' + data.count + ' customer review' + (data.count === 1 ? '' : 's') : 'No reviews yet.'));
+    (data.reviews || []).forEach((r) => app.append(h('div', { class: 'card' }, h('div', { class: 'stars ro' }, '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)), h('b', null, r.name), h('span', { class: 'small' }, ' · ' + r.date),
+      (r.aspects || []).length ? h('p', { class: 'small' }, r.aspects.map((a) => ASP[a] || a).join(' · ')) : null, r.text ? h('p', { class: 'mine' }, r.text) : null,
+      (r.photos || []).length ? h('div', { class: 'pics' }, r.photos.map((p) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Customer photo', loading: 'lazy' })))) : null,
+      r.reply ? h('div', { class: 'msg them' }, h('b', null, 'Reply from ' + data.business), h('p', null, r.reply)) : null)));
+    app.append(h('div', { class: 'card' }, h('a', { class: 'btn', href: 'r.html?c=' + code }, 'Share your own experience'), data.googleUrl ? h('a', { class: 'btn ghost', href: data.googleUrl, target: '_blank', rel: 'noopener' }, 'See us on Google') : null));
+  })();
+})();

@@ -129,6 +129,12 @@ export async function runAlerts() {
   } catch (err) { console.warn('alerts run failed:', err.message); }
 }
 
+// AUZsReviews (db/538): reviews whose delay has passed go live on the business's own review page. Every 5 minutes.
+export async function runReviewsPublish() {
+  try { const { rows } = await pool.query('select rev_publish_run() as n'); if (rows[0]?.n) console.log(`reviews published: ${rows[0].n}`); }
+  catch (err) { console.warn('reviews publish failed:', err.message); }
+}
+
 export function startMaintenance() {
   if (process.env.DISABLE_MAINTENANCE === '1') return;
   const runAll = () => {
@@ -138,5 +144,6 @@ export function startMaintenance() {
   };
   setTimeout(() => { runAll(); setInterval(runAll, DAY).unref(); }, 60_000).unref();
   setTimeout(() => { runTrialLock(); setInterval(runTrialLock, 5 * 60_000).unref(); }, 30_000).unref();
+  setTimeout(() => { runReviewsPublish(); setInterval(runReviewsPublish, 5 * 60_000).unref(); }, 45_000).unref();
   setTimeout(() => { runAlerts(); setInterval(runAlerts, 60 * 60_000).unref(); }, 90_000).unref();
 }

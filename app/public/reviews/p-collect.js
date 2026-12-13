@@ -30,7 +30,8 @@ page('collect', {
     if (missing.length) v.root.append(banner('orange', 'alert', 'Add your Google review link in Settings so customers can reach Google. ', can('rev_manage') ? h('button', { class: 'btn sm', type: 'button', onclick: () => go('settings') }, 'Open settings') : null));
     v.root.append(h('div', { class: 'g1' }, locs.map((l) => {
       const link = reviewLink(l);
-      return h('div', { class: 'card pad' }, h('h3', null, l.name), h('div', { class: 'link-box' }, link),
+      const wallLink = 'https://auzsreviews.auzslab.in/rw.html?c=' + l.code;
+      return h('div', { class: 'card pad' }, h('h3', null, l.name), h('div', { class: 'link-box' }, link), h('p', { class: 'muted small', style: { marginTop: '8px' } }, 'Your review page (live reviews): ', h('a', { href: wallLink, target: '_blank', rel: 'noopener' }, wallLink)),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '10px' } },
           h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { toast(link); } } }, icon('link', 18), ' Copy link'),
           h('button', { class: 'btn', type: 'button', onclick: () => qrCardSheet(l) }, icon('qr', 18), ' QR card'),
