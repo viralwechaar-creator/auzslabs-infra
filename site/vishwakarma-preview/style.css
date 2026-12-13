@@ -24,7 +24,7 @@ button{cursor:pointer}
 .brand{display:inline-flex;align-items:center;gap:.65rem;font-weight:750;letter-spacing:-.035em;line-height:1.1;text-decoration:none}
 .brand span:last-child{max-width:10ch}
 .brand img{width:34px;height:34px;object-fit:contain}
-.mark{flex:0 0 37px;height:37px;background:var(--accent);mask:url("/assets/vishwakarma-mark.svg") center / contain no-repeat}
+.mark{flex:0 0 37px;height:37px;background:var(--accent);-webkit-mask:url("assets/vishwakarma-mark.svg") center / contain no-repeat;mask:url("assets/vishwakarma-mark.svg") center / contain no-repeat}
 .top nav{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(.6rem,1.25vw,1.3rem)}
 .top nav a{font-size:.89rem;text-decoration:none;color:#deded9;white-space:nowrap}
 .top nav a:hover,.top nav a[aria-current]{color:var(--accent)}
@@ -555,7 +555,7 @@ a.entry:is(:hover,:focus-visible) img{filter:saturate(1.08) brightness(1.04);tra
 .infrastructure-copy>p:not(.kicker){margin:.6rem 0 1.15rem}
 .infrastructure-copy .button{background:#fff;color:#16181a;border-color:#fff}
 
-.process-band{background:linear-gradient(#1113159c,#111315ad),url("/assets/manufacturing.webp") center / cover}
+.process-band{background:linear-gradient(#1113159c,#111315ad),url("assets/manufacturing.webp") center / cover}
 .process-panel{color:#202325;background:#f4f5f5;border-radius:16px;padding:clamp(18px,3.5vw,52px)}
 .process-panel .section-head{grid-template-columns:1fr 1fr;align-items:end;gap:.4rem clamp(18px,4vw,50px)}
 .process-panel .kicker,.process-panel .section-head h2{grid-column:1;color:#26292a}
@@ -741,7 +741,7 @@ a.entry:is(:hover,:focus-visible) img{filter:saturate(1.08) brightness(1.04);tra
 .infra-controls{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:1rem}
 .infrastructure-copy h2{font-size:clamp(1.95rem,3.5vw,3.45rem)}
 .infrastructure-copy [data-infra-text]{min-height:3.15em}
-.showcase-band{background-image:linear-gradient(#1517199c,#151719b9),url("/assets/tooling.webp")}
+.showcase-band{background-image:linear-gradient(#1517199c,#151719b9),url("assets/tooling.webp")}
 .product-showcase{scroll-margin-top:86px}
 .product-showcase .process-controls .button{min-height:38px;color:#242a2d;align-self:start}
 .project-process .plain{text-decoration:none}
