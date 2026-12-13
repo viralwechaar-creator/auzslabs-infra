@@ -135,10 +135,13 @@ export async function runReviewsPublish() {
   catch (err) { console.warn('reviews publish failed:', err.message); }
 }
 
-// AUZsReviews (db/540): read new Google reviews, draft replies, and post the safe ones when the owner turned autopilot on. Every 30 minutes.
+// AUZsReviews (db/540): read new Google reviews, draft replies, and post the safe ones when the owner turned autopilot on. Every 5 minutes (a run that is still going is not started twice).
+let reviewsGoogleBusy = false;
 export async function runReviewsGoogle() {
+  if (reviewsGoogleBusy) return; reviewsGoogleBusy = true;
   try { const { syncAll } = await import('./google-bp.js'); await syncAll(); }
   catch (err) { console.warn('reviews google run failed:', err.message); }
+  finally { reviewsGoogleBusy = false; }
 }
 
 // AUZsReviews (db/541): send the review requests that are due after a paid bill. Every 10 minutes.
@@ -157,7 +160,7 @@ export function startMaintenance() {
   setTimeout(() => { runAll(); setInterval(runAll, DAY).unref(); }, 60_000).unref();
   setTimeout(() => { runTrialLock(); setInterval(runTrialLock, 5 * 60_000).unref(); }, 30_000).unref();
   setTimeout(() => { runReviewsPublish(); setInterval(runReviewsPublish, 5 * 60_000).unref(); }, 45_000).unref();
-  setTimeout(() => { runReviewsGoogle(); setInterval(runReviewsGoogle, 30 * 60_000).unref(); }, 120_000).unref();
+  setTimeout(() => { runReviewsGoogle(); setInterval(runReviewsGoogle, 5 * 60_000).unref(); }, 120_000).unref();
   setTimeout(() => { runReviewAsks(); setInterval(runReviewAsks, 10 * 60_000).unref(); }, 100_000).unref();
   setTimeout(() => { runAlerts(); setInterval(runAlerts, 60 * 60_000).unref(); }, 90_000).unref();
 }
