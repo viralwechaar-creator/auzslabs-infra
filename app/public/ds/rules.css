@@ -19,3 +19,33 @@ html:root .sheet-b{padding:var(--s3);gap:var(--s3)}
 /* controls inside a surface with 12 of padding: 24 - 12 = 12 (pill buttons and chips keep their round shape) */
 html:root .input,html:root .select,html:root .textarea{border-radius:var(--r2)}
 /* 4-point spacing for gaps */
+/* ---- Concentric radius for buttons, navigation and other small curved elements (not cards) ----
+   Rule: inner radius = outer radius - the padding between them. Steps: small 8 (--r1), normal 12 (--r2), large 16 (--r3).
+   Pill containers (Modern / New look) hold pill buttons with equal padding, which is already concentric, so they are left alone. */
+/* buttons by size: height 32 / 44 / 52 -> radius 8 / 12 / 16 */
+html:root:not(.ui-modern):not(.ui-fine) .btn{border-radius:var(--r2)}
+html:root:not(.ui-modern):not(.ui-fine) .btn.sm{border-radius:var(--r1)}
+html:root:not(.ui-modern):not(.ui-fine) .btn.lg{border-radius:var(--r3)}
+/* segmented control: 12 outside, 4 of padding, 8 inside */
+html:root:not(.ui-modern):not(.ui-fine) .seg{border-radius:var(--r2);padding:var(--s1);gap:var(--s1)}
+html:root:not(.ui-modern):not(.ui-fine) .seg button{border-radius:var(--r1)}
+/* stepper: 12 outside, 4 of padding, 8 inside */
+html:root .stepper{border-radius:var(--r2);padding:var(--s1)}
+html:root .stepper button{border-radius:var(--r1)}
+/* popup menu: 16 outside, 8 of padding, 8 on each row */
+html:root .menu{border-radius:var(--r3);padding:var(--s2)}
+html:root .menu button,html:root .menu a{border-radius:var(--r1)}
+/* floating bars: the bar is a pill, the buttons inside are pills with the same padding on every side */
+html:root .tabbar{border-radius:999px}
+html:root .tabbar button{border-radius:999px}
+/* bars that hold buttons: outer 16, 8 of padding, buttons 8 */
+html:root .cart-bar{border-radius:var(--r3);padding:var(--s2) var(--s2) var(--s2) var(--s4)}
+html:root:not(.ui-modern):not(.ui-fine) .cart-bar .btn,html:root .cart-bar button{border-radius:var(--r1)}
+html:root .selbar{border-radius:var(--r3);padding:var(--s2) var(--s3)}
+html:root:not(.ui-modern):not(.ui-fine) .selbar .btn,html:root .selbar button{border-radius:var(--r1)}
+html:root .exbar{border-radius:var(--r2);padding:var(--s2) var(--s3)}
+html:root:not(.ui-modern):not(.ui-fine) .exbar .btn,html:root .exbar button{border-radius:var(--s1)}
+/* buttons on the bottom of a sheet or dialog: sheet 24, 12 of padding, 12 on the button (pills stay pills) */
+html:root:not(.ui-modern):not(.ui-fine) .sheet-b .btn,html:root:not(.ui-modern):not(.ui-fine) .md .btn{border-radius:var(--r2)}
+/* small tags and badges */
+html:root .tag{border-radius:var(--r1)}
