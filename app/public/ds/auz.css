@@ -40,12 +40,14 @@
   --mono:'AUZRupee',ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   --fs-cap:12px;--fs-foot:13px;--fs-sub:15px;--fs-body:16px;--fs-head:17px;--fs-t3:20px;--fs-t2:22px;--fs-t1:28px;--fs-large:34px;
   /* space, shape, depth, motion */
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;
-  --r1:8px;--r2:12px;--r3:16px;--r4:22px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s7:28px;--s8:32px;--s9:36px;--s10:40px;--s12:48px;
+  /* rule 2: 4-point spacing, every step is a multiple of 4. rule 1: concentric radii, each outer radius is the inner one plus the gap between them (24 = 16 + 8, 16 = 12 + 4, 12 = 8 + 4) */
+  --r1:8px;--r2:12px;--r3:16px;--r4:24px;--r-pill:999px;
   --hit:44px;--side-w:240px;--rail-w:72px;
-  --sh1:0 0 0 .5px var(--sep),0 1px 2px rgba(40,30,20,.04);
-  --sh2:0 0 0 .5px var(--sep),0 10px 30px -14px rgba(40,30,20,.2);
-  --sh3:0 0 0 .5px var(--sep),0 30px 80px -24px rgba(40,30,20,.38);
+  /* rules 3 and 4: three layers (page, surface, raised). Light mode lifts with shadow, dark mode lifts with a lighter surface */
+  --sh1:0 0 0 .5px var(--sep),0 1px 2px rgba(40,30,20,.05);
+  --sh2:0 0 0 .5px var(--sep),0 8px 24px -12px rgba(40,30,20,.22);
+  --sh3:0 0 0 .5px var(--sep),0 24px 64px -20px rgba(40,30,20,.4);
   --ease:cubic-bezier(.32,.72,0,1);
   color-scheme:light;
 }
@@ -54,7 +56,7 @@
   --accent:var(--brand-dark,var(--brand,#a3324f));--on-accent:#fff;
   --accent-text:var(--brand-dark-text,color-mix(in srgb,var(--accent) 55%,#fff));
   --accent-soft:color-mix(in srgb,var(--accent) 28%,transparent);--accent-soft2:color-mix(in srgb,var(--accent) 40%,transparent);--accent-line:color-mix(in srgb,var(--accent) 60%,transparent);
-  --bg:#1f1e1c;--bg2:#252422;--card:#2b2a28;--elev:#363432;--card2:#302f2d;--bar:rgba(36,35,33,.92);--thumb:#636366;
+  --bg:#1c1b1a;--bg2:#222120;--card:#292826;--elev:#363432;--card2:#2e2d2b;--bar:rgba(36,35,33,.92);--thumb:#636366;
   --fill:rgba(118,118,128,.26);--fill2:rgba(118,118,128,.18);--fill3:rgba(118,118,128,.1);
   --label:#f5f5f7;--label2:rgba(235,235,245,.64);--label3:rgba(235,235,245,.36);
   --sep:rgba(84,84,88,.55);--sep2:rgba(110,110,115,.7);
@@ -69,7 +71,7 @@
   --accent:var(--brand-dark,var(--brand,#a3324f));--on-accent:#fff;
   --accent-text:var(--brand-dark-text,color-mix(in srgb,var(--accent) 55%,#fff));
   --accent-soft:color-mix(in srgb,var(--accent) 28%,transparent);--accent-soft2:color-mix(in srgb,var(--accent) 40%,transparent);--accent-line:color-mix(in srgb,var(--accent) 60%,transparent);
-  --bg:#1f1e1c;--bg2:#252422;--card:#2b2a28;--elev:#363432;--card2:#302f2d;--bar:rgba(36,35,33,.92);--thumb:#636366;
+  --bg:#1c1b1a;--bg2:#222120;--card:#292826;--elev:#363432;--card2:#2e2d2b;--bar:rgba(36,35,33,.92);--thumb:#636366;
   --fill:rgba(118,118,128,.26);--fill2:rgba(118,118,128,.18);--fill3:rgba(118,118,128,.1);
   --label:#f5f5f7;--label2:rgba(235,235,245,.64);--label3:rgba(235,235,245,.36);
   --sep:rgba(84,84,88,.55);--sep2:rgba(110,110,115,.7);
