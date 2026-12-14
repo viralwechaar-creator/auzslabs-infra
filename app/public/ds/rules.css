@@ -1,0 +1,21 @@
+/* AUZslab UI rules for every staff app (POS, AUZsStyle, AUZsLedger, AUZsScan, AUZsPay, AUZsMob, AUZsFinance,
+   AUZsReviews, admin console). Loaded LAST, after each app's own CSS. Tokens live in ds/auz.css.
+   1 Concentric radius: an inner shape's radius = the outer radius minus the gap between them.
+     page-level card 24 (--r4) holds blocks at 16 (--r3) and controls at 12 (--r2), with a gap of 8 or 12.
+   2 4-point spacing: padding and gaps are multiples of 4 (--s1..--s12).
+   3 Three layers: page (--bg), surface (--card), raised (--elev: sheets, menus, dialogs).
+   4 Surface elevation: higher means lighter in dark mode, softer shadow in light mode (--sh1 surface, --sh3 raised).
+   5 60:30:10 colour: about 60% neutral page, 30% surfaces, 10% accent. Accent only on the one main action,
+     the selected item and a few marks; everything else is neutral. */
+/* layer 2: surfaces */
+html:root .card,html:root .list,html:root .kpi{border-radius:var(--r4);background:var(--card);box-shadow:var(--sh1)}
+html:root .card{padding:var(--s3)}
+/* blocks inside a surface sit one radius step in (24 - 8 = 16) */
+html:root .card .card,html:root .card .list,html:root .card .kpi,html:root .sheet .card,html:root .sheet .list,html:root .sheet .kpi,html:root .md .card,html:root .md .list{border-radius:var(--r3);box-shadow:none;background:var(--card2)}
+html:root .li{padding:var(--s2) var(--s3)}
+/* layer 3: raised */
+html:root .sheet,html:root .menu,html:root .alert,html:root .md,html:root .modal{border-radius:var(--r4);background:var(--elev);box-shadow:var(--sh3)}
+html:root .sheet-b{padding:var(--s3);gap:var(--s3)}
+/* controls inside a surface with 12 of padding: 24 - 12 = 12 (pill buttons and chips keep their round shape) */
+html:root .input,html:root .select,html:root .textarea{border-radius:var(--r2)}
+/* 4-point spacing for gaps */
