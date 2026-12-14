@@ -6,9 +6,22 @@ history. Keep it updated as the project changes — it goes stale fast
 otherwise, and a stale brief is worse than none (see "README.md is stale"
 below for exactly that failure mode already happening once).
 
-## RETIRED PRODUCTS (read this first): AUZsPOS, AUZslab Payroll, AUZsScan, AUZslab Finance
+## STALE, PARTIALLY SUPERSEDED: this whole "RETIRED PRODUCTS" section, for AUZsPOS specifically
 
-Owner decision: these four apps were deleted from the codebase (`app/public/index.html`+`pos/*`,
+Found while onboarding a real cafe tenant (June): `app/public/index.html` + `app/public/pos/*`
+exist again, right now, with active recent commits (table tiles, loyalty card, etc.) — see the
+much later "Restaurant POS rebuild (`app/public/pos/`, db/068)" section, which describes a full
+from-scratch rebuild after whatever deletion this section originally documented. **Nobody updated
+this top section when that rebuild shipped.** The "real, unresolved product gap" bullet below (a
+cafe/restaurant/retail/general tenant landing on sign-in instead of a real front door) was also
+only half true: the product existed, only `app/public/land.html`'s bizType->landing-page map
+(`LANDING`) was never updated to point at it — fixed directly in `land.html` (cafe/restaurant/
+retail/general now map to `/index.html`, the real POS) in the same change that added this note.
+Payroll/Scan/Finance are not re-verified here — don't assume they're back too without checking
+the same way (file existence + recent git log on the relevant paths) before trusting either this
+section or its "SESSION LOG" rebuild sections, since evidently only one of them stayed current.
+
+Owner decision (original, now partly superseded above): these four apps were deleted from the codebase (`app/public/index.html`+`pos/*`,
 `payroll.html`+`payroll/*`, `scan.html`, `finance.html`+`finance/*`), along with their marketing/
 pricing/onboarding listings (`site/products.html`, `site/cart.html`, `site/account.html`'s product
 choices and "Open X" links, `site/admin.html`'s onboarding/bill-creation product pickers) and their
