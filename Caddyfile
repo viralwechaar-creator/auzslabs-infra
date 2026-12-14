@@ -86,7 +86,7 @@
     redir @oldCart /cart.html permanent
     @oldKit path /nav-kit.html
     redir @oldKit / permanent
-    @sfx path /storefront.html /storefront/* /store.html /store/* /theme-dev.html /ds/mydata.js /ds/admin-tab.js /manifest-storefront.json /icon-storefront* /config.js /tenant.js /site-kiln.html /salon/index.html /salon/menu/* /salon/assets/* /salon/preview/*
+    @sfx path /storefront.html /storefront/* /store.html /store/* /theme-dev.html /ds/mydata.js /ds/admin-tab.js /manifest-storefront.json /icon-storefront* /config.js /tenant.js /site-kiln.html /site-june.html /salon/index.html /salon/menu/* /salon/assets/* /salon/preview/*
     handle @sfx {
         root * /srv/app
         file_server
@@ -298,7 +298,7 @@
             # OLD shop addresses (30-day transition) and the demo businesses: exactly how every address worked before, every file of the apps
             @legacy header X-Site-Legacy 1
             handle @legacy {
-                @legacyIcon path /site-kiln.html /site.html /index.html /store.html
+                @legacyIcon path /site-kiln.html /site-june.html /site.html /index.html /store.html
                 handle @legacyIcon {
                     reverse_proxy api:3000
                 }
@@ -335,11 +335,11 @@
             rewrite @kCustom /custom.html
             # the website pages go through the API so each shop's own home-screen icon is written INTO the page (an iPhone ignores
             # a home-screen icon that is linked by address or set by script)
-            @iconPages path /site-kiln.html /site.html /store.html
+            @iconPages path /site-kiln.html /site-june.html /site.html /store.html
             handle @iconPages {
                 reverse_proxy api:3000
             }
-            @web path /site.html /site-kiln.html /store.html /store/* /style/* /site-edit.html /site-schemas.js /salon/* /custom.html /chapterone/* /bailamos/* /radz/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /order.html /w.html /terms.html /privacy.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /app-manifest.json /app-icon/*
+            @web path /site.html /site-kiln.html /site-june.html /store.html /store/* /style/* /site-edit.html /site-schemas.js /salon/* /custom.html /chapterone/* /bailamos/* /radz/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /order.html /w.html /terms.html /privacy.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /app-manifest.json /app-icon/*
             handle @web {
                 file_server
             }
