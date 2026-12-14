@@ -18,8 +18,16 @@
  since Caddy serves those directly. New niche with its own
  customer-facing page later -> just add its bizType here, nothing
  else (this file, not the Caddyfile) is the one place that mapping lives.
+
+ cafe/restaurant/retail/general -> the real POS (app/public/pos/,
+ db/068) was rebuilt from scratch after AUZsPOS's old single-file
+ app was retired, but this map was never updated to match -- every
+ one of these tenants' bare subdomain root was still bouncing to
+ sign-in instead of opening the POS they actually have. Fixed here;
+ the stopgap comment + FALLBACK below now only cover a genuinely
+ unknown tenant or a bizType with no front door at all.
 */
-const LANDING = { salon: '/salon/', custom: '/custom.html' };
+const LANDING = { salon: '/salon/', custom: '/custom.html', cafe: '/index.html', restaurant: '/index.html', retail: '/index.html', general: '/index.html' };
 (async () => {
  // Shared addresses are decided from the address itself (not from tenant.js, which a browser may still have cached):
  // app.auzslab.in = every app; auzspos / auzsmob / auzspay / auzsledger open their own app (the sign-in screen finds the user's business).
@@ -32,10 +40,9 @@ const LANDING = { salon: '/salon/', custom: '/custom.html' };
  // sign-in page rather than the start.html hub this file used to open, which no longer exists.
  if (first === 'app') return location.replace('https://' + location.hostname.split('.').slice(-2).join('.') + '/signup.html');
  if (HOME[first]) return location.replace(HOME[first] + location.search);
- // Stopgap: AUZsPOS (the old default front door for a restaurant/cafe/retail/general tenant with
- // no other niche-specific landing page) was retired and nothing replaces it yet -- that tenant
- // has no product left to open here. Until the owner decides what these tenants should land on,
- // send them to sign-in rather than a 404.
+ // FALLBACK now only matters for a bizType this map genuinely has nothing for yet, or an
+ // unknown/offline tenant lookup (the try/catch below) -- every real niche today has a landing
+ // page in LANDING above. Send those remaining unknown cases to sign-in rather than a 404.
  const FALLBACK = 'https://' + location.hostname.split('.').slice(-2).join('.') + '/signup.html';
  if (!TENANT_SLUG) return location.replace(FALLBACK);
  const sb = supabase.createClient(CFG.url, CFG.key);
