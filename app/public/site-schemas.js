@@ -8,5 +8,6 @@
    The edit page (site-edit.html) builds its form from the markers, so nothing else changes.
    Values are stored in the business settings as siteData { key: text or image address }. */
 window.SITE_SCHEMAS = {
-  kiln: { file: '/site-kiln.html', name: 'Kiln' }
+  kiln: { file: '/site-kiln.html', name: 'Kiln' },
+  june: { file: '/site-june.html', name: 'June' }
 };

@@ -441,6 +441,7 @@ header.stuck{box-shadow:0 1px 0 var(--line)}
 <script src=/sb-client.js?v=13></script>
 <script src=/config.js></script>
 <script src="/tenant.js?v=4"></script>
+<script src="/site-schemas.js?v=1"></script>
 <script src="/vendor/qrcode.js"></script>
 <script>
 /* ---- tiny inline-icon helper (no emoji anywhere in this UI) ---- */
@@ -508,8 +509,14 @@ async function callWaiter(){
 (async()=>{
  try{const{data}=await sb.rpc('public_menu',{tenant_slug:TENANT_SLUG});M=data}catch(e){console.warn(e)}
  const cfg=(M&&M.cfg)||{};
- /* Kiln is the only ordering website design now (the classic one is retired): every visit goes there, table (?t=) and all. */
- if(new URLSearchParams(location.search).get('design')!=='classic'){location.replace('/site-kiln.html'+location.search.replace(/[?&]design=[^&]*/,'').replace(/^&/,'?'));return}
+ /* Kiln is the default ordering website design (the classic one is retired): every visit goes there, table (?t=) and
+    all, unless this tenant's own settings pick a different one (cfg.siteTemplate, see site-schemas.js -- site-edit.html
+    is the owner-facing editor for whichever design this resolves to). */
+ if(new URLSearchParams(location.search).get('design')!=='classic'){
+  const sc=(window.SITE_SCHEMAS||{})[cfg.siteTemplate]||(window.SITE_SCHEMAS||{}).kiln;
+  const dest=(sc&&sc.file)||'/site-kiln.html';
+  location.replace(dest+location.search.replace(/[?&]design=[^&]*/,'').replace(/^&/,'?'));return
+ }
  const storeClosed=cfg.storeOpen===false;
  const selfOrderOn=!storeClosed&&!!(cfg._features&&cfg._features.self_order===true&&(!cfg._enabled_features||cfg._enabled_features.self_order!==false));
  if(T){
