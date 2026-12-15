@@ -45,7 +45,7 @@
     }, 0);
   };
   // icons in the page tab buttons
-  const TI = { team: 'users', 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag' };
+  const TI = { team: 'users', 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', masters: 'gear', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag' };
   function tabIcons() {
     document.querySelectorAll('.page>.seg>button, .page .nl-pt>button').forEach((b) => {
       if (b.querySelector('.nl-ti')) return; const k = (b.textContent || '').trim().toLowerCase(); const nm = TI[k]; if (!nm || !(typeof ICONS !== 'undefined' && (ICONS[nm] || (typeof ICONS_F !== 'undefined' && ICONS_F[nm])))) return;
@@ -60,8 +60,20 @@
     const show = (k) => {
       bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === k)));
       [...pg.children].forEach((c) => { if (c !== bar && c !== val && !c.classList.contains('nl-hero') && !c.classList.contains('large-title')) c.hidden = k !== 'stock'; });
-      val.hidden = k !== 'valuation' && k !== 'movement'; if (k === 'valuation') paintVal(); if (k === 'movement') paintMv();
+      val.hidden = k !== 'valuation' && k !== 'movement' && k !== 'masters'; if (k === 'masters') paintMasters(); if (k === 'valuation') paintVal(); if (k === 'movement') paintMv();
     };
+    function paintMasters() {
+      const G = [['category', 'Categories'], ['brand', 'Brands'], ['season', 'Seasons'], ['collection', 'Collections (free text)'], ['gender', 'For']];
+      clear(val).append(h('div', { class: 'hint' }, t('Names used on your styles. Tap one to rename it on every style that uses it.')), ...G.map(([f, title]) => {
+        const m = {}; S.cat.forEach((s) => { const x = (s[f] || '').trim(); if (x) (m[x] = m[x] || []).push(s.id); });
+        const names = Object.keys(m).sort((a, b) => m[b].length - m[a].length);
+        return names.length ? section(t(title), h('div', { class: 'list' }, names.map((nm) => liRow({ icon: 'tag', tone: 'gray', title: nm, value: m[nm].length + ' ' + t('styles'), noChev: !can('sty_manage'), onclick: can('sty_manage') ? () => renameMaster(f, nm, m[nm]) : null })))) : null; }));
+    }
+    function renameMaster(field, name, ids) {
+      const inp = input({ value: name });
+      sheet({ title: name, body: h('div', { class: 'grid' }, field_(t('New name'), inp), h('div', { class: 'hint' }, ids.length + ' ' + t('styles will change.'))), actions: [{ label: t('Rename'), primary: true, onclick: async (close) => { const v = inp.value.trim(); if (!v || v === name) { close(); return; }
+        await api('sty_bulk_edit', { p: { ids, set: { [field]: v } } }); toast(t('Saved')); close(); try { await loadCatalog(true); } catch (e) {} paintMasters(); } }] });
+    }
     function paintMv() {
       clear(val).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
       api('sty_stock_moves_list', { p: { branch_id: S.branch || null } }).then((r) => {
@@ -80,10 +92,11 @@
         h('div', { class: 'list' }, Object.entries(rows).sort((a, b) => b[1].cost - a[1].cost).map(([c, r]) => liRow({ icon: 'shirt', title: c, sub: nf0.format(r.u) + ' ' + t('pieces'), value: inr(r.cost, 0), valueSub: t('at cost') }))));
       if (window.nlSparks) window.nlSparks([]);
     }
-    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []), ...(can('sty_stock') && (S.ctx.branches || []).length > 1 ? [['transfers', 'Transfers', () => transfersSheet(() => {})]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)], ...(PAGES.requests && allowed(PAGES.requests) ? [['requests', 'Requests', () => go('requests')]] : [])]
+    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []), ['masters', 'Masters', () => show('masters')], ...(can('sty_stock') && (S.ctx.branches || []).length > 1 ? [['transfers', 'Transfers', () => transfersSheet(() => {})]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)], ...(PAGES.requests && allowed(PAGES.requests) ? [['requests', 'Requests', () => go('requests')]] : [])]
       .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
     const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
   }
+  const field_ = (l, c) => field(l, c);
   // Stock on a wide screen: pick a style in the list and see its details beside it
   function stockDetail() {
     const pg = document.querySelector('.page[data-p=stock]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
