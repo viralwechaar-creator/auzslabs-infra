@@ -242,3 +242,10 @@ html.nl .nl-et{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;margin:0 0 
 html.nl .nl-et>button{flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;color:var(--label2,#777)!important;border-radius:999px!important;padding:8px 14px!important;font-weight:600}
 html.nl .nl-et>button[aria-selected=true]{background:#111!important;color:#fff!important}
 html.nl .sheet [hidden]{display:none!important}
+@media (min-width:900px){
+html.nl .side .nl-sub{display:grid;gap:2px;margin:2px 0 6px 28px;padding-left:12px;border-left:1px solid #2a2a2a}
+html.nl .side .nl-sb{text-align:left;background:transparent;border:0;color:#a9a9a9;font-size:13.5px;padding:6px 10px;border-radius:9px;cursor:pointer}
+html.nl .side .nl-sb:hover{background:#1a1a1a;color:#fff}
+html.nl .side .nl-sb.on{background:#262626;color:#fff;font-weight:600}
+html.nl .shell.min .side .nl-sub{display:none}
+}

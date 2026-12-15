@@ -58,9 +58,19 @@
     const val = h('div', { class: 'nl-val', hidden: true });
     const show = (k) => {
       bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === k)));
-      [...pg.children].forEach((c) => { if (c !== bar && c !== val && !c.classList.contains('nl-hero') && !c.classList.contains('large-title')) c.hidden = k === 'valuation'; });
-      val.hidden = k !== 'valuation'; if (k === 'valuation') paintVal();
+      [...pg.children].forEach((c) => { if (c !== bar && c !== val && !c.classList.contains('nl-hero') && !c.classList.contains('large-title')) c.hidden = k !== 'stock'; });
+      val.hidden = k !== 'valuation' && k !== 'movement'; if (k === 'valuation') paintVal(); if (k === 'movement') paintMv();
     };
+    function paintMv() {
+      clear(val).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+      api('sty_stock_moves_list', { p: { branch_id: S.branch || null } }).then((r) => {
+        const rows = ((r && r.rows) || []).slice(0, 120), KL = { purchase: 'Received', sale: 'Sold', return: 'Returned', adjust: 'Adjusted', opening: 'Opening stock', transfer_in: 'Transfer in', transfer_out: 'Transfer out', count: 'Counted', damage: 'Damaged', lost: 'Lost', void: 'Bill cancelled', exchange_in: 'Exchange in' };
+        const fd = (d) => { try { return new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+        clear(val).append(rows.length ? h('div', { class: 'list' }, rows.map((m) => liRow({ icon: +m.qty_change < 0 ? 'upload' : 'download', tone: 'gray', noChev: true,
+          title: [m.style_name, m.colour, m.size].filter(Boolean).join(' · '), sub: [t(KL[m.kind] || m.kind), m.reference, fd(m.at)].filter(Boolean).join(' · '), value: (+m.qty_change > 0 ? '+' : '') + m.qty_change, valueSub: m.qty_after + ' ' + t('left') })))
+          : empty('box', t('No movement yet'), t('Every receive, sale, return and adjustment shows here.')));
+      }).catch((e) => clear(val).append(empty('cloudOff', t('Could not load'), e.message || '')));
+    }
     function paintVal() {
       const vs = allVariants().filter((x) => x.active !== false && x.style.active !== false), rows = {};
       vs.forEach((x) => { const c = x.style.category || '—'; const r = rows[c] || (rows[c] = { u: 0, cost: 0, retail: 0 }); const q = Math.max(x.stock, 0); r.u += q; r.cost += q * (x.cost || 0); r.retail += q * x.price; });
@@ -69,7 +79,7 @@
         h('div', { class: 'list' }, Object.entries(rows).sort((a, b) => b[1].cost - a[1].cost).map(([c, r]) => liRow({ icon: 'shirt', title: c, sub: nf0.format(r.u) + ' ' + t('pieces'), value: inr(r.cost, 0), valueSub: t('at cost') }))));
       if (window.nlSparks) window.nlSparks([]);
     }
-    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]]
+    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]]
       .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
     const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
   }
@@ -150,5 +160,17 @@
       if (!bar.dataset.on) { bar.dataset.on = '1'; paint(); }
     });
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  // wide screens: the open page's tabs are also listed under its menu entry in the sidebar, like a sub-menu
+  function subNav() {
+    if (!matchMedia('(min-width:900px)').matches) return; const side = document.querySelector('.side'); if (!side) return;
+    const cur = side.querySelector('.nav-i[aria-current=page], .nav-i.on'); const pg = document.querySelector('.page[data-p]');
+    side.querySelectorAll('.nl-sub').forEach((x) => { if (!cur || x.previousElementSibling !== cur) x.remove(); });
+    if (!cur || !pg) return;
+    const bar = pg.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg'); if (!bar) return;
+    const btns = [...bar.querySelectorAll(':scope > button')]; let box = cur.nextElementSibling && cur.nextElementSibling.classList.contains('nl-sub') ? cur.nextElementSibling : null;
+    const sig = btns.map((b) => b.textContent.trim() + (b.getAttribute('aria-selected') === 'true' ? '*' : '')).join('|'); if (box && box.dataset.sig === sig) return;
+    if (!box) { box = h('div', { class: 'nl-sub' }); cur.after(box); } box.dataset.sig = sig; clear(box);
+    btns.forEach((b, i) => box.append(h('button', { type: 'button', class: 'nl-sb' + (b.getAttribute('aria-selected') === 'true' ? ' on' : ''), onclick: (e) => { e.stopPropagation(); e.preventDefault(); const p2 = document.querySelector('.page[data-p]'), b2 = p2 && p2.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg'); const t2 = b2 && b2.querySelectorAll(':scope > button')[i]; if (t2) t2.click(); } }, b.textContent.trim())));
+  }
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
