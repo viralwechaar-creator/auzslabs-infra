@@ -1,6 +1,6 @@
 /* AUZsStyle Team (new look): clock in / out, this month's attendance and salary advances for the shop's own staff. */
 async function teamTab(host, v) {
-  let d, lv = [], cl = [], sf = []; try { d = await api('sty_att_month', { p: {} }); lv = (await api('sty_leave_list', { p: {} })) || []; cl = (await api('sty_claim_list', { p: {} })) || []; sf = (await api('sty_shift_list', { p: {} })) || []; } catch (e) { return clear(host).append(empty('users', t('Could not load team'), e.message || '')); }
+  let d, lv = [], cl = [], sf = [], hol = { rows: [] }, lb = { rows: [], allowance: 12 }; try { d = await api('sty_att_month', { p: {} }); lv = (await api('sty_leave_list', { p: {} })) || []; cl = (await api('sty_claim_list', { p: {} })) || []; sf = (await api('sty_shift_list', { p: {} })) || []; hol = await api('sty_holiday_list', { p: {} }); lb = await api('sty_leave_balance', { p: {} }); } catch (e) { return clear(host).append(empty('users', t('Could not load team'), e.message || '')); }
   const hm = (x) => { try { return new Date(x).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
   const td = d.today || {}, open = td.in && !td.out;
   const punch = h('button', { class: 'btn fill wide', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await api('sty_att_punch'); toast(open ? t('Clocked out') : t('Clocked in')); v.refresh(); } catch (er) { toast(er.message || t('Failed'), { err: true }); e.currentTarget.disabled = false; } } }, icon('clock', 18), open ? t('Clock out') : td.in ? t('Clock in again') : t('Clock in'));
@@ -8,6 +8,9 @@ async function teamTab(host, v) {
     h('div', { class: 'card' }, h('div', { class: 'row', style: { justifyContent: 'space-between', gap: '12px' } }, h('div', null, h('div', { class: 'k' }, t('Today')), h('div', { class: 'n num' }, td.in ? hm(td.in) + (td.out ? ' – ' + hm(td.out) : ' – ' + t('working')) : t('Not clocked in')))), punch),
     h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', margin: '10px 0' } }, h('button', { class: 'btn', type: 'button', onclick: () => leaveForm(() => v.refresh()) }, icon('plus', 16), t('Apply for leave')), h('button', { class: 'btn', type: 'button', onclick: () => claimForm(() => v.refresh()) }, icon('plus', 16), t('Claim an expense')),
       d.manager ? h('button', { class: 'btn', type: 'button', onclick: () => salarySheet() }, icon('wallet', 16), t('Salary sheet')) : null),
+    section(t('Leave balance') + ' · ' + lb.year, h('div', { class: 'list' }, lb.rows.map((r) => liRow({ icon: 'user', tone: 'gray', noChev: true, title: r.name, sub: r.used + ' ' + t('of') + ' ' + lb.allowance + ' ' + t('days used'), value: Math.max(lb.allowance - r.used, 0) + '', valueSub: t('days left') })))),
+    section(t('Holidays') + ' · ' + hol.year, h('div', { class: 'list' }, hol.rows.map((x) => liRow({ icon: 'calendar' in ICONS ? 'calendar' : 'clock', tone: 'gray', title: x.name, sub: x.day, noChev: !d.manager, onclick: d.manager ? async () => { if (await confirmBox(x.name + ' · ' + x.day, t('Remove this holiday?'), t('Remove'), t('Keep'))) { try { await api('sty_holiday_delete', { p: { id: x.id } }); v.refresh(); } catch (e) { fail(e); } } } : null })),
+      d.manager ? h('div', { class: 'row', style: { gap: '8px', padding: '10px' } }, h('button', { class: 'btn', type: 'button', onclick: () => holidayForm(() => v.refresh()) }, icon('plus', 16), t('Add a holiday')), h('button', { class: 'btn', type: 'button', onclick: () => paySettingsForm(hol.settings, () => v.refresh()) }, icon('gear', 16), t('Leave rules'))) : null)),
     lv.length ? section(t('Leave'), h('div', { class: 'list' }, lv.slice(0, 20).map((l) => liRow({ icon: 'clock', tone: l.status === 'approved' ? 'green' : l.status === 'rejected' ? 'red' : 'orange', noChev: true, title: (d.manager ? l.name + ' · ' : '') + l.days + ' ' + t('days'), sub: l.from + (l.to !== l.from ? ' → ' + l.to : '') + (l.reason ? ' · ' + l.reason : ''),
       value: t(l.status === 'pending' ? 'Waiting' : l.status === 'approved' ? 'Approved' : 'Rejected'),
       onclick: d.manager && l.status === 'pending' ? async () => { const ok = await confirmBox(l.name + ' · ' + l.from, t('Approve this leave?'), t('Approve'), t('Reject')); try { await api('sty_leave_decide', { p: { id: l.id, status: ok ? 'approved' : 'rejected' } }); v.refresh(); } catch (e) { fail(e); } } : null })))) : null,
@@ -51,4 +54,14 @@ function claimForm(done) {
   const a = input({ type: 'number', mode: 'decimal', placeholder: '0' }), why = input({ placeholder: t('What was it for?') }), day = input({ type: 'date', value: ymd(new Date()) });
   sheet({ title: t('Claim an expense'), body: h('div', { class: 'grid' }, field(t('Amount'), a), field(t('What was it for?'), why), field(t('Date'), day)),
     actions: [{ label: t('Send'), primary: true, onclick: async (close) => { if (!(+a.value > 0) || !why.value.trim()) { toast(t('Enter an amount and a reason'), { err: true }); return false; } await api('sty_claim_apply', { p: { amount: +a.value, reason: why.value, day: day.value } }); toast(t('Sent')); close(); done(); } }] });
+}
+
+function holidayForm(done) {
+  const d = input({ type: 'date' }), n = input({ placeholder: t('Holiday name') });
+  sheet({ title: t('Add a holiday'), body: h('div', { class: 'grid' }, field(t('Date'), d), field(t('Name'), n)), actions: [{ label: t('Save'), primary: true, onclick: async (close) => { if (!d.value || !n.value.trim()) { toast(t('Enter a date and a name'), { err: true }); return false; } await api('sty_holiday_save', { p: { day: d.value, name: n.value } }); toast(t('Saved')); close(); done(); } }] });
+}
+function paySettingsForm(s, done) {
+  s = s || {}; const days = input({ type: 'number', mode: 'decimal', value: s.leave_days != null ? s.leave_days : 12 });
+  const off = selectEl([['', t('None')], ['0', t('Sunday')], ['1', t('Monday')], ['2', t('Tuesday')], ['3', t('Wednesday')], ['4', t('Thursday')], ['5', t('Friday')], ['6', t('Saturday')]], s.weekly_off == null ? '' : String(s.weekly_off));
+  sheet({ title: t('Leave rules'), body: h('div', { class: 'grid' }, field(t('Paid leave days a year'), days), field(t('Weekly off'), off)), actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_pay_settings_save', { p: { leave_days: +days.value || 0, weekly_off: off.value } }); toast(t('Saved')); close(); done(); } }] });
 }
