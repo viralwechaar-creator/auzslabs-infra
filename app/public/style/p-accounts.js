@@ -129,7 +129,7 @@ page('accounts', {
     v.header({ title: t('Accounts') });
     ACU.tab = v.q.get('tab') || ACU.tab;
     const go1 = (tab, rtab) => go('accounts?tab=' + tab + (rtab ? '&rtab=' + rtab : ''));
-    v.root.append(seg([['chart', t('Chart of accounts')], ['ledger', t('Account ledger')], ['reports', t('Reports')]], ACU.tab, (x) => go1(x)));
+    v.root.append(seg([['chart', t('Chart of accounts')], ['ledger', t('Account ledger')], ['reports', t('Reports')], ...(window.nlOn && window.nlOn() ? [['journals', t('Journals')]] : [])], ACU.tab, (x) => go1(x)));
     const host = h('div', { class: 'grid' });
     v.root.append(host);
     host.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
@@ -140,6 +140,7 @@ page('accounts', {
         rsub === 'pl' ? plView() : rsub === 'bs' ? bsView() : trialBalanceView());
       return;
     }
+    if (ACU.tab === 'journals') return journalsView(host, v);
     let accounts; try { accounts = await api('sty_list_accounts', {}); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message)); }
     if (!accounts.length) return clear(host).append(empty('book', t('Nothing yet'), t('Accounts are created automatically the first time something is sold or bought.')));
     clear(host).append(ACU.tab === 'ledger' ? ledgerView(v, accounts) : chartOfAccountsView(accounts, go1));

@@ -600,6 +600,8 @@ export const RPC = {
   sty_leave_decide: { params: ['p'], jsonb: ['p'], auth: true },
   sty_salary_set: { params: ['p'], jsonb: ['p'], auth: true },
   sty_salary_sheet: { params: ['p'], jsonb: ['p'], defaults: { p: {} }, auth: true },
+  sty_journal_list: { params: ['p'], jsonb: ['p'], defaults: { p: {} }, auth: true },
+  sty_journal_manual: { params: ['p'], jsonb: ['p'], auth: true },
   sty_set_photo_use: { params: ['p_id', 'p'], jsonb: ['p'], auth: true },
   sty_collections_list: { params: [], auth: true },
   sty_collection_save: { params: ['p'], jsonb: ['p'], auth: true },
