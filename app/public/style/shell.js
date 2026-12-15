@@ -18,16 +18,28 @@ function parseHash() {
 }
 const go = (path) => { const tgt = '#/' + path.replace(/^#?\/?/, ''); if (location.hash === tgt) route_(); else location.hash = tgt; };
 const allowed = (def) => !!def && (!def.perm || (typeof def.perm === 'function' ? def.perm() : can(def.perm)));
-const NAV = [['sell', 'Sell', 'cart'], ['stock', 'Stock', 'shirt'], ['bills', 'Bills', 'receipt'], ['home', 'Overview', 'home'], ['analytics', 'Reports', 'chart'], ['gst', 'GST', 'percent'], ['accounts', 'Accounts', 'book'], ['intel', 'Buying intelligence', 'bolt'], ['buy', 'Buy', 'truck'], ['people', 'People', 'users'], ['receipts', 'Money received', 'moneyIn'], ['drawer', 'Cash drawer', 'drawer'], ['expenses', 'Expenses', 'wallet'], ['store', 'Online store', 'storefront'], ['ai', 'AI connector', 'chip'], ['admin', 'Admin', 'shieldUser'], ['settings', 'Settings', 'gear']];
-// 'analytics' (Reports) already existed as a real, complete page (p-reports.js: What sells, Sizes &
-// colours, Fabric & collection, Fast & slow, What to buy, Staff, GST) -- it just had no top-level nav
-// entry of its own, only two buried deep-links from Overview's stock-insight rows. Adding it here is
-// the fix: purely a visibility change, zero backend/data changes, the page itself is untouched.
+// Grouped nav (docs/NICHE_FEATURE_PARITY_AUDIT.md): AUZsStyle was the only niche besides the now-
+// retired AUZsMob using one flat, ungrouped list, unlike POS/Salon/Dance's labelled groups. Same
+// shape as Dance's own NAV ({group, items}); the first, unlabelled group is the "primary" set --
+// tabsFor() below still takes its first 4 items for the phone tab bar, unchanged behaviour. Purely
+// a navigation/IA change: no page, permission or data logic touched.
+const NAV = [
+  { group: '', items: [['sell', 'Sell', 'cart'], ['stock', 'Stock', 'shirt'], ['bills', 'Bills', 'receipt'], ['home', 'Overview', 'home']] },
+  // 'analytics' (Reports) already existed as a real, complete page (p-reports.js: What sells, Sizes
+  // & colours, Fabric & collection, Fast & slow, What to buy, Staff, GST) -- it just had no top-level
+  // nav entry of its own, only two buried deep-links from Overview's stock-insight rows.
+  { group: 'Reports & accounts', items: [['analytics', 'Reports', 'chart'], ['gst', 'GST', 'percent'], ['accounts', 'Accounts', 'book'], ['intel', 'Buying intelligence', 'bolt']] },
+  { group: 'Buying & money', items: [['buy', 'Buy', 'truck'], ['receipts', 'Money received', 'moneyIn'], ['drawer', 'Cash drawer', 'drawer'], ['expenses', 'Expenses', 'wallet']] },
+  { group: 'People', items: [['people', 'People', 'users']] },
+  { group: 'Online & tools', items: [['store', 'Online store', 'storefront'], ['ai', 'AI connector', 'chip']] },
+  { group: 'Settings', items: [['admin', 'Admin', 'shieldUser'], ['settings', 'Settings', 'gear']] },
+];
+const flatNav = () => NAV.flatMap((g) => g.items);
 const storefrontOn = () => !!(S.dash && S.dash.features && S.dash.features.storefront && (S.dash.enabled_features || {}).storefront !== false);
 const capOff = (k) => !!(S.ctx && S.ctx.caps && S.ctx.caps[k] === false);
 // A business that also has the Storefront edits its website there. AUZsStyle is then only the till: no website or design pages, just a way across.
 const legacyStoreOff = () => capOff('online_store') || storefrontOn();
-const navList = () => NAV.filter(([id]) => allowed(PAGES[id]) && !(id === 'store' && legacyStoreOff()));
+const navList = () => flatNav().filter(([id]) => allowed(PAGES[id]) && !(id === 'store' && legacyStoreOff()));
 const tabsFor = () => navList().slice(0, 4).map((x) => x[0]);
 
 function showLogin(msg) {
@@ -287,11 +299,19 @@ function pickBranch(anchor) {
 }
 function buildShell() {
   const nav = navList();
+  // Grouped sidebar (matches POS/Salon/Dance's own labelled groups): render each NAV group's label
+  // only when at least one of its items survived navList()'s permission/capability filtering, so a
+  // group with everything hidden for this role/plan leaves no empty heading behind.
+  const navNodes = NAV.flatMap((g) => {
+    const items = g.items.filter(([id]) => nav.some((n) => n[0] === id));
+    if (!items.length) return [];
+    return [g.group ? h('div', { class: 'nav-group-lbl' }, t(g.group)) : null, ...items.map(([id, l, ic]) => navItem(id, l, ic))];
+  });
   const side = h('aside', { class: 'side', 'aria-label': 'Sections' },
     h('div', { class: 'brand' }, (S.ctx.settings && S.ctx.settings.logoUrl) ? h('img', { class: 'brand-logo', src: S.ctx.settings.logoUrl, alt: '' }) : icon('shirt', 28), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZsStyle'), h('span', null, S.ctx.settings.shopName || (S.dash.tenant ? S.dash.tenant.name : ''))),
       h('button', { class: 'side-tg', type: 'button', 'aria-label': 'Toggle sidebar', onclick: () => $('#shell').classList.toggle('min') }, icon('sidebar', 20))),
     (S.ctx.branches || []).length > 1 ? h('button', { class: 'nav-i', type: 'button', onclick: (e) => pickBranch(e.currentTarget) }, icon('building', 20), h('span', { class: 'lbl-t' }, branchName())) : null,
-    nav.map(([id, l, ic]) => navItem(id, l, ic)),
+    navNodes,
     storefrontOn() ? h('button', { class: 'nav-i', type: 'button', onclick: () => { location.href = window.auzAppUrl('/storefront.html'); } }, icon('storefront', 20), h('span', { class: 'lbl-t' }, t('Storefront dashboard'))) : null,
     h('div', { class: 'foot' }, h('span', null, pillNode()), h('span', null, S.user.email),
       seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); buildShell(); route_(); }, { full: true }),
@@ -300,7 +320,7 @@ function buildShell() {
   const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l', id: 'tb-l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r', id: 'tb-r' }));
   const tabs = tabsFor();
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Main' },
-    tabs.map((id) => { const n = NAV.find((x) => x[0] === id); return h('button', { type: 'button', 'data-tab': id, 'aria-label': t(n[1]), title: t(n[1]), onclick: () => go(id) }, icon(n[2], 24), h('span', null, t(n[1]))); }),
+    tabs.map((id) => { const n = flatNav().find((x) => x[0] === id); return h('button', { type: 'button', 'data-tab': id, 'aria-label': t(n[1]), title: t(n[1]), onclick: () => go(id) }, icon(n[2], 24), h('span', null, t(n[1]))); }),
     nav.length > tabs.length || true ? h('button', { type: 'button', 'data-tab': 'more', 'aria-label': t('More'), title: t('More'), onclick: moreSheet }, icon('more', 24), h('span', null, t('More'))) : null);
   shopIcon();
   clear($('#app')).append(h('div', { class: 'shell' + (LS.get('side', '') ? ' ' + LS.get('side', '') : ''), id: 'shell' }, side, h('div', { class: 'main' }, topbar, licenceBannerNode(), h('main', { id: 'main', tabindex: '-1' })), tabbar));
@@ -361,7 +381,7 @@ async function route_() {
   $$('[data-nav]').forEach((a) => a.removeAttribute('aria-current')); $$('[data-tab]').forEach((a) => a.removeAttribute('aria-current'));
   $(`[data-nav="${route.id}"]`)?.setAttribute('aria-current', 'page');
   const tab = tabsFor().includes(route.id) ? route.id : 'more'; $(`[data-tab="${tab}"]`)?.setAttribute('aria-current', 'page');
-  const nm = (NAV.find((x) => x[0] === route.id) || [0, route.id])[1];
+  const nm = (flatNav().find((x) => x[0] === route.id) || [0, route.id])[1];
   const view = { id: route.id, args: route.args, q: route.q, root, header: (o) => header(o, root), refresh: () => route_(), onLeave: (f) => cleanup.push(f) };
   try { header({ title: t(nm), noLarge: def.pos }, root); await def.render(view); } catch (e) {
     console.error(e); clear(root).append(empty('alert', t('Something went wrong'), e.message, h('button', { class: 'btn fill', onclick: route_ }, t('Try again'))));
