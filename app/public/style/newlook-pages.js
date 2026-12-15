@@ -67,5 +67,22 @@
       .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
     const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); tabIcons(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  // Stock on a wide screen: pick a style in the list and see its details beside it
+  function stockDetail() {
+    const pg = document.querySelector('.page[data-p=stock]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
+    const list = pg.querySelector('.igrid'); if (!list) return; let split = list.parentElement.classList.contains('nl-split') ? list.parentElement : null;
+    if (!split) { split = h('div', { class: 'nl-split' }); list.before(split); const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick a style to see its details.'))); split.append(list, panel);
+      list.addEventListener('click', (e) => { const c = e.target.closest('.icard'); if (!c || (typeof SEL !== 'undefined' && SEL.on)) return; if (c.dataset.open) { delete c.dataset.open; return; } e.preventDefault(); e.stopImmediatePropagation(); pick(c, list, panel); }, true); }
+  }
+  function pick(card, list, panel) {
+    list.querySelectorAll('.icard.nl-on').forEach((x) => x.classList.remove('nl-on')); card.classList.add('nl-on');
+    const nm = (card.querySelector('.ic-n') || {}).textContent, s = S.cat.find((x) => x.name === nm); if (!s) return;
+    const vs = s.variants.filter((x) => x.active !== false), pcs = vs.reduce((a, x) => a + Math.max(x.stock, 0), 0), cost = vs.reduce((a, x) => a + (x.cost || 0), 0) / (vs.length || 1);
+    const marg = s.price && cost ? Math.round((s.price - cost) / s.price * 100) + '%' : '—';
+    clear(panel).append(h('div', { class: 'dh' }, h('div', null, h('div', { class: 'dn' }, s.name), h('div', { class: 'ds' }, [s.category, s.brand].filter(Boolean).join(' · '))), h('div', { class: 'dp num' }, inr(s.price))),
+      h('div', { class: 'dg' }, h('div', null, t('Pieces'), h('b', null, pcs)), h('div', null, t('Margin'), h('b', null, S.ctx.canSeeCost ? marg : '—')), h('div', null, t('Colours'), h('b', null, new Set(vs.map((x) => x.colour)).size)), h('div', null, t('Sizes'), h('b', null, new Set(vs.map((x) => x.size)).size))),
+      h('div', { class: 'dim' }, s.photoUrl ? h('img', { src: thumbOf(s.photoUrl), alt: '' }) : icon('shirt', 48)),
+      h('button', { class: 'db', type: 'button', onclick: () => { card.dataset.open = '1'; card.click(); } }, t('Stock by option and edit')));
+  }
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();

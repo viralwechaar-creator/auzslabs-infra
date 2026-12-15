@@ -183,3 +183,33 @@ html.nl .page[data-p=settings] input:not([type=checkbox]):not([type=radio]),html
 html.nl .sell-l input{background:var(--card)!important;box-shadow:0 0 0 .5px var(--sep) inset!important}
 .nl-spark{width:90px;height:26px;position:absolute;right:16px;bottom:14px}
 }
+
+/* ---- Settings: label-left / value-right rows (tap to type) ---- */
+html.nl .page[data-p=settings] .card .field:not(:has(textarea)):not(:has(input[type=checkbox])):not(:has(input[type=file])){display:flex!important;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:.5px solid var(--sep);min-height:48px}
+html.nl .page[data-p=settings] .card .field:not(:has(textarea))>label{flex:0 0 42%;margin:0;font-size:14px;font-weight:600;color:var(--label)}
+html.nl .page[data-p=settings] .card .field:not(:has(textarea)) :is(input:not([type=checkbox]):not([type=file]),select){flex:1 1 auto;min-width:0;background:transparent!important;box-shadow:none!important;border:0!important;text-align:right;padding:0 4px;font-size:15px;color:var(--label2)}
+html.nl .page[data-p=settings] .card .field:not(:has(textarea)) :is(input,select):focus{color:var(--label);outline:0}
+html.nl .page[data-p=settings] .card .field .hint{flex:0 0 100%;order:3;margin-top:-4px}
+html.nl .page[data-p=settings] .card .field:has(.hint){flex-wrap:wrap}
+html.nl .page[data-p=settings] .card>.grid{grid-template-columns:1fr!important;gap:0!important}
+html.nl .page[data-p=settings] .card .field:last-child{border-bottom:0}
+
+/* ---- Stock detail panel (desktop) ---- */
+.nl-split{display:block}
+.nl-detail{display:none}
+@media (min-width:900px){
+html.nl .nl-split{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+html.nl .nl-split>.igrid{grid-template-columns:1fr!important}
+html.nl .icard.nl-on{background:var(--fill,#efefef)!important;box-shadow:inset 3px 0 0 #111!important}
+html.nl .nl-detail{display:block;position:sticky;top:12px;background:var(--card);border-radius:22px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep)}
+.nl-detail .dh{display:flex;justify-content:space-between;gap:12px}
+.nl-detail .dn{font-size:17px;font-weight:700}.nl-detail .ds{font-size:12.5px;color:var(--label3,#8a8a8a);margin-top:2px}
+.nl-detail .dp{font-size:22px;font-weight:700;text-align:right}
+.nl-detail .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.nl-detail .dg>div{background:var(--fill,#efefef);border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--label2,#666)}
+.nl-detail .dg b{font-size:18px;color:var(--label)}
+.nl-detail .dim{aspect-ratio:1/1;border-radius:20px;background:var(--fill,#efefef);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:14px}
+.nl-detail .dim img{width:100%;height:100%;object-fit:cover}
+.nl-detail .db{width:100%;min-height:46px;border-radius:999px;background:#111;color:#fff;font-weight:600;border:0}
+.nl-detail .de{color:var(--label3,#888);font-size:13px;text-align:center;padding:30px 0}
+}
