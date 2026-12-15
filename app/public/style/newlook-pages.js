@@ -12,12 +12,17 @@
   HERO.intel = ['bolt', 'Buying intelligence', 'What to buy, what is stuck, what is working.', null];
   HERO['home:payments'] = ['wallet', 'Payments', 'How customers paid.', null];
   HERO['home:analytics'] = ['chart', 'Analytics', 'What sells, how fast and what to buy.', null];
+  HERO['bills:quotes'] = ['book', 'Quotations', 'Prices you gave customers. Turn one into a bill when they say yes.', null];
+  HERO['bills:returns'] = ['swap', 'Returns & exchanges', 'Items brought back and what was refunded or swapped.', null];
+  HERO['bills:web'] = ['storefront', 'Website orders', 'Orders customers placed on your online store.', null];
+  HERO['bills:requests'] = ['swap', 'Return requests', 'Customers asking to return or exchange from the website.', null];
   function decorate() {
     const pg = document.querySelector('.page[data-p]'); if (!pg) return;
     let key = pg.dataset.p;
     if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
+    if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
     const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) old.remove();
-    const spec = HERO[key]; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel)/.test(key)) return;
+    const spec = HERO[key]; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel|bills)/.test(key)) return;
     const hero = h('div', { class: 'nl-hero', 'data-k': key }, h('div', { class: 'hh' }, h('span', { class: 'hi' }, icon(spec[0], 22)), h('div', null, h('div', { class: 'ht' }, t(spec[1])), h('div', { class: 'hs' }, t(spec[2])))),
       spec[3] ? h('button', { class: 'hb', type: 'button', onclick: spec[4] }, icon('plus', 18), t(spec[3])) : null);
     const first = pg.querySelector(':scope > .large-title'); first ? first.after(hero) : pg.prepend(hero);
@@ -39,9 +44,9 @@
     }, 0);
   };
   // icons in the page tab buttons
-  const TI = { customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', tags: 'tag', collections: 'tag' };
+  const TI = { 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', tags: 'tag', collections: 'tag' };
   function tabIcons() {
-    document.querySelectorAll('.page>.seg>button').forEach((b) => {
+    document.querySelectorAll('.page>.seg>button, .page .nl-pt>button').forEach((b) => {
       if (b.querySelector('.nl-ti')) return; const k = (b.textContent || '').trim().toLowerCase(); const nm = TI[k]; if (!nm || !(typeof ICONS !== 'undefined' && (ICONS[nm] || (typeof ICONS_F !== 'undefined' && ICONS_F[nm])))) return;
       const s = h('span', { class: 'nl-ti' }, icon(nm, 16)); b.prepend(s);
     });

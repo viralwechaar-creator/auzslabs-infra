@@ -16,7 +16,7 @@ page('bills', {
       if (BU.src === 'quotes') return loadQuotes();
       let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, customerId: custId, limit: 200 } }) || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
       const live = rows.filter((r) => r.status !== 'void'), tot = live.reduce((a, r) => a + r.total, 0);
-      clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''));
+      clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''), ...(window.nlOn && window.nlOn() ? [kpi(t('Average bill'), inr(live.length ? tot / live.length : 0, 0), t('per bill'))] : []));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: r.status === 'void' ? 'x' : 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''),
         sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
         value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? h('span', { class: 'duehl' }, t('Short') + ' ' + inr(r.total - r.paid) + ' · ' + t('paid') + ' ' + inr(r.paid)) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : payLabel(r)),
