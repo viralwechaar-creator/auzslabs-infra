@@ -1,0 +1,1299 @@
+<!doctype html><html lang="en" dir="ltr">
+  <head>
+
+<script type="importmap">
+{
+  "imports": {
+    "@shopify/partial-rendering": "./assets/partial-rendering-stub.js",
+    "@shopify/standard-events": "./assets/standard-events-stub.js",
+    "@theme/cart-feedback": "./assets/cart-feedback.js",
+    "@theme/live-region": "./assets/live-region.js",
+    "@theme/page-view-event": "./assets/page-view-event.js",
+    "@theme/quantity-rules": "./assets/quantity-rules.js",
+    "@theme/s-view-event": "./assets/s-view-event.js",
+    "@theme/view-transition": "./assets/view-transition.js"
+  }
+}
+</script>
+
+    
+
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<meta
+  property="og:site_name"
+  content="BrewCo"
+>
+<meta
+  property="og:url"
+  content=""
+>
+<meta
+  property="og:title"
+  content="BrewCo"
+>
+<meta
+  property="og:type"
+  content="website"
+>
+<meta
+  property="og:description"
+  content="BrewCo"
+><meta
+  name="twitter:card"
+  content="summary_large_image"
+>
+<meta
+  name="twitter:title"
+  content="BrewCo"
+>
+<meta
+  name="twitter:description"
+  content="BrewCo"
+><title>BrewCo theme preview</title>
+
+<link
+  rel="canonical"
+  href=""
+><link
+    rel="alternate"
+    hreflang="x-default"
+    href=""
+  ><meta
+  name="description"
+  content="BrewCo"
+><script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": "/#website",
+    "name": "BrewCo",
+    "url": "/",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "#?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "/#organization",
+    "name": "BrewCo",
+    "url": "/"}
+  </script>
+    <link rel="stylesheet" href="./assets/styles.min.css">
+    <style>
+  @font-face { font-family: 'Brewco Script'; src: url('./assets/font-hero-script.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Brewco Label'; src: url('./assets/font-hero-serif-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Brewco Display'; src: url('./assets/font-hero-sans-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+  :root {
+    --font-body: "Instrument Sans", sans-serif;
+    --font-heading: "Instrument Sans", sans-serif;
+    --font-accent: "Playfair Display", serif;
+    --radius-button: 9999px;
+    --radius-card: 1rem;
+    --radius-input: 9999px;
+    --color-surface: #F4F0E8;
+    --color-on-surface: #2B1D15;
+    --color-surface-secondary: #E4DDD0;
+    --color-accent: #4B2A18;
+    --color-interactive: #4B2A18;
+    --color-interactive-text: #F4F0E8;
+    --color-button-primary: var(--color-interactive);
+    --color-button-primary-text: var(--color-interactive-text);
+    --color-button-outline-border: var(--color-interactive);
+    --color-button-outline-text: var(--color-interactive);
+  }
+</style>
+
+
+    
+
+<script>
+  (() => {
+    const standardActionsOverride = import("./assets/standard-actions-override.js");
+    const cartEventTarget = () => document.querySelector('s-cart') ?? document;
+    const productFormEventTarget = () => document.querySelector('[data-product-form][aria-busy="true"]')
+      ?? document.querySelector('[data-product-form]')
+      ?? cartEventTarget();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const actions = window.Shopify?.actions;
+      if (!actions) return;
+
+      actions.openCart.configure({
+        async handler() {
+          const { handleOpenCart } = await standardActionsOverride;
+          return handleOpenCart();
+        },
+      });
+
+      actions.updateCart.configure({
+        // Product adds and cart edits emit from their owning interaction surface.
+        eventTarget: (meta) => {
+          if (meta?.type === 'shopify:cart:lines-update' && meta.action === 'add') {
+            return productFormEventTarget();
+          }
+
+          return cartEventTarget();
+        },
+        async handler(defaultHandler, payload, options) {
+          const { handleUpdateCart } = await standardActionsOverride;
+          return handleUpdateCart(defaultHandler, payload, options);
+        },
+      });
+    }, { once: true });
+  })();
+</script>
+
+
+    
+  <meta name="robots" content="noindex">
+<style>@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Playfair Display";src:url(fonts/playfair-display-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@media (max-width:359px){.md\:col-span-3 .gap-6{gap:.5rem}}</style>
+</head>
+
+  <body class="flex flex-col min-h-svh bg-surface text-on-surface font-body antialiased">
+    <a href="#main-content" class="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:z-50 focus-visible:px-4 focus-visible:py-2 focus-visible:bg-interactive focus-visible:text-interactive-text focus-visible:rounded focus-visible:inset-bs-[max(1rem,var(--safe-area-inset-top))] focus-visible:inset-s-[max(1rem,var(--safe-area-inset-inline-start))]">
+  Skip to content
+</a>
+
+    <header class="site-header sticky top-0 z-40 w-full bg-surface" data-site-header>
+  
+      <div
+        class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 min-h-20 px-margin md:px-8 pt-5 pb-3 max-w-page mx-auto w-full"
+        data-header-nav-group
+      >
+        <div class="flex shrink-0 items-center gap-2">
+          <div class="hidden max-md:block ms-[min(0px,calc(var(--safe-area-inset-inline)-0.5rem))]"><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="mobile-nav-drawer" command="show-modal" aria-label="Menu"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M1 3.5H13" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round"/>
+  <path d="M1 10.5H13" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round"/>
+</svg>
+</span></button>
+          </div><nav aria-label="Main navigation" class="hidden md:flex min-w-0 flex-wrap items-center gap-x-8 gap-y-2 ms-2" data-desktop-nav >
+  <ul role="list" class="contents">
+  
+    
+      <li role="listitem" class="contents">
+        <a href="#"
+          class="font-body text-sm text-pretty shrink-0 no-underline text-on-surface hover:opacity-70 motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm whitespace-nowrap">
+          Our Coffee
+        </a>
+      </li>
+    
+  
+    
+      <li role="listitem" class="contents">
+        <a href="#"
+          class="font-body text-sm text-pretty shrink-0 no-underline text-on-surface hover:opacity-70 motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm whitespace-nowrap">
+          The Menu
+        </a>
+      </li>
+    
+  
+    
+      <li role="listitem" class="contents">
+        <a href="#"
+          class="font-body text-sm text-pretty shrink-0 no-underline text-on-surface hover:opacity-70 motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm whitespace-nowrap">
+          Our Story
+        </a>
+      </li>
+    
+  
+  </ul>
+</nav>
+<script type="module" src="./assets/s-nav-dropdown.js"></script>
+<s-dialog  close-on-navigate>
+<dialog id="mobile-nav-drawer" class="overlay-panel [--panel-closed-transform:translateX(-100%)] rtl:[--panel-closed-transform:translateX(100%)] [:where(&)]:fixed [:where(&)]:inset-y-0 [:where(&)]:inset-s-0 [:where(&)]:inset-e-auto [:where(&)]:w-screen [:where(&)]:h-full [:where(&)]:pt-(--safe-area-inset-top) [:where(&)]:pb-(--safe-area-inset-bottom) [:where(&)]:ps-(--safe-area-inset-inline-start) [:where(&)]:pe-0 min-[480px]:[:where(&)]:w-drawer-width text-on-surface" aria-labelledby="mobile-nav-title">
+  <div class="flex flex-col h-full"><div class="relative flex items-center shrink-0 px-4 py-1 min-h-[52px]">
+    <button type="button" id="mobile-nav-back" commandfor="mobile-nav" command="--pop" class="hidden items-center gap-1 text-sm text-on-surface hover:opacity-70 motion-safe:transition motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm ps-1 pe-2 py-2" aria-label="Back">
+      <span class="inline-flex items-center justify-center shrink-0 size-4 rtl:-scale-x-100" aria-hidden="true"><svg width="8" height="12" viewBox="0 0 8 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M6.5 11L1.5 6L6.5 1" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span>
+    </button><span class="hidden absolute left-1/2 -translate-x-1/2 text-sm font-medium text-on-surface pointer-events-none" id="mobile-nav-title" aria-live="polite">Mobile navigation</span>
+    <button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost ms-auto size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="mobile-nav-drawer" command="close" aria-label="Close"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+  </div><div class="flex-1 overflow-y-auto p-4">
+      <s-mobile-nav id="mobile-nav" class="block relative h-full overflow-hidden">
+    <div id="mobile-nav-panel-root" class="absolute inset-0 overflow-y-auto motion-safe:transition-transform motion-safe:duration-280 motion-safe:ease-ui transform-[translateX(0)]">
+      <nav aria-label="Mobile navigation">
+        <ul role="list" class="m-0 flex list-none flex-col space-y-0 p-0">
+          
+            <li class="m-0">
+              
+                <a href="#" class="flex items-center py-3 text-xl font-normal no-underline text-on-surface hover:opacity-70 motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm">
+                  Our Coffee
+                </a>
+              
+            </li>
+          
+            <li class="m-0">
+              
+                <a href="#" class="flex items-center py-3 text-xl font-normal no-underline text-on-surface hover:opacity-70 motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm">
+                  The Menu
+                </a>
+              
+            </li>
+          
+            <li class="m-0">
+              
+                <a href="#" class="flex items-center py-3 text-xl font-normal no-underline text-on-surface hover:opacity-70 motion-safe:transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm">
+                  Our Story
+                </a>
+              
+            </li>
+          
+        </ul>
+      </nav>
+
+      
+    </div>
+
+    
+      
+    
+      
+    
+      
+    
+  </s-mobile-nav>
+    </div></div>
+</dialog>
+</s-dialog>
+
+<script type="module" src="./assets/s-dialog.js"></script>
+
+<script type="module" src="./assets/s-mobile-nav.js"></script>
+
+        </div><a href="./" class="inline-flex items-center gap-2 justify-self-center no-underline text-on-surface rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+          <span class="inline-flex shrink-0 w-5 h-6 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48" fill="currentColor" fill-rule="evenodd"><path d="M8 2h14a10 10 0 0 1 0 20H8a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Zm7.4 9.6c1.9-2.4 4-2.6 6.3-1.2 2.3 1.4 4.1 1.6 6.3-.4.5-.4 1.2-.4 1.6.1.4.5.4 1.2-.1 1.6-3 2.7-5.8 2.4-8.7.6-1.8-1.1-2.9-1-3.9.3-.4.5-1.1.6-1.6.2-.5-.4-.6-1.1-.2-1.6ZM8 25h16a11 11 0 0 1 0 22H8a4 4 0 0 1-4-4V29a4 4 0 0 1 4-4Zm7.4 9.6c2.1-2.6 4.4-2.8 7-1.3 2.6 1.5 4.6 1.8 7.1-.5.5-.4 1.2-.4 1.6.1.4.5.4 1.2-.1 1.6-3.3 3-6.4 2.6-9.7.7-2-1.2-3.2-1.1-4.3.4-.4.5-1.1.6-1.6.2-.5-.4-.6-1.1-.2-1.6Z"/></svg>
+</span>
+          <span class="font-body text-lg text-pretty font-heading font-medium tracking-tight leading-none">BREWCO™</span>
+        </a>
+
+        <div class="flex shrink-0 items-center justify-end gap-0"><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="predictive-search" command="show-modal" aria-label="Search"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="4.75" stroke="currentColor" stroke-width="var(--icon-stroke-width)"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="m12.5 12.5 3.25 3.25"/></svg>
+</span></button>
+
+          <button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="cart-drawer" command="show-modal" id="header-cart-trigger" aria-label="Cart (0 items)"><span class="relative inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="M3.392 6.875h13.216v8.016c0 .567-.224 1.112-.624 1.513-.4.402-.941.627-1.506.627H5.522a2.13 2.13 0 0 1-1.506-.627 2.15 2.15 0 0 1-.624-1.513zM8.818 2.969h2.333c.618 0 1.211.247 1.649.686a2.35 2.35 0 0 1 .683 1.658v1.562H6.486V5.313c0-.622.246-1.218.683-1.658a2.33 2.33 0 0 1 1.65-.686"/></svg>
+</span></button>
+            <span aria-live="polite" aria-atomic="true" class="sr-only">
+              0 items in cart
+            </span>
+          
+
+          <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-primary header-cta inline-flex ms-3 h-11 ps-5 pe-1.5 gap-3 text-sm rounded-button no-underline">
+            <span class="font-body text-sm text-pretty font-medium">Order Coffee</span>
+            <span class="inline-flex items-center justify-center size-8 rounded-full bg-surface text-on-surface [&_svg]:size-4 rtl:-scale-x-100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 7 5 5-5 5"/><path d="m13 7 5 5-5 5"/></svg>
+</span>
+          </a>
+        </div>
+      </div>
+      <s-predictive-search >
+<s-dialog close-on-navigate>
+  <dialog
+    id="predictive-search"
+    class="overlay-panel [--panel-closed-transform:translateY(16px)_scale(0.96)] m-auto rounded-lg w-[min(720px,90vw,calc(100vw-var(--safe-area-inset-inline)-var(--safe-area-inset-inline)))] text-on-surface"
+    aria-label="Search"
+  >
+    <div data-dialog-body class="flex flex-col max-h-dialog-max-height">
+      <s-live-form class="block" partial="predictive-results,predictive-meta" debounce="300" data-no-url-sync data-updated-message="Results updated" data-error-message="An error occurred. Please try again.">
+          <form action="#" method="get">
+            
+              <span data-results-count hidden>0</span>
+            
+            <div class="relative flex items-center gap-1 py-3 border-b border-border shrink-0 ps-3">
+              <span class="inline-flex items-center justify-center shrink-0 size-5 text-on-surface-secondary" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="4.75" stroke="currentColor" stroke-width="var(--icon-stroke-width)"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="m12.5 12.5 3.25 3.25"/></svg>
+</span>
+              <label for="predictive-search-input" class="sr-only">Search</label>
+              <input
+                id="predictive-search-input"
+                type="search"
+                name="q"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="predictive-search-listbox"
+                aria-expanded="false"
+                placeholder="Search"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                autofocus
+                class="peer flex-1 bg-transparent text-on-surface text-base outline-none border-none placeholder:text-on-surface-secondary [&::-webkit-search-cancel-button]:hidden ps-1.5"
+              ><button
+                type="button"
+                data-clear-search
+                aria-label="Clear"
+                class="inline-flex items-center shrink-0 min-h-6 text-sm text-on-surface-secondary hover:text-on-surface motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] cursor-pointer peer-placeholder-shown:hidden pe-2.5 me-2"
+              >Clear</button><span class="absolute inset-y-0 inset-e-[calc(2.25rem+16px)] w-px bg-border peer-placeholder-shown:hidden" aria-hidden="true"></span>
+              <button
+                type="button"
+                commandfor="predictive-search"
+                command="close"
+                class="inline-flex items-center justify-center shrink-0 size-9 rounded text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary cursor-pointer motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.97] me-2"
+                aria-label="Close"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </form>
+        </s-live-form>
+
+        
+          <div class="relative flex-1 min-h-0">
+            <div id="predictive-search-listbox" role="listbox" aria-label="Search results" class="h-full overflow-y-auto p-4 pb-20">
+              
+            </div></div>
+        
+      
+    </div>
+  </dialog>
+</s-dialog>
+</s-predictive-search>
+
+      <script type="module" src="./assets/s-predictive-search.js"></script>
+      <script type="module" src="./assets/s-live-form.js"></script>
+
+<s-dialog >
+<dialog id="cart-drawer" class="overlay-panel [--panel-closed-transform:translateX(100%)] rtl:[--panel-closed-transform:translateX(-100%)] [:where(&)]:fixed [:where(&)]:inset-y-0 [:where(&)]:inset-s-auto [:where(&)]:inset-e-0 [:where(&)]:w-screen [:where(&)]:h-full [:where(&)]:pt-(--safe-area-inset-top) [:where(&)]:pb-(--safe-area-inset-bottom) [:where(&)]:ps-0 [:where(&)]:pe-(--safe-area-inset-inline-end) min-[480px]:[:where(&)]:w-drawer-width text-on-surface" aria-labelledby="cart-drawer-title">
+  <div class="flex flex-col h-full"><div class="flex items-center shrink-0 ps-4 py-2">
+          <div class="flex items-center gap-2 flex-1">
+            <h2 id="cart-drawer-title" class="text-lg font-medium text-on-surface">Cart</h2>
+              
+            
+          </div><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="cart-drawer" command="close" autofocus aria-label="Close"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+        </div><div class="flex-1 overflow-y-auto p-4">
+      <s-cart class="block" id="cart-drawer-items" data-partials="cart-drawer,cart-count,cart-drawer-count,cart-drawer-footer">
+          <script type="application/json" data-view-event-payload>{}</script>
+          
+            <p class="text-on-surface-secondary text-sm py-8 text-center">Your cart is empty.</p>
+          
+          
+        </s-cart>
+    </div></div>
+</dialog>
+</s-dialog>
+
+<script type="module" src="./assets/s-dialog.js"></script>
+
+
+<script type="module" src="./assets/s-cart.js"></script>
+
+    
+</header>
+
+    <main class="flex-1" id="main-content" tabindex="-1" data-template="index">
+      <div class="hero-stage relative"><section class="hero-intro sticky top-0 z-0 w-full max-w-page mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-8 md:pb-10 grid gap-10 md:grid-cols-12 md:items-stretch" aria-labelledby="home-hero-heading">
+  <h1 id="home-hero-heading" class="hero-title md:col-span-7 flex flex-col self-center">
+    <span class="font-heading text-3xl text-pretty hero-label block ps-1 text-sm md:text-base">The Daily Brew</span>
+    <span class="font-heading text-7xl text-pretty hero-script block -mt-1 text-7xl md:text-8xl lg:text-[8.5rem]">Fresh coffee.</span>
+    <span class="font-heading text-7xl text-pretty hero-display block text-7xl md:text-8xl lg:text-[7.5rem]">Your way.</span>
+  </h1>
+
+  <div class="md:col-span-4 md:col-start-9 flex flex-col justify-between gap-8">
+    <nav class="flex gap-6" aria-label="About Us">
+      <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-8 text-sm no-underline hover:opacity-70">About Us</a>
+      <a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-8 text-sm no-underline hover:opacity-70">How It Works</a>
+    </nav>
+    <div class="flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <div class="flex -space-x-2" aria-hidden="true">
+          <span class="block size-8 overflow-hidden rounded-full ring-2 ring-surface"><img
+    src="img/matchao-avatar-1-1500.webp"
+    srcset="img/matchao-avatar-1-600.webp 64w,img/matchao-avatar-1-600.webp 96w"
+    sizes="32px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+          <span class="block size-8 overflow-hidden rounded-full ring-2 ring-surface"><img
+    src="img/matchao-avatar-2-1500.webp"
+    srcset="img/matchao-avatar-2-600.webp 64w,img/matchao-avatar-2-600.webp 96w"
+    sizes="32px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+          <span class="block size-8 overflow-hidden rounded-full ring-2 ring-surface"><img
+    src="img/matchao-avatar-3-1500.webp"
+    srcset="img/matchao-avatar-3-600.webp 64w,img/matchao-avatar-3-600.webp 96w"
+    sizes="32px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+        </div>
+        <p class="flex items-baseline gap-2">
+          <span class="font-body text-lg text-pretty text-2xl font-medium tracking-tight">+100K</span>
+          <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Happy coffee drinkers</span>
+        </p>
+      </div>
+      <p class="font-body text-sm text-pretty max-w-xs text-on-surface-secondary leading-relaxed">Specialty coffee roasted in small batches every week, pulled by baristas who care about every shot, every pour and every cup.</p>
+    </div>
+  </div>
+
+</section><section class="hero-card relative z-10 w-full max-w-page mx-auto px-3 md:px-4">
+  <div data-tilt="1.5" class="relative isolate overflow-hidden rounded-[2rem] aspect-[4/5] sm:aspect-[4/3] lg:aspect-[16/12]">
+    <div class="absolute inset-0 -z-10">
+      <img
+    src="img/coffee-hero-sky-1500.webp"
+    srcset="img/coffee-hero-sky-600.webp 375w,img/coffee-hero-sky-600.webp 550w,img/coffee-hero-sky-1500.webp 750w,img/coffee-hero-sky-1500.webp 1100w,img/coffee-hero-sky-1500.webp 1500w"
+    sizes="(min-width: 1280px) 1248px, calc(100vw - 24px)"
+     loading="eager"
+     fetchpriority="high"
+    alt="Two iced lattes raised against a blue sky"
+    width="1264"
+    height="848"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  >
+    </div>
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-overlay-subtle to-transparent"></div>
+
+    <div class="absolute top-5 start-5 md:top-7 md:start-7 flex max-w-xs flex-wrap gap-2">
+      <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-8 px-3.5 text-xs font-normal rounded-button bg-interactive/45! text-interactive-text! backdrop-blur-md hover:bg-interactive/70! focus-visible:outline-interactive-text no-underline">Espresso</a>
+      <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-8 px-3.5 text-xs font-normal rounded-button bg-interactive/45! text-interactive-text! backdrop-blur-md hover:bg-interactive/70! focus-visible:outline-interactive-text no-underline">Latte</a>
+      <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-8 px-3.5 text-xs font-normal rounded-button bg-interactive/45! text-interactive-text! backdrop-blur-md hover:bg-interactive/70! focus-visible:outline-interactive-text no-underline">Caramel</a>
+      <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-8 px-3.5 text-xs font-normal rounded-button bg-interactive/45! text-interactive-text! backdrop-blur-md hover:bg-interactive/70! focus-visible:outline-interactive-text no-underline">Mocha</a>
+      <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-8 px-3.5 text-xs font-normal rounded-button bg-interactive/45! text-interactive-text! backdrop-blur-md hover:bg-interactive/70! focus-visible:outline-interactive-text no-underline">Cold Brew</a><a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface size-8 rounded-button bg-interactive/45! text-interactive-text! backdrop-blur-md hover:bg-interactive/70! focus-visible:outline-interactive-text no-underline" aria-label="See the full menu"><span class="inline-flex size-4 [&_svg]:size-full rtl:-scale-x-100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+</span></a>
+    </div>
+
+    <ul role="list" aria-label="Follow us" class="absolute bottom-20 start-5 md:start-7 hidden md:flex flex-col gap-1 rounded-full bg-interactive/45 p-1.5 backdrop-blur-md"><li><a href="https://instagram.com"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-8 rounded-button text-interactive-text! hover:bg-surface/15! focus-visible:outline-interactive-text no-underline" aria-label="Instagram"><span class="inline-flex size-4 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor"/></svg>
+</span></a></li>
+      <li><a href="https://x.com"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-8 rounded-button text-interactive-text! hover:bg-surface/15! focus-visible:outline-interactive-text no-underline" aria-label="Twitter"><span class="inline-flex size-3.5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.46 21H2.39l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.2h1.7L7.4 4.73H5.58L16.67 19.2Z"/></svg>
+</span></a></li>
+      <li><a href="https://linkedin.com"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-8 rounded-button text-interactive-text! hover:bg-surface/15! focus-visible:outline-interactive-text no-underline" aria-label="LinkedIn"><span class="inline-flex size-3.5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4V21H3V9.75Zm6.5 0h3.83v1.54h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-5c0-1.2-.02-2.73-1.66-2.73-1.67 0-1.92 1.3-1.92 2.65V21h-4V9.75Z"/></svg>
+</span></a></li>
+      <li><a href="https://facebook.com"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-8 rounded-button text-interactive-text! hover:bg-surface/15! focus-visible:outline-interactive-text no-underline" aria-label="Facebook"><span class="inline-flex size-4 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2c-.3 0-1.3-.2-2.6-.2-2.6 0-4.4 1.6-4.4 4.5v2H7.2V12H10v10h4V12h2.8l.4-3.5H14Z"/></svg>
+</span></a></li>
+    </ul><article class="group/card isolate relative flex flex-col gap-2 text-start  absolute! bottom-20 end-5 md:end-7 hidden sm:flex flex-row! w-[23rem] gap-3! rounded-2xl bg-interactive/55 p-2.5 text-interactive-text backdrop-blur-md" aria-label="Brew Better. Focus Longer.">
+  
+      <div class="size-28 shrink-0 overflow-hidden rounded-xl">
+        <img
+    src="img/coffee-hands-latte-1500.webp"
+    srcset="img/coffee-hands-latte-600.webp 224w,img/coffee-hands-latte-600.webp 336w"
+    sizes="112px"
+     loading="lazy"
+    
+    alt="Brew Better. Focus Longer."
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  >
+      </div>
+      <div class="flex min-w-0 flex-col gap-1 py-1 pe-1">
+        <h2 class="font-body text-sm text-pretty font-medium">Brew Better. Focus Longer.</h2>
+        <p class="font-body text-sm text-pretty text-[0.6875rem] leading-snug opacity-85 line-clamp-3">Our signature iced latte, double-shot espresso over cold milk for smooth energy, deep crema and a clean finish.</p>
+        <div class="mt-auto flex items-center justify-between">
+          <span class="font-body text-sm text-pretty font-medium">₹249</span>
+          <span class="inline-flex size-6 items-center justify-center rounded-full bg-surface text-on-surface [&_svg]:size-3" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M5 12h14M12 5v14"/>
+</svg>
+</span>
+        </div>
+      </div>
+    <a href="#" class="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" aria-label="Brew Better. Focus Longer."></a></article>
+
+    <div class="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-x-6 bg-interactive/45 px-5 md:px-7 py-1 text-interactive-text backdrop-blur-md"><a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] gap-2 text-xs md:text-sm text-interactive-text! hover:text-interactive-text! hover:opacity-75 focus-visible:outline-interactive-text">Espresso Bar <span aria-hidden="true" class="rtl:-scale-x-100">&rarr;</span></a>
+      <a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] gap-2 text-xs md:text-sm text-interactive-text! hover:text-interactive-text! hover:opacity-75 focus-visible:outline-interactive-text">Iced Favourites <span aria-hidden="true" class="rtl:-scale-x-100">&rarr;</span></a>
+      <a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] gap-2 text-xs md:text-sm text-interactive-text! hover:text-interactive-text! hover:opacity-75 focus-visible:outline-interactive-text">Single Origin Beans <span aria-hidden="true" class="rtl:-scale-x-100">&rarr;</span></a>
+    </div>
+  </div>
+
+</section>
+</div><section class="w-full max-w-page mx-auto px-5 md:px-8 pt-20 md:pt-28 pb-8 flex flex-col gap-14 md:gap-16">
+  <div class="grid gap-8 md:grid-cols-12 md:items-start">
+    <h2 class="md:col-span-7 flex flex-col tracking-tight">
+      <span class="font-heading text-5xl text-pretty block leading-none md:text-6xl">Discover Coffee</span>
+      <span class="font-heading text-5xl text-pretty block leading-tight ps-[12%] md:text-6xl"><em>For Every Mood</em></span>
+    </h2>
+    <div class="md:col-span-4 md:col-start-9 grid grid-cols-2 gap-3">
+      <div class="aspect-square overflow-hidden rounded-2xl bg-surface-secondary"><img
+    src="img/coffee-beans-white-1500.webp"
+    srcset="img/coffee-beans-white-600.webp 375w,img/coffee-beans-white-600.webp 550w,img/coffee-beans-white-1500.webp 750w,img/coffee-beans-white-1500.webp 1100w,img/coffee-beans-white-1500.webp 1500w"
+    sizes="(min-width: 768px) 200px, 45vw"
+     loading="lazy"
+    
+    alt="Roasted coffee beans in a white bowl"
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></div>
+      <div class="aspect-square overflow-hidden rounded-2xl bg-surface-secondary"><img
+    src="img/coffee-ground-black-1500.webp"
+    srcset="img/coffee-ground-black-600.webp 375w,img/coffee-ground-black-600.webp 550w,img/coffee-ground-black-1500.webp 750w,img/coffee-ground-black-1500.webp 1100w,img/coffee-ground-black-1500.webp 1500w"
+    sizes="(min-width: 768px) 200px, 45vw"
+     loading="lazy"
+    
+    alt="Ground coffee in a black bowl with whole beans"
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></div>
+    </div>
+  </div>
+
+  <div class="grid gap-8 md:grid-cols-12 md:items-center">
+    <div class="md:col-span-4 md:col-start-4 grid grid-cols-2 gap-3">
+      <figure class="relative aspect-square overflow-hidden rounded-2xl">
+        <img
+    src="img/coffee-hands-latte-1500.webp"
+    srcset="img/coffee-hands-latte-600.webp 375w,img/coffee-hands-latte-600.webp 550w,img/coffee-hands-latte-1500.webp 750w,img/coffee-hands-latte-1500.webp 1100w,img/coffee-hands-latte-1500.webp 1500w"
+    sizes="(min-width: 768px) 200px, 45vw"
+     loading="lazy"
+    
+    alt="Morning Brew"
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  >
+        <figcaption class="absolute inset-0 flex items-center justify-center bg-overlay-subtle/40 text-interactive-text">
+          <span class="font-body text-sm text-pretty text-xs">Morning Brew</span>
+        </figcaption>
+      </figure>
+      <figure class="relative aspect-square overflow-hidden rounded-2xl">
+        <img
+    src="img/coffee-cafe-woman-1500.webp"
+    srcset="img/coffee-cafe-woman-600.webp 375w,img/coffee-cafe-woman-600.webp 550w,img/coffee-cafe-woman-1500.webp 750w,img/coffee-cafe-woman-1500.webp 1100w,img/coffee-cafe-woman-1500.webp 1500w"
+    sizes="(min-width: 768px) 200px, 45vw"
+     loading="lazy"
+    
+    alt="Daily Ritual"
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  >
+        <figcaption class="absolute inset-0 flex items-center justify-center bg-overlay-subtle/40 text-interactive-text">
+          <span class="font-body text-sm text-pretty text-xs">Daily Ritual</span>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="md:col-span-4 md:col-start-9 flex flex-col gap-3">
+      <h3 class="font-heading text-3xl text-pretty text-2xl md:text-3xl tracking-tight leading-tight">Crafted For Everyday <em>Moments</em></h3>
+      <p class="font-body text-sm text-pretty text-xs text-on-surface-secondary leading-relaxed max-w-xs">Ethically sourced beans, roasted in-house and brewed fresh to fuel your mornings and slow your afternoons.</p>
+    </div>
+  </div>
+
+  <div class="grid gap-6 md:grid-cols-12 md:items-start">
+    <p class="font-body text-lg text-pretty md:col-span-2 text-xl">(01)</p>
+    <h3 class="font-heading text-3xl text-pretty md:col-span-4 text-2xl tracking-tight">Coffee Beyond <em>The Ordinary</em></h3>
+    <div class="md:col-span-5 md:col-start-8 flex flex-col gap-8">
+      <p class="font-body text-lg text-pretty text-lg leading-relaxed">Thoughtfully sourced and expertly roasted, every blend is made to elevate your daily routine with bold flavour and smooth energy.</p>
+      <div class="flex justify-end gap-3"><a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-secondary size-12 rounded-button border-0! no-underline" aria-label="All collections"><span class="inline-flex size-4 [&_svg]:size-full rtl:-scale-x-100" aria-hidden="true"><svg width="8" height="12" viewBox="0 0 8 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M6.5 11L1.5 6L6.5 1" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span></a>
+        <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-primary size-12 rounded-button no-underline" aria-label="View all"><span class="inline-flex size-4 [&_svg]:size-full rtl:-scale-x-100" aria-hidden="true"><svg width="8" height="12" viewBox="0 0 8 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M1.5 1L6.5 6L1.5 11" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span></a>
+      </div>
+    </div>
+  </div>
+
+</section><section class="w-full max-w-page mx-auto px-3 md:px-4 pt-16">
+  <div class="grid gap-4 rounded-[2rem] bg-interactive p-3 md:p-4 text-interactive-text md:grid-cols-2">
+    <div class="relative flex min-h-[36rem] md:min-h-[44rem] flex-col justify-end overflow-hidden rounded-3xl bg-surface text-on-surface">
+      <div class="absolute inset-0">
+        <img
+    src="img/coffee-ingredients-1500.webp"
+    srcset="img/coffee-ingredients-600.webp 375w,img/coffee-ingredients-600.webp 550w,img/coffee-ingredients-1500.webp 750w,img/coffee-ingredients-1500.webp 1100w,img/coffee-ingredients-1500.webp 1500w"
+    sizes="(min-width: 768px) 50vw, 100vw"
+     loading="lazy"
+    
+    alt="Coffee Moments"
+    width="848"
+    height="1264"
+    class="size-full object-cover absolute inset-0 object-cover"
+    data-aspect-ratio=""
+  >
+        <div class="absolute flex items-center gap-2 text-[0.6875rem] leading-tight text-on-surface-secondary top-[14%] start-4 md:start-6 text-center"><span class="font-body text-sm text-pretty max-w-20 text-[0.6875rem]">Single Origin Beans</span><span class="block w-10 border-t border-dashed border-on-surface/40" aria-hidden="true"></span></div>
+        <div class="absolute flex items-center gap-2 text-[0.6875rem] leading-tight text-on-surface-secondary top-[30%] end-4 md:end-6 flex-row-reverse text-center"><span class="font-body text-sm text-pretty max-w-20 text-[0.6875rem]">Rich Crema</span><span class="block w-10 border-t border-dashed border-on-surface/40" aria-hidden="true"></span></div>
+        <div class="absolute flex items-center gap-2 text-[0.6875rem] leading-tight text-on-surface-secondary top-[45%] start-4 md:start-6 text-center"><span class="font-body text-sm text-pretty max-w-20 text-[0.6875rem]">Steamed Milk Foam</span><span class="block w-10 border-t border-dashed border-on-surface/40" aria-hidden="true"></span></div>
+        <div class="absolute flex items-center gap-2 text-[0.6875rem] leading-tight text-on-surface-secondary top-[60%] end-4 md:end-6 flex-row-reverse text-center"><span class="font-body text-sm text-pretty max-w-20 text-[0.6875rem]">House Caramel</span><span class="block w-10 border-t border-dashed border-on-surface/40" aria-hidden="true"></span></div>
+        <div class="absolute flex items-center gap-2 text-[0.6875rem] leading-tight text-on-surface-secondary top-[76%] start-4 md:start-6 text-center"><span class="font-body text-sm text-pretty max-w-20 text-[0.6875rem]">Served Over Ice</span><span class="block w-10 border-t border-dashed border-on-surface/40" aria-hidden="true"></span></div>
+      </div>
+      <div class="relative z-10 m-4 md:m-5 flex items-center gap-4 rounded-2xl bg-interactive p-3 text-interactive-text">
+        <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface text-on-surface [&_svg]:size-6" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V9Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg>
+</span>
+        <p class="font-body text-sm text-pretty leading-snug">Every cup is built shot by shot with beans roasted in-house, fresh milk and syrups we make ourselves.</p>
+      </div>
+    </div>
+
+    <div class="flex flex-col justify-between gap-12 p-3 md:p-6">
+      <div class="flex flex-col gap-6">
+        <h2 class="font-heading text-4xl text-pretty text-4xl md:text-5xl leading-[1.05] tracking-tight">The Coffee Experience <em>Refined</em></h2>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex size-12 items-center justify-center rounded-full bg-surface/10 [&_svg]:size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-4"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 4"/><path d="M20 20v-4h-4"/><path d="M12 8c-2 1.5-2 6 0 8 2-2 2-6.5 0-8Z"/></svg>
+</span>
+          <span class="inline-flex size-12 items-center justify-center rounded-full bg-surface/10 [&_svg]:size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V9Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg>
+</span>
+          <span class="inline-flex size-12 items-center justify-center rounded-full bg-surface/10 [&_svg]:size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9-9.3C1.9 7.2 4.1 4 7.4 4c2 0 3.5 1.1 4.6 2.6C13.1 5.1 14.6 4 16.6 4 19.9 4 22.1 7.2 21 10.7 19.5 15.4 12 20 12 20Z"/></svg>
+</span>
+          <span class="inline-flex size-6 items-center justify-center rounded-full bg-surface text-on-surface">
+            <span class="font-body text-sm text-pretty text-[0.625rem] font-medium" aria-hidden="true">8+</span>
+          </span>
+          <span class="font-body text-sm text-pretty sr-only">Eight signature brews</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
+        <div class="flex flex-col gap-10">
+          <div class="flex flex-col gap-3">
+            <h3 class="font-heading text-3xl text-pretty text-2xl leading-tight max-w-[12rem]">Crafted For Modern Living</h3>
+            <p class="font-body text-sm text-pretty text-xs leading-relaxed opacity-85 max-w-[13rem]">The perfect balance of flavour, comfort and energy, from your first sip to the last.</p>
+          </div>
+          <div class="flex items-end gap-6"><a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface size-20 md:size-24 rounded-button focus-visible:outline-interactive-text no-underline" aria-label="Explore The Menu"><span class="inline-flex size-6 [&_svg]:size-full rtl:-scale-x-100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+</span></a>
+            <span class="font-body text-sm text-pretty max-w-[6rem] leading-snug pb-2">Explore The Menu</span>
+          </div>
+        </div>
+        <figure class="overflow-hidden rounded-2xl bg-surface text-on-surface">
+          <div class="relative aspect-[4/5]">
+            <img
+    src="img/coffee-woman-sip-1500.webp"
+    srcset="img/coffee-woman-sip-600.webp 375w,img/coffee-woman-sip-600.webp 550w,img/coffee-woman-sip-1500.webp 750w,img/coffee-woman-sip-1500.webp 1100w,img/coffee-woman-sip-1500.webp 1500w"
+    sizes="(min-width: 768px) 260px, 90vw"
+     loading="lazy"
+    
+    alt="Coffee Moments"
+    width="848"
+    height="1264"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  >
+            <span class="absolute inset-x-0 top-1/3 mx-auto w-fit rounded-full bg-surface/30 px-3 py-1 text-interactive-text backdrop-blur-md">
+              <span class="font-body text-sm text-pretty text-xs">Coffee Moments</span>
+            </span>
+          </div>
+          <figcaption class="flex items-center justify-center gap-1.5 py-3">
+            <span class="inline-flex size-3 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+</span>
+            <span class="font-body text-sm text-pretty text-xs">Daily Brew</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+
+</section><section class="w-full max-w-page mx-auto px-5 md:px-8 pt-24 md:pt-36 flex flex-col gap-10 md:gap-14">
+  <h2 class="flex flex-col tracking-tight">
+    <span class="font-heading text-5xl text-pretty block leading-none md:text-6xl">Discover Our</span>
+    <span class="font-heading text-5xl text-pretty block leading-tight ps-[7%] md:text-6xl">Coffee Menu <em>For Every Craving</em></span>
+  </h2>
+
+  <div class="grid gap-4 md:grid-cols-3">
+    <article class="group/card isolate relative flex flex-col gap-2 text-start  aspect-[4/5] gap-0! rounded-2xl bg-surface-secondary p-5" aria-label="Iced Latte">
+  
+      <h3 class="font-body text-lg text-pretty text-xl font-medium">Iced Latte</h3>
+      <div class="relative min-h-0 flex-1 py-3"><img
+    src="img/coffee-cup-latte-1500.webp"
+    srcset="img/coffee-cup-latte-600.webp 375w,img/coffee-cup-latte-600.webp 550w,img/coffee-cup-latte-1500.webp 750w,img/coffee-cup-latte-1500.webp 1100w,img/coffee-cup-latte-1500.webp 1500w"
+    sizes="(min-width: 768px) 300px, 80vw"
+     loading="lazy"
+    
+    alt="Iced Latte"
+    width="848"
+    height="1264"
+    class="size-full object-cover object-contain"
+    data-aspect-ratio=""
+  ></div>
+      <div class="flex items-center justify-between">
+        <span class="font-body text-lg text-pretty font-medium">From — ₹220</span>
+        <span class="inline-flex size-9 items-center justify-center rounded-full bg-interactive text-interactive-text [&_svg]:size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M5 12h14M12 5v14"/>
+</svg>
+</span>
+      </div>
+    <a href="#" class="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" aria-label="Iced Latte"></a></article>
+
+    <article class="group/card isolate relative flex flex-col gap-2 text-start  aspect-[4/5] gap-0! rounded-2xl bg-interactive p-5 text-interactive-text" aria-label="Caramel Frappe">
+  
+      <h3 class="font-body text-lg text-pretty text-xl font-medium">Caramel Frappe</h3>
+      <div class="relative min-h-0 flex-1 py-3"><img
+    src="img/coffee-cup-frappe-1500.webp"
+    srcset="img/coffee-cup-frappe-600.webp 375w,img/coffee-cup-frappe-600.webp 550w,img/coffee-cup-frappe-1500.webp 750w,img/coffee-cup-frappe-1500.webp 1100w,img/coffee-cup-frappe-1500.webp 1500w"
+    sizes="(min-width: 768px) 300px, 80vw"
+     loading="lazy"
+    
+    alt="Caramel Frappe"
+    width="848"
+    height="1264"
+    class="size-full object-cover object-contain"
+    data-aspect-ratio=""
+  ></div>
+      <div class="flex items-center justify-between">
+        <span class="font-body text-lg text-pretty font-medium">From — ₹260</span>
+        <span class="inline-flex size-9 items-center justify-center rounded-full bg-surface text-on-surface [&_svg]:size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M5 12h14M12 5v14"/>
+</svg>
+</span>
+      </div>
+    <a href="#" class="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" aria-label="Caramel Frappe"></a></article>
+
+    <div class="flex flex-col justify-between gap-8 md:ps-4">
+      <h3 class="font-heading text-3xl text-pretty text-3xl leading-tight tracking-tight max-w-xs">Crafted For The Coffee Lover</h3>
+      <ul role="list" class="flex flex-col gap-6">
+        <li class="flex items-start justify-between gap-6">
+          <p class="font-body text-sm text-pretty text-xs text-on-surface-secondary max-w-[13rem]">Single origin beans from Chikmagalur and Coorg estates.</p>
+          <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Since 2026</span>
+        </li>
+        <li class="flex items-start justify-between gap-6">
+          <p class="font-body text-sm text-pretty text-xs text-on-surface-secondary max-w-[13rem]">Roasted in small batches every week for peak freshness.</p>
+          <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Since 2026</span>
+        </li>
+        <li class="flex items-start justify-between gap-6">
+          <p class="font-body text-sm text-pretty text-xs text-on-surface-secondary max-w-[13rem]">Pulled by trained baristas, shot after perfect shot.</p>
+          <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Since 2026</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-12">
+    <div class="md:col-span-4 flex flex-col justify-between gap-8 py-2 md:pe-8">
+      <h3 class="font-heading text-3xl text-pretty text-3xl leading-tight tracking-tight max-w-xs">Every Sip, A Better Ritual</h3>
+      <div class="flex flex-col items-start gap-6">
+        <p class="font-body text-sm text-pretty text-xs text-on-surface-secondary leading-relaxed max-w-xs">Freshly roasted coffee crafted to brighten your mornings, sharpen your focus and make every break worth it.</p>
+        <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-primary h-10 ps-4 pe-1 gap-3 text-xs rounded-button no-underline">
+          <span class="font-body text-sm text-pretty text-xs font-medium">Shop Collection</span>
+          <span class="inline-flex size-8 items-center justify-center rounded-full bg-surface text-on-surface [&_svg]:size-4 rtl:-scale-x-100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 7 5 5-5 5"/><path d="m13 7 5 5-5 5"/></svg>
+</span>
+        </a>
+      </div>
+    </div>
+    <div class="md:col-span-8 grid gap-4 sm:grid-cols-2">
+      <article class="group/card isolate relative flex flex-col gap-2 text-start  aspect-[4/5] gap-0! rounded-2xl bg-surface-secondary p-5" aria-label="Iced Mocha">
+  
+        <h3 class="font-body text-lg text-pretty text-xl font-medium">Iced Mocha</h3>
+        <div class="relative min-h-0 flex-1 py-3"><img
+    src="img/coffee-cup-mocha-1500.webp"
+    srcset="img/coffee-cup-mocha-600.webp 375w,img/coffee-cup-mocha-600.webp 550w,img/coffee-cup-mocha-1500.webp 750w,img/coffee-cup-mocha-1500.webp 1100w,img/coffee-cup-mocha-1500.webp 1500w"
+    sizes="(min-width: 768px) 300px, 80vw"
+     loading="lazy"
+    
+    alt="Iced Mocha"
+    width="848"
+    height="1264"
+    class="size-full object-cover object-contain"
+    data-aspect-ratio=""
+  ></div>
+        <div class="flex items-center justify-between">
+          <span class="font-body text-lg text-pretty font-medium">From — ₹250</span>
+          <span class="inline-flex size-9 items-center justify-center rounded-full bg-interactive text-interactive-text [&_svg]:size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M5 12h14M12 5v14"/>
+</svg>
+</span>
+        </div>
+      <a href="#" class="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" aria-label="Iced Mocha"></a></article>
+      <article class="group/card isolate relative flex flex-col gap-2 text-start  aspect-[4/5] gap-0! rounded-2xl bg-surface-secondary p-5" aria-label="Cold Brew">
+  
+        <h3 class="font-body text-lg text-pretty text-xl font-medium">Cold Brew</h3>
+        <div class="relative min-h-0 flex-1 py-3"><img
+    src="img/coffee-cup-coldbrew-1500.webp"
+    srcset="img/coffee-cup-coldbrew-600.webp 375w,img/coffee-cup-coldbrew-600.webp 550w,img/coffee-cup-coldbrew-1500.webp 750w,img/coffee-cup-coldbrew-1500.webp 1100w,img/coffee-cup-coldbrew-1500.webp 1500w"
+    sizes="(min-width: 768px) 300px, 80vw"
+     loading="lazy"
+    
+    alt="Cold Brew"
+    width="848"
+    height="1264"
+    class="size-full object-cover object-contain"
+    data-aspect-ratio=""
+  ></div>
+        <div class="flex items-center justify-between">
+          <span class="font-body text-lg text-pretty font-medium">From — ₹230</span>
+          <span class="inline-flex size-9 items-center justify-center rounded-full bg-interactive text-interactive-text [&_svg]:size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M5 12h14M12 5v14"/>
+</svg>
+</span>
+        </div>
+      <a href="#" class="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" aria-label="Cold Brew"></a></article>
+    </div>
+  </div>
+
+</section><section class="w-full max-w-page mx-auto px-3 md:px-4 pt-24 md:pt-36">
+  <div class="relative isolate flex min-h-[44rem] md:min-h-[60rem] flex-col justify-between overflow-hidden rounded-[2rem] bg-interactive px-6 md:px-10 pt-14 md:pt-16 pb-8 md:pb-10 text-interactive-text">
+    <div class="absolute inset-x-0 bottom-0 top-[22%] -z-10">
+      <img
+    src="img/coffee-espresso-bg-hand-1500.webp"
+    srcset="img/coffee-espresso-bg-hand-600.webp 375w,img/coffee-espresso-bg-hand-600.webp 550w,img/coffee-espresso-bg-hand-1500.webp 750w,img/coffee-espresso-bg-hand-1500.webp 1100w,img/coffee-espresso-bg-hand-1500.webp 1500w"
+    sizes="(min-width: 1280px) 1248px, calc(100vw - 24px)"
+     loading="lazy"
+    
+    alt="Hand holding an iced latte on a dark coffee background"
+    width="1264"
+    height="848"
+    class="size-full object-cover object-[60%_center]"
+    data-aspect-ratio=""
+  >
+      <div class="absolute inset-0 bg-linear-to-b from-interactive via-transparent to-interactive/80"></div>
+    </div>
+
+    <div class="flex flex-col items-center gap-6 text-center">
+      <h2 class="flex flex-col tracking-tight">
+        <span class="font-heading text-5xl text-pretty block leading-tight md:text-6xl">Roasted With Care.</span>
+        <span class="font-heading text-5xl text-pretty block leading-tight md:text-6xl">Served With <em>Love.</em></span>
+      </h2>
+      <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-11 ps-5 pe-1.5 gap-3 text-sm rounded-button focus-visible:outline-interactive-text no-underline">
+        <span class="font-body text-sm text-pretty font-medium">Explore Menu</span>
+        <span class="inline-flex size-8 items-center justify-center rounded-full bg-interactive text-interactive-text [&_svg]:size-4 rtl:-scale-x-100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 7 5 5-5 5"/><path d="m13 7 5 5-5 5"/></svg>
+</span>
+      </a>
+    </div>
+
+    <div class="absolute hidden md:flex items-center gap-3 text-center top-[40%] start-[8%]"><span class="font-body text-lg text-pretty max-w-[9rem] text-2xl leading-tight -rotate-6">Single Origin Espresso</span><span class="inline-flex w-28 shrink-0 text-interactive-text/85 [&_svg]:h-auto [&_svg]:w-full" style="transform: rotate(22deg)" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 60" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 40c12-2 22-8 28-18 5-9 0-17-8-15-9 2-9 16 2 21 12 6 26-4 30-14 3-8-3-13-9-9-7 5-3 19 9 23 18 6 46 0 74-6" stroke-dasharray="0"/>
+  <path d="M120 18l12 8-14 6"/>
+</svg>
+</span></div>
+    <div class="absolute hidden md:flex items-center gap-3 text-center top-[34%] end-[10%] flex-row-reverse"><span class="font-body text-lg text-pretty max-w-[9rem] text-2xl leading-tight rotate-6">Fresh Whole Milk</span><span class="inline-flex w-28 shrink-0 text-interactive-text/85 [&_svg]:h-auto [&_svg]:w-full" style="transform: scaleX(-1) rotate(24deg)" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 60" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 40c12-2 22-8 28-18 5-9 0-17-8-15-9 2-9 16 2 21 12 6 26-4 30-14 3-8-3-13-9-9-7 5-3 19 9 23 18 6 46 0 74-6" stroke-dasharray="0"/>
+  <path d="M120 18l12 8-14 6"/>
+</svg>
+</span></div>
+    <div class="absolute hidden md:flex items-center gap-3 text-center top-[60%] start-[14%]"><span class="font-body text-lg text-pretty max-w-[9rem] text-2xl leading-tight rotate-3">Slow Steeped Cold Brew</span><span class="inline-flex w-28 shrink-0 text-interactive-text/85 [&_svg]:h-auto [&_svg]:w-full" style="transform: rotate(-14deg)" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 60" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 40c12-2 22-8 28-18 5-9 0-17-8-15-9 2-9 16 2 21 12 6 26-4 30-14 3-8-3-13-9-9-7 5-3 19 9 23 18 6 46 0 74-6" stroke-dasharray="0"/>
+  <path d="M120 18l12 8-14 6"/>
+</svg>
+</span></div>
+    <div class="absolute hidden md:flex items-center gap-3 text-center top-[58%] end-[4%] flex-row-reverse"><span class="font-body text-lg text-pretty max-w-[9rem] text-2xl leading-tight -rotate-3">Smooth Energy All Day</span><span class="inline-flex w-28 shrink-0 text-interactive-text/85 [&_svg]:h-auto [&_svg]:w-full" style="transform: scaleX(-1) rotate(-12deg)" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 60" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 40c12-2 22-8 28-18 5-9 0-17-8-15-9 2-9 16 2 21 12 6 26-4 30-14 3-8-3-13-9-9-7 5-3 19 9 23 18 6 46 0 74-6" stroke-dasharray="0"/>
+  <path d="M120 18l12 8-14 6"/>
+</svg>
+</span></div>
+
+    <div class="flex max-w-md flex-col gap-5">
+      <h3 class="font-heading text-3xl text-pretty text-3xl leading-tight tracking-tight">Crafted For Daily <em>Coffee Rituals</em></h3>
+      <ul role="list" class="flex flex-wrap gap-2">
+        <li class="inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1.5 text-xs"><span aria-hidden="true">&check;</span><span class="font-body text-sm text-pretty text-xs">Small Batch Roasted</span></li>
+        <li class="inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1.5 text-xs"><span aria-hidden="true">&check;</span><span class="font-body text-sm text-pretty text-xs">Single Origin</span></li>
+        <li class="inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1.5 text-xs"><span aria-hidden="true">&check;</span><span class="font-body text-sm text-pretty text-xs">Ethically Sourced</span></li>
+        <li class="inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1.5 text-xs max-md:hidden"><span aria-hidden="true">&check;</span><span class="font-body text-sm text-pretty text-xs">Oat Milk Available</span></li>
+        <li class="inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1.5 text-xs max-md:hidden"><span aria-hidden="true">&check;</span><span class="font-body text-sm text-pretty text-xs">House-made Syrups</span></li>
+        <li class="inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1.5 text-xs max-md:hidden"><span aria-hidden="true">&check;</span><span class="font-body text-sm text-pretty text-xs">Decaf Options</span></li>
+        <li class="inline-flex items-center gap-1.5 rounded-full bg-surface/10 px-3 py-1.5 text-xs max-md:hidden"><span aria-hidden="true">&check;</span><span class="font-body text-sm text-pretty text-xs">Smooth Taste</span></li>
+      </ul>
+    </div>
+  </div>
+
+</section><script src="./assets/s-slider.js" type="module" defer></script><section class="w-full max-w-page mx-auto px-5 md:px-8 pt-24 md:pt-36 pb-16 md:pb-24 flex flex-col gap-10">
+  <div class="grid md:grid-cols-12">
+    <div class="md:col-span-9 md:col-start-4 flex flex-col gap-6">
+      <h2 class="font-heading text-4xl text-pretty text-4xl md:text-5xl tracking-tight">What Our Customer <em>Says</em></h2>
+      <hr class="border-border">
+    </div>
+  </div>
+
+  <s-slider id="home-reviews" autoplay="6000" class="grid gap-8 md:grid-cols-12" aria-roledescription="carousel" aria-label="What Our Customer Says">
+    <div class="md:col-span-3 flex md:flex-col justify-between gap-6">
+      <span class="inline-flex size-16 md:size-20 text-interactive [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" fill="currentColor"><path d="M0 48V30C0 13.5 8.5 3.5 25.5 0l2.6 6.4C19.4 9 15 14.6 14.6 22H27v26H0Zm36 0V30C36 13.5 44.5 3.5 61.5 0l2.5 6.4C55.4 9 51 14.6 50.6 22H63v26H36Z"/></svg>
+</span>
+      <div class="flex items-center gap-6">
+        <div class="flex gap-2"><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-primary size-11 rounded-button" commandfor="home-reviews" command="--prev" aria-label="Previous review"><span class="inline-flex size-4 [&_svg]:size-full rtl:-scale-x-100" aria-hidden="true"><svg width="8" height="12" viewBox="0 0 8 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M6.5 11L1.5 6L6.5 1" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span></button>
+          <button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-secondary size-11 rounded-button" commandfor="home-reviews" command="--next" aria-label="Next review"><span class="inline-flex size-4 [&_svg]:size-full rtl:-scale-x-100" aria-hidden="true"><svg width="8" height="12" viewBox="0 0 8 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M1.5 1L6.5 6L1.5 11" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span></button>
+        </div>
+        <div class="flex items-center gap-1.5" aria-hidden="true"><span data-slider-dot data-active class="block h-2 w-2 rounded-full bg-on-surface/20 transition-[width,background-color] duration-500 data-active:w-6 data-active:bg-on-surface"></span><span data-slider-dot  class="block h-2 w-2 rounded-full bg-on-surface/20 transition-[width,background-color] duration-500 data-active:w-6 data-active:bg-on-surface"></span><span data-slider-dot  class="block h-2 w-2 rounded-full bg-on-surface/20 transition-[width,background-color] duration-500 data-active:w-6 data-active:bg-on-surface"></span><span data-slider-dot  class="block h-2 w-2 rounded-full bg-on-surface/20 transition-[width,background-color] duration-500 data-active:w-6 data-active:bg-on-surface"></span><span data-slider-dot  class="block h-2 w-2 rounded-full bg-on-surface/20 transition-[width,background-color] duration-500 data-active:w-6 data-active:bg-on-surface"></span><span data-slider-dot  class="block h-2 w-2 rounded-full bg-on-surface/20 transition-[width,background-color] duration-500 data-active:w-6 data-active:bg-on-surface"></span><span data-slider-dot  class="block h-2 w-2 rounded-full bg-on-surface/20 transition-[width,background-color] duration-500 data-active:w-6 data-active:bg-on-surface"></span></div><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost group/toggle size-9 rounded-button" commandfor="home-reviews" command="--toggle-autoplay" data-slider-toggle aria-pressed="false" aria-label="Pause automatic reviews">
+          <span class="inline-flex gap-[3px] group-data-paused/toggle:hidden" aria-hidden="true"><span class="block h-3 w-[3px] rounded-full bg-current"></span><span class="block h-3 w-[3px] rounded-full bg-current"></span></span>
+          <span class="hidden size-0 border-y-[6px] border-s-[9px] border-y-transparent border-s-current group-data-paused/toggle:block" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+
+    <div data-slider-track class="md:col-span-9 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"><figure class="flex w-full shrink-0 snap-start flex-col gap-8" role="group" aria-roledescription="slide" aria-label="Review 1">
+          <div class="flex gap-1 text-rating" role="img" aria-label="Rated 5 out of 5"><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span></div>
+          <blockquote><p class="font-body text-lg text-pretty text-2xl md:text-4xl leading-snug tracking-tight text-on-surface/80">The best iced latte in the city. Smooth, never bitter, and the baristas remember my order every single morning.</p></blockquote>
+          <figcaption class="flex items-center gap-3">
+            <span class="block size-11 overflow-hidden rounded-lg"><img
+    src="img/matchao-avatar-1-1500.webp"
+    srcset="img/matchao-avatar-1-600.webp 88w,img/matchao-avatar-1-600.webp 132w"
+    sizes="44px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+            <span class="flex flex-col">
+              <span class="font-body text-sm text-pretty font-medium">Darrell Steward</span>
+              <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Marketing Coordinator</span>
+            </span>
+          </figcaption>
+        </figure><figure class="flex w-full shrink-0 snap-start flex-col gap-8" role="group" aria-roledescription="slide" aria-label="Review 2">
+          <div class="flex gap-1 text-rating" role="img" aria-label="Rated 5 out of 5"><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span></div>
+          <blockquote><p class="font-body text-lg text-pretty text-2xl md:text-4xl leading-snug tracking-tight text-on-surface/80">Their single origin pour-over changed how I think about coffee. The space is calm, bright and perfect for working.</p></blockquote>
+          <figcaption class="flex items-center gap-3">
+            <span class="block size-11 overflow-hidden rounded-lg"><img
+    src="img/matchao-avatar-2-1500.webp"
+    srcset="img/matchao-avatar-2-600.webp 88w,img/matchao-avatar-2-600.webp 132w"
+    sizes="44px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+            <span class="flex flex-col">
+              <span class="font-body text-sm text-pretty font-medium">Ananya Rao</span>
+              <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Product Designer</span>
+            </span>
+          </figcaption>
+        </figure><figure class="flex w-full shrink-0 snap-start flex-col gap-8" role="group" aria-roledescription="slide" aria-label="Review 3">
+          <div class="flex gap-1 text-rating" role="img" aria-label="Rated 5 out of 5"><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span></div>
+          <blockquote><p class="font-body text-lg text-pretty text-2xl md:text-4xl leading-snug tracking-tight text-on-surface/80">I come in every day for the caramel frappe. Friendly team, beautiful café and coffee that's always on point.</p></blockquote>
+          <figcaption class="flex items-center gap-3">
+            <span class="block size-11 overflow-hidden rounded-lg"><img
+    src="img/matchao-avatar-3-1500.webp"
+    srcset="img/matchao-avatar-3-600.webp 88w,img/matchao-avatar-3-600.webp 132w"
+    sizes="44px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+            <span class="flex flex-col">
+              <span class="font-body text-sm text-pretty font-medium">Rohan Mehta</span>
+              <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Architect</span>
+            </span>
+          </figcaption>
+        </figure><figure class="flex w-full shrink-0 snap-start flex-col gap-8" role="group" aria-roledescription="slide" aria-label="Review 4">
+          <div class="flex gap-1 text-rating" role="img" aria-label="Rated 5 out of 5"><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span></div>
+          <blockquote><p class="font-body text-lg text-pretty text-2xl md:text-4xl leading-snug tracking-tight text-on-surface/80">Ordered the cold brew on a whim and now it's my weekend ritual. Smooth, chocolatey and never bitter.</p></blockquote>
+          <figcaption class="flex items-center gap-3">
+            <span class="block size-11 overflow-hidden rounded-lg"><img
+    src="img/matchao-avatar-1-1500.webp"
+    srcset="img/matchao-avatar-1-600.webp 88w,img/matchao-avatar-1-600.webp 132w"
+    sizes="44px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+            <span class="flex flex-col">
+              <span class="font-body text-sm text-pretty font-medium">Priya Nair</span>
+              <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Software Engineer</span>
+            </span>
+          </figcaption>
+        </figure><figure class="flex w-full shrink-0 snap-start flex-col gap-8" role="group" aria-roledescription="slide" aria-label="Review 5">
+          <div class="flex gap-1 text-rating" role="img" aria-label="Rated 5 out of 5"><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span></div>
+          <blockquote><p class="font-body text-lg text-pretty text-2xl md:text-4xl leading-snug tracking-tight text-on-surface/80">Cosy corner, fast wifi and a cappuccino that's honestly better than the ones I had in Italy.</p></blockquote>
+          <figcaption class="flex items-center gap-3">
+            <span class="block size-11 overflow-hidden rounded-lg"><img
+    src="img/matchao-avatar-2-1500.webp"
+    srcset="img/matchao-avatar-2-600.webp 88w,img/matchao-avatar-2-600.webp 132w"
+    sizes="44px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+            <span class="flex flex-col">
+              <span class="font-body text-sm text-pretty font-medium">Karan Malhotra</span>
+              <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Freelance Writer</span>
+            </span>
+          </figcaption>
+        </figure><figure class="flex w-full shrink-0 snap-start flex-col gap-8" role="group" aria-roledescription="slide" aria-label="Review 6">
+          <div class="flex gap-1 text-rating" role="img" aria-label="Rated 5 out of 5"><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span></div>
+          <blockquote><p class="font-body text-lg text-pretty text-2xl md:text-4xl leading-snug tracking-tight text-on-surface/80">My kids love the Oreo shake and I love the oat milk latte. Something for everyone in the family.</p></blockquote>
+          <figcaption class="flex items-center gap-3">
+            <span class="block size-11 overflow-hidden rounded-lg"><img
+    src="img/matchao-avatar-3-1500.webp"
+    srcset="img/matchao-avatar-3-600.webp 88w,img/matchao-avatar-3-600.webp 132w"
+    sizes="44px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+            <span class="flex flex-col">
+              <span class="font-body text-sm text-pretty font-medium">Sneha Kapoor</span>
+              <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Teacher</span>
+            </span>
+          </figcaption>
+        </figure><figure class="flex w-full shrink-0 snap-start flex-col gap-8" role="group" aria-roledescription="slide" aria-label="Review 7">
+          <div class="flex gap-1 text-rating" role="img" aria-label="Rated 5 out of 5"><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span><span class="inline-flex size-5 [&_svg]:size-full" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z"/></svg>
+</span></div>
+          <blockquote><p class="font-body text-lg text-pretty text-2xl md:text-4xl leading-snug tracking-tight text-on-surface/80">Consistently great coffee and the friendliest team. Brewco is the first stop of my day, every day.</p></blockquote>
+          <figcaption class="flex items-center gap-3">
+            <span class="block size-11 overflow-hidden rounded-lg"><img
+    src="img/matchao-avatar-1-1500.webp"
+    srcset="img/matchao-avatar-1-600.webp 88w,img/matchao-avatar-1-600.webp 132w"
+    sizes="44px"
+     loading="lazy"
+    
+    alt=""
+    width="1024"
+    height="1024"
+    class="size-full object-cover"
+    data-aspect-ratio=""
+  ></span>
+            <span class="flex flex-col">
+              <span class="font-body text-sm text-pretty font-medium">Arjun Iyer</span>
+              <span class="font-body text-sm text-pretty text-xs text-on-surface-secondary">Startup Founder</span>
+            </span>
+          </figcaption>
+        </figure></div>
+  </s-slider>
+
+</section>
+
+    </main>
+
+    
+
+<div
+  aria-live="polite"
+  aria-atomic="true"
+  class="sr-only"
+  id="sr-announcer"
+  data-added-message="Added to cart"
+  data-removed-message="Item removed from cart"
+  data-updated-message="Cart updated"
+  data-update-error="Could not update cart. Please try again."
+  data-refresh-error="Cart updated, but the display may be out of date. Refresh the page to see the latest cart."
+></div>
+<footer class="px-3 md:px-4 pb-3 md:pb-4 pt-5 md:pt-8 max-w-page mx-auto w-full [content-visibility:auto] [contain-intrinsic-block-size:auto_var(--section-height,900px)] [--section-height:900px]">
+  
+      <div class="rounded-3xl bg-interactive text-interactive-text px-4 md:px-10 pt-7 md:pt-12 pb-4 md:pb-5 overflow-hidden">
+        <div class="grid gap-6 md:gap-10 md:grid-cols-12">
+          <div class="md:col-span-5 flex flex-col gap-4 md:gap-6">
+            <h2 class="font-heading text-4xl text-pretty text-2xl md:text-5xl leading-[1.05] tracking-tight max-w-sm">Elevate Your Daily <em>Coffee Ritual</em></h2>
+            <div class="flex flex-wrap gap-2 md:gap-3">
+              <a href="#"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-11 ps-4 pe-1.5 gap-3 text-sm rounded-button no-underline">
+                <span class="font-body text-sm text-pretty font-medium">Order Coffee</span>
+                <span class="inline-flex items-center justify-center size-8 rounded-full bg-interactive text-interactive-text [&_svg]:size-4 rtl:-scale-x-100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 7 5 5-5 5"/><path d="m13 7 5 5-5 5"/></svg>
+</span>
+              </a>
+              <a href="./"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-surface h-11 ps-4 pe-1.5 gap-3 text-sm rounded-button bg-surface/10! text-interactive-text! hover:bg-surface/20! no-underline">
+                <span class="font-body text-sm text-pretty font-medium">Learn More</span>
+                <span class="inline-flex items-center justify-center size-8 rounded-full bg-surface text-on-surface [&_svg]:size-4 rtl:-scale-x-100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 7 5 5-5 5"/><path d="m13 7 5 5-5 5"/></svg>
+</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="md:col-span-7 grid grid-cols-3 gap-x-3 md:gap-x-5 gap-y-5 md:gap-y-7">
+            <div class="flex flex-col gap-4 md:gap-6">
+              <nav class="flex flex-col items-start gap-0.5" aria-labelledby="footer-col-collections">
+                <h3 class="font-body text-sm text-pretty text-[0.625rem] md:text-[0.6875rem] uppercase tracking-wider opacity-70 mb-0.5 md:mb-1" id="footer-col-collections">Menu</h3>
+                <a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Espresso Bar</a>
+                <a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Iced Coffee</a>
+                <a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Single Origin Beans</a>
+                <a href="#" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Gift Cards</a>
+              </nav>
+              <nav class="flex flex-col items-start gap-0.5" aria-labelledby="footer-col-resources">
+                <h3 class="font-body text-sm text-pretty text-[0.625rem] md:text-[0.6875rem] uppercase tracking-wider opacity-70 mb-0.5 md:mb-1" id="footer-col-resources">Resources</h3>
+                <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Brewing Guide</a>
+                <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">FAQs</a>
+                <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Loyalty Program</a>
+              </nav>
+            </div>
+            <nav class="flex flex-col items-start gap-0.5" aria-labelledby="footer-col-company">
+              <h3 class="font-body text-sm text-pretty text-[0.625rem] md:text-[0.6875rem] uppercase tracking-wider opacity-70 mb-0.5 md:mb-1" id="footer-col-company">Company</h3>
+              <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">About Us</a>
+              <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Our Story</a>
+              <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Sustainability</a>
+              <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Journal</a>
+              <a href="./" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">Contact</a>
+            </nav>
+            <div class="flex flex-col items-start gap-0.5">
+              <h3 class="font-body text-sm text-pretty text-[0.625rem] md:text-[0.6875rem] uppercase tracking-wider opacity-70 mb-0.5 md:mb-1">Contact</h3>
+              <a href="tel:+919876543210" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">+91 98765 43210</a>
+              <a href="mailto:hello@brewco.coffee" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] leading-tight no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70">hello@brewco.coffee</a>
+              <ul role="list" class="flex flex-col gap-0.5 mt-2 md:mt-3">
+                <li>
+                  <a href="https://instagram.com" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] gap-2 min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70"><span class="inline-flex items-center justify-center size-5 md:size-6 rounded-md bg-surface text-on-surface [&_svg]:size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor"/></svg>
+</span>Instagram</a>
+                </li>
+                <li>
+                  <a href="https://x.com" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] gap-2 min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70"><span class="inline-flex items-center justify-center size-5 md:size-6 rounded-md bg-surface text-on-surface [&_svg]:size-3.5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.46 21H2.39l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.2h1.7L7.4 4.73H5.58L16.67 19.2Z"/></svg>
+</span>Twitter</a>
+                </li>
+                <li>
+                  <a href="https://facebook.com" class="inline-flex min-h-touch-target items-center font-body text-base leading-relaxed text-pretty text-on-surface underline underline-offset-2 rounded-sm hover:text-on-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] gap-2 min-h-6 md:min-h-7 text-xs md:text-[0.8125rem] no-underline text-interactive-text! hover:text-interactive-text! hover:opacity-70"><span class="inline-flex items-center justify-center size-5 md:size-6 rounded-md bg-surface text-on-surface [&_svg]:size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2c-.3 0-1.3-.2-2.6-.2-2.6 0-4.4 1.6-4.4 4.5v2H7.2V12H10v10h4V12h2.8l.4-3.5H14Z"/></svg>
+</span>Facebook</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div><div class="flex items-center gap-[2vw] mt-7 md:mt-20 leading-none" aria-hidden="true">
+          <span class="inline-flex shrink-0 w-[10vw] max-w-32 aspect-[4/5] [&_svg]:size-full"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48" fill="currentColor" fill-rule="evenodd"><path d="M8 2h14a10 10 0 0 1 0 20H8a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Zm7.4 9.6c1.9-2.4 4-2.6 6.3-1.2 2.3 1.4 4.1 1.6 6.3-.4.5-.4 1.2-.4 1.6.1.4.5.4 1.2-.1 1.6-3 2.7-5.8 2.4-8.7.6-1.8-1.1-2.9-1-3.9.3-.4.5-1.1.6-1.6.2-.5-.4-.6-1.1-.2-1.6ZM8 25h16a11 11 0 0 1 0 22H8a4 4 0 0 1-4-4V29a4 4 0 0 1 4-4Zm7.4 9.6c2.1-2.6 4.4-2.8 7-1.3 2.6 1.5 4.6 1.8 7.1-.5.5-.4 1.2-.4 1.6.1.4.5.4 1.2-.1 1.6-3.3 3-6.4 2.6-9.7.7-2-1.2-3.2-1.1-4.3.4-.4.5-1.1.6-1.6.2-.5-.4-.6-1.1-.2-1.6Z"/></svg>
+</span>
+          <span class="font-body text-base text-pretty font-heading font-medium leading-[0.8] tracking-[-0.04em] text-[15vw] min-[1280px]:text-[12.5rem] whitespace-nowrap">BREWCO™</span>
+        </div>
+
+        <div class="mt-4 md:mt-6 flex flex-col gap-0.5 text-[0.6875rem] md:flex-row md:items-center md:justify-between">
+          <p class="m-0 opacity-80">&copy; 2026 <span class="font-body text-sm text-pretty text-xs">Brewco Coffee. All Rights Reserved.</span></p></div>
+      </div>
+    
+</footer>
+
+    <s-notification position="bottom-right" duration="5000" class="fixed top-auto inset-s-auto flex-col-reverse z-50 flex gap-3 w-notification-width pointer-events-none inset-be-[max(1.5rem,var(--safe-area-inset-bottom))] inset-e-[max(1.5rem,var(--safe-area-inset-inline-end))]" data-dismiss-label="Dismiss"></s-notification>
+<script type="module" src="./assets/s-notification.js"></script>
+
+    
+
+<script type="module" src="./assets/s-view-event.js"></script>
+<script type="module" src="./assets/page-view-event-init.js"></script>
+<script type="module" src="./assets/s-live-form.js"></script>
+<script type="module" src="./assets/s-localization-dropdown.js"></script>
+
+    
+
+<script>
+  if (!HTMLButtonElement.prototype.hasOwnProperty('commandForElement')) {
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[commandfor]');
+      if (!btn) return;
+      const target = document.getElementById(btn.getAttribute('commandfor'));
+      if (!target) return;
+      const command = btn.getAttribute('command') || '';
+      if (command.startsWith('--')) {
+        target.dispatchEvent(
+          Object.assign(new Event('command', { bubbles: false, cancelable: true }), {
+            command,
+            source: btn,
+          })
+        );
+        return;
+      }
+      switch (command) {
+        case 'show-modal': target.showModal?.(); break;
+        case 'close': target.close?.(); break;
+        case 'show-popover':
+          target.showPopover?.();
+          btn.setAttribute('aria-expanded', 'true');
+          break;
+        case 'hide-popover':
+          target.hidePopover?.();
+          btn.setAttribute('aria-expanded', 'false');
+          break;
+      }
+      // Sync aria-expanded when popover is toggled by other means (e.g. light-dismiss)
+      if (command === 'show-popover' && typeof target.addEventListener === 'function') {
+        target.addEventListener('toggle', (evt) => {
+          btn.setAttribute('aria-expanded', evt.newState === 'open' ? 'true' : 'false');
+        }, { once: true });
+      }
+    });
+  }
+</script>
+
+    <script type="module" src="./assets/motion.js"></script>
+  </body>
+</html>
