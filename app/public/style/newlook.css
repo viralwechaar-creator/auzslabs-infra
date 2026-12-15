@@ -261,3 +261,4 @@ html.nl .pp .ed-card{border-radius:22px;background:var(--card);box-shadow:0 1px 
 html.nl .pp input:not([type=checkbox]):not([type=file]),html.nl .pp select,html.nl .pp textarea{background:var(--card)!important;box-shadow:0 0 0 .5px var(--sep) inset!important;border-radius:14px!important}
 @media (max-width:899px){.pp-f{position:fixed;left:0;right:0;bottom:78px;padding:10px 16px;z-index:5}.pp{padding-bottom:140px}}
 html.nl .nl-et:has(+ .ed-cards[style*="display: none"]){display:none!important}
+.nl-quick{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;margin:0 0 14px;border-radius:999px;background:var(--card);box-shadow:0 0 0 .5px var(--sep);font-weight:600;font-size:14px;border:0;color:var(--label)}

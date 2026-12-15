@@ -5,7 +5,7 @@
      settings: ['gear', 'Settings', 'Shop details, selling rules, books and screens.', null],
      home: ['home', 'Overview', 'How today is going.', 'New bill', () => { location.hash = '#/sell'; }],
     bills: ['receipt', 'Bills', 'Every sale, return and payment.', 'New bill', () => { location.hash = '#/sell'; }],
-     stock: ['shirt', 'Stock', 'Your products with stock for every option.', 'New product', () => typeof styleForm === 'function' && styleForm(null, () => (typeof route === 'function' ? route() : location.reload()))] };
+     stock: ['shirt', 'Stock', 'Your products with stock for every option.', 'New product', () => typeof styleForm === 'function' && (() => { try { localStorage.setItem('sty.simpleNew', '0'); } catch (e) {} })() === undefined && styleForm(null, () => (typeof route === 'function' ? route() : location.reload()))] };
   const topPlus = () => { const b = document.querySelector('#tb-r button'); return () => b && b.click(); };
   HERO.people = ['users', 'People', 'Customers, dues and follow-ups.', 'Add customer', () => topPlus()()];
   HERO.buy = ['truck', 'Buy', 'Receive stock and pay suppliers.', 'New purchase', () => topPlus()()];
@@ -21,11 +21,12 @@
     let key = pg.dataset.p;
     if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
     if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
-    const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) old.remove();
+    const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) { old.remove(); const q0 = pg.querySelector(':scope > .nl-quick'); q0 && q0.remove(); }
     const spec = HERO[key]; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel|bills)/.test(key)) return;
     const hero = h('div', { class: 'nl-hero', 'data-k': key }, h('div', { class: 'hh' }, h('span', { class: 'hi' }, icon(spec[0], 22)), h('div', null, h('div', { class: 'ht' }, t(spec[1])), h('div', { class: 'hs' }, t(spec[2])))),
       spec[3] ? h('button', { class: 'hb', type: 'button', onclick: spec[4] }, icon('plus', 18), t(spec[3])) : null);
     const first = pg.querySelector(':scope > .large-title'); first ? first.after(hero) : pg.prepend(hero);
+    if (key === 'stock' && can('sty_manage')) hero.after(h('button', { class: 'nl-quick', type: 'button', onclick: () => { try { localStorage.setItem('sty.simpleNew', '1'); } catch (e) {} styleForm(null, () => {}); } }, icon('plus', 16), t('Quick add product')));
   }
   // little trend lines inside the Revenue / Bills / Units / Profit cards, from the daily numbers already loaded
   function line(vals) {

@@ -158,8 +158,9 @@ page('product', {
   title: 'Product',
   async render(v) {
     v.header({ title: t('Product') });
-    await loadCatalog();
     const host = h('div', { class: 'pp' }); v.root.append(host);
+    await loadCatalog();
+    if (!host.isConnected) return;
     const id = v.q.get('id'); const saved = STYLE_PAGE.args; STYLE_PAGE.args = null;
     const s = id ? S.cat.find((x) => x.id === id) : (saved ? saved[0] : null);
     if (id && !s) return clear(host).append(empty('shirt', t('Not found'), t('This style no longer exists.')));
@@ -169,6 +170,7 @@ page('product', {
 });
 function styleForm(s, done, scannedBarcode = '') {
   // new look: a style opens as its own page (#/product) instead of a popup
+  if (STYLE_PAGE.host && !STYLE_PAGE.host.isConnected) STYLE_PAGE.host = null;
   if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off) { STYLE_PAGE.args = [s, done, scannedBarcode]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
   const isNew = !s;
   const f = {
