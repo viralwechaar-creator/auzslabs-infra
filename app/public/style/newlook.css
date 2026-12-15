@@ -127,3 +127,6 @@ html.nl .page[data-p=settings] h2,html.nl .page[data-p=settings] .sec-t{font-siz
 html.nl .page[data-p=tools] .li,html.nl .page[data-p=settings] .li{padding:14px 16px;border-bottom:.5px solid var(--sep)}
 html.nl .page[data-p=tools] .list{border-radius:24px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep)}
 }
+.nl-spark{display:block;width:90px;height:26px;position:absolute;right:14px;bottom:14px}
+html.nl .page .kpis .kpi,html.nl .page .hero-k{position:relative}
+html.nl .page .hero-k{background:var(--card);border-radius:24px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep)}

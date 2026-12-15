@@ -12,5 +12,21 @@
       spec[3] ? h('button', { class: 'hb', type: 'button', onclick: spec[4] }, icon('plus', 18), t(spec[3])) : null);
     const first = pg.querySelector('.large-title'); first ? first.after(hero) : pg.prepend(hero);
   }
+  // little trend lines inside the Revenue / Bills / Units / Profit cards, from the daily numbers already loaded
+  function line(vals) {
+    if (vals.length < 2) return null; const W = 90, H = 26, mx = Math.max(...vals), mn = Math.min(...vals), r = (mx - mn) || 1;
+    const pts = vals.map((v, i) => (i / (vals.length - 1) * W).toFixed(1) + ',' + (H - 3 - (v - mn) / r * (H - 6)).toFixed(1)).join(' ');
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 ' + W + ' ' + H); s.setAttribute('class', 'nl-spark'); s.setAttribute('aria-hidden', 'true');
+    const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); pl.setAttribute('points', pts); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', '#3aa3d6'); pl.setAttribute('stroke-width', '1.6'); pl.setAttribute('stroke-linejoin', 'round'); s.append(pl); return s;
+  }
+  window.nlSparks = function (daily) {
+    setTimeout(() => {
+      const rev = daily.map((x) => +x.revenue || 0), units = daily.map((x) => +x.units || 0);
+      document.querySelectorAll('.page .kpis .kpi, .page .hero-k').forEach((el) => {
+        if (el.querySelector('.nl-spark')) return; const lab = (el.querySelector('.k, .cap') || {}).textContent || '';
+        const v = /revenue|profit/i.test(lab) ? rev : /units|bills/i.test(lab) ? units : null; const s = v && line(v); if (s) el.append(s);
+      });
+    }, 0);
+  };
   new MutationObserver(() => { try { decorate(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();

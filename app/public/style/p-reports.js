@@ -51,6 +51,7 @@ page('home', {
           liRow({ icon: 'clock', tone: 'gray', title: t('Slow stock'), value: ins.slow.length, sub: t('not sold for') + ' ' + S.ctx.settings.slowDays + '+ ' + t('days'), chevron: true, onclick: () => go('analytics?tab=next') }),
           liRow({ icon: 'wallet', tone: 'gray', title: t('Customers owe you'), value: inr(d.receivable, 0) }), can('sty_purchase') ? liRow({ icon: 'truck', tone: 'gray', title: t('You owe suppliers'), value: inr(Math.max(d.payable, 0), 0), chevron: true, onclick: () => go('buy?tab=suppliers') }) : null)),
         section(t('Stock'), h('div', { class: 'kpis' }, kpi(t('Units'), nf0.format(inv.units)), kpi(t('Stock value'), inr(inv.costValue, 0), t('at cost')), kpi(t('Retail value'), inr(inv.retailValue, 0)))));
+      if (window.nlSparks) window.nlSparks(d.daily || []);
     }
     load();
   },
