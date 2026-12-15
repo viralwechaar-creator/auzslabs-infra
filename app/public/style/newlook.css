@@ -238,3 +238,7 @@ html.nl .page[data-p=settings] .card .field:not(:has(textarea))>label{flex-basis
 html.nl .page .nl-pt{background:transparent!important;box-shadow:none!important;border-bottom:.5px solid var(--sep);border-radius:0!important;padding:0 0 10px!important;margin:0 0 14px;gap:6px;display:flex;overflow-x:auto}
 html.nl .page .nl-pt>button{flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;color:var(--label2,#777)!important;border-radius:999px!important;padding:8px 14px!important;font-weight:600}
 html.nl .page .nl-pt>button[aria-selected=true]{background:#111!important;color:#fff!important}
+html.nl .nl-et{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;margin:0 0 12px;border-bottom:.5px solid var(--sep);background:transparent!important;box-shadow:none!important;border-radius:0!important}
+html.nl .nl-et>button{flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;color:var(--label2,#777)!important;border-radius:999px!important;padding:8px 14px!important;font-weight:600}
+html.nl .nl-et>button[aria-selected=true]{background:#111!important;color:#fff!important}
+html.nl .sheet [hidden]{display:none!important}

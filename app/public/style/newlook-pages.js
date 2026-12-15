@@ -130,5 +130,25 @@
     bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === setTab)));
     secs.forEach((s) => { const k = tabOfSection(s.querySelector(':scope > .sec-h h3').textContent.trim()); s.hidden = k !== setTab; });
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  // Product editor tabs: Basics / Pricing & tax / Options & variants / Photos / Details / Barcodes
+  const ED_TABS = [['basics', 'Basics', 'shirt', ['Product information', 'Organization']], ['price', 'Pricing & tax', 'tag', ['Pricing']], ['var', 'Options & variants', 'swap', ['Variants and stock']],
+    ['pic', 'Photos', 'camera', ['Media']], ['det', 'Details', 'book', ['Search listing', 'Status']], ['bar', 'Barcodes', 'code', ['In-store']]];
+  function editorTabs() {
+    document.querySelectorAll('.sheet .ed-cards').forEach((host) => {
+      const cards = [...host.children].filter((c) => c.classList.contains('ed-card')); if (!cards.length) return;
+      let bar = host.previousElementSibling && host.previousElementSibling.classList.contains('nl-et') ? host.previousElementSibling : null;
+      if (!bar) {
+        bar = h('div', { class: 'seg nl-et', role: 'tablist' }); bar.dataset.tab = 'basics';
+        ED_TABS.forEach(([k, l, ic]) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, onclick: () => { bar.dataset.tab = k; paint(); } }, h('span', { class: 'nl-ti' }, icon(ic, 16)), t(l))));
+        host.before(bar);
+      }
+      function paint() {
+        const cur = bar.dataset.tab; bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === cur)));
+        const mine = ED_TABS.find((x) => x[0] === cur)[3];
+        cards.forEach((c) => { const ti = (c.querySelector('.ed-h') || {}).textContent || ''; const known = ED_TABS.some((x) => x[3].includes(ti)); c.hidden = known ? !mine.includes(ti) : cur !== 'det'; });
+      }
+      if (!bar.dataset.on) { bar.dataset.on = '1'; paint(); }
+    });
+  }
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
