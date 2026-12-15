@@ -1,5 +1,15 @@
 # Niche feature-parity audit
 
+**Update, after the first build pass**: AUZsMob has been retired (the app is removed) -- it is no
+longer part of this comparison or any future niche-parity work; rows below are kept only for
+history. AUZsStyle's nav structure and Reports visibility findings below are now fixed (PRs #1613,
+#1617 -- grouped nav, a real top-level Reports entry). One correction to the original Team/staff
+row for AUZsStyle: it is not actually absent -- `page('admin', ...)` in `p-admin.js` mounts the
+shared `ds/admin-tab.js` module (also used by POS and Salon), which includes staff access control
+(`admin_tab_staff`, "choose who can open Admin"). It is real, but genuinely narrower than POS's own
+dedicated Team group, which has separate Attendance/Payroll/Tasks sub-pages that admin-tab.js does
+not provide -- the gap is depth, not total absence. Updated in the table below.
+
 Owner request: before building anything toward "every niche's console has the same, complete,
 advanced feature set" and "one centralized, subscription-gated Website section instead of five
 scattered ones," get a concrete, honest picture of what actually exists today. This document is
@@ -20,7 +30,7 @@ assumption.
 
 | Workflow area | AUZsPOS (cafe/restaurant/general) | AUZsStyle (retail) | Salon | Dance | AUZsMob |
 |---|---|---|---|---|---|
-| **Nav structure** | Grouped, multi-level, icon rail + sidebar (14 sections, ~55 leaf pages) | **Flat list**, 16 items, no grouping | Grouped, 3 sections (Front desk / Business / Set up), 15 pages | Grouped, 6 sections, ~15 pages | **Flat list**, up to 8 items, owner-customizable order |
+| **Nav structure** | Grouped, multi-level, icon rail + sidebar (14 sections, ~55 leaf pages) | Grouped, 6 sections (fixed, PR #1617) | Grouped, 3 sections (Front desk / Business / Set up), 15 pages | Grouped, 6 sections, ~15 pages | *(retired)* |
 | **Catalog / menu** | Items, Categories, Variants, Add-ons, Availability, Physical Menu, Bulk Images (own group) | Stock (flat, one page) | Menu and prices (one page) | Courses, Batches (under Classes) | Stock (one page, feature-gated) |
 | **Pricing / offers** | Own group: Taxes, Discounts, Buy X Get Y, Commission | Folded into GST/Accounts, no dedicated offers/discount engine visible in nav | Not present as its own area | Not present | Not present |
 | **Selling / billing** | Billing POS (own `index.html`), Live/All/Online Orders, KOT, Due Payment | Sell, Bills | Billing, Check-ins | Invoices, Payments | Sell, Repairs |
@@ -28,10 +38,10 @@ assumption.
 | **Customers / CRM** | Own group: Customers, Loyalty, Membership, Gift Cards, Feedback, Support | People (one page) | Clients, Packages | Students (under Classes), Leads (under Events) | Dues (one page, feature-gated) |
 | **Marketing / growth** | Own group: Campaigns, Segments, Offers, Promotions, Loyalty Campaigns, WhatsApp | **None** | **None** | **None** | **None** |
 | **Finance** | Own group: Expenses, Withdrawals, Cash, Settlements, Reconciliation, Accounting | Accounts, Cash drawer, Expenses, Money received | Cash register, Expenses | Finance (Invoices, Payments) | **None** (no expenses/cash tracking) |
-| **Team / staff** | Own group: Users & Roles, Attendance, Payroll, Tasks | **Not in nav** (handled via platform-wide staff logins only) | Staff (one page) | Instructors (under Classes) | **Not in nav** |
-| **Reports / analytics** | Own group: Sales, Orders, Items, Inventory, Customers, Staff, Analytics, GST Summary, Audit Trail, Logs | Folded into Overview/GST/Accounts, no dedicated Reports section | Analytics (one page) | Reports (one page) | Reports / My report (one page) |
+| **Team / staff** | Own group: Users & Roles, Attendance, Payroll, Tasks | Folded into Admin (shared `ds/admin-tab.js`): staff access control only, no Attendance/Payroll/Tasks | Staff (one page) | Instructors (under Classes) | *(retired)* |
+| **Reports / analytics** | Own group: Sales, Orders, Items, Inventory, Customers, Staff, Analytics, GST Summary, Audit Trail, Logs | Reports (fixed, PR #1613 -- What sells, Sizes & colours, Fabric & collection, Fast & slow, What to buy, Staff, GST) | Analytics (one page) | Reports (one page) | *(retired)* |
 | **External integrations** | Own group: Swiggy, Zomato, ONDC, Dunzo, Uber Eats, Platform Settings | **None** | **None** | **None** | **None** |
-| **Website management** | `console/p-site.js`: a read-only info card ("uses the Kiln design"); chooser explicitly "switched off for now" | `store.html` link (view only) + the separate `sfx_themes` install/publish/workspace system (its own, more mature contract -- `docs/STOREFRONT_THEME_CONTRACT.md`) | Own `content: 'Edit website'` tab, Salon-specific | Own `Website` group, scoped to a booking widget only | **None** (no public website product yet) |
+| **Website management** | `console/p-site.js`: real theme picker + editable fields + Website Builder entry point (fixed, PR #1615 -- Website section phase 1) | `store.html` link (view only) + the separate `sfx_themes` install/publish/workspace system (its own, more mature contract -- `docs/STOREFRONT_THEME_CONTRACT.md`) | Own tab, relabelled `'Website'` for consistency (PR #1616); still Salon-specific code, no theme picker (only one design exists) | Own `Website` group, scoped to a booking widget only (a different thing -- embedding into an *external* site, not an AUZslab-hosted one) | *(retired)* |
 | **AI** | Present in Reports/other tooling, not a dedicated nav item | AI connector (own nav item) | **None** | **None** | AI connector (own nav item) |
 
 ## The pattern this confirms
