@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" class="acct-page">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,6 +14,51 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="u.css?v=216"><link rel="stylesheet" href="t.css?v=204"><link rel="stylesheet" href="fluid.css?v=203"><link rel="stylesheet" href="c.css?v=209">
+<!-- Consistent app-shell look (same tokens as AUZsPOS/AUZsStyle/Salon): loaded after the marketing
+     stylesheets above, which stay in place because every pane's own innerHTML (ac4.js/ac5.js/ac5-views.js)
+     still uses their .card/.field/.btn/.switch classes -- only this page's own OUTER chrome (the sidebar
+     below) is new. Reachable here via the Caddyfile's @sfx allowlist (Caddyfile), the same mechanism that
+     already exposes /ds/mydata.js and /ds/admin-tab.js to the main domain. -->
+<link rel="stylesheet" href="/ds/auz.css?v=9"><link rel="stylesheet" href="/ds/legacy.css?v=4">
+<style>
+/* account.html's own app-shell additions: the "My apps" launcher cards, and pinning the existing
+   .sidebar drawer as a real left sidebar from 1200px -- the exact same mechanism ds/legacy.css already
+   uses for Back Office's .drawer (html.ax-bo), copied here for .sidebar since that is the class this
+   page's own open/close JS (site.js) already drives by id and this page doesn't load Back Office's CSS. */
+/* Bridge vars for ac5.css (the shadow-DOM shell ac5.js actually draws -- see its own top comment; it
+   hides the sidebar/header above via body.ac3 the instant it boots, so that markup is only the no-JS/
+   old-shell fallback). Custom properties inherit through a shadow boundary by default UNLESS the shadow
+   tree redeclares the same name, so ac5.css's :host{} block was changed to read these (new, uniquely
+   prefixed so there is no self-reference cycle) instead of its own hardcoded palette -- same "each app
+   maps its own names to the shared tokens" pattern ds/legacy.css already uses for Back Office/Builder. */
+:root{
+  --ac5-bg:var(--bg);--ac5-paper:var(--card);--ac5-ink:var(--label);--ac5-muted:var(--label2);
+  --ac5-line:var(--sep);--ac5-line2:var(--fill3);--ac5-field:var(--fill3);
+  --ac5-accent:var(--accent);--ac5-accent-ink:var(--accent-text);
+  --ac5-ok:var(--green);--ac5-warn:var(--orange);--ac5-bad:var(--red);
+  --ac5-font:var(--font);--ac5-mono:var(--mono);
+}
+.acct-apps{padding:10px 8px 4px}
+.acct-apps-lbl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--label2,var(--ink-dim));padding:10px 10px 6px}
+.acct-app-card{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:0 10px;border-radius:10px;color:var(--label,var(--ink));font-size:14.5px;font-weight:500;text-decoration:none}
+.acct-app-card:hover{background:var(--fill2,var(--bg-raised))}
+.acct-app-card .arr{color:var(--label3,var(--ink-dim));font-size:13px}
+#acctNav.ac-nav{display:flex;flex-direction:column;gap:2px;padding:4px 8px 10px}
+#acctNav.ac-nav .acct-nav-btn,#acctNav.ac-nav a{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0 10px;border-radius:10px;border:0;background:none;color:var(--label,var(--ink));font-size:14.5px;font-weight:500;text-align:left;text-decoration:none;cursor:pointer;font-family:inherit}
+#acctNav.ac-nav .acct-nav-btn:hover,#acctNav.ac-nav a:hover{background:var(--fill2,var(--bg-raised))}
+#acctNav.ac-nav .acct-nav-btn.active{background:var(--accent-soft,var(--bg-raised));color:var(--accent-text,var(--accent));font-weight:600}
+@media (min-width:1200px){
+  /* menu-old.css's own >=861px rule for this same element (#sidebarDrawer.sidebar) sets position/inset/
+     width/height/transform with !important -- matching its id+class specificity (not just the class
+     selector used elsewhere in this block) and !important here is the only way to actually win. */
+  html.acct-page #sidebarDrawer.sidebar{position:sticky!important;inset:auto!important;top:0!important;left:auto!important;right:auto!important;width:var(--side-w,280px)!important;max-width:none!important;height:100vh!important;transform:none!important;border-radius:0!important;background:var(--bg,#f5f4f2)!important;color:var(--label,var(--ink))!important;box-shadow:none!important;border-right:.5px solid var(--sep,var(--line));z-index:1;animation:none;display:flex;flex-direction:column}
+  html.acct-page .drawer-overlay{display:none!important}
+  html.acct-page .drawer-topbar-logo{display:none}
+  html.acct-page .u-menu{display:none!important}
+  html.acct-page .shell{display:flex;align-items:flex-start}
+  html.acct-page .content{flex:1 1 auto;min-width:0}
+}
+</style>
 <meta name="theme-color" content="#eeeeee">
 
 <style media="(max-width:899px)">.acct-table-wrap{overflow-x:auto;border:1px solid var(--ink);border-radius:14px;margin-top:16px}
@@ -83,87 +128,42 @@ input:disabled+.slider{opacity:.4;cursor:default}
 <div id="pageTransition" class="page-transition" aria-hidden="true"></div>
 <div class="shell">
   <header class="u-top">
-    <a href="index.html" class="u-logo" aria-label="AUZslab home"><img src="logo.png" alt="AUZslab" width="534" height="194"></a>
-    <nav class="u-nav" aria-label="Main"><a href="themes.html">Themes</a><a href="live-demo.html">Live demo</a><a href="studio.html">Studio</a><a href="contact.html">Contact</a></nav>
+    <a href="account.html" class="u-logo" aria-label="AUZslab"><img src="logo.png" alt="AUZslab" width="534" height="194"></a>
     <div class="u-r">
-
-      <a href="signup.html" class="u-ic u-acct" data-signin-link aria-label="Sign in or account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></a>
       <button class="u-menu" id="menuToggle" aria-label="Open menu" aria-expanded="false"><i></i><span class="menu-btn-label">Menu</span></button>
     </div>
   </header>
+  <!-- account.html, logged in: this is the client dashboard, not a marketing page -- the header/drawer no
+       longer carry the marketing nav (Themes/Live demo/Studio/Resources/cart/business-types mega-menus).
+       The drawer below is the account's own app shell nav (My apps + account sections), pinned as a real
+       left sidebar from 1200px the same way app/public/'s own Back Office does (html.ax-bo rule, reused
+       below for .sidebar instead of .drawer since that's the class this page's existing open/close JS in
+       site.js already drives by id -- #sidebarDrawer/#drawerOverlay/#menuToggle are all unchanged, only
+       the drawer's CONTENT changed, so that proven toggle code needed zero edits). -->
 
   <div class="drawer-overlay" id="drawerOverlay"></div>
-  <aside class="sidebar" id="sidebarDrawer">
+  <aside class="sidebar acct-side" id="sidebarDrawer" aria-label="Account menu">
     <div class="drawer-topbar">
       <button class="drawer-close" id="drawerClose" aria-label="Close menu"><span aria-hidden="true">&times;</span> Close</button>
-      <a href="index.html" class="drawer-topbar-logo"><img src="logo.png" alt="AUZslab" width="534" height="194"></a>
-      <div class="drawer-topbar-icons">
-        <a href="cart.html" class="drawer-icon-link" aria-label="Cart"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></a>
-        <a href="signup.html" class="drawer-icon-link" aria-label="Account"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a>
-      </div>
-      </div>
-    <nav class="sidebar-nav" aria-label="Primary">
-      <a href="index.html" class="nav-link">Home</a>
-      <a href="products.html" class="nav-link">Services</a>
-
-      <div class="nav-group nav-biz">
-        <button class="nav-link nav-group-toggle" aria-expanded="false">
-          <span>Business types <sup class="nav-group-count">(+6)</sup></span>
-          <span class="nav-group-indicator" aria-hidden="true"></span>
-        </button>
-        <div class="nav-submenu">
-          <div class="nav-submenu-head">Business types</div>
-          <div class="nav-submenu-inner">
-            <a href="products.html#slab-pos" class="nav-sublink"><span>Caf&eacute;s &amp; restaurants</span></a>
-            <a href="products.html#slab-ind" class="nav-sublink"><span>Salons &amp; studios</span></a>
-            <a href="products.html#slab-acct" class="nav-sublink"><span>Retail &amp; bookstores</span></a>
-            <a href="products.html#slab-ind" class="nav-sublink"><span>Clothing &amp; apparel</span></a>
-            <a href="products.html#slab-ind" class="nav-sublink"><span>Mobile retail &amp; repair</span></a>
-            <a href="studio.html" class="nav-sublink"><span>Custom software (Studio)</span></a>
-            </div>
-        </div>
-      </div>
-
-
-            
-      <a href="live-demo.html" class="nav-link">Live demo</a>
-      <a href="download-apps.html" class="nav-link">Download apps</a>
-      <a href="cart.html" class="nav-link">Cart <span class="cart-count"></span></a>
-
-      <div class="nav-group">
-        <button class="nav-link nav-group-toggle" aria-expanded="false">
-          <span>Resources <sup class="nav-group-count">(+5)</sup></span>
-          <span class="nav-group-indicator" aria-hidden="true"></span>
-        </button>
-        <div class="nav-submenu">
-          <div class="nav-submenu-head">Resources</div>
-          <div class="nav-submenu-inner">
-            <a href="resources-getting-started.html" class="nav-sublink"><span>Getting started</span></a>
-            <a href="learn.html" class="nav-sublink"><span>Learn: beginner manual</span></a>
-            <a href="resources-operations.html" class="nav-sublink"><span>Operations &amp; workflows</span></a>
-            <a href="resources-growth.html" class="nav-sublink"><span>Growth &amp; scaling</span></a>
-          </div>
-        </div>
-      </div>
-
-      <a href="contact.html" class="nav-link">Contact</a>
-    </nav>
-    <div class="sidebar-foot">
-      <div style="display:flex;gap:10px">
-        <a href="signup.html" class="btn btn-ghost" data-signin-link style="flex:1;justify-content:center">Get started</a>
-        <button class="btn btn-ghost" data-open-contact style="flex:1;justify-content:center">Let's talk</button>
-      </div>
-      <div class="sidebar-copy">&copy; 2026 AUZslab</div>
+      <a href="account.html" class="drawer-topbar-logo"><img src="logo.png" alt="AUZslab" width="534" height="194"></a>
     </div>
-  <div class="drawer-social"><a href="https://www.instagram.com/auzslab.in" aria-label="Instagram" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.facebook.com/share/1FMd3FoFyZ/?mibextid=wwXIfr" aria-label="Facebook" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8V6.5c0-.8.3-1.2 1.3-1.2H17V2h-2.6C11.6 2 10 3.7 10 6.2V8H8v3.2h2V22h4V11.2h2.7l.4-3.2z"/></svg></a></div></aside>
-
-  <main id="main" class="content">
-<h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Your AUZslab account</h1>
-    <div class="tl">
-      <div class="tl-head"><span class="tl-eye">Your account</span><h1 class="tl-h" id="pageTitle">Loading…</h1><p class="tl-sub" id="pageLede"></p></div>
-      <nav class="ac-nav" id="acctNav" aria-label="Account sections" style="display:none">
+    <!-- "My apps": every product this business has turned on, as real launcher cards (was five plain
+         text links buried in a crowded nav bar). Same hrefs/visibility logic in boot() below, unchanged --
+         only the markup/classes changed, from <a id="openXLink" style="display:none"> text links to
+         .acct-app-card rows inside this grid. -->
+    <div class="acct-apps" id="acctApps" aria-label="Your apps">
+      <div class="acct-apps-lbl">My apps</div>
+      <a href="#" id="openPosLink" target="_blank" rel="noopener" class="acct-app-card" style="display:none"><span id="openPosLabel">Open POS system</span><span class="arr">&#8599;</span></a>
+      <a href="#" id="openPosAppLink" target="_blank" rel="noopener" class="acct-app-card" style="display:none"><span>AUZsPOS</span><span class="arr">&#8599;</span></a>
+      <a href="#" id="openAccountsLink" target="_blank" rel="noopener" class="acct-app-card" style="display:none"><span>AUZsLedger</span><span class="arr">&#8599;</span></a>
+      <a href="#" id="openMobLink" target="_blank" rel="noopener" class="acct-app-card" style="display:none"><span>AUZsMob</span><span class="arr">&#8599;</span></a>
+      <a href="#" id="openDanceLink" target="_blank" rel="noopener" class="acct-app-card" style="display:none"><span>AUZsDance</span><span class="arr">&#8599;</span></a>
+      <a href="#" id="openReviewsLink" target="_blank" rel="noopener" class="acct-app-card" style="display:none"><span>AUZsReviews</span><span class="arr">&#8599;</span></a>
+    </div>
+    <nav class="ac-nav" id="acctNav" aria-label="Account sections" style="display:none">
+      <div class="acct-apps-lbl">Your account</div>
       <button class="acct-nav-btn" data-tab="profile"><span>My profile</span></button>
-      <a href="cart.html" class="" id="cartNavLink"><span>My cart</span><span id="cartNavCount"></span></a>
+      <a href="cart.html" id="cartNavLink"><span>My cart</span><span id="cartNavCount"></span></a>
       <button class="acct-nav-btn tenant-only active" data-tab="account"><span>Account</span></button>
       <button class="acct-nav-btn" data-tab="clockin" id="tabClockinBtn" style="display:none"><span>Clock in</span></button>
       <button class="acct-nav-btn tenant-only" data-tab="services"><span>Services</span></button>
@@ -172,16 +172,18 @@ input:disabled+.slider{opacity:.4;cursor:default}
       <button class="acct-nav-btn" data-tab="connectors" id="tabConnectorsBtn" style="display:none"><span>Connectors</span></button>
       <button class="acct-nav-btn" data-tab="whatsapp" id="tabWhatsappBtn" style="display:none"><span>WhatsApp</span></button>
       <button class="acct-nav-btn tenant-only" data-tab="notifications"><span>Notifications</span><span id="notifBadge"></span></button>
-      <span class="ac-sep"></span>
-      <a href="#" id="openPosLink" target="_blank" rel="noopener" class="" style="display:none"><span id="openPosLabel">Open POS system</span></a>
-      <button class="" id="helpLink" type="button"><span>Help &amp; report a problem</span></button>
-      <button class="" id="signOutNavBtn" type="button" style="color:#b3261e"><span>Sign out</span></button>
-      <a href="#" id="openPosAppLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsPOS</span></a>
-      <a href="#" id="openAccountsLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open Accounting</span></a>
-      <a href="#" id="openMobLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsMob</span></a>
-      <a href="#" id="openDanceLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsDance</span></a>
-      <a href="#" id="openReviewsLink" target="_blank" rel="noopener" class="" style="display:none"><span>Open AUZsReviews</span></a>
     </nav>
+    <div class="sidebar-foot">
+      <button class="" id="helpLink" type="button">Help &amp; report a problem</button>
+      <button class="" id="signOutNavBtn" type="button" style="color:#b3261e">Sign out</button>
+      <div class="sidebar-copy">&copy; 2026 AUZslab</div>
+    </div>
+  </aside>
+
+  <main id="main" class="content">
+<h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Your AUZslab account</h1>
+    <div class="tl">
+      <div class="tl-head"><span class="tl-eye">Your account</span><h1 class="tl-h" id="pageTitle">Loading…</h1><p class="tl-sub" id="pageLede"></p></div>
       <section class="ac-body" id="tabsSection" style="display:none">
         <div class="section-pane" id="pane-profile"></div>
         <div class="section-pane" id="pane-privacy"></div>
@@ -198,12 +200,14 @@ input:disabled+.slider{opacity:.4;cursor:default}
     </div>
   </main>
 </div>
-<nav class="u-dock" aria-label="Quick"><div class="pill"><a href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></a><a href="themes.html" aria-label="Themes"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 9v11"/></svg></a><a href="live-demo.html" aria-label="Live demo"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg></a><a href="signup.html" aria-label="Sign in"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a></div><a class="chat" href="contact.html" aria-label="Talk to us"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/></svg></a></nav>
+<!-- the marketing site's bottom "quick" dock (Home/Themes/Live demo/Sign in) was removed here -- once
+     logged in to the account dashboard, the sidebar/drawer above is the real nav; the marketing links
+     don't belong on the first page a client sees after signing in. -->
 <script src="/sb-client.js?v=325"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="tool/lock.js?v=301"></script><script src="tool/mydata.js?v=401"></script><script src="tool/help.js?v=303"></script><script src="tool/twofa.js?v=301"></script>
 <script src="site.js?v=320"></script>
-<script src="ac5.js?v=220"></script><script src="ac5-views.js?v=205"></script><script src="ac4.js?v=204"></script>
+<script src="ac5.js?v=221"></script><script src="ac5-views.js?v=205"></script><script src="ac4.js?v=204"></script>
 <script>document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#helpLink")) { try { auzHelp.open(typeof sb !== "undefined" ? sb : null); } catch (x) {} } });</script>
 <script>window.CFG = { url: 'https://api.auzslab.in', key: '' };</script>
 <script>

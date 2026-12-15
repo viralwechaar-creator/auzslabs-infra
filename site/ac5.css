@@ -1,21 +1,29 @@
 /* Account dashboard shell: sidebar (desktop) + bottom drawer (phone), light paper-and-panel system. Same
    component language the owner's reference portal uses (nav groups, a dark welcome banner, white panels on
    an off-white page), restyled with real AUZslab data by ac5.js/ac5-views.js. */
+/* Tokens read from the light DOM (ds/auz.css, via account.html's --ac5-* bridge vars) instead of a
+   second, disconnected palette -- so this shell wears the same warm-neutral/wine look, system font and
+   business accent as AUZsPOS/AUZsStyle/Salon, and follows the same light/dark toggle (ds/theme.js sets
+   data-theme on <html>, mirrored onto this host by the sync_theme() observer in ac5.js). Fallbacks (the
+   old literal values) only matter if the bridge is ever missing, e.g. this file opened standalone. */
 :host{
-  --bg:#f5f5f3; --paper:#fff; --ink:#20211f; --muted:#858780; --line:#e9e9e5; --line2:#f0f0ed; --field:#fbfbfa;
-  --accent:#507d68; --accent-ink:#2d4537; --ok:#60836a; --warn:#b07e48; --bad:#9a5540;
-  --sidebar:#fff; --dark-surface:#20231f; --dark-ink:#fff;
-  --font:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; --mono:"Manrope",sans-serif;
+  --bg:var(--ac5-bg,#f5f5f3); --paper:var(--ac5-paper,#fff); --ink:var(--ac5-ink,#20211f); --muted:var(--ac5-muted,#858780);
+  --line:var(--ac5-line,#e9e9e5); --line2:var(--ac5-line2,#f0f0ed); --field:var(--ac5-field,#fbfbfa);
+  --accent:var(--ac5-accent,#800020); --accent-ink:var(--ac5-accent-ink,#800020); --ok:var(--ac5-ok,#1f8a3d); --warn:var(--ac5-warn,#a85a00); --bad:var(--ac5-bad,#d70015);
+  --sidebar:var(--ac5-paper,#fff); --dark-surface:#20231f; --dark-ink:#fff;
+  --font:var(--ac5-font,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif); --mono:var(--ac5-mono,ui-monospace,monospace);
   --r-panel:13px; --r-btn:7px;
 }
 @media (prefers-color-scheme:dark){:host(:not([data-theme="light"])){
-  --bg:#121310; --paper:#1b1d18; --ink:#eceae4; --muted:#9a9c92; --line:#2c2e27; --line2:#26281f; --field:#20221c;
-  --accent:#7ba98f; --accent-ink:#bcdcc8; --ok:#7ba98f; --warn:#d7ab74; --bad:#d08b74;
-  --sidebar:#17191400; --sidebar:#1b1d18; --dark-surface:#0e100c; --dark-ink:#eceae4; color-scheme:dark}}
+  --bg:var(--ac5-bg,#121310); --paper:var(--ac5-paper,#1b1d18); --ink:var(--ac5-ink,#eceae4); --muted:var(--ac5-muted,#9a9c92);
+  --line:var(--ac5-line,#2c2e27); --line2:var(--ac5-line2,#26281f); --field:var(--ac5-field,#20221c);
+  --accent:var(--ac5-accent,#a3324f); --accent-ink:var(--ac5-accent-ink,#d98fa3); --ok:var(--ac5-ok,#4cd964); --warn:var(--ac5-warn,#ffb340); --bad:var(--ac5-bad,#ff6961);
+  --sidebar:var(--ac5-paper,#1b1d18); --dark-surface:#0e100c; --dark-ink:#eceae4; color-scheme:dark}}
 :host([data-theme="dark"]){
-  --bg:#121310; --paper:#1b1d18; --ink:#eceae4; --muted:#9a9c92; --line:#2c2e27; --line2:#26281f; --field:#20221c;
-  --accent:#7ba98f; --accent-ink:#bcdcc8; --ok:#7ba98f; --warn:#d7ab74; --bad:#d08b74;
-  --sidebar:#1b1d18; --dark-surface:#0e100c; --dark-ink:#eceae4; color-scheme:dark}
+  --bg:var(--ac5-bg,#121310); --paper:var(--ac5-paper,#1b1d18); --ink:var(--ac5-ink,#eceae4); --muted:var(--ac5-muted,#9a9c92);
+  --line:var(--ac5-line,#2c2e27); --line2:var(--ac5-line2,#26281f); --field:var(--ac5-field,#20221c);
+  --accent:var(--ac5-accent,#a3324f); --accent-ink:var(--ac5-accent-ink,#d98fa3); --ok:var(--ac5-ok,#4cd964); --warn:var(--ac5-warn,#ffb340); --bad:var(--ac5-bad,#ff6961);
+  --sidebar:var(--ac5-paper,#1b1d18); --dark-surface:#0e100c; --dark-ink:#eceae4; color-scheme:dark}
 
 *{box-sizing:border-box}
 :host{display:block;background:var(--bg);color:var(--ink);font:13px/1.5 var(--font);-webkit-font-smoothing:antialiased}
