@@ -45,7 +45,7 @@
     }, 0);
   };
   // icons in the page tab buttons
-  const TI = { 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', tags: 'tag', collections: 'tag' };
+  const TI = { 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag' };
   function tabIcons() {
     document.querySelectorAll('.page>.seg>button, .page .nl-pt>button').forEach((b) => {
       if (b.querySelector('.nl-ti')) return; const k = (b.textContent || '').trim().toLowerCase(); const nm = TI[k]; if (!nm || !(typeof ICONS !== 'undefined' && (ICONS[nm] || (typeof ICONS_F !== 'undefined' && ICONS_F[nm])))) return;
@@ -80,7 +80,7 @@
         h('div', { class: 'list' }, Object.entries(rows).sort((a, b) => b[1].cost - a[1].cost).map(([c, r]) => liRow({ icon: 'shirt', title: c, sub: nf0.format(r.u) + ' ' + t('pieces'), value: inr(r.cost, 0), valueSub: t('at cost') }))));
       if (window.nlSparks) window.nlSparks([]);
     }
-    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]]
+    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []), ...(can('sty_stock') && (S.ctx.branches || []).length > 1 ? [['transfers', 'Transfers', () => transfersSheet(() => {})]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)], ...(PAGES.requests && allowed(PAGES.requests) ? [['requests', 'Requests', () => go('requests')]] : [])]
       .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
     const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
   }
