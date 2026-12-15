@@ -12,6 +12,7 @@ export const RPC = {
   provision_tenant: { params: ['p_name', 'p_slug', 'p_niche'], auth: true },
   provision_custom_tenant: { params: ['p_name', 'p_slug', 'p_brief'], auth: true },
   public_menu: { params: ['tenant_slug'], auth: false },
+  public_site_catalog: { params: ['tenant_slug'], auth: false },
   public_stampcard_config: { params: ['tenant_slug'], auth: false },
   public_stampcard_view: { params: ['tenant_slug', 'p_phone'], auth: false },
   public_stampcard_signup: { params: ['tenant_slug', 'p_phone', 'p_name', 'p_referred_by'], auth: false },
