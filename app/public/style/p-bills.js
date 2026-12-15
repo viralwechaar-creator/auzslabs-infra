@@ -227,7 +227,7 @@ function returnSheet(sale, done, prefill) {
       if (!lines.length) { toast(t('Pick what is coming back'), { err: true }); return false; }
       const value = r2(sale.lines.reduce((a, l) => a + (picks[l.id].qty ? l.net / l.qty * picks[l.id].qty : 0), 0));
       const retId = uid();
-      const r = await sendOrQueue('sty_return', { p: { id: retId, saleId: sale.id, mode: mode.value, reason: reason.value, lines } });
+      const r = await sendWithApproval('sty_return', { p: { id: retId, saleId: sale.id, mode: mode.value, reason: reason.value, lines } });
       if (prefill && prefill.requestId) { try { await api('sty_return_requests_decide', { p_id: prefill.requestId, p: { status: 'completed', returnId: retId } }); } catch { /* already handled, not fatal */ } }
       close(); S.catAt = 0; toast(r.done ? t('Return saved') : t('Saved on this device'));
       if (mode.value === 'exchange') { BILL.customer = sale.customer || null; BILL.exchange = value; go('sell'); } else done && done();

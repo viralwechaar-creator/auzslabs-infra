@@ -390,10 +390,10 @@ function paySheet(c, done) {
       lines: BILL.lines.map((l) => ({ variantId: l.variantId, qty: l.qty, discPct: l.discPct || undefined, discAmt: l.discAmt || undefined, price: l.price })) };
     // a changed price is only sent when it differs from the catalogue (the server refuses it for non-managers)
     p.lines.forEach((l, i) => { const vv = allVariants().find((x) => x.id === l.variantId); if (vv && Math.abs(vv.price - l.price) < .005) delete l.price; });
-    if (BILL.lines.some((l, i) => p.lines[i].price != null) && !can('sty_manage')) { ok.disabled = false; return toast(t('Changing a price needs a manager'), { err: true }); }
+    if (BILL.lines.some((l, i) => p.lines[i].price != null) && !can('sty_manage') && !(typeof APV !== 'undefined' && APV.on)) { ok.disabled = false; return toast(t('Changing a price needs a manager'), { err: true }); }
     if (netDown()) p.offline = true, p.at = new Date().toISOString();
     try {
-      const r = await sendOrQueue('sty_sell', { p });
+      const r = await sendWithApproval('sty_sell', { p });
       const snapshot = r.done ? r.data : provisional(p, c);
       const fromQuoteId = BILL.quoteId;
       sh.close(); newBill(); S.catAt = 0;
