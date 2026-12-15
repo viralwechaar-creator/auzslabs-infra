@@ -160,6 +160,9 @@
   <meta name="robots" content="noindex">
 <style>@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
 @font-face{font-family:"Playfair Display";src:url(fonts/playfair-display-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+/* iPhone: keep the header below the status bar / Dynamic Island and always visible on touch screens */
+.site-header{padding-top:env(safe-area-inset-top)}
+@media (hover:none),(max-width:767px){.site-header[data-hidden]:not(:focus-within){translate:none}}
 @media (max-width:359px){.md\:col-span-3 .gap-6{gap:.5rem}}</style>
 </head>
 
