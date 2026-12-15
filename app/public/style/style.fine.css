@@ -251,6 +251,8 @@ html[data-theme=dark] .sellpage{--accent:#f2f2f2;--accent-text:#f2f2f2;--accent-
 .tbl th,.tbl td{padding:8px 12px}
 .side button.nav-i,.side a.nav-i{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;border-radius:9px;color:var(--label);font-size:14.5px;font-weight:500;width:100%;text-align:left}
 .side button.nav-i:hover{background:var(--fill)}
+.side .nav-group-lbl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--label2);padding:14px 10px 4px}
+.side .nav-group-lbl:first-of-type{padding-top:4px}
 .side{background:var(--glass)}
 .topbar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 .brandpill{background:var(--glass);max-width:64vw;min-height:36px;padding:0 14px 0 10px;white-space:nowrap}
