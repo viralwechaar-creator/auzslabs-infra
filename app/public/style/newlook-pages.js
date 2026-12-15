@@ -84,5 +84,27 @@
       h('div', { class: 'dim' }, s.photoUrl ? h('img', { src: thumbOf(s.photoUrl), alt: '' }) : icon('shirt', 48)),
       h('button', { class: 'db', type: 'button', onclick: () => { card.dataset.open = '1'; card.click(); } }, t('Stock by option and edit')));
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
+  let stockTrend = null, stockTrendAt = 0;
+  function pieceTrend() {
+    const pg = document.querySelector('.page[data-p=stock]'); if (!pg || typeof can !== 'function' || !can('sty_reports')) return;
+    const card = [...pg.querySelectorAll('.kpis .kpi')].find((k) => /^(units|pieces)$/i.test(((k.querySelector('.k') || {}).textContent || '').trim()));
+    if (!card || card.querySelector('.nl-spark')) return;
+    const draw = () => { if (stockTrend && !card.querySelector('.nl-spark')) { const s = line(stockTrend); if (s) card.append(s); } };
+    if (stockTrend && Date.now() - stockTrendAt < 60000) return draw(); if (pieceTrend.busy) return; pieceTrend.busy = true;
+    api('sty_stock_moves_list', { p: { branch_id: S.branch || null } }).then((r) => {
+      const rows = (r && r.rows) || [], now = allVariants().reduce((a, x) => a + Math.max(x.stock, 0), 0), day = (d) => new Date(d).toISOString().slice(0, 10);
+      const after = {}; rows.forEach((m) => { if (m.dmg) return; const k = day(m.at); after[k] = (after[k] || 0) + (+m.qty_change || 0); });
+      const out = []; let lvl = now; for (let i = 0; i < 30; i++) { const d = new Date(Date.now() - i * 864e5); out.unshift(lvl); lvl -= (after[day(d)] || 0); }
+      stockTrend = out; stockTrendAt = Date.now(); draw();
+    }).catch(() => {}).finally(() => { pieceTrend.busy = false; });
+  }
+  // wide screens: a search box above the menu that filters the sections
+  function sideSearch() {
+    if (!matchMedia('(min-width:900px)').matches) return; const side = document.querySelector('.side'); if (!side || side.querySelector('.nl-ss')) return;
+    const inp = h('input', { class: 'nl-ss', type: 'text', placeholder: t('Search'), 'aria-label': t('Search the menu') });
+    inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); let lbl = null, any = false; side.querySelectorAll('.nav-group-lbl, .nav-i').forEach((e) => { if (e.classList.contains('nav-group-lbl')) { if (lbl) lbl.hidden = !any; lbl = e; any = false; e.hidden = false; } else { const m = !q || e.textContent.toLowerCase().includes(q); e.hidden = !m; if (m) any = true; } }); if (lbl) lbl.hidden = !any && !!q; });
+    const brand = side.querySelector('.brand'); brand ? brand.after(inp) : side.prepend(inp);
+  }
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();

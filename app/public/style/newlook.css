@@ -213,3 +213,20 @@ html.nl .nl-detail{display:block;position:sticky;top:12px;background:var(--card)
 .nl-detail .db{width:100%;min-height:46px;border-radius:999px;background:#111;color:#fff;font-weight:600;border:0}
 .nl-detail .de{color:var(--label3,#888);font-size:13px;text-align:center;padding:30px 0}
 }
+@media (min-width:900px){
+html.nl .side .nl-ss{display:block;width:100%;height:38px;margin:0 0 6px;padding:0 12px;border-radius:12px;border:.5px solid #2a2a2a;background:#161616;color:#e9e9e9;font-size:14px}
+html.nl .side .nl-ss::placeholder{color:#7d7d7d}
+html.nl .shell.min .side .nl-ss{display:none}
+html.nl .side [hidden]{display:none!important}
+html.nl .shell.min .side .nav-i{justify-content:center;padding:0}
+html.nl .shell.min .side{width:68px}
+}
+@media (min-width:900px){
+html.nl .shell.min .side .nav-group-lbl{font-size:0!important;height:1px;padding:0!important;margin:10px 10px!important;background:#262626}
+html.nl .side .foot .seg{background:#1a1a1a!important;box-shadow:none!important}
+html.nl .side .foot .seg>button{color:#b5b5b5!important;background:transparent!important}
+html.nl .side .foot .seg>button[aria-selected=true]{background:#2c2c2c!important;color:#fff!important}
+html.nl .side .foot .btn{background:#1a1a1a!important;color:#d0d0d0!important;box-shadow:none!important}
+html.nl .side .foot span,html.nl .side .foot div{color:#9a9a9a}
+html.nl .side .nl-ss{-webkit-appearance:none;appearance:none}
+}
