@@ -141,7 +141,13 @@
     go(location.hash.slice(1) in VIEWS && allowed(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard');
   }
 
-  const TITLES = { admin: 'Admin', dashboard: 'Today', bookings: 'Bookings', checkins: 'Check-ins', billing: 'Billing', clients: 'Clients', packages: 'Packages', cash: 'Cash register', expenses: 'Expenses', analytics: 'Analytics', menu: 'Menu and prices', stylists: 'Hairstylists', gallery: 'Gallery', content: 'Edit website', staff: 'Staff', settings: 'Settings' };
+  const TITLES = { admin: 'Admin', dashboard: 'Today', bookings: 'Bookings', checkins: 'Check-ins', billing: 'Billing', clients: 'Clients', packages: 'Packages', cash: 'Cash register', expenses: 'Expenses', analytics: 'Analytics', menu: 'Menu and prices', stylists: 'Hairstylists', gallery: 'Gallery', content: 'Website', staff: 'Staff', settings: 'Settings' };
+  // Renamed from 'Edit website' -> 'Website' to match the consistent nav label every other
+  // product's own Website section now uses (docs/WEBSITE_SECTION_PLAN.md phase 1, console/p-site.js).
+  // A Website Builder entry point (the cross-niche features.website_builder product, available to
+  // salon per db/263's module catalogue) belongs on this page too, same as POS's new builderCard --
+  // deliberately not added yet: it needs a real feature-entitlement check threaded through from
+  // /api/admin/data first (server/src/salon.js), not guessed at client-side. Flagged, not done here.
   const ICONS = { admin: 'doc', dashboard: 'grid', bookings: 'calendar', checkins: 'wave', billing: 'receipt', clients: 'users', packages: 'star', cash: 'wallet', expenses: 'wallet', analytics: 'chart', menu: 'list', stylists: 'cut', gallery: 'pics', content: 'doc', staff: 'chair', settings: 'gear' };
   const PRIMARY = ['dashboard', 'bookings', 'billing', 'clients'];
   /* Everything outside PRIMARY is grouped under labelled headers in the side nav
