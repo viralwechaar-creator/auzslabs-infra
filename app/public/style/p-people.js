@@ -7,6 +7,7 @@ page('people', {
       ...(can('sty_view') ? [['customers', t('Customers')], ['dues', t('Dues')], ['followups', t('Follow-ups')]] : []),
       ...(allowed(PAGES.requests) ? [['requests', t('Requests')]] : []),
       ...(can('sty_view') && can('sty_reports') ? [['staff', t('Staff')]] : []),
+      ...(window.nlOn && window.nlOn() && can('sty_view') ? [['team', t('Team')]] : []),
     ];
     const requested = v.q.get('tab');
     const tab = tabs.some(([id]) => id === requested) ? requested : tabs[0][0];
@@ -18,6 +19,7 @@ page('people', {
       { label: t('Reminders'), icon: 'share', run: () => go('people?tab=followups') },
     ] });
     const host = h('div'); root.append(host); host.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+    if (tab === 'team') return teamTab(host, v);
     if (tab === 'staff' && can('sty_reports')) return staffTab(host, v);
     if (tab === 'followups') return followTab(host, v);
     if (tab === 'dues') return duesTab(host, v);
