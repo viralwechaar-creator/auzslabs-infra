@@ -1,16 +1,19 @@
 /* AUZsStyle Team (new look): clock in / out, this month's attendance and salary advances for the shop's own staff. */
 async function teamTab(host, v) {
-  let d, lv = []; try { d = await api('sty_att_month', { p: {} }); lv = (await api('sty_leave_list', { p: {} })) || []; } catch (e) { return clear(host).append(empty('users', t('Could not load team'), e.message || '')); }
+  let d, lv = [], cl = []; try { d = await api('sty_att_month', { p: {} }); lv = (await api('sty_leave_list', { p: {} })) || []; cl = (await api('sty_claim_list', { p: {} })) || []; } catch (e) { return clear(host).append(empty('users', t('Could not load team'), e.message || '')); }
   const hm = (x) => { try { return new Date(x).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
   const td = d.today || {}, open = td.in && !td.out;
   const punch = h('button', { class: 'btn fill wide', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await api('sty_att_punch'); toast(open ? t('Clocked out') : t('Clocked in')); v.refresh(); } catch (er) { toast(er.message || t('Failed'), { err: true }); e.currentTarget.disabled = false; } } }, icon('clock', 18), open ? t('Clock out') : td.in ? t('Clock in again') : t('Clock in'));
   clear(host).append(
     h('div', { class: 'card' }, h('div', { class: 'row', style: { justifyContent: 'space-between', gap: '12px' } }, h('div', null, h('div', { class: 'k' }, t('Today')), h('div', { class: 'n num' }, td.in ? hm(td.in) + (td.out ? ' – ' + hm(td.out) : ' – ' + t('working')) : t('Not clocked in')))), punch),
-    h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', margin: '10px 0' } }, h('button', { class: 'btn', type: 'button', onclick: () => leaveForm(() => v.refresh()) }, icon('plus', 16), t('Apply for leave')),
+    h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', margin: '10px 0' } }, h('button', { class: 'btn', type: 'button', onclick: () => leaveForm(() => v.refresh()) }, icon('plus', 16), t('Apply for leave')), h('button', { class: 'btn', type: 'button', onclick: () => claimForm(() => v.refresh()) }, icon('plus', 16), t('Claim an expense')),
       d.manager ? h('button', { class: 'btn', type: 'button', onclick: () => salarySheet() }, icon('wallet', 16), t('Salary sheet')) : null),
     lv.length ? section(t('Leave'), h('div', { class: 'list' }, lv.slice(0, 20).map((l) => liRow({ icon: 'clock', tone: l.status === 'approved' ? 'green' : l.status === 'rejected' ? 'red' : 'orange', noChev: true, title: (d.manager ? l.name + ' · ' : '') + l.days + ' ' + t('days'), sub: l.from + (l.to !== l.from ? ' → ' + l.to : '') + (l.reason ? ' · ' + l.reason : ''),
       value: t(l.status === 'pending' ? 'Waiting' : l.status === 'approved' ? 'Approved' : 'Rejected'),
       onclick: d.manager && l.status === 'pending' ? async () => { const ok = await confirmBox(l.name + ' · ' + l.from, t('Approve this leave?'), t('Approve'), t('Reject')); try { await api('sty_leave_decide', { p: { id: l.id, status: ok ? 'approved' : 'rejected' } }); v.refresh(); } catch (e) { fail(e); } } : null })))) : null,
+    cl.length ? section(t('Claims'), h('div', { class: 'list' }, cl.slice(0, 20).map((c) => { const next = c.status === 'pending' ? null : c.status === 'approved' ? 'paid' : null; return liRow({ icon: 'receipt', tone: c.status === 'paid' ? 'green' : c.status === 'rejected' ? 'red' : 'orange', noChev: true, title: (d.manager ? c.name + ' · ' : '') + c.reason, sub: c.day,
+      value: inr(c.amount, 0), valueSub: t(c.status === 'pending' ? 'Waiting' : c.status === 'approved' ? 'Approved' : c.status === 'paid' ? 'Paid' : 'Rejected'),
+      onclick: d.manager && (c.status === 'pending' || c.status === 'approved') ? async () => { try { if (c.status === 'pending') { const ok = await confirmBox(c.name + ' · ' + inr(c.amount, 0), c.reason, t('Approve'), t('Reject')); await api('sty_claim_decide', { p: { id: c.id, status: ok ? 'approved' : 'rejected' } }); } else if (await confirmBox(c.name + ' · ' + inr(c.amount, 0), t('Mark as paid?'), t('Paid'), t('Not yet'))) await api('sty_claim_decide', { p: { id: c.id, status: 'paid' } }); v.refresh(); } catch (e) { fail(e); } } : null }); }))) : null,
     section(d.manager ? t('Everyone this month') : t('You this month'), h('div', { class: 'list' }, d.staff.map((s) => liRow({
       icon: 'user', tone: s.present_today ? 'green' : 'gray', title: s.name, sub: s.days + ' ' + t('days') + ' · ' + s.hours + ' ' + t('hours') + (s.present_today ? ' · ' + t('in now') : ''),
       value: Number(s.advance) ? inr(s.advance, 0) : '', valueSub: Number(s.advance) ? t('advance') : '', chevron: d.manager, onclick: d.manager ? () => advanceSheet(s, () => v.refresh()) : null })))));
@@ -40,4 +43,10 @@ async function salarySheet() {
 function salarySet(r) {
   const s = input({ type: 'number', mode: 'decimal', value: r.salary || '' });
   sheet({ title: r.name, body: h('div', { class: 'grid' }, field(t('Monthly salary'), s)), actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_salary_set', { p: { user_id: r.id, salary: +s.value || 0 } }); toast(t('Saved')); close(); salarySheet(); } }] });
+}
+
+function claimForm(done) {
+  const a = input({ type: 'number', mode: 'decimal', placeholder: '0' }), why = input({ placeholder: t('What was it for?') }), day = input({ type: 'date', value: ymd(new Date()) });
+  sheet({ title: t('Claim an expense'), body: h('div', { class: 'grid' }, field(t('Amount'), a), field(t('What was it for?'), why), field(t('Date'), day)),
+    actions: [{ label: t('Send'), primary: true, onclick: async (close) => { if (!(+a.value > 0) || !why.value.trim()) { toast(t('Enter an amount and a reason'), { err: true }); return false; } await api('sty_claim_apply', { p: { amount: +a.value, reason: why.value, day: day.value } }); toast(t('Sent')); close(); done(); } }] });
 }
