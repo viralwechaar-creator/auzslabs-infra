@@ -1,7 +1,8 @@
 /* New look: small additions to real pages (hero card with the main action). Only when the new look is on. */
 (function () {
-  if (!window.nlOn) return;
-  const HERO = { settings: ['gear', 'Settings', 'Shop details, selling rules, books and screens.', null],
+  if (!(window.nlOn && window.nlOn())) return;
+  const HERO = { tools: ['gear', 'Tools', 'Import, alerts, guides and device settings.', null],
+     settings: ['gear', 'Settings', 'Shop details, selling rules, books and screens.', null],
      home: ['home', 'Overview', 'How today is going.', 'New bill', () => { location.hash = '#/sell'; }],
     bills: ['receipt', 'Bills', 'Every sale, return and payment.', 'New bill', () => { location.hash = '#/sell'; }],
      stock: ['shirt', 'Stock', 'Your products with stock for every option.', 'New product', () => typeof styleForm === 'function' && styleForm(null, () => (typeof route === 'function' ? route() : location.reload()))] };

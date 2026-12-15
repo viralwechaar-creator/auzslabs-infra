@@ -1,0 +1,28 @@
+/* AUZsStyle Tools page (new look): one place for data import/export, alerts, guides, printers and device settings.
+   It only opens things that already exist elsewhere in the app. */
+page('tools', {
+  title: 'Tools', icon: 'gear',
+  async render(v) {
+    v.header({ title: t('Tools') });
+    const row = (ic, title, sub, run, tone) => liRow({ icon: ic, tone: tone || 'gray', title: t(title), sub: sub ? t(sub) : '', onclick: run });
+    const keys = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
+    const grp = (title, rows) => rows.filter(Boolean).length ? section(t(title), h('div', { class: 'list' }, rows.filter(Boolean))) : null;
+    v.root.append(
+      grp('Excel and your data', [
+        can('sty_manage') ? row('download', 'Export stock to Excel', 'Every style, size and price', () => exportInventoryExcel(), 'blue') : null,
+        can('sty_stock') ? row('upload', 'Import stock from Excel', 'Add or update styles from a sheet', () => importInventorySheet(() => {}), 'blue') : null,
+        S.user.role === 'owner' ? row('download', 'Backup, export or clear data', 'Owner only', () => auzMyData(sb)) : null]),
+      grp('Messages and alerts', [
+        can('sty_manage') ? row('phone', 'WhatsApp messages', 'Bill links and greetings. Set up in Settings', () => go('settings')) : null,
+        row('bell', 'Alerts', 'Things that need you', () => notesSheet()),
+        can('sty_manage') ? row('bolt', 'AI connector', 'Ask questions or connect an AI app', () => go('ai')) : null]),
+      grp('Guides', [
+        row('book', 'User manual', 'Works offline, no internet needed', () => manualSheet()),
+        row('code', 'Keyboard shortcuts', 'For a PC with a keyboard or scanner', keys),
+        row('info', 'Help and report a problem', '', () => auzHelp.open(sb))]),
+      grp('This device', [
+        row('refresh', 'Waiting changes', 'Changes saved here, not sent yet', () => waitingSheet()),
+        row('print', 'Printers and label designs', '', () => { location.href = '/hw.html?from=style'; }),
+        liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (x) => { setLang(x); buildShell(); route_(); }) })]));
+  },
+});
