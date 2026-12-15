@@ -256,8 +256,9 @@
   function setup() {
     host = document.createElement('div'); host.id = 'a5'; document.body.appendChild(host);
     root = host.attachShadow({ mode: 'open' });
-    var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = 'ac5.css?v=13'; root.appendChild(link);
-    var fontlink = document.createElement('link'); fontlink.rel = 'stylesheet'; fontlink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap'; root.appendChild(fontlink);
+    // ac5.css now reads the system font via --ac5-font/--ac5-mono (account.html's design-system bridge --
+    // same font every other staff app uses), so this shell no longer needs its own separate Google Fonts.
+    var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = 'ac5.css?v=14'; root.appendChild(link);
     var box = document.createElement('div'); box.innerHTML = '<main class="sheet m-home" id="app"><aside class="rail" id="rail"></aside><div class="mainc"><header class="top" id="topbar"></header><slot name="banner"></slot><div class="home" id="home"></div><div class="pagewrap" id="pagewrap"></div></div></main><nav class="tabbar" id="tabbar" aria-label="Main"></nav><div id="sheetwrap"></div><div class="toast" id="toast" role="status"></div>';
     while (box.firstChild) root.appendChild(box.firstChild);
     var sync_theme = function () { host.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || ''); };
