@@ -144,7 +144,32 @@ function chipEditor(initial, suggestions, label, cap) {
   node.peek = () => [...items]; node.get = () => { addTyped(); return [...items]; }; node.setSuggestions = (s) => { suggestions = s; paint(); };
   return node;
 }
+const STYLE_PAGE = { host: null, args: null, off: false };
+// the same body and buttons a popup gets, drawn on a page instead: a header with Back, the form, and a bar of buttons at the bottom
+function pageSheet(o) {
+  const host = STYLE_PAGE.host; clear(host);
+  const close = (v) => { STYLE_PAGE.host = null; o.onClose && o.onClose(v); history.length > 1 ? history.back() : go('stock'); };
+  const foot = h('div', { class: 'pp-f' }, (o.actions || []).filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
+    if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } } } }, a.label)));
+  host.append(h('div', { class: 'pp-h' }, h('button', { class: 'btn plain', type: 'button', onclick: () => close() }, icon('chevL' in ICONS ? 'chevL' : 'chevR', 18), t('Back')), h('div', { class: 'pp-t' }, o.title)), h('div', { class: 'pp-b' }, o.body), foot);
+  return { close };
+}
+page('product', {
+  title: 'Product',
+  async render(v) {
+    v.header({ title: t('Product') });
+    await loadCatalog();
+    const host = h('div', { class: 'pp' }); v.root.append(host);
+    const id = v.q.get('id'); const saved = STYLE_PAGE.args; STYLE_PAGE.args = null;
+    const s = id ? S.cat.find((x) => x.id === id) : (saved ? saved[0] : null);
+    if (id && !s) return clear(host).append(empty('shirt', t('Not found'), t('This style no longer exists.')));
+    STYLE_PAGE.host = host; STYLE_PAGE.off = false;
+    styleForm(s, () => {}, (saved && saved[2]) || '');
+  },
+});
 function styleForm(s, done, scannedBarcode = '') {
+  // new look: a style opens as its own page (#/product) instead of a popup
+  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off) { STYLE_PAGE.args = [s, done, scannedBarcode]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
   const isNew = !s;
   const f = {
     name: input({ value: s ? s.name : '', placeholder: 'Blue slim shirt' }), brand: input({ value: s ? s.brand || '' : '' }), gender: selectEl(['', 'Men', 'Women', 'Kids', 'Unisex'], s ? s.gender || '' : ''),
@@ -255,7 +280,7 @@ function styleForm(s, done, scannedBarcode = '') {
   const paintMode = () => { simpleBody.style.display = simple ? '' : 'none'; body.style.display = simple ? 'none' : ''; clear(modeBtns).append(...[[false, t('Full entry')], [true, t('Simple entry')]].map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(simple === k), class: simple === k ? 'on' : '', onclick: () => { simple = k; try { localStorage.setItem('sty.simpleNew', k ? '1' : '0'); } catch (e) {} paintMode(); } }, l))); };
   paintMode();
   const wrapBody = isNew ? h('div', { class: 'grid' }, modeBtns, simpleBody, body) : body;
-  sheet({ title: isNew ? t('New style') : t('Edit style'), full: true, wide: true, body: wrapBody, actions: [
+  (STYLE_PAGE.host ? pageSheet : sheet)({ title: isNew ? t('New style') : t('Edit style'), full: true, wide: true, body: wrapBody, actions: [
     s ? { label: t('Delete style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Delete this style?'), t('It is removed completely, with its sizes, colours and stock records. Old bills keep their details. This cannot be undone.'), t('Delete'), true)) return false; try { await api('sty_delete_styles', { p: { ids: [s.id] } }); } catch (e) { fail(e); return false; } close(); S.catAt = 0; toast(t('Style deleted')); try { await loadCatalog(true); } catch (e) { /* offline */ } done && done(); } } : null,
     s && s.active !== false ? { label: t('Hide style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Hide style'), t('It will not show on the till. Stock and old bills stay.'), t('Hide'), true)) return false; await api('sty_save_style', { p: { id: s.id, name: s.name, active: false } }); close(); S.catAt = 0; done && done(); } } : (s ? { label: t('Show style'), onclick: async (close) => { await api('sty_save_style', { p: { id: s.id, name: s.name, active: true } }); close(); S.catAt = 0; done && done(); } } : null),
     { label: t('Save'), primary: true, onclick: async (close) => {

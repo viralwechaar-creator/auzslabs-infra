@@ -144,7 +144,7 @@
   const ED_TABS = [['basics', 'Basics', 'shirt', ['Product information', 'Organization']], ['price', 'Pricing & tax', 'tag', ['Pricing']], ['var', 'Options & variants', 'swap', ['Variants and stock']],
     ['pic', 'Photos', 'camera', ['Media']], ['det', 'Details', 'book', ['Search listing', 'Status']], ['bar', 'Barcodes', 'code', ['In-store']]];
   function editorTabs() {
-    document.querySelectorAll('.sheet .ed-cards').forEach((host) => {
+    document.querySelectorAll('.sheet .ed-cards, .pp .ed-cards').forEach((host) => {
       const cards = [...host.children].filter((c) => c.classList.contains('ed-card')); if (!cards.length) return;
       let bar = host.previousElementSibling && host.previousElementSibling.classList.contains('nl-et') ? host.previousElementSibling : null;
       if (!bar) {
