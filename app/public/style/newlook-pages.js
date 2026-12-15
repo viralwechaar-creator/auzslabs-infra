@@ -5,12 +5,21 @@
      home: ['home', 'Overview', 'How today is going.', 'New bill', () => { location.hash = '#/sell'; }],
     bills: ['receipt', 'Bills', 'Every sale, return and payment.', 'New bill', () => { location.hash = '#/sell'; }],
      stock: ['shirt', 'Stock', 'Your products with stock for every option.', 'New product', () => typeof styleForm === 'function' && styleForm(null, () => (typeof route === 'function' ? route() : location.reload()))] };
+  const topPlus = () => { const b = document.querySelector('#tb-r button'); return () => b && b.click(); };
+  HERO.people = ['users', 'People', 'Customers, dues and follow-ups.', 'Add customer', () => topPlus()()];
+  HERO.buy = ['truck', 'Buy', 'Receive stock and pay suppliers.', 'New purchase', () => topPlus()()];
+  HERO.intel = ['bolt', 'Buying intelligence', 'What to buy, what is stuck, what is working.', null];
+  HERO['home:payments'] = ['wallet', 'Payments', 'How customers paid.', null];
+  HERO['home:analytics'] = ['chart', 'Analytics', 'What sells, how fast and what to buy.', null];
   function decorate() {
-    const pg = document.querySelector('.page[data-p]'); if (!pg || pg.querySelector(':scope > .nl-hero')) return;
-    const spec = HERO[pg.dataset.p]; if (!spec || typeof can === 'function' && !can('sty_manage') && pg.dataset.p !== 'settings') return;
-    const hero = h('div', { class: 'nl-hero' }, h('div', { class: 'hh' }, h('span', { class: 'hi' }, icon(spec[0], 22)), h('div', null, h('div', { class: 'ht' }, t(spec[1])), h('div', { class: 'hs' }, t(spec[2])))),
+    const pg = document.querySelector('.page[data-p]'); if (!pg) return;
+    let key = pg.dataset.p;
+    if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
+    const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) old.remove();
+    const spec = HERO[key]; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel)/.test(key)) return;
+    const hero = h('div', { class: 'nl-hero', 'data-k': key }, h('div', { class: 'hh' }, h('span', { class: 'hi' }, icon(spec[0], 22)), h('div', null, h('div', { class: 'ht' }, t(spec[1])), h('div', { class: 'hs' }, t(spec[2])))),
       spec[3] ? h('button', { class: 'hb', type: 'button', onclick: spec[4] }, icon('plus', 18), t(spec[3])) : null);
-    const first = pg.querySelector('.large-title'); first ? first.after(hero) : pg.prepend(hero);
+    const first = pg.querySelector(':scope > .large-title'); first ? first.after(hero) : pg.prepend(hero);
   }
   // little trend lines inside the Revenue / Bills / Units / Profit cards, from the daily numbers already loaded
   function line(vals) {
@@ -29,7 +38,7 @@
     }, 0);
   };
   // icons in the page tab buttons
-  const TI = { overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', tags: 'tag', collections: 'tag' };
+  const TI = { customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', tags: 'tag', collections: 'tag' };
   function tabIcons() {
     document.querySelectorAll('.page>.seg>button').forEach((b) => {
       if (b.querySelector('.nl-ti')) return; const k = (b.textContent || '').trim().toLowerCase(); const nm = TI[k]; if (!nm || !(typeof ICONS !== 'undefined' && (ICONS[nm] || (typeof ICONS_F !== 'undefined' && ICONS_F[nm])))) return;
