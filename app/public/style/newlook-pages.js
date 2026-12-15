@@ -107,5 +107,23 @@
     inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); let lbl = null, any = false; side.querySelectorAll('.nav-group-lbl, .nav-i').forEach((e) => { if (e.classList.contains('nav-group-lbl')) { if (lbl) lbl.hidden = !any; lbl = e; any = false; e.hidden = false; } else { const m = !q || e.textContent.toLowerCase().includes(q); e.hidden = !m; if (m) any = true; } }); if (lbl) lbl.hidden = !any && !!q; });
     const brand = side.querySelector('.brand'); brand ? brand.after(inp) : side.prepend(inp);
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  // Settings sub-tabs: Shop & screens / Selling & billing / Books and more (the sections are grouped, nothing is removed)
+  const SET_TABS = [['shop', 'Shop & screens', 'store'], ['sell', 'Selling & billing', 'receipt'], ['books', 'Books & more', 'book']];
+  const SET_MAP = { shop: ['Shop', 'Pay by UPI', 'Customer-facing screen', 'Pictures', 'Add photos from your phone', 'Bill template', 'Custom bill design', 'Install on this computer'],
+    sell: ['Selling rules', 'Tax (GST)', 'Loyalty', 'Day close', 'WhatsApp messages', 'Overview PIN', 'Analytics tuning'] };
+  let setTab = 'shop';
+  function tabOfSection(title) { for (const k in SET_MAP) if (SET_MAP[k].includes(title)) return k; return 'books'; }
+  function settingsTabs() {
+    const pg = document.querySelector('.page[data-p=settings]'); if (!pg) return;
+    const secs = [...pg.querySelectorAll('.sec')].filter((s) => s.querySelector(':scope > .sec-h h3')); if (!secs.length) return;
+    let bar = pg.querySelector(':scope > .nl-set');
+    if (!bar) {
+      bar = h('div', { class: 'seg nl-set', role: 'tablist' });
+      SET_TABS.forEach(([k, l, ic]) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, onclick: () => { setTab = k; settingsTabs(); } }, h('span', { class: 'nl-ti' }, icon(ic, 16)), t(l))));
+      const hero = pg.querySelector(':scope > .nl-hero'); hero ? hero.after(bar) : pg.prepend(bar);
+    }
+    bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === setTab)));
+    secs.forEach((s) => { const k = tabOfSection(s.querySelector(':scope > .sec-h h3').textContent.trim()); s.hidden = k !== setTab; });
+  }
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();

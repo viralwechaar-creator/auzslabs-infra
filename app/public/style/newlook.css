@@ -230,3 +230,8 @@ html.nl .side .foot .btn{background:#1a1a1a!important;color:#d0d0d0!important;bo
 html.nl .side .foot span,html.nl .side .foot div{color:#9a9a9a}
 html.nl .side .nl-ss{-webkit-appearance:none;appearance:none}
 }
+@media (max-width:899px){
+html.nl .page[data-p=settings] .card .grid{grid-template-columns:1fr!important;gap:0!important}
+html.nl .page[data-p=settings] .card .field:not(:has(textarea))>label{flex-basis:55%}
+}
+.nl-set{margin-bottom:14px}
