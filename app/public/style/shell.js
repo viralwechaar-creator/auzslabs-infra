@@ -18,7 +18,11 @@ function parseHash() {
 }
 const go = (path) => { const tgt = '#/' + path.replace(/^#?\/?/, ''); if (location.hash === tgt) route_(); else location.hash = tgt; };
 const allowed = (def) => !!def && (!def.perm || (typeof def.perm === 'function' ? def.perm() : can(def.perm)));
-const NAV = [['sell', 'Sell', 'cart'], ['stock', 'Stock', 'shirt'], ['bills', 'Bills', 'receipt'], ['home', 'Overview', 'home'], ['gst', 'GST', 'percent'], ['accounts', 'Accounts', 'book'], ['intel', 'Buying intelligence', 'bolt'], ['buy', 'Buy', 'truck'], ['people', 'People', 'users'], ['receipts', 'Money received', 'moneyIn'], ['drawer', 'Cash drawer', 'drawer'], ['expenses', 'Expenses', 'wallet'], ['store', 'Online store', 'storefront'], ['ai', 'AI connector', 'chip'], ['admin', 'Admin', 'shieldUser'], ['settings', 'Settings', 'gear']];
+const NAV = [['sell', 'Sell', 'cart'], ['stock', 'Stock', 'shirt'], ['bills', 'Bills', 'receipt'], ['home', 'Overview', 'home'], ['analytics', 'Reports', 'chart'], ['gst', 'GST', 'percent'], ['accounts', 'Accounts', 'book'], ['intel', 'Buying intelligence', 'bolt'], ['buy', 'Buy', 'truck'], ['people', 'People', 'users'], ['receipts', 'Money received', 'moneyIn'], ['drawer', 'Cash drawer', 'drawer'], ['expenses', 'Expenses', 'wallet'], ['store', 'Online store', 'storefront'], ['ai', 'AI connector', 'chip'], ['admin', 'Admin', 'shieldUser'], ['settings', 'Settings', 'gear']];
+// 'analytics' (Reports) already existed as a real, complete page (p-reports.js: What sells, Sizes &
+// colours, Fabric & collection, Fast & slow, What to buy, Staff, GST) -- it just had no top-level nav
+// entry of its own, only two buried deep-links from Overview's stock-insight rows. Adding it here is
+// the fix: purely a visibility change, zero backend/data changes, the page itself is untouched.
 const storefrontOn = () => !!(S.dash && S.dash.features && S.dash.features.storefront && (S.dash.enabled_features || {}).storefront !== false);
 const capOff = (k) => !!(S.ctx && S.ctx.caps && S.ctx.caps[k] === false);
 // A business that also has the Storefront edits its website there. AUZsStyle is then only the till: no website or design pages, just a way across.
