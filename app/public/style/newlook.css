@@ -130,3 +130,8 @@ html.nl .page[data-p=tools] .list{border-radius:24px;overflow:hidden;background:
 .nl-spark{display:block;width:90px;height:26px;position:absolute;right:14px;bottom:14px}
 html.nl .page .kpis .kpi,html.nl .page .hero-k{position:relative}
 html.nl .page .hero-k{background:var(--card);border-radius:24px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep)}
+.nl-ti{display:inline-flex;margin-right:6px;vertical-align:-3px}
+.nl-ti svg{width:16px;height:16px}
+@media (max-width:899px){html.nl .page>.nl-stabs{margin-top:4px}}
+html.nl .page [hidden]{display:none!important}
+html.nl .nl-val .list{margin-top:12px}

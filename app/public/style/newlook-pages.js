@@ -28,5 +28,35 @@
       });
     }, 0);
   };
-  new MutationObserver(() => { try { decorate(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  // icons in the page tab buttons
+  const TI = { overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', tags: 'tag', collections: 'tag' };
+  function tabIcons() {
+    document.querySelectorAll('.page>.seg>button').forEach((b) => {
+      if (b.querySelector('.nl-ti')) return; const k = (b.textContent || '').trim().toLowerCase(); const nm = TI[k]; if (!nm || !(typeof ICONS !== 'undefined' && (ICONS[nm] || (typeof ICONS_F !== 'undefined' && ICONS_F[nm])))) return;
+      const s = h('span', { class: 'nl-ti' }, icon(nm, 16)); b.prepend(s);
+    });
+  }
+  // Stock: Stock / Valuation / Collections / Tags (Valuation = what the stock is worth, from the stock already loaded)
+  function stockTabs() {
+    const pg = document.querySelector('.page[data-p=stock]'); if (!pg || pg.querySelector(':scope > .nl-stabs')) return;
+    const bar = h('div', { class: 'seg nl-stabs', role: 'tablist' });
+    const val = h('div', { class: 'nl-val', hidden: true });
+    const show = (k) => {
+      bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === k)));
+      [...pg.children].forEach((c) => { if (c !== bar && c !== val && !c.classList.contains('nl-hero') && !c.classList.contains('large-title')) c.hidden = k === 'valuation'; });
+      val.hidden = k !== 'valuation'; if (k === 'valuation') paintVal();
+    };
+    function paintVal() {
+      const vs = allVariants().filter((x) => x.active !== false && x.style.active !== false), rows = {};
+      vs.forEach((x) => { const c = x.style.category || '—'; const r = rows[c] || (rows[c] = { u: 0, cost: 0, retail: 0 }); const q = Math.max(x.stock, 0); r.u += q; r.cost += q * (x.cost || 0); r.retail += q * x.price; });
+      const tot = Object.values(rows).reduce((a, r) => ({ u: a.u + r.u, cost: a.cost + r.cost, retail: a.retail + r.retail }), { u: 0, cost: 0, retail: 0 });
+      clear(val).append(h('div', { class: 'kpis' }, kpi(t('Pieces'), nf0.format(tot.u)), kpi(t('Stock value'), inr(tot.cost, 0), t('at cost')), kpi(t('Retail value'), inr(tot.retail, 0)), kpi(t('Margin'), tot.retail ? Math.round((tot.retail - tot.cost) / tot.retail * 100) + '%' : '—')),
+        h('div', { class: 'list' }, Object.entries(rows).sort((a, b) => b[1].cost - a[1].cost).map(([c, r]) => liRow({ icon: 'shirt', title: c, sub: nf0.format(r.u) + ' ' + t('pieces'), value: inr(r.cost, 0), valueSub: t('at cost') }))));
+      if (window.nlSparks) window.nlSparks([]);
+    }
+    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]]
+      .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
+    const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
+  }
+  new MutationObserver(() => { try { decorate(); stockTabs(); tabIcons(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
