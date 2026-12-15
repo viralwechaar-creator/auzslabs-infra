@@ -162,6 +162,10 @@ function styleForm(s, done, scannedBarcode = '') {
   const cols = chipEditor(s ? [...new Set(s.variants.map((x) => x.colour).filter(Boolean))] : [], ['Black', 'White', 'Blue', 'Navy', 'Red', 'Grey', 'Green', 'Beige'], t('Colours'), isNew ? '' : t('Add new colours here. Existing ones keep their stock.'));
   const presetFor = (c) => /jean|trouser|pant/i.test(c) ? SIZE_SETS.Jeans : /foot|shoe|sandal|sneaker|slipper/i.test(c) ? SIZE_SETS.Footwear : /kid/i.test(c) ? SIZE_SETS.Kids : SIZE_SETS.Clothing;
   const szs = chipEditor(s ? [...new Set(s.variants.map((x) => x.size).filter(Boolean))] : [], presetFor(s ? s.category : ''), t('Sizes'), '');
+  const _o = (s && s.id && typeof optOf === 'function') ? optOf(s.id) : { type: 'clothing', opt1: 'Colour', opt2: 'Size' };
+  const optType = h('select', { class: 'input' }, (typeof OPT_TYPES !== 'undefined' ? OPT_TYPES : [['clothing', 'Clothing', 'Colour', 'Size']]).map((x) => h('option', { value: x[0], selected: x[0] === _o.type }, x[1])));
+  const optA = input({ value: _o.opt1 || 'Colour', maxlength: 24 }), optB = input({ value: _o.opt2 || 'Size', maxlength: 24 });
+  optType.addEventListener('change', () => { const x = OPT_TYPES.find((y) => y[0] === optType.value); if (x) { optA.value = x[2]; optB.value = x[3]; } });
   function setSizes() { szs.setSuggestions(presetFor(cat.value)); }
   cat.addEventListener('input', setSizes);
   const one = capOff('multi_pictures'); // plan allows one picture per style
@@ -239,7 +243,7 @@ function styleForm(s, done, scannedBarcode = '') {
       field(t('Gender'), f.gender), field(t('Collection'), f.collection), field(t('Season'), f.season), field(t('Fabric'), f.fabric), field(t('Weight') + ' (g)', f.weight), field(t('Country of origin'), f.origin), spanOf(field(t('Tags'), f.tags))),
     card(t('Search listing'), field(t('Page title'), f.seoTitle), field(t('URL handle'), f.handle), spanOf(field(t('Search description'), f.seoDesc))),
     card(t('Status'), field(t('Website status'), f.webStatus, t('Draft keeps this style off the website. The till is not affected.')), spanOf(badgeField)),
-    card(t('Variants and stock'), spanOf(cols), spanOf(szs), isNew ? field(t('Opening stock per size'), f.qty) : null),
+    card(t('Variants and stock'), field(t('Kind of product'), optType), field(t('First option is called'), optA), field(t('Second option is called'), optB), spanOf(cols), spanOf(szs), isNew ? field(t('Opening stock per size'), f.qty) : null),
     card(t('In-store'), field(t('Product code'), f.code, t('Used to find the style and as the start of each size barcode label. Leave empty to skip.'))));
   // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
   let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
@@ -282,6 +286,7 @@ function styleForm(s, done, scannedBarcode = '') {
       if (Object.keys(cp).length || Object.keys(colInit).length) await api('sty_set_colour_photos', { p_id: r.id, p: cp });
       { const want = JSON.stringify(Object.keys(use).sort().map((k) => [k, use[k]])), had = JSON.stringify(Object.keys((s && s.photoUse) || {}).sort().map((k) => [k, s.photoUse[k]])); if (want !== had) await api('sty_set_photo_use', { p_id: r.id, p: { card: use.card || '', hero: use.hero || '', banner: use.banner || '' } }); }
       { const tagList = f.tags.value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean), had = ((s && s.tags) || []).join(','); if (tagList.join(',') !== had) await api('sty_set_tags', { p_id: r.id, p_tags: tagList }); }
+      if (can('sty_manage') && (optType.value !== _o.type || optA.value.trim() !== (_o.opt1 || 'Colour') || optB.value.trim() !== (_o.opt2 || 'Size'))) { await api('sty_style_options_set', { p_id: r.id, p: { type: optType.value, opt1: optA.value.trim(), opt2: optB.value.trim() } }); if (typeof optLoad === 'function') optLoad(); }
       if (badge !== ((s && s.badge) || '')) await api('sty_set_badge', { p_id: r.id, p_badge: badge || null });
       { const wp = { seoTitle: f.seoTitle.value, seoDescription: f.seoDesc.value, handle: f.handle.value, origin: f.origin.value, webStatus: f.webStatus.value }, had = (s && s.web) || {};
         if (Object.keys(wp).some((k) => String(wp[k] || (k === 'webStatus' ? 'active' : '')).trim() !== String(had[k] || (k === 'webStatus' ? 'active' : '')).trim())) await api('sty_set_web', { p_id: r.id, p: wp }); }

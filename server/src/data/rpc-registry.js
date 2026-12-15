@@ -588,6 +588,8 @@ export const RPC = {
   sty_set_web: { params: ['p_id', 'p'], jsonb: ['p'], auth: true },
   sty_share_sale: { params: ['p_id'], auth: true },
   sty_set_badge: { params: ['p_id', 'p_badge'], auth: true },
+  sty_style_options_set: { params: ['p_id', 'p'], auth: true },
+  sty_option_names: { params: [], auth: true },
   sty_set_photo_use: { params: ['p_id', 'p'], jsonb: ['p'], auth: true },
   sty_collections_list: { params: [], auth: true },
   sty_collection_save: { params: ['p'], jsonb: ['p'], auth: true },
