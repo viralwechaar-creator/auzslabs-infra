@@ -68,3 +68,54 @@ html.nl body.navhide .tabbar,html.nl body.navhide .cartbar{translate:none!import
 .nlsearch{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;gap:10px;height:52px;padding:0 18px;border-radius:999px;background:rgba(40,40,44,.85);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#aeaeb2;font-size:16px;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 12px 28px -10px #000;cursor:pointer}
 .nlx{all:unset;width:52px;height:52px;border-radius:50%;background:rgba(40,40,44,.85);color:#fff;display:grid;place-items:center;font-size:28px;box-shadow:0 0 0 1px rgba(255,255,255,.1);cursor:pointer}
 @media(prefers-reduced-motion:reduce){.nlmenu{transition:none}}
+
+/* ---- Page layouts (phone, new look only): stat cards, grouped list rows, hero card ---- */
+@media (max-width:899px){
+html.nl .page .kpis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html.nl .page .kpis>.kpi,html.nl .page .kpis>.k-tile{display:block!important;text-align:left;padding:14px 16px!important;border-radius:24px!important;background:var(--card)!important;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep)!important;min-height:92px}
+html.nl .page .kpis .k{font-size:12px!important;font-weight:500;color:var(--label2,#6b6b6b);padding-bottom:6px;border-bottom:1px dotted var(--sep);margin-bottom:8px}
+html.nl .page .kpis .n{font-size:24px!important;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+html.nl .page .kpis .d{font-size:11.5px!important;color:var(--label3,#8a8a8a);margin-top:6px}
+html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:auto!important}
+/* product list as one grouped card of rows */
+html.nl .igrid{display:block!important;background:var(--card);border-radius:24px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep);overflow:hidden}
+html.nl .igrid>.icard{display:flex!important;width:100%;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:12px 14px!important;border-bottom:.5px solid var(--sep)}
+html.nl .igrid>.icard:last-child{border-bottom:0}
+html.nl .icard .ic-p{width:48px!important;height:48px!important;flex:none;border-radius:14px!important}
+html.nl .icard .ic-bar{display:none!important}
+html.nl .icard .ic-f{margin-top:4px}
+html.nl .icard .ic-t{align-items:baseline}
+html.nl .icard .ic-chip{background:var(--fill,#ececec)!important;color:var(--label2,#555)!important;border-radius:999px;font-size:11px;padding:2px 8px}
+html.nl .icard .ic-chip.z{background:rgba(220,60,50,.12)!important;color:#c0392b!important}
+/* hero card injected on Stock */
+.nl-hero{display:block;background:var(--card);border-radius:24px;padding:14px;margin:0 0 12px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep)}
+.nl-hero .hh{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.nl-hero .hi{width:44px;height:44px;border-radius:14px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.nl-hero .ht{font-size:17px;font-weight:700}.nl-hero .hs{font-size:12.5px;color:var(--label3,#8a8a8a);margin-top:2px}
+.nl-hero .hb{width:100%;min-height:48px;border-radius:999px;background:#111;color:#fff;font-weight:600;font-size:15px;border:0;display:flex;align-items:center;justify-content:center;gap:8px}
+}
+@media (max-width:899px){
+html.nl .page .kpis .n{display:block!important;text-align:left!important;float:none!important;width:auto!important}
+html.nl .page .kpis>.kpi>*{text-align:left!important}
+html.nl .page{padding-top:14px}
+}
+@media (max-width:899px){
+html.nl .page .kpis.kg>.kpi,html.nl .page .kpis.kg>.kpi.k-hero{display:block!important;grid-column:auto!important;background:var(--card)!important;color:var(--label)!important;padding:14px 16px!important;min-height:92px}
+html.nl .page .kpis.kg>.kpi>:is(.l,.k,.k-l,span){grid-column:auto!important;grid-row:auto!important;font-size:12px!important;font-weight:500!important;color:var(--label2,#6b6b6b)!important;opacity:1!important;display:block;border-bottom:1px dotted var(--sep);padding-bottom:6px;margin-bottom:8px}
+html.nl .page .kpis.kg>.kpi>:is(.v,.n,.k-v,b){grid-column:auto!important;grid-row:auto!important;font-size:24px!important;text-align:left!important;display:block;font-weight:700!important;color:var(--label)!important}
+html.nl .page .kpis.kg>.kpi>:is(.s,.d,.k-s){grid-column:auto!important;grid-row:auto!important;color:var(--label3,#8a8a8a)!important;opacity:1!important;font-size:11.5px!important;margin-top:6px}
+/* page tabs like the artifact: flat, active = black pill */
+html.nl .page>.seg:first-child,html.nl .page>.seg.full:first-child{background:transparent!important;box-shadow:none!important;border-bottom:.5px solid var(--sep);border-radius:0!important;padding:0 0 10px!important;margin:-4px 0 14px;gap:6px}
+html.nl .page>.seg:first-child>button{flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;color:var(--label2,#777)!important;border-radius:999px!important;padding:8px 14px!important;font-weight:600}
+html.nl .page>.seg:first-child>button[aria-selected=true],html.nl .page>.seg:first-child>button[aria-pressed=true],html.nl .page>.seg:first-child>button.on{background:#111!important;color:#fff!important}
+}
+@media (max-width:899px){
+html.nl .page>.seg,html.nl .page>.seg.full{background:transparent!important;box-shadow:none!important;border-bottom:.5px solid var(--sep);border-radius:0!important;padding:0 0 10px!important;margin:0 0 14px;gap:6px;overflow-x:auto}
+html.nl .page>.seg>button{flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;color:var(--label2,#777)!important;border-radius:999px!important;padding:8px 14px!important;font-weight:600}
+html.nl .page>.seg>button[aria-selected=true]{background:#111!important;color:#fff!important}
+}
+html.nl .page .kpis .kpi .n{width:100%!important;max-width:none!important;margin:0!important;text-align:left!important;justify-self:start!important}
+@media (max-width:899px){
+html.nl .sell-l input{background:var(--card)!important;box-shadow:0 0 0 .5px var(--sep) inset!important;border-radius:16px!important}
+html.nl .sell-l .btn.icon,html.nl .sell-l .btn:not(.fill){background:var(--card)!important;box-shadow:0 0 0 .5px var(--sep)!important}
+}
