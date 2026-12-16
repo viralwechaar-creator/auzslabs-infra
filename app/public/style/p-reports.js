@@ -91,6 +91,7 @@ function periodGstTab(host) {
     clear(host).append(h('div', { class: 'grid' },
       h('div', { class: 'row', style: { gap: '8px' } }, monthSel, yearSel, h('span', { class: 'chip', style: { pointerEvents: 'none' } }, filed ? t('Filed') : t('Open'))),
       h('p', { class: 'muted small' }, t('These are working papers built from your bills -- AUZsStyle does not file returns or call the GST portal. Have your accountant confirm figures and rates before filing.')),
+      (window.nlOn && window.nlOn() && typeof gstrCard === 'function') ? gstrCard(p, period, filed) : null,
       seg([['summary', t('Summary')], ['registers', t('Registers')], ['checks', t('Checks')], ['filing', t('Filing lock')]], sub, (x) => { sub = x; load(); }),
       sub === 'summary' ? h('div', { class: 'grid' },
         h('div', { class: 'kpis' }, kpi(t('Output tax'), inr(p.output.tax, 0), t('On sales of') + ' ' + inr(p.output.taxable, 0)),
