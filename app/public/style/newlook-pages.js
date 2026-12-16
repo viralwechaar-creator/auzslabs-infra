@@ -8,6 +8,11 @@
      stock: ['shirt', 'Stock', 'Your products with stock for every option.', 'New product', () => typeof styleForm === 'function' && (() => { try { localStorage.setItem('sty.simpleNew', '0'); } catch (e) {} })() === undefined && styleForm(null, () => (typeof route === 'function' ? route() : location.reload()))] };
   const topPlus = () => { const b = document.querySelector('#tb-r button'); return () => b && b.click(); };
   HERO.people = ['users', 'People', 'Customers, dues and follow-ups.', 'Add customer', () => topPlus()()];
+  HERO.gst = ['percent', 'GST', 'Tax collected, credit claimed and what is left to pay.', null];
+  HERO.drawer = ['drawer', 'Cash drawer', 'Count the notes, record cash in and out.', null];
+  HERO.store = ['storefront', 'Online store', 'Your website orders and settings.', null];
+  HERO.ai = ['chip', 'AI connector', 'Let an AI app read your business.', null];
+  HERO.admin = ['shieldUser', 'Admin', 'Your account, team access and plan.', null];
   HERO.receipts = ['wallet', 'Money received', 'What customers owe you and what they paid.', 'Receive money', () => topPlus()()];
   HERO.expenses = ['wallet', 'Expenses', 'Shop spending, by how it was paid.', 'New expense', () => topPlus()()];
   HERO.buy = ['truck', 'Buy', 'Receive stock and pay suppliers.', 'New purchase', () => topPlus()()];
@@ -266,9 +271,10 @@
   // wide screens, like the approved preview: the main menu folds to an icon rail and the open page's tabs become a second panel (.ssnav) beside it
   let autoMin = false;
   function subNav() {
+    { const pg0 = document.querySelector('.page[data-p=store]'); if (pg0 && !pg0.querySelector('[data-subnav]')) { const sg = pg0.querySelector('.seg'); if (sg) sg.dataset.subnav = '1'; } }
     const sh = document.getElementById('shell'); if (!sh) return;
     const desk = matchMedia('(min-width:900px)').matches, pg = document.querySelector('.page[data-p]');
-    const bar = desk && pg && pg.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg');
+    const bar = desk && pg && pg.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg, .at-nav, [data-subnav]');
     const btns = bar ? [...bar.querySelectorAll(':scope > button')] : [];
     if (!bar || btns.length < 2) { sh.querySelectorAll(':scope > .ssnav').forEach((n) => n.remove()); sh.classList.remove('subm'); if (autoMin) { sh.classList.remove('min'); autoMin = false; } document.querySelectorAll('.nl-barhid').forEach((x) => x.classList.remove('nl-barhid')); return; }
     bar.classList.add('nl-barhid');
@@ -278,7 +284,7 @@
     const title = ((document.getElementById('tb-t') || {}).textContent || t('Sections')).trim(), ini = (x) => String(x || 'S').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const st = (S.ctx && S.ctx.settings) || {}, shop = st.shopName || (S.dash && S.dash.tenant && S.dash.tenant.name) || t('Your shop'), em = (S.user && S.user.email) || '';
     const items = btns.map((x, i) => { const ic = x.querySelector('.ic, svg'), cnt = x.querySelector('.stn,.fcount,b'); const lab = x.textContent.trim().replace(cnt ? cnt.textContent : '', '').trim();
-      return h('button', { class: 'ssi', type: 'button', 'data-l': lab.toLowerCase(), 'aria-selected': x.getAttribute('aria-selected') === 'true' ? 'true' : 'false', onclick: () => { const p2 = document.querySelector('.page[data-p]'), b2 = p2 && p2.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg'), t2 = b2 && b2.querySelectorAll(':scope > button')[i]; if (t2) t2.click(); } }, ic ? ic.cloneNode(true) : null, h('span', { class: 'grow' }, lab), cnt && /^\d+$/.test(cnt.textContent.trim()) ? h('em', null, cnt.textContent.trim()) : null); });
+      return h('button', { class: 'ssi', type: 'button', 'data-l': lab.toLowerCase(), 'aria-selected': x.getAttribute('aria-selected') === 'true' ? 'true' : 'false', onclick: () => { const p2 = document.querySelector('.page[data-p]'), b2 = p2 && p2.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg, .at-nav, [data-subnav]'), t2 = b2 && b2.querySelectorAll(':scope > button')[i]; if (t2) t2.click(); } }, ic ? ic.cloneNode(true) : null, h('span', { class: 'grow' }, lab), cnt && /^\d+$/.test(cnt.textContent.trim()) ? h('em', null, cnt.textContent.trim()) : null); });
     const q = h('input', { class: 'ssq', type: 'search', placeholder: t('Search') + ' ' + title.toLowerCase(), 'aria-label': t('Search sections'), oninput: (e) => { const v = e.target.value.toLowerCase(); items.forEach((i) => { i.hidden = !!v && !i.dataset.l.includes(v); }); } });
     nav = h('nav', { class: 'ssnav', 'aria-label': title }, h('div', { class: 'ssh' }, h('button', { class: 'ssb', type: 'button', 'aria-label': t('Back to Overview'), onclick: () => go('home') }, icon('chevL', 18)), h('b', null, title)),
       h('label', { class: 'sssearch' }, icon('search', 15), q),
