@@ -25,6 +25,7 @@ page('tools', {
         row('info', 'Help and report a problem', '', () => auzHelp.open(sb))]),
       grp('This device', [
         row('refresh', 'Waiting changes', 'Changes saved here, not sent yet', () => waitingSheet()),
+        row('barcode', 'Tag printing', 'Design, size, what shows on a tag, printer checklist', () => tagSettingsSheet(), 'blue'),
         row('print', 'Printers and label designs', '', () => { location.href = '/hw.html?from=style'; }),
         liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (x) => { setLang(x); buildShell(); route_(); }) })]));
   },
