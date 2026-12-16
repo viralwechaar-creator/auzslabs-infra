@@ -4,7 +4,7 @@
 const APV = { on: false, loaded: false };
 async function apvLoad() { try { const r = await api('sty_approval_status'); APV.on = !!r.on; APV.hasPin = !!r.hasPin; APV.anyPin = !!r.anyPin; } catch { /* keep off */ } APV.loaded = true; return APV; }
 (function () { let n = 0; const iv = setInterval(() => { n++; if (typeof S !== 'undefined' && S.ctx) { clearInterval(iv); apvLoad(); } else if (n > 60) clearInterval(iv); }, 500); })();
-function apvAction(msg) { return /price/i.test(msg) ? 'price' : /discount/i.test(msg) ? 'discount' : /return/i.test(msg) ? 'return' : null; }
+function apvAction(msg) { return /only \d+ in stock/i.test(msg) ? 'stock' : /cancelling a bill/i.test(msg) ? 'cancel' : /price/i.test(msg) ? 'price' : /discount/i.test(msg) ? 'discount' : /return/i.test(msg) ? 'return' : null; }
 function askApprovalPin(action) {
   return new Promise((resolve) => {
     const pin = input({ type: 'password', mode: 'numeric', placeholder: '••••' }); const note = h('div', { class: 'small', role: 'alert', style: { color: 'var(--red)', minHeight: '18px' } });
@@ -20,7 +20,7 @@ function askApprovalPin(action) {
 // send a sale or return; if the server says a manager is needed and PIN approval is on, ask for the PIN once and send again with it
 async function sendWithApproval(fn, args) {
   try { return await sendOrQueue(fn, args); } catch (e) {
-    const act = apvAction(e && e.message || ''); if (!(act && APV.on && /manager/i.test(e.message || '') && !can('sty_manage'))) throw e;
+    const act = apvAction(e && e.message || ''); if (!(act && APV.on && (act === 'stock' ? true : /manager/i.test(e.message || '') && !can('sty_manage')))) throw e;
     const id = await askApprovalPin(act); if (!id) throw e;
     return sendOrQueue(fn, { p: { ...args.p, approvalId: id } });
   }

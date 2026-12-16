@@ -14,7 +14,7 @@ function addLine(style, v, q = 1) {
   if (style.badge === 'soldout') { toast(`${style.name}: ${t('Marked as sold out')}`, { err: true }); beep(false); return false; }
   const have = BILL.lines.find((l) => l.variantId === v.id && !l.custom);
   const inCart = (have ? have.qty : 0) + q;
-  if (!S.ctx.settings.allowNegativeStock && inCart > v.stock) { toast(`${style.name} ${v.colour} ${v.size}: ${t('only')} ${Math.max(v.stock, 0)} ${t('in stock')}`, { err: true }); beep(false); return false; }
+  if (!S.ctx.settings.allowNegativeStock && inCart > v.stock && !(window.nlOn && window.nlOn() && APV.on)) { toast(`${style.name} ${v.colour} ${v.size}: ${t('only')} ${Math.max(v.stock, 0)} ${t('in stock')}`, { err: true }); beep(false); return false; }
   if (have) have.qty = inCart;
   else BILL.lines.push({ variantId: v.id, styleId: style.id, name: style.name, colour: v.colour, size: v.size, barcode: v.barcode, price: listPx(style.id, v.price), basePrice: v.price, mrp: style.mrp, taxPct: style.taxPct, qty: q, discPct: 0, discAmt: 0, stock: v.stock });
   beep(true); return true;
