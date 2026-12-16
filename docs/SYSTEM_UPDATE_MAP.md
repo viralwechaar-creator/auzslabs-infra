@@ -19,18 +19,23 @@ Once saved it is **locked until the next payment**.
 - If a payment is not made within **3 days after the due date**, access is **paused** (not deleted; data kept; resumes when paid).
 - Matches the standing rule that a failed charge never deletes data.
 
+### Decided (owner, December 2026)
+- **The percentage is a revenue share paid to AUZslab.** On plan B the business pays AUZslab a share of its revenue **instead of a fixed fee**. The business chooses the percentage (0.75% to 7%) and the duration (up to 60 days) in its dashboard tab; it locks until the next payment.
+- **Total revenue is shown in each app's own dashboard.** Every app (AUZsStyle, AUZsPOS, AUZsLedger, AUZsMob and so on) shows its own total revenue; the share is worked out from these figures.
+
 ### Still to decide (owner)
-1. The **fixed prices**: each software plan (yearly) and the website + software + CRM & review package. Marketing pages stay quote-only until then.
-2. What the percentage is **for**: is it an amount the business commits to pay AUZslab (revenue share), or a budget the business sets for its own promotion? How is "total revenue" counted (which apps feed it, which period), and is it a cap, a target or a charge?
-3. Whether the duration and percentage apply to one run (like a campaign) or repeat each billing cycle.
-4. Whether autopay is Razorpay subscriptions (code exists, dormant) or Cashfree (dormant), and whether software-only yearly is also on autopay.
-5. What "paused" shows to the client (a lock screen with a Pay button, like the expired trial) and whether staff logins are paused too.
-6. Upgrade rules: price difference or full new price, and the billing date after upgrading.
+1. The **fixed prices** of the software-only yearly plans. Plan B has no fixed fee, so it needs no price, only the share rules below. Marketing pages stay quote-only.
+2. **How the share is charged.** The revenue figures live in separate apps, so we need: (a) whether a business with two apps (for example POS and Ledger) is charged on each app's revenue or on one combined figure, avoiding counting the same sale twice; (b) the period (the chosen duration in days, then a bill); (c) when and how it is collected; (d) refunds and cancelled bills, which should be taken off the revenue; (e) whether AUZslab can check the figure, since the apps compute it.
+3. Whether the duration and percentage apply to **one run** or repeat each billing cycle.
+4. **Autopay provider.** Razorpay or Cashfree autopay charges a fixed amount, but a revenue share is a different amount each time, so it may need an invoice plus a pay link each period instead of true autopay. Decide which.
+5. What **paused** shows to the client (a lock screen with a Pay button, like the expired trial) and whether staff logins are paused too.
+6. **Upgrade rules**: moving from software only to plan B, and what happens to the yearly amount already paid.
+7. A **minimum or cap** for plan B, if revenue is very low or zero in the period.
 
 ### Where it touches the code (for whoever builds it)
 - Entitlement: `tenant_settings.features` and `caps`; plan type could be a new tenant setting checked by the same guards (hub, apps, `records_entitled`, storefront and reviews guards). Enforce on the server, not only in the UI.
 - Pause: reuse the trial lock approach (`trial_lock_run`, locked features kept aside) with the 3-day grace.
 - Billing: quote-based requests today (`client_orders`); autopay and renewal code in `server/src/routes/payments.js` and db/201 (Razorpay) and db/116 (Cashfree).
 - Client dashboard: `site/account.html` (`ac2.js`), new tab for the spend setting.
-- Revenue figures: AUZsStyle (`sty_sales`), AUZsPOS, AUZsLedger, AUZsMob each store sales separately; a single "total revenue" needs a defined source first.
+- Revenue figures: AUZsStyle (`sty_sales`), AUZsPOS, AUZsLedger, AUZsMob each store sales separately. Each app shows a total-revenue figure in its own dashboard (net of cancelled bills and refunds); the share charge needs the combining rule (decision 2a) first.
 - Marketing: no prices on public pages until decision 1.
