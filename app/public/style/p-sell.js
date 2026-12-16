@@ -200,7 +200,14 @@ page('sell', {
     function lineSheet(i) {
       const l = BILL.lines[i]; if (!l) return;
       const pr = input({ type: 'number', value: l.price, mode: 'decimal' }), dp = input({ type: 'number', value: l.discPct || '', mode: 'decimal', placeholder: '%' }), da = input({ type: 'number', value: l.discAmt || '', mode: 'decimal', placeholder: '₹' });
-      const sh = sheet({ title: l.name, body: h('div', { class: 'grid' }, h('div', { class: 'muted' }, [l.colour, l.size].filter(Boolean).join(' · ')),
+      const info = h('div', { class: 'card', style: { padding: '10px 12px' } });
+      const upd = () => { const unit = can('sty_manage') ? (N(pr.value) || l.price) : l.price, g = unit * l.qty, d = N(dp.value) ? g * N(dp.value) / 100 : N(da.value), net = Math.max(g - d, 0), mrpT = (l.mrp || unit) * l.qty;
+        clear(info).append(h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, 'MRP'), h('b', { class: 'num' }, inr(l.mrp || unit) + (l.qty > 1 ? ' × ' + l.qty : ''))),
+          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, t('Discount')), h('b', { class: 'num' }, d > 0 ? '− ' + inr(d) : '—')),
+          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, t('This item')), h('b', { class: 'num' }, inr(net))),
+          mrpT > net + .005 ? h('div', { class: 'muted small' }, t('Customer saves') + ' ' + inr(mrpT - net) + ' (' + Math.round((mrpT - net) / mrpT * 100) + '% ' + t('off MRP') + ')') : null); };
+      [pr, dp, da].forEach((i2) => i2.addEventListener('input', upd)); upd();
+      const sh = sheet({ title: l.name, body: h('div', { class: 'grid' }, h('div', { class: 'muted' }, [l.colour, l.size].filter(Boolean).join(' · ')), info,
         can('sty_manage') ? field(t('Price'), pr) : null, h('div', { class: 'two' }, field(t('Discount') + ' %', dp), field(t('Discount') + ' ₹', da)),
         can('sty_manage') ? null : h('div', { class: 'muted small' }, t('Above') + ' ' + st.maxDiscountPct + '% ' + t('needs a manager')),
         h('button', { class: 'btn danger wide', type: 'button', onclick: () => { BILL.lines.splice(i, 1); sh.close(); window.dispatchEvent(new Event('sty:cartchanged')); } }, icon('trash', 18), t('Remove'))),
