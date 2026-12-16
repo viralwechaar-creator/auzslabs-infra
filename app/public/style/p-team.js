@@ -50,7 +50,7 @@ function salarySet(r) {
   const s = input({ type: 'number', mode: 'decimal', value: r.salary || '' }), bs = input({ type: 'number', mode: 'decimal', value: r.basic || '', placeholder: t('Same as salary') }), td = input({ type: 'number', mode: 'decimal', value: r.tds || '', placeholder: '0' });
   const eff = input({ type: 'date', value: ymd(new Date()) }), hist = h('div', { class: 'list' }); api('sty_salary_history', { p_user: r.id }).then((hs) => { if (!hs.length) hist.append(h('div', { class: 'hint' }, t('No changes yet'))); hs.forEach((x) => hist.append(liRow({ icon: 'wallet', tone: 'gray', title: (x.old != null ? inr(x.old, 0) + ' → ' : '') + inr(x.new, 0), sub: t('from') + ' ' + String(x.from).slice(0, 10) + (x.by ? ' · ' + x.by : ''), value: '' }))); }, () => {});
   const bn = input({ value: r.bank_name || '' }), ba = input({ value: r.bank_account || '' }), bi = input({ value: r.ifsc || '' }), up = input({ value: r.upi || '', placeholder: 'name@bank' });
-  sheet({ title: r.name, body: h('div', { class: 'grid' }, field(t('Monthly salary'), s), field(t('Basic pay (for PF)'), bs), field(t('TDS to cut each month'), td), h('div', { class: 'cap' }, t('Bank details for the payment file')), field(t('Bank'), bn), field(t('Account number'), ba), field(t('IFSC'), bi), field(t('UPI'), up), field(t('New salary applies from'), eff), h('div', { class: 'cap' }, t('Salary history')), hist),
+  sheet({ title: r.name, body: h('div', { class: 'grid' }, field(t('Monthly salary'), s), field(t('Basic pay (for PF)'), bs), field(t('TDS to cut each month'), td), h('div', { class: 'cap' }, t('Bank details for the payment file')), field(t('Bank'), bn), field(t('Account number'), ba), field(t('IFSC'), bi), field(t('UPI'), up), field(t('New salary applies from'), eff), h('button', { class: 'btn', type: 'button', onclick: () => staffDocsSheet(r) }, icon('file', 16), t('Documents')), h('div', { class: 'cap' }, t('Salary history')), hist),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_salary_set', { p: { user_id: r.id, salary: +s.value || 0, effective_from: eff.value || undefined } }); await api('sty_staff_bank_set', { p: { user_id: r.id, basic: bs.value, tds: +td.value || 0, bank_name: bn.value, bank_account: ba.value, ifsc: bi.value, upi: up.value } }); toast(t('Saved')); close(); salarySheet(); } }] });
 }
 
@@ -153,4 +153,24 @@ async function geoSheet() {
 function statCsv(month, r) {
   const rows = r.rows.map((x) => [x.name, x.paid_days, x.gross, x.basic, x.pf, x.employer_pf, +x.pf + +x.employer_pf, x.esi, x.employer_esi, +x.esi + +x.employer_esi]);
   exportCSV('pf-esi-' + month, ['Name', 'Days paid', 'Gross wages', 'Basic wages (PF)', 'PF employee', 'PF employer', 'PF total', 'ESI employee', 'ESI employer', 'ESI total'], rows);
+}
+
+// documents kept for a staff member: ID, agreement, certificates. Pictures are kept like shop photos (a long private-looking address, but not locked), so keep only what you are happy to store.
+async function staffDocsSheet(r) {
+  const body = h('div', { class: 'grid' });
+  async function load() {
+    let ds; try { ds = await api('sty_staffdoc_list', { p_user: r.id }); } catch (e) { return fail(e); }
+    clear(body).append(h('button', { class: 'btn', type: 'button', onclick: () => staffDocForm(r, null, load) }, icon('plus', 16), t('Add a document')),
+      ds.length ? h('div', { class: 'list' }, ds.map((d) => liRow({ icon: 'file', tone: d.days_left != null && d.days_left < 0 ? 'red' : d.days_left != null && d.days_left <= 30 ? 'orange' : 'gray', title: d.kind, sub: [d.doc_no, d.expiry ? t('expires') + ' ' + String(d.expiry).slice(0, 10) : null].filter(Boolean).join(' · '), onclick: () => staffDocForm(r, d, load) })))
+        : empty('file', t('No documents'), t('Add an ID, agreement or certificate.')));
+  }
+  sheet({ title: r.name + ' · ' + t('Documents'), closeLabel: t('Done'), body }); load();
+}
+function staffDocForm(r, d, done) {
+  const f = { k: input({ value: d ? d.kind : '', placeholder: t('Aadhaar, Agreement') }), n: input({ value: d ? d.doc_no || '' : '' }), e: input({ type: 'date', value: d && d.expiry ? String(d.expiry).slice(0, 10) : '' }), t: input({ value: d ? d.note || '' : '' }) };
+  let url = d ? d.photo_url : null; const st = h('div', { class: 'hint' }, url ? t('Picture saved') : t('No picture'));
+  const pick = h('button', { class: 'btn', type: 'button', onclick: () => { const i = h('input', { type: 'file', accept: 'image/*', class: 'hidden' }); document.body.append(i); i.onchange = async () => { try { url = await uploadPhoto(i.files[0], 1600, .8); st.textContent = t('Picture saved'); } catch (e) { fail(e); } i.remove(); }; i.click(); } }, icon('camera', 16), t('Add a picture'));
+  sheet({ title: d ? d.kind : t('Add a document'), body: h('div', { class: 'grid' }, field(t('Document'), f.k), field(t('Number'), f.n), field(t('Expiry date'), f.e), field(t('Note'), f.t), pick, st, url ? h('a', { href: url, target: '_blank', rel: 'noopener', class: 'small' }, t('Open picture')) : null),
+    actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_staffdoc_save', { p: { id: d && d.id, user_id: r.id, kind: f.k.value, doc_no: f.n.value, expiry: f.e.value || null, photo_url: url, note: f.t.value } }); toast(t('Saved')); close(); done(); } },
+      d ? { label: t('Delete'), danger: true, onclick: async (close) => { await api('sty_staffdoc_delete', { p_id: d.id }); close(); done(); } } : null].filter(Boolean) });
 }
