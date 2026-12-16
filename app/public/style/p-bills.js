@@ -16,7 +16,7 @@ page('bills', {
       if (BU.src === 'quotes') return loadQuotes();
       let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, customerId: custId, limit: 200 } }) || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
       const live = rows.filter((r) => r.status !== 'void'), tot = live.reduce((a, r) => a + r.total, 0);
-      clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''));
+      clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''), ...(window.nlOn && window.nlOn() ? [kpi(t('Average bill'), inr(live.length ? tot / live.length : 0, 0), t('per bill'))] : []));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: r.status === 'void' ? 'x' : 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''),
         sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
         value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? h('span', { class: 'duehl' }, t('Short') + ' ' + inr(r.total - r.paid) + ' · ' + t('paid') + ' ' + inr(r.paid)) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : payLabel(r)),
@@ -129,7 +129,7 @@ async function billSheet(id, changed) {
       open && sale.status === 'due' && sale.customer ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); collectDue(sale, changed); } }, icon('cash', 18), t('Collect due')) : null,
       open && can('sty_manage') ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); editBill(sale, changed); } }, icon('edit', 18), t('Edit details')) : null,
       open && can('sty_manage') && (sale.payments || []).length ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); correctPaymentSheet(sale, changed); } }, icon('cash', 18), t('Correct payment mode')) : null,
-      open && can('sty_manage') && !(sale.returns || []).length ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { const r = await cancelSheet(); if (!r) return; await api('sty_void_sale', { p_id: sale.id, p_reason: r.reason, p_restock: r.restock }); s.close(); S.catAt = 0; toast(r.restock ? t('Bill cancelled, items put back in stock') : t('Bill cancelled')); changed && changed(); } }, icon('trash', 18), t('Cancel bill')) : null,
+      open && (can('sty_manage') || (window.nlOn && window.nlOn() && APV.on)) && !(sale.returns || []).length ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { const r = await cancelSheet(); if (!r) return; if (can('sty_manage')) await api('sty_void_sale', { p_id: sale.id, p_reason: r.reason, p_restock: r.restock }); else { const ap = await askApprovalPin('cancel'); if (!ap) return; await api('sty_void_sale_approved', { p_id: sale.id, p_reason: r.reason, p_restock: r.restock, p_approval: ap }); } s.close(); S.catAt = 0; toast(r.restock ? t('Bill cancelled, items put back in stock') : t('Bill cancelled')); changed && changed(); } }, icon('trash', 18), t('Cancel bill')) : null,
       !open && can('sty_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { if (!await confirmBox(t('Delete this bill?'), t('It is removed for good, with its stock entries. This cannot be undone.'), t('Delete'), true)) return; try { await api('sty_delete_sale', { p_id: sale.id }); } catch (e) { return fail(e); } s.close(); S.catAt = 0; toast(t('Bill deleted')); changed && changed(); } }, icon('trash', 18), t('Delete bill')) : null)) });
 }
 // cancel: a reason, and whether the items go back into stock (leave it unticked for goods that are damaged or lost)
@@ -227,7 +227,7 @@ function returnSheet(sale, done, prefill) {
       if (!lines.length) { toast(t('Pick what is coming back'), { err: true }); return false; }
       const value = r2(sale.lines.reduce((a, l) => a + (picks[l.id].qty ? l.net / l.qty * picks[l.id].qty : 0), 0));
       const retId = uid();
-      const r = await sendOrQueue('sty_return', { p: { id: retId, saleId: sale.id, mode: mode.value, reason: reason.value, lines } });
+      const r = await sendWithApproval('sty_return', { p: { id: retId, saleId: sale.id, mode: mode.value, reason: reason.value, lines } });
       if (prefill && prefill.requestId) { try { await api('sty_return_requests_decide', { p_id: prefill.requestId, p: { status: 'completed', returnId: retId } }); } catch { /* already handled, not fatal */ } }
       close(); S.catAt = 0; toast(r.done ? t('Return saved') : t('Saved on this device'));
       if (mode.value === 'exchange') { BILL.customer = sale.customer || null; BILL.exchange = value; go('sell'); } else done && done();

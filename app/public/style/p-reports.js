@@ -38,6 +38,7 @@ page('home', {
       let d, ins; try { [d, ins] = await Promise.all([api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } })]); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill', onclick: load }, t('Try again')))); }
       const c = d.current, p = d.previous, inv = d.inventory;
       const showProfit = S.ctx.canSeeCost;
+      if (window.nlOn && window.nlOn()) { overviewNl(host, d, ins, showProfit); if (window.nlSparks) window.nlSparks(d.daily || []); return; }
       clear(host).append(
         h('div', { class: 'hero-k' }, h('div', { class: 'cap' }, t('Revenue')), h('div', { class: 'big num' }, inr(c.revenue, 0)), h('div', null, delta(c.revenue, p.revenue), ' ', h('span', { class: 'muted small' }, t('vs the period before')))),
         h('div', { class: 'kpis' }, kpi(t('Bills'), c.bills, '', null), kpi(t('Units'), c.units), kpi(t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0)),
@@ -51,6 +52,7 @@ page('home', {
           liRow({ icon: 'clock', tone: 'gray', title: t('Slow stock'), value: ins.slow.length, sub: t('not sold for') + ' ' + S.ctx.settings.slowDays + '+ ' + t('days'), chevron: true, onclick: () => go('analytics?tab=next') }),
           liRow({ icon: 'wallet', tone: 'gray', title: t('Customers owe you'), value: inr(d.receivable, 0) }), can('sty_purchase') ? liRow({ icon: 'truck', tone: 'gray', title: t('You owe suppliers'), value: inr(Math.max(d.payable, 0), 0), chevron: true, onclick: () => go('buy?tab=suppliers') }) : null)),
         section(t('Stock'), h('div', { class: 'kpis' }, kpi(t('Units'), nf0.format(inv.units)), kpi(t('Stock value'), inr(inv.costValue, 0), t('at cost')), kpi(t('Retail value'), inr(inv.retailValue, 0)))));
+      if (window.nlSparks) window.nlSparks(d.daily || []);
     }
     load();
   },
@@ -90,6 +92,7 @@ function periodGstTab(host) {
     clear(host).append(h('div', { class: 'grid' },
       h('div', { class: 'row', style: { gap: '8px' } }, monthSel, yearSel, h('span', { class: 'chip', style: { pointerEvents: 'none' } }, filed ? t('Filed') : t('Open'))),
       h('p', { class: 'muted small' }, t('These are working papers built from your bills -- AUZsStyle does not file returns or call the GST portal. Have your accountant confirm figures and rates before filing.')),
+      (window.nlOn && window.nlOn() && typeof gstrCard === 'function') ? gstrCard(p, period, filed) : null,
       seg([['summary', t('Summary')], ['registers', t('Registers')], ['checks', t('Checks')], ['filing', t('Filing lock')]], sub, (x) => { sub = x; load(); }),
       sub === 'summary' ? h('div', { class: 'grid' },
         h('div', { class: 'kpis' }, kpi(t('Output tax'), inr(p.output.tax, 0), t('On sales of') + ' ' + inr(p.output.taxable, 0)),
@@ -193,10 +196,10 @@ page('analytics', {
     let data = null, ins = null, grp = null, gst = null;
     const host = h('div', { class: 'grid' });
     v.root.append(rangePicker(AU, load, ['week', 'month', '30', 'custom']),
-      seg([['sells', t('What sells')], ['sizes', t('Sizes & colours')], ['groups', t('Fabric & collection')], ['variants', t('Fast & slow')], ['next', t('What to buy')], ['staff', t('Staff')], ['gst', t('GST')]], AU.tab, (x) => { AU.tab = x; paint(); }), host);
+      seg([['sells', t('What sells')], ...(optNoVariants() ? [] : [['sizes', optNm().custom ? optT(t('Sizes & colours')) : t('Sizes & colours')]]), ['groups', t('Fabric & collection')], ['variants', t('Fast & slow')], ['next', t('What to buy')], ['staff', t('Staff')], ['gst', t('GST')]], AU.tab, (x) => { AU.tab = x; paint(); }), host);
     async function load() {
       clear(host).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
-      try { [data, ins, grp, gst] = await Promise.all([api('sty_analytics', { p: { from: AU.from, to: AU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } }), api('sty_analytics_groups', { p: { from: AU.from, to: AU.to, branchId: S.branch } }), api('sty_gst_summary', { p: { from: AU.from, to: AU.to } })]); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill', onclick: load }, t('Try again')))); }
+      try { await optLoad(); [data, ins, grp, gst] = await Promise.all([api('sty_analytics', { p: { from: AU.from, to: AU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } }), api('sty_analytics_groups', { p: { from: AU.from, to: AU.to, branchId: S.branch } }), api('sty_gst_summary', { p: { from: AU.from, to: AU.to } })]); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill', onclick: load }, t('Try again')))); }
       paint();
     }
     function exportGstCsv() {
@@ -222,15 +225,15 @@ page('analytics', {
         const sizes = [...new Set(data.catSize.map((x) => x.size))].sort((a, b) => sizeRank(a) - sizeRank(b)), cats = [...new Set(data.catSize.map((x) => x.category))];
         const mx = Math.max(1, ...data.catSize.map((x) => x.units));
         host.append(
-          section(t('Sales by size'), h('div', { class: 'card' }, hbars([...data.bySize].sort((a, b) => sizeRank(a.size) - sizeRank(b.size)).map((x) => ({ l: x.size, v: x.units })))), h('div', { class: 'muted small' }, t('Your most asked-for size is') + ' ' + (data.bySize[0] || {}).size)),
-          section(t('Category × size'), h('div', { class: 'mxw card' }, h('table', { class: 'mx' }, h('thead', null, h('tr', null, h('th'), sizes.map((z) => h('th', null, z)))), h('tbody', null, cats.map((c) => h('tr', null, h('th', { class: 'rl' }, c), sizes.map((z) => { const u = (data.catSize.find((x) => x.category === c && x.size === z) || {}).units || 0; return h('td', null, u ? h('span', { class: 'heat', style: { '--a': (.12 + .75 * u / mx).toFixed(2) } }, u) : '·'); }))))))),
-          section(t('Sales by colour'), h('div', { class: 'card' }, hbars(data.byColour.map((x) => ({ l: h('span', { style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, colourDot(x.colour, 12), x.colour), v: x.units }))))),
-          data.returnsBySize.some((x) => x.returned > 0) ? section(t('Returns by size'), h('div', { class: 'card' }, hbars(data.returnsBySize.filter((x) => x.sold > 0).map((x) => ({ l: x.size, v: Number(x.rate || 0), tone: 'red', txt: x.rate + '% (' + x.returned + '/' + x.sold + ')' }))), h('div', { class: 'muted small' }, t('A size that comes back a lot may run small or large.')))) : null);
+          section(optT(t('Sales by size')), h('div', { class: 'card' }, hbars([...data.bySize].sort((a, b) => sizeRank(a.size) - sizeRank(b.size)).map((x) => ({ l: x.size, v: x.units })))), h('div', { class: 'muted small' }, optT(t('Your most asked-for size is')) + ' ' + (data.bySize[0] || {}).size)),
+          section(optT(t('Category × size')), h('div', { class: 'mxw card' }, h('table', { class: 'mx' }, h('thead', null, h('tr', null, h('th'), sizes.map((z) => h('th', null, z)))), h('tbody', null, cats.map((c) => h('tr', null, h('th', { class: 'rl' }, c), sizes.map((z) => { const u = (data.catSize.find((x) => x.category === c && x.size === z) || {}).units || 0; return h('td', null, u ? h('span', { class: 'heat', style: { '--a': (.12 + .75 * u / mx).toFixed(2) } }, u) : '·'); }))))))),
+          section(optT(t('Sales by colour')), h('div', { class: 'card' }, hbars(data.byColour.map((x) => ({ l: h('span', { style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, colourDot(x.colour, 12), x.colour), v: x.units }))))),
+          data.returnsBySize.some((x) => x.returned > 0) ? section(optT(t('Returns by size')), h('div', { class: 'card' }, hbars(data.returnsBySize.filter((x) => x.sold > 0).map((x) => ({ l: x.size, v: Number(x.rate || 0), tone: 'red', txt: x.rate + '% (' + x.returned + '/' + x.sold + ')' }))), h('div', { class: 'muted small' }, t('A size that comes back a lot may run small or large.')))) : null);
       } else if (AU.tab === 'groups') {
         if (empt) return host.append(empty('chart', t('No sales in this period')));
         const blk = (title, rows) => rows.length && !(rows.length === 1 && rows[0].name === 'Not set') ? section(title, h('div', { class: 'card' }, hbars(rows.map((x) => ({ l: x.name, v: x.units, txt: x.units + ' · ' + inr(x.revenue, 0) + (x.stock != null ? ' · ' + x.stock + ' ' + t('in stock') : '') }))))) : null;
         host.append(blk(t('Sales by type'), grp.type), blk(t('Sales by fabric'), grp.fabric), blk(t('Sales by collection'), grp.collection), blk(t('Sales by brand'), grp.brand), blk(t('Sales by gender'), grp.gender),
-          section(t('Sales by colour'), h('div', { class: 'card' }, hbars(data.byColour.map((x) => ({ l: h('span', { style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, colourDot(x.colour, 12), x.colour), v: x.units }))))),
+          section(optT(t('Sales by colour')), h('div', { class: 'card' }, hbars(data.byColour.map((x) => ({ l: h('span', { style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, colourDot(x.colour, 12), x.colour), v: x.units }))))),
           h('p', { class: 'muted small' }, t('Fill in type, fabric and collection when you add a style to see them here.')));
       } else if (AU.tab === 'variants') {
         if (empt) return host.append(empty('chart', t('No sales in this period')));
@@ -315,4 +318,26 @@ function paymentsView(v) {
       other.length ? section(t('Not received yet (credit, store credit)'), h('div', { class: 'card' }, list(other))) : null);
   }
   load();
+}
+
+// the new look's Overview, laid out like the approved preview: five figures in a row, then two columns of cards
+function overviewNl(host, d, ins, showProfit) {
+  const c = d.current, p = d.previous, inv = d.inventory;
+  const card = (title, sub, body) => h('div', { class: 'card ov-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' } }, h('b', null, title), sub ? h('span', { class: 'muted small' }, sub) : null), body);
+  const row = (ic, tone, title, sub, val, fn) => liRow({ icon: ic, tone, title, sub, value: val, chevron: !!fn, onclick: fn });
+  clear(host).append(
+    h('div', { class: 'kpis ov-kpis', 'data-kg': 'ov' }, kpi(t('Revenue'), inr(c.revenue, 0), delta(c.revenue, p.revenue)), kpi(t('Bills'), c.bills, delta(c.bills, p.bills)), kpi(t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0), c.units + ' ' + t('units')),
+      showProfit ? kpi(t('Profit'), inr(c.profit, 0), delta(c.profit, p.profit)) : null, kpi(t('Returns'), d.returns.count, inr(d.returns.amount, 0))),
+    h('div', { class: 'ovg' },
+      h('div', { class: 'ovl' },
+        d.byPayment.length ? card(t('Money received'), t('by how customers paid'), hbars(d.byPayment.map((x) => ({ l: String(x.mode).toUpperCase(), v: x.amount })), { money: true })) : null,
+        d.byHour.length ? card(t('Busy hours'), t('sales by hour of the day'), vbars(hourRows(d.byHour), { money: true })) : null,
+        d.topStyles.length ? card(t('Best sellers'), '', h('div', { class: 'list' }, d.topStyles.map((x, i) => liRow({ icon: 'shirt', title: x.name, sub: x.category, value: x.units + ' ' + t('Units'), valueSub: inr(x.revenue, 0) })))) : null),
+      h('div', { class: 'ovr' },
+        card(t('Needs attention'), '', h('div', { class: 'list' },
+          row('alert', inv.out ? 'red' : 'gray', t('Out of stock'), t('sizes you cannot sell'), inv.out, () => go('analytics?tab=next')),
+          row('bolt', ins.reorder.length ? 'orange' : 'gray', t('To reorder'), t('running low or fast'), ins.reorder.length, () => go('analytics?tab=next')),
+          row('wallet', 'gray', t('Customers owe you'), '', inr(d.receivable, 0)),
+          can('sty_purchase') ? row('truck', 'gray', t('You owe suppliers'), '', inr(Math.max(d.payable || 0, 0), 0)) : null)),
+        card(t('Stock'), '', h('div', { class: 'grid' }, h('div', { class: 'ov-stat' }, h('span', null, t('Units')), h('b', { class: 'num' }, nf0.format(inv.units))), h('div', { class: 'ov-stat' }, h('span', null, t('At cost')), h('b', { class: 'num' }, inr(inv.costValue, 0))), h('div', { class: 'ov-stat' }, h('span', null, t('Retail value')), h('b', { class: 'num' }, inr(inv.retailValue, 0))))))));
 }

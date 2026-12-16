@@ -1,0 +1,25 @@
+/* AUZsStyle GST > Return files (new look): GSTR-3B and GSTR-1 downloads built from the month's bills. Working files only: nothing is filed or sent.
+   Checked against the layouts of the offline return tools from documentation, NOT validated against the live GST tool. Check them there first. */
+function gstrCard(p, period, filed) {
+  const mm = String(period.month).padStart(2, '0'), fp = mm + period.year, r2x = (n) => Math.round((+n || 0) * 100) / 100;
+  const gstin = ((S.ctx && S.ctx.settings && S.ctx.settings.gstin) || '').trim().toUpperCase();
+  const save = (name, obj) => downloadFile(name + '.json', new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
+  const need = () => { if (!/^\d{2}[A-Z0-9]{13}$/.test(gstin)) { toast(t('Add your shop GSTIN in Settings first')); return false; } return true; };
+  const b3 = () => { if (!need()) return; const o = p.output, i = p.input;
+    save('GSTR3B-' + fp, { gstin, ret_period: fp,
+      sup_details: { osup_det: { txval: r2x(o.taxable), iamt: r2x(o.igst), camt: r2x(o.cgst), samt: r2x(o.sgst), csamt: 0 }, osup_zero: { txval: 0, iamt: 0, csamt: 0 }, osup_nil_exmp: { txval: 0 }, isup_rev: { txval: 0, iamt: 0, camt: 0, samt: 0, csamt: 0 }, osup_nongst: { txval: 0 } },
+      itc_elg: { itc_avl: [{ ty: 'OTH', iamt: r2x(i.igst), camt: r2x(i.cgst), samt: r2x(i.sgst), csamt: 0 }], itc_rev: [], itc_net: { iamt: r2x(i.igst), camt: r2x(i.cgst), samt: r2x(i.sgst), csamt: 0 }, itc_inelg: [] } }); };
+  const b1 = async () => { if (!need()) return; let reg; try { reg = await api('sty_gst_sales_register', { p: { year: period.year, month: period.month } }); } catch (e) { return fail(e); }
+    const home = gstin.slice(0, 2), pos = (r) => { const m = /^(\d{2})/.exec(String(r.placeOfSupply || '')); return m ? m[1] : home; };
+    const dt = (a) => { const d = new Date(a); return String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear(); };
+    const rate = (r) => (+r.taxable ? Math.round((+r.cgst + +r.sgst + +r.igst) / +r.taxable * 1000) / 10 : 0);
+    const item = (r) => ({ num: 1, itm_det: { txval: r2x(r.taxable), rt: rate(r), iamt: r2x(r.igst), camt: r2x(r.cgst), samt: r2x(r.sgst), csamt: 0 } });
+    const by = {}; reg.registered.forEach((r) => { (by[r.gstin] = by[r.gstin] || []).push({ inum: r.number, idt: dt(r.at), val: r2x(r.total), pos: pos(r), rchrg: 'N', inv_typ: 'R', itms: [item(r)] }); });
+    const cs = {}; reg.unregistered.forEach((r) => { const k = pos(r) + '|' + rate(r); const c = cs[k] = cs[k] || { sply_ty: pos(r) === home ? 'INTRA' : 'INTER', pos: pos(r), typ: 'OE', txval: 0, rt: rate(r), iamt: 0, camt: 0, samt: 0, csamt: 0 }; c.txval += +r.taxable; c.iamt += +r.igst; c.camt += +r.cgst; c.samt += +r.sgst; });
+    save('GSTR1-' + fp, { gstin, fp, gt: 0, cur_gt: 0, b2b: Object.entries(by).map(([ctin, inv]) => ({ ctin, inv })),
+      b2cs: Object.values(cs).map((c) => ({ ...c, txval: r2x(c.txval), iamt: r2x(c.iamt), camt: r2x(c.camt), samt: r2x(c.samt) })),
+      hsn: { data: reg.hsn.map((x, n) => ({ num: n + 1, hsn_sc: x.hsn || '', uqc: 'NOS', qty: 0, txval: r2x(x.taxable), iamt: r2x(x.igst), camt: r2x(x.cgst), samt: r2x(x.sgst), csamt: 0, rt: +x.rate })) } }); };
+  return h('div', { class: 'card grid' }, h('div', { class: 'cap' }, t('Return files')),
+    h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn', type: 'button', onclick: b3 }, icon('download', 16), 'GSTR-3B'), h('button', { class: 'btn', type: 'button', onclick: b1 }, icon('download', 16), 'GSTR-1')),
+    h('div', { class: 'hint' }, t('Working files built from this month\'s bills. Nothing is sent to the GST portal. Check them in the GST offline tool or with your accountant first. A bill with several tax rates is shown as one rate in GSTR-1.')));
+}

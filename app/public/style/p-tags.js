@@ -49,6 +49,15 @@ const TAG_DESIGNS = [
       h('div', { class: 'sb-bc' }, barcodeSvg(x.barcode, { width: 140 })),
       h('div', { class: 'sb-ft' }, h('span', null, x.barcode), h('b', null, inr(x.price)))) },
 ];
+// which parts a tag shows (this device): shop name, MRP, price
+function tagOpts() { let o = { shop: true, mrp: true, price: true }; try { o = { ...o, ...JSON.parse(localStorage.getItem('sty.tagOpts') || '{}') }; } catch (e) {} return o; }
+function tagBuild(d, x, shop) {
+  const n = d.build(x, shop), o = tagOpts(), hide = (sel) => n.querySelectorAll(sel).forEach((e) => { e.style.display = 'none'; });
+  if (!o.shop) hide('.tg-b, .tg-shop, .tg-s, .tg-cs, .tg-dh span:first-child, .sb-top span:first-child');
+  if (!o.mrp) hide('s');
+  if (!o.price) hide('.tg-p b, .tg-pr b, .tg-dp b, .tg-mf b, .tg-cf b, .sb-ft b, .tg-c b, .tg-ft b');
+  return n;
+}
 function tagDesignId() {
   try { const k = localStorage.getItem('sty.tagDesign'); if (TAG_DESIGNS.some((d) => d.id === k)) return k; } catch (e) {}
   return /genx/i.test((S.ctx.settings || {}).shopName || '') ? 'genx' : 'classic';
@@ -66,7 +75,7 @@ function tagsSheet(styles, onlyVariant, preset) {
   const note = h('div', { class: 'muted small' });
   let paintAll = null;
   const sum = () => { if (paintAll) paintAll(); const n = Object.values(copies).reduce((a, b) => a + b, 0); total.textContent = n; note.textContent = size.value === '2up' ? t('Prints') + ' ' + n + ' ' + t('labels, two across, so') + ' ' + Math.ceil(n / 2) + ' ' + t('rows (pages)') + '.' : size.value === 'a4' ? t('Prints on') + ' ' + Math.ceil(n / 40) + ' ' + t('A4 sheets, 40 tags each') : size.value === 'a4-65' ? t('Prints on') + ' ' + Math.ceil(n / 65) + ' ' + t('A4 label sheets, 65 tags each. Print one test sheet first and adjust the shift/height below to line up with your real labels before printing all of them.') : size.value === 'a4-48' ? t('Prints on') + ' ' + Math.ceil(n / 48) + ' ' + t('A4 label sheets, 48 tags each. Print one test sheet first and adjust the shift/height below to line up with your real labels before printing all of them.') : t('Prints') + ' ' + n + ' ' + t('labels, one label per page. The print window shows page 1 of') + ' ' + n + '.'; };
-  const paintPrev = () => { if (paintAll) paintAll(); clear(prev); const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0]; if (vs[0]) prev.append(h('div', { class: 'tags tags-' + size.value + ' tagbox' }, d.build(vs[0], shop))); };
+  const paintPrev = () => { if (paintAll) paintAll(); clear(prev); const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0]; if (vs[0]) prev.append(h('div', { class: 'tags tags-' + size.value + ' tagbox' }, tagBuild(d, vs[0], shop))); };
   const setAll = (fn) => { vs.forEach((x) => { copies[x.id] = fn(x); inputs[x.id].value = copies[x.id]; }); sum(); };
   const row = (x) => {
     const i = input({ type: 'number', mode: 'numeric', value: copies[x.id], oninput: () => { copies[x.id] = Math.max(0, Math.round(N(i.value))); sum(); } }); i.style.width = '64px'; i.style.textAlign = 'center'; inputs[x.id] = i;
@@ -76,7 +85,7 @@ function tagsSheet(styles, onlyVariant, preset) {
   };
   const rows = h('div', { class: 'list' }, vs.map(row));
   const all = h('div', { class: 'tagall' }); let showAll = false;
-  paintAll = () => { clear(all); if (!showAll) return; const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0]; const list = vs.filter((x) => (copies[x.id] || 0) > 0); all.append(...list.map((x) => h('div', { class: 'tagone' }, h('div', { class: 'tags tags-' + size.value + ' tagbox' }, d.build(x, shop)), h('div', { class: 'q' }, '× ' + copies[x.id])))); if (!list.length) all.append(h('div', { class: 'muted small' }, t('Nothing to print'))); };
+  paintAll = () => { clear(all); if (!showAll) return; const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0]; const list = vs.filter((x) => (copies[x.id] || 0) > 0); all.append(...list.map((x) => h('div', { class: 'tagone' }, h('div', { class: 'tags tags-' + size.value + ' tagbox' }, tagBuild(d, x, shop)), h('div', { class: 'q' }, '× ' + copies[x.id])))); if (!list.length) all.append(h('div', { class: 'muted small' }, t('Nothing to print'))); };
   const seeAll = h('button', { class: 'btn sm', type: 'button', onclick: () => { showAll = !showAll; seeAll.textContent = showAll ? t('Hide all tags') : t('Preview all tags'); paintAll(); } }, t('Preview all tags'));
   const quick = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll((x) => Math.max(1, x.stock > 0 ? x.stock : 1)) }, t('Stock quantity')),
@@ -106,7 +115,7 @@ function tagsSheet(styles, onlyVariant, preset) {
     const page = h('div', { style: { width: '210mm', height: '297mm', background: '#fff', boxShadow: '0 0 0 1px var(--sep2, rgba(0,0,0,.25)), 0 2px 14px rgba(0,0,0,.18)', flex: 'none', zoom: '0.42', boxSizing: 'border-box', padding: topBottom + 'mm 8mm', overflow: 'hidden' } });
     const grid = h('div', { class: 'tags tags-' + size.value });
     grid.style.setProperty('--tagh', g2.height + 'mm'); grid.style.setProperty('--gap', g2.gap + 'mm'); grid.style.setProperty('--left', g2.left + 'mm'); grid.style.setProperty('--top', g2.top + 'mm');
-    for (let i = 0; i < n; i++) { const node = d.build(vs[i % vs.length], shop); node.style.outline = '.4mm dashed #c00'; node.style.outlineOffset = '-.2mm'; grid.append(node); }
+    for (let i = 0; i < n; i++) { const node = tagBuild(d, vs[i % vs.length], shop); node.style.outline = '.4mm dashed #c00'; node.style.outlineOffset = '-.2mm'; grid.append(node); }
     page.append(grid); sheetHost.append(page);
   };
   const sheetBtn = h('button', { class: 'btn sm', type: 'button', onclick: () => { showSheet = !showSheet; sheetBtn.textContent = showSheet ? t('Hide full sheet preview') : t('Preview full sheet (no printer needed)'); sheetHost.style.display = showSheet ? 'flex' : 'none'; paintSheet(); } }, t('Preview full sheet (no printer needed)'));
@@ -138,7 +147,7 @@ function tagsSheet(styles, onlyVariant, preset) {
     showGeo(); paintPrev(); paintSheet(); sum();
   }; nudgeHeight(); showGeo(); paintPrev(); paintSheet(); sum();
   sheet({ title: t('Print tags'), full: true, body: h('div', { class: 'grid' },
-      prev, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), geoBox,
+      prev, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), tagOptRow(() => { paintPrev(); paintSheet(); if (paintAll) paintAll(); }), geoBox,
       sheetBtn, sheetHost, h('button', { class: 'btn', type: 'button', onclick: () => hwCustomTags(vs, copies) }, t('Print with a custom design')),
       h('div', { class: 'muted small' }, t('Set how many tags to print for each item. Every item has its own barcode. Tags print item by item, in this list order.')), h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted small' }, t('Total tags')), total), note, quick, all, rows),
     actions: [{ label: t('Print'), primary: true, onclick: () => { printTags(vs, copies, size.value, dsel.value); return false; } }] });
@@ -147,7 +156,7 @@ function printTags(vs, copies, size, designId) {
   const d = TAG_DESIGNS.find((q) => q.id === (designId || tagDesignId())) || TAG_DESIGNS[0];
   const wrap = h('div', { class: 'print-only tags tags-' + size });
   const shop = (S.ctx.settings.shopName || '').slice(0, 24);
-  const made = []; vs.forEach((x) => { for (let i = 0; i < (copies[x.id] || 0); i++) made.push(d.build(x, shop)); });
+  const made = []; vs.forEach((x) => { for (let i = 0; i < (copies[x.id] || 0); i++) made.push(tagBuild(d, x, shop)); });
   if (size === '2up') { for (let i = 0; i < made.length; i += 2) { const pg = h('div', { class: 'tagpage' }); pg.append(made[i]); if (made[i + 1]) pg.append(made[i + 1]); wrap.append(pg); } } else made.forEach((n) => wrap.append(n));
   if (!wrap.childNodes.length) return toast(t('Nothing to print'), { err: true });
   const g = tagGeo(); wrap.style.setProperty('--top', g.top + 'mm'); wrap.style.setProperty('--pitch', g.pitch + 'mm'); wrap.style.setProperty('--tagh', g.height + 'mm');
@@ -162,4 +171,25 @@ function printTags(vs, copies, size, designId) {
   const pageRule = size === 'a4-48' ? 'A4;margin:' + g.height + 'mm 8mm ' + g.height + 'mm 8mm' : (size === 'a4' || size === 'a4-65') ? 'A4;margin:8mm' : size === '2up' ? (100 + g.gap) + 'mm ' + g.pitch + 'mm;margin:0' : size.replace('x', 'mm ') + 'mm;margin:0';
   const st = document.createElement('style'); st.textContent = '@media print{@page{size:' + pageRule + '}}'; document.head.append(st);
   document.body.append(wrap); window.print(); setTimeout(() => { wrap.remove(); st.remove(); }, 1000);
+}
+
+function tagOptRow(repaint) {
+  const o = tagOpts(), sv = () => { try { localStorage.setItem('sty.tagOpts', JSON.stringify(o)); } catch (e) { /* not saved */ } repaint(); };
+  return h('div', { class: 'row', style: { gap: '14px', flexWrap: 'wrap' } }, [['shop', 'Shop name'], ['price', 'Price'], ['mrp', 'MRP']].map(([k, l]) => h('label', { class: 'row small', style: { gap: '6px' } }, h('input', { type: 'checkbox', checked: !!o[k], onchange: (e) => { o[k] = e.target.checked; sv(); } }), t(l))));
+}
+// one place for the tag defaults and the label printer checklist (Tools)
+function tagSettingsSheet() {
+  let design = tagDesignId(), size = tagSizePref(), g = tagGeo();
+  const dsel = selectEl(TAG_DESIGNS.map((d) => [d.id, d.name]), design, { onchange: (e) => { try { localStorage.setItem('sty.tagDesign', e.target.value); } catch (x) { /* */ } } });
+  const ssel = selectEl([['50x25', '50 × 25 mm'], ['2up', '2 across (50 × 25 mm each)'], ['38x25', '38 × 25 mm'], ['a4', 'A4 sheet (4 × 10)'], ['a4-65', 'A4 label sheet (5 × 13, 65 tags)'], ['a4-48', 'A4 label sheet (4 × 12, 48 tags)']], size, { onchange: (e) => { try { localStorage.setItem('sty.tagSize', e.target.value); } catch (x) { /* */ } } });
+  const gap = input({ type: 'number', mode: 'decimal', value: g.gap }), left = input({ type: 'number', mode: 'decimal', value: g.left });
+  const save = () => { try { localStorage.setItem('sty.tagGeo', JSON.stringify({ ...g, gap: +gap.value || 0, left: +left.value || 0 })); } catch (e) { /* */ } };
+  gap.onchange = save; left.onchange = save;
+  const sample = () => { const st = (S.cat || []).find((x) => x.active !== false && x.variants && x.variants.length); if (st) tagsSheet([st]); else toast(t('Add a style first'), { err: true }); };
+  sheet({ title: t('Tag printing'), closeLabel: t('Done'), body: h('div', { class: 'grid' },
+    h('div', { class: 'hint' }, t('These are remembered on this computer. You can still change them each time you print.')),
+    field(t('Tag design'), dsel), field(t('Label size'), ssel), tagOptRow(() => {}), h('div', { class: 'two' }, field(t('Gap between two labels (mm)'), gap), field(t('Shift right (mm)'), left)),
+    h('button', { class: 'btn', type: 'button', onclick: sample }, icon('eye', 16), t('Open tag preview')),
+    h('div', { class: 'cap' }, t('Label printer checklist')),
+    ['Printer driver: set the paper to your label roll, for example 103 × 25 mm for a two-across roll.', 'Stock type: labels with gaps, thermal transfer. Gap height 3 mm.', 'Gap offset 0. After printing: tear off.', 'Sensor: place the slider under the left label column.', 'If the red light blinks: switch off and on, tear off the strip, print again.', 'Print speed about 50 mm/sec (2 inch/sec) works well.'].map((x) => h('div', { class: 'small' }, '• ' + t(x)))) });
 }

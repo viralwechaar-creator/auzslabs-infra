@@ -144,7 +144,34 @@ function chipEditor(initial, suggestions, label, cap) {
   node.peek = () => [...items]; node.get = () => { addTyped(); return [...items]; }; node.setSuggestions = (s) => { suggestions = s; paint(); };
   return node;
 }
+const STYLE_PAGE = { host: null, args: null, off: false };
+// the same body and buttons a popup gets, drawn on a page instead: a header with Back, the form, and a bar of buttons at the bottom
+function pageSheet(o) {
+  const host = STYLE_PAGE.host; clear(host);
+  const close = (v) => { STYLE_PAGE.host = null; o.onClose && o.onClose(v); history.length > 1 ? history.back() : go('stock'); };
+  const foot = h('div', { class: 'pp-f' }, (o.actions || []).filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
+    if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } } } }, a.label)));
+  host.append(h('div', { class: 'pp-h' }, h('button', { class: 'btn plain', type: 'button', onclick: () => close() }, icon('chevL' in ICONS ? 'chevL' : 'chevR', 18), t('Back')), h('div', { class: 'pp-t' }, o.title)), h('div', { class: 'pp-b' }, o.body), foot);
+  return { close };
+}
+page('product', {
+  title: 'Product',
+  async render(v) {
+    v.header({ title: t('Product') });
+    const host = h('div', { class: 'pp' }); v.root.append(host);
+    await loadCatalog();
+    if (!host.isConnected) return;
+    const id = v.q.get('id'); const saved = STYLE_PAGE.args; STYLE_PAGE.args = null;
+    const s = id ? S.cat.find((x) => x.id === id) : (saved ? saved[0] : null);
+    if (id && !s) return clear(host).append(empty('shirt', t('Not found'), t('This style no longer exists.')));
+    STYLE_PAGE.host = host; STYLE_PAGE.off = false;
+    styleForm(s, () => {}, (saved && saved[2]) || '');
+  },
+});
 function styleForm(s, done, scannedBarcode = '') {
+  // new look: a style opens as its own page (#/product) instead of a popup
+  if (STYLE_PAGE.host && !STYLE_PAGE.host.isConnected) STYLE_PAGE.host = null;
+  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off) { STYLE_PAGE.args = [s, done, scannedBarcode]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
   const isNew = !s;
   const f = {
     name: input({ value: s ? s.name : '', placeholder: 'Blue slim shirt' }), brand: input({ value: s ? s.brand || '' : '' }), gender: selectEl(['', 'Men', 'Women', 'Kids', 'Unisex'], s ? s.gender || '' : ''),
@@ -162,6 +189,10 @@ function styleForm(s, done, scannedBarcode = '') {
   const cols = chipEditor(s ? [...new Set(s.variants.map((x) => x.colour).filter(Boolean))] : [], ['Black', 'White', 'Blue', 'Navy', 'Red', 'Grey', 'Green', 'Beige'], t('Colours'), isNew ? '' : t('Add new colours here. Existing ones keep their stock.'));
   const presetFor = (c) => /jean|trouser|pant/i.test(c) ? SIZE_SETS.Jeans : /foot|shoe|sandal|sneaker|slipper/i.test(c) ? SIZE_SETS.Footwear : /kid/i.test(c) ? SIZE_SETS.Kids : SIZE_SETS.Clothing;
   const szs = chipEditor(s ? [...new Set(s.variants.map((x) => x.size).filter(Boolean))] : [], presetFor(s ? s.category : ''), t('Sizes'), '');
+  const _o = (s && s.id && typeof optOf === 'function') ? optOf(s.id) : { type: 'clothing', opt1: 'Colour', opt2: 'Size' };
+  const optType = h('select', { class: 'input' }, (typeof OPT_TYPES !== 'undefined' ? OPT_TYPES : [['clothing', 'Clothing', 'Colour', 'Size']]).map((x) => h('option', { value: x[0], selected: x[0] === _o.type }, x[1])));
+  const optA = input({ value: _o.opt1 || 'Colour', maxlength: 24 }), optB = input({ value: _o.opt2 || 'Size', maxlength: 24 });
+  optType.addEventListener('change', () => { const x = OPT_TYPES.find((y) => y[0] === optType.value); if (x) { optA.value = x[2]; optB.value = x[3]; } });
   function setSizes() { szs.setSuggestions(presetFor(cat.value)); }
   cat.addEventListener('input', setSizes);
   const one = capOff('multi_pictures'); // plan allows one picture per style
@@ -239,7 +270,7 @@ function styleForm(s, done, scannedBarcode = '') {
       field(t('Gender'), f.gender), field(t('Collection'), f.collection), field(t('Season'), f.season), field(t('Fabric'), f.fabric), field(t('Weight') + ' (g)', f.weight), field(t('Country of origin'), f.origin), spanOf(field(t('Tags'), f.tags))),
     card(t('Search listing'), field(t('Page title'), f.seoTitle), field(t('URL handle'), f.handle), spanOf(field(t('Search description'), f.seoDesc))),
     card(t('Status'), field(t('Website status'), f.webStatus, t('Draft keeps this style off the website. The till is not affected.')), spanOf(badgeField)),
-    card(t('Variants and stock'), spanOf(cols), spanOf(szs), isNew ? field(t('Opening stock per size'), f.qty) : null),
+    card(t('Variants and stock'), field(t('Kind of product'), optType), field(t('First option is called'), optA), field(t('Second option is called'), optB), spanOf(cols), spanOf(szs), isNew ? field(t('Opening stock per size'), f.qty) : null),
     card(t('In-store'), field(t('Product code'), f.code, t('Used to find the style and as the start of each size barcode label. Leave empty to skip.'))));
   // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
   let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
@@ -251,7 +282,7 @@ function styleForm(s, done, scannedBarcode = '') {
   const paintMode = () => { simpleBody.style.display = simple ? '' : 'none'; body.style.display = simple ? 'none' : ''; clear(modeBtns).append(...[[false, t('Full entry')], [true, t('Simple entry')]].map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(simple === k), class: simple === k ? 'on' : '', onclick: () => { simple = k; try { localStorage.setItem('sty.simpleNew', k ? '1' : '0'); } catch (e) {} paintMode(); } }, l))); };
   paintMode();
   const wrapBody = isNew ? h('div', { class: 'grid' }, modeBtns, simpleBody, body) : body;
-  sheet({ title: isNew ? t('New style') : t('Edit style'), full: true, wide: true, body: wrapBody, actions: [
+  (STYLE_PAGE.host ? pageSheet : sheet)({ title: isNew ? t('New style') : t('Edit style'), full: true, wide: true, body: wrapBody, actions: [
     s ? { label: t('Delete style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Delete this style?'), t('It is removed completely, with its sizes, colours and stock records. Old bills keep their details. This cannot be undone.'), t('Delete'), true)) return false; try { await api('sty_delete_styles', { p: { ids: [s.id] } }); } catch (e) { fail(e); return false; } close(); S.catAt = 0; toast(t('Style deleted')); try { await loadCatalog(true); } catch (e) { /* offline */ } done && done(); } } : null,
     s && s.active !== false ? { label: t('Hide style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Hide style'), t('It will not show on the till. Stock and old bills stay.'), t('Hide'), true)) return false; await api('sty_save_style', { p: { id: s.id, name: s.name, active: false } }); close(); S.catAt = 0; done && done(); } } : (s ? { label: t('Show style'), onclick: async (close) => { await api('sty_save_style', { p: { id: s.id, name: s.name, active: true } }); close(); S.catAt = 0; done && done(); } } : null),
     { label: t('Save'), primary: true, onclick: async (close) => {
@@ -282,6 +313,7 @@ function styleForm(s, done, scannedBarcode = '') {
       if (Object.keys(cp).length || Object.keys(colInit).length) await api('sty_set_colour_photos', { p_id: r.id, p: cp });
       { const want = JSON.stringify(Object.keys(use).sort().map((k) => [k, use[k]])), had = JSON.stringify(Object.keys((s && s.photoUse) || {}).sort().map((k) => [k, s.photoUse[k]])); if (want !== had) await api('sty_set_photo_use', { p_id: r.id, p: { card: use.card || '', hero: use.hero || '', banner: use.banner || '' } }); }
       { const tagList = f.tags.value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean), had = ((s && s.tags) || []).join(','); if (tagList.join(',') !== had) await api('sty_set_tags', { p_id: r.id, p_tags: tagList }); }
+      if (can('sty_manage') && (optType.value !== _o.type || optA.value.trim() !== (_o.opt1 || 'Colour') || optB.value.trim() !== (_o.opt2 || 'Size'))) { await api('sty_style_options_set', { p_id: r.id, p: { type: optType.value, opt1: optA.value.trim(), opt2: optB.value.trim() } }); if (typeof optLoad === 'function') optLoad(); }
       if (badge !== ((s && s.badge) || '')) await api('sty_set_badge', { p_id: r.id, p_badge: badge || null });
       { const wp = { seoTitle: f.seoTitle.value, seoDescription: f.seoDesc.value, handle: f.handle.value, origin: f.origin.value, webStatus: f.webStatus.value }, had = (s && s.web) || {};
         if (Object.keys(wp).some((k) => String(wp[k] || (k === 'webStatus' ? 'active' : '')).trim() !== String(had[k] || (k === 'webStatus' ? 'active' : '')).trim())) await api('sty_set_web', { p_id: r.id, p: wp }); }

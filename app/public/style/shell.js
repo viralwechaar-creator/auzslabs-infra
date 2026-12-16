@@ -31,7 +31,7 @@ const NAV = [
   { group: 'Reports & accounts', items: [['analytics', 'Reports', 'chart'], ['gst', 'GST', 'percent'], ['accounts', 'Accounts', 'book'], ['intel', 'Buying intelligence', 'bolt']] },
   { group: 'Buying & money', items: [['buy', 'Buy', 'truck'], ['receipts', 'Money received', 'moneyIn'], ['drawer', 'Cash drawer', 'drawer'], ['expenses', 'Expenses', 'wallet']] },
   { group: 'People', items: [['people', 'People', 'users']] },
-  { group: 'Online & tools', items: [['store', 'Online store', 'storefront'], ['ai', 'AI connector', 'chip']] },
+  { group: 'Online & tools', items: [['store', 'Online store', 'storefront'], ['tools', 'Tools', 'gear'], ['ai', 'AI connector', 'chip']] },
   { group: 'Settings', items: [['admin', 'Admin', 'shieldUser'], ['settings', 'Settings', 'gear']] },
 ];
 const flatNav = () => NAV.flatMap((g) => g.items);
@@ -39,7 +39,7 @@ const storefrontOn = () => !!(S.dash && S.dash.features && S.dash.features.store
 const capOff = (k) => !!(S.ctx && S.ctx.caps && S.ctx.caps[k] === false);
 // A business that also has the Storefront edits its website there. AUZsStyle is then only the till: no website or design pages, just a way across.
 const legacyStoreOff = () => capOff('online_store') || storefrontOn();
-const navList = () => flatNav().filter(([id]) => allowed(PAGES[id]) && !(id === 'store' && legacyStoreOff()));
+const navList = () => flatNav().filter(([id]) => allowed(PAGES[id]) && !(id === 'store' && legacyStoreOff()) && !(id === 'tools' && !(window.nlOn && window.nlOn())));
 const tabsFor = () => navList().slice(0, 4).map((x) => x[0]);
 
 function showLogin(msg) {
@@ -396,11 +396,12 @@ function bellBtn() {
   return h('button', { class: 'btn plain icon bell', type: 'button', 'aria-label': t('Notifications'), title: t('Notifications'), onclick: notesSheet }, icon('bell', 20), n ? h('span', { class: 'fcount' }, n > 9 ? '9+' : String(n)) : null);
 }
 async function refreshNotes() {
-  if (!S.user) return; // nothing to ask before sign-in (or while the licence screen shows)
+  if (!S.user) return;
+  if (!refreshNotes.ran && window.nlOn && window.nlOn() && can('sty_manage')) { refreshNotes.ran = true; try { await api('sty_alerts_run'); } catch (e) { /* offline or not allowed: just show what is there */ } } // nothing to ask before sign-in (or while the licence screen shows)
   try { const { data } = await sb.from('notifications').select('id,type,title,body,read,created_at').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString()).order('created_at').limit(500); NOTES = (data || []).filter((x) => !(storefrontOn() && WEB_NOTES.test(x.type)) && NOTE_TYPES.test(x.type)).reverse(); } catch { return; }
   document.querySelectorAll('.btn.bell').forEach((b) => b.replaceWith(bellBtn()));
 }
-function noteTarget(n) { return n.type === 'style_request' ? 'requests' : n.type === 'style_soldout' ? 'stock' : n.type === 'style_return_request' ? 'bills' : 'store'; }
+function noteTarget(n) { return n.type === 'style_alert_stock' ? 'stock' : n.type === 'style_alert_overdue' ? 'bills' : n.type === 'style_alert_credit' ? 'people' : n.type === 'style_alert_budget' ? 'accounts' : n.type === 'style_alert_expiry' ? 'tools' : n.type === 'style_request' ? 'requests' : n.type === 'style_soldout' ? 'stock' : n.type === 'style_return_request' ? 'bills' : 'store'; }
 function notesSheet() {
   // Every notice, kept short: title and time only. Unread ones have a dot.
   const unread = NOTES.filter((n) => !n.read);
