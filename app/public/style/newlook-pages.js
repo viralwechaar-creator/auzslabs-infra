@@ -45,7 +45,7 @@
     }, 0);
   };
   // icons in the page tab buttons
-  const TI = { team: 'users', 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', masters: 'gear', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag' };
+  const TI = { team: 'users', 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', masters: 'gear', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag', 'batches & expiry': 'clock', 'price lists': 'tag', 'units & masters': 'gear' };
   function tabIcons() {
     document.querySelectorAll('.page>.seg>button, .page .nl-pt>button').forEach((b) => {
       if (b.querySelector('.nl-ti')) return; const k = (b.textContent || '').trim().toLowerCase(); const nm = TI[k]; if (!nm || !(typeof ICONS !== 'undefined' && (ICONS[nm] || (typeof ICONS_F !== 'undefined' && ICONS_F[nm])))) return;
@@ -92,7 +92,7 @@
         h('div', { class: 'list' }, Object.entries(rows).sort((a, b) => b[1].cost - a[1].cost).map(([c, r]) => liRow({ icon: 'shirt', title: c, sub: nf0.format(r.u) + ' ' + t('pieces'), value: inr(r.cost, 0), valueSub: t('at cost') }))));
       if (window.nlSparks) window.nlSparks([]);
     }
-    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []), ['masters', 'Masters', () => show('masters')], ...(can('sty_stock') && (S.ctx.branches || []).length > 1 ? [['transfers', 'Transfers', () => transfersSheet(() => {})]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)], ...(PAGES.requests && allowed(PAGES.requests) ? [['requests', 'Requests', () => go('requests')]] : [])]
+    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_stock') && typeof batchesSheet === 'function' ? [['batches', 'Batches & expiry', () => batchesSheet()]] : []), ...(can('sty_manage') && typeof priceListsSheet === 'function' ? [['pricelists', 'Price lists', () => priceListsSheet()]] : []), ['masters', 'Units & masters', () => show('masters')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []),   ...(can('sty_stock') && (S.ctx.branches || []).length > 1 ? [['transfers', 'Transfers', () => transfersSheet(() => {})]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)], ...(PAGES.requests && allowed(PAGES.requests) ? [['requests', 'Requests', () => go('requests')]] : [])]
       .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
     const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
   }
@@ -174,17 +174,29 @@
       if (!bar.dataset.on) { bar.dataset.on = '1'; paint(); }
     });
   }
-  // wide screens: the open page's tabs are also listed under its menu entry in the sidebar, like a sub-menu
+  // wide screens, like the approved preview: the main menu folds to an icon rail and the open page's tabs become a second panel (.ssnav) beside it
+  let autoMin = false;
   function subNav() {
-    if (!matchMedia('(min-width:900px)').matches) return; const side = document.querySelector('.side'); if (!side) return;
-    const cur = side.querySelector('.nav-i[aria-current=page], .nav-i.on'); const pg = document.querySelector('.page[data-p]');
-    side.querySelectorAll('.nl-sub').forEach((x) => { if (!cur || x.previousElementSibling !== cur) x.remove(); });
-    if (!cur || !pg) return;
-    const bar = pg.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg'); if (!bar) return;
-    const btns = [...bar.querySelectorAll(':scope > button')]; let box = cur.nextElementSibling && cur.nextElementSibling.classList.contains('nl-sub') ? cur.nextElementSibling : null;
-    const sig = btns.map((b) => b.textContent.trim() + (b.getAttribute('aria-selected') === 'true' ? '*' : '')).join('|'); if (box && box.dataset.sig === sig) return;
-    if (!box) { box = h('div', { class: 'nl-sub' }); cur.after(box); } box.dataset.sig = sig; clear(box);
-    btns.forEach((b, i) => box.append(h('button', { type: 'button', class: 'nl-sb' + (b.getAttribute('aria-selected') === 'true' ? ' on' : ''), onclick: (e) => { e.stopPropagation(); e.preventDefault(); const p2 = document.querySelector('.page[data-p]'), b2 = p2 && p2.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg'); const t2 = b2 && b2.querySelectorAll(':scope > button')[i]; if (t2) t2.click(); } }, b.textContent.trim())));
+    const sh = document.getElementById('shell'); if (!sh) return;
+    const desk = matchMedia('(min-width:900px)').matches, pg = document.querySelector('.page[data-p]');
+    const bar = desk && pg && pg.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg');
+    const btns = bar ? [...bar.querySelectorAll(':scope > button')] : [];
+    if (!bar || btns.length < 2) { sh.querySelectorAll(':scope > .ssnav').forEach((n) => n.remove()); sh.classList.remove('subm'); if (autoMin) { sh.classList.remove('min'); autoMin = false; } document.querySelectorAll('.nl-barhid').forEach((x) => x.classList.remove('nl-barhid')); return; }
+    bar.classList.add('nl-barhid');
+    if (!sh.classList.contains('subm')) { sh.classList.add('subm'); if (!sh.classList.contains('min')) { sh.classList.add('min'); autoMin = true; } }
+    const sig = btns.map((x) => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')).join('|') + '|' + (document.getElementById('tb-t') || {}).textContent; let nav = sh.querySelector(':scope > .ssnav');
+    if (nav && nav.dataset.sig === sig) return; if (nav) nav.remove();
+    const title = ((document.getElementById('tb-t') || {}).textContent || t('Sections')).trim(), ini = (x) => String(x || 'S').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+    const st = (S.ctx && S.ctx.settings) || {}, shop = st.shopName || (S.dash && S.dash.tenant && S.dash.tenant.name) || t('Your shop'), em = (S.user && S.user.email) || '';
+    const items = btns.map((x, i) => { const ic = x.querySelector('.ic, svg'), cnt = x.querySelector('.stn,.fcount,b'); const lab = x.textContent.trim().replace(cnt ? cnt.textContent : '', '').trim();
+      return h('button', { class: 'ssi', type: 'button', 'data-l': lab.toLowerCase(), 'aria-selected': x.getAttribute('aria-selected') === 'true' ? 'true' : 'false', onclick: () => { const p2 = document.querySelector('.page[data-p]'), b2 = p2 && p2.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg'), t2 = b2 && b2.querySelectorAll(':scope > button')[i]; if (t2) t2.click(); } }, ic ? ic.cloneNode(true) : null, h('span', { class: 'grow' }, lab), cnt && /^\d+$/.test(cnt.textContent.trim()) ? h('em', null, cnt.textContent.trim()) : null); });
+    const q = h('input', { class: 'ssq', type: 'search', placeholder: t('Search') + ' ' + title.toLowerCase(), 'aria-label': t('Search sections'), oninput: (e) => { const v = e.target.value.toLowerCase(); items.forEach((i) => { i.hidden = !!v && !i.dataset.l.includes(v); }); } });
+    nav = h('nav', { class: 'ssnav', 'aria-label': title }, h('div', { class: 'ssh' }, h('button', { class: 'ssb', type: 'button', 'aria-label': t('Back to Overview'), onclick: () => go('home') }, icon('chevL', 18)), h('b', null, title)),
+      h('label', { class: 'sssearch' }, icon('search', 15), q),
+      h('div', { class: 'ssstore' }, h('div', { class: 'ssst' }, h('b', null, shop), h('span', null, st.gstin ? 'GSTIN ' + st.gstin : 'AUZsStyle')), h('div', { class: 'ssav' }, ini(shop))),
+      h('div', { class: 'ssl' }, ...items),
+      h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
+    nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
   }
   new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
