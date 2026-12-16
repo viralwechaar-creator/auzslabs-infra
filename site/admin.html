@@ -1082,7 +1082,7 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
         <p class="muted" style="font-size:13px;color:#777;margin:4px 0 14px">Approve or reject a developer's theme before it appears in a store owner's marketplace. Rejecting one requires a reason the developer can see.</p>
         <div id="themeQueueList">Loading&hellip;</div>
         <h2 class="h-2" style="margin-top:28px">Themes page order</h2>
-        <p class="muted" style="font-size:13px;color:#777;margin:4px 0 14px">Move a template up or down to change where it shows on the public Themes page and in its slideshow. Untick Show to hide one. Press Save to publish the new order.</p>
+        <p class="muted" style="font-size:13px;color:#777;margin:4px 0 14px">Hold the dots on the left and drag a template up or down (near the screen edge the page scrolls) to change where it shows on the public Themes page and in its slideshow. Untick Show to hide one. Press Save to publish the new order.</p>
         <div id="themeShowcaseList">Loading&hellip;</div>
         <div style="margin-top:10px"><button type="button" class="btn btn-primary" id="themeShowcaseSave">Save order</button> <span id="themeShowcaseMsg" style="font-size:13px;color:#777;margin-left:8px"></span></div>
         <h2 class="h-2" style="margin-top:28px">All themes</h2>
@@ -1983,21 +1983,49 @@ async function loadThemeShowcase() {
 }
 function paintThemeShowcase() {
   const box = document.getElementById('themeShowcaseList'); box.innerHTML = '';
+  box.style.cssText = 'position:relative';
   SHOWCASE.forEach((c, i) => {
-    const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5e5e5;border-radius:12px;margin-bottom:6px;background:#fff';
+    const row = document.createElement('div'); row.dataset.i = i; row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5e5e5;border-radius:12px;margin-bottom:6px;background:#fff';
+    const grip = document.createElement('div'); grip.textContent = '⋮⋮'; grip.setAttribute('aria-label', 'Hold and drag to move'); grip.title = 'Hold and drag to move'; grip.style.cssText = 'cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:10px 8px;font-size:18px;line-height:1;color:#888;letter-spacing:-3px';
     const num = document.createElement('b'); num.textContent = i + 1; num.style.cssText = 'width:22px;text-align:center;color:#888';
-    const img = document.createElement('img'); img.src = c.img; img.alt = ''; img.style.cssText = 'width:84px;height:40px;object-fit:cover;border-radius:8px;background:#eee';
+    const img = document.createElement('img'); img.src = c.img; img.alt = ''; img.draggable = false; img.style.cssText = 'width:84px;height:40px;object-fit:cover;border-radius:8px;background:#eee';
     const nm = document.createElement('div'); nm.style.cssText = 'flex:1;min-width:0'; const t1 = document.createElement('div'); t1.textContent = c.name; t1.style.fontWeight = '700'; const t2 = document.createElement('div'); t2.textContent = c.type; t2.style.cssText = 'font-size:12px;color:#888'; nm.append(t1, t2);
-    const mk = (label, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!dis; b.className = 'btn'; b.style.cssText = 'min-width:38px;padding:6px 10px'; b.onclick = fn; return b; };
-    const sw = (a, b) => { const x = SHOWCASE[a]; SHOWCASE[a] = SHOWCASE[b]; SHOWCASE[b] = x; paintThemeShowcase(); };
     const lab = document.createElement('label'); lab.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:13px'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = c.visible; cb.onchange = () => { c.visible = cb.checked; }; lab.append(cb, 'Show');
-    row.append(num, img, nm, lab, mk('\u2191', () => sw(i, i - 1), i === 0), mk('\u2193', () => sw(i, i + 1), i === SHOWCASE.length - 1)); box.append(row);
+    row.append(grip, num, img, nm, lab); box.append(row);
+    grip.addEventListener('pointerdown', (ev) => startShowcaseDrag(ev, row, i));
   });
+}
+function startShowcaseDrag(ev, row, from) {
+  ev.preventDefault();
+  const box = document.getElementById('themeShowcaseList'), grip = ev.currentTarget;
+  try { grip.setPointerCapture(ev.pointerId); } catch (e) {}
+  const rows = [...box.children], rect = row.getBoundingClientRect(), offY = ev.clientY - rect.top;
+  const mids = rows.map((r) => { const q = r.getBoundingClientRect(); return q.top + scrollY + q.height / 2; });
+  const slot = document.createElement('div'); slot.style.cssText = 'height:' + rect.height + 'px;margin-bottom:6px;border:2px dashed #bbb;border-radius:12px;box-sizing:border-box';
+  row.style.cssText += ';position:fixed;left:' + rect.left + 'px;width:' + rect.width + 'px;top:' + rect.top + 'px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:.95;margin:0';
+  row.after(slot); let to = from, y = ev.clientY, raf = 0;
+  const place = () => {
+    row.style.top = (y - offY) + 'px';
+    const mid = y - offY + rect.height / 2 + scrollY; let t = 0; mids.forEach((m, k) => { if (k !== from && mid > m) t = k + (k < from ? 1 : 0); });
+    if (mid <= mids[0]) t = 0; to = Math.max(0, Math.min(SHOWCASE.length - 1, t));
+    const others = rows.filter((r) => r !== row); box.insertBefore(slot, others[to] || null);
+  };
+  const tick = () => { // scroll the page when the row is held near the top or bottom edge
+    const h = innerHeight; if (y < 90) scrollBy(0, -14); else if (y > h - 90) scrollBy(0, 14); place(); raf = requestAnimationFrame(tick);
+  };
+  tick();
+  const move = (e) => { y = e.clientY; };
+  const end = () => {
+    cancelAnimationFrame(raf); grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
+    const [it] = SHOWCASE.splice(from, 1); SHOWCASE.splice(to, 0, it); paintThemeShowcase();
+    const m = document.getElementById('themeShowcaseMsg'); if (m && to !== from) m.textContent = 'Moved. Press Save order to keep it.';
+  };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
 document.addEventListener('click', async (e) => {
   if (e.target.id !== 'themeShowcaseSave') return; const msg = document.getElementById('themeShowcaseMsg'); msg.textContent = 'Saving...';
   const { error } = await sb.rpc('admin_theme_showcase_save', { p: SHOWCASE.map((c, i) => ({ slug: c.slug, position: i + 1, visible: c.visible })) });
-  msg.textContent = error ? 'Could not save: ' + (error.message || error) : 'Saved. The Themes page shows this order now.';
+  msg.textContent = error ? 'Could not save (admin_theme_showcase_save): ' + (error.message || error) : 'Saved. The Themes page shows this order now.';
 });
 async function loadThemeSubmissions() {
   const queueEl = document.getElementById('themeQueueList');
