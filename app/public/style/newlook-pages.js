@@ -102,6 +102,7 @@
     const pg = document.querySelector('.page[data-p=stock]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
     const list = pg.querySelector('.igrid'); if (!list) return; let split = list.parentElement.classList.contains('nl-split') ? list.parentElement : null;
     if (!split) { split = h('div', { class: 'nl-split' }); list.before(split); const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick a style to see its details.'))); split.append(list, panel);
+      setTimeout(() => { const f = list.querySelector('.icard'); if (f && !panel.querySelector('.dn')) pick(f, list, panel); }, 600);
       list.addEventListener('click', (e) => { const c = e.target.closest('.icard'); if (!c || (typeof SEL !== 'undefined' && SEL.on)) return; if (c.dataset.open) { delete c.dataset.open; return; } e.preventDefault(); e.stopImmediatePropagation(); pick(c, list, panel); }, true); }
   }
   function pick(card, list, panel) {
@@ -113,6 +114,27 @@
       h('div', { class: 'dg' }, h('div', null, t('Pieces'), h('b', null, pcs)), h('div', null, t('Margin'), h('b', null, S.ctx.canSeeCost ? marg : '—')), h('div', null, t('Colours'), h('b', null, new Set(vs.map((x) => x.colour)).size)), h('div', null, t('Sizes'), h('b', null, new Set(vs.map((x) => x.size)).size))),
       h('div', { class: 'dim' }, s.photoUrl ? h('img', { src: thumbOf(s.photoUrl), alt: '' }) : icon('shirt', 48)),
       h('button', { class: 'db', type: 'button', onclick: () => { card.dataset.open = '1'; card.click(); } }, t('Stock by option and edit')));
+  }
+
+  // Bills on a wide screen: the bill opens beside the list (the same sheet, drawn into a side panel)
+  const origSheet = window.sheet;
+  function intoPanel(panel, o) {
+    const close = (v) => { clear(panel).append(h('div', { class: 'de' }, t('Pick a bill to see its details.'))); panel.parentElement && panel.parentElement.querySelectorAll('.li.nl-on').forEach((x) => x.classList.remove('nl-on')); o.onClose && o.onClose(v); };
+    const body = h('div', { class: 'sheet-b' }, o.body);
+    const acts = (o.actions || []).filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
+      if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } } } }, a.label));
+    clear(panel).append(h('div', { class: 'dh' }, h('div', { class: 'dn' }, o.title || '')), body, acts.length ? h('div', { class: 'sheet-f' }, acts) : null);
+    return { close, el: panel, body };
+  }
+  if (typeof origSheet === 'function') window.sheet = function (o) { const p = window.__nlPanel; if (p && p.el.isConnected && Date.now() - p.t < 5000) { window.__nlPanel = null; return intoPanel(p.el, o); } return origSheet(o); };
+  function billsDetail() {
+    const pg = document.querySelector('.page[data-p=bills]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
+    const grid = pg.querySelector(':scope > .grid'); if (!grid || grid.classList.contains('nl-bsplit')) return;
+    grid.classList.add('nl-bsplit');
+    const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick a bill to see its details.'))); grid.append(panel);
+    document.addEventListener('click', (e) => { window.__nlPanel = null; const li = e.target.closest && e.target.closest('.nl-bsplit .li'); if (!li || li.closest('.nl-detail')) return;
+      grid.querySelectorAll('.li.nl-on').forEach((x) => x.classList.remove('nl-on')); li.classList.add('nl-on'); window.__nlPanel = { el: panel, t: Date.now() }; }, true);
+    setTimeout(() => { const first = grid.querySelector('.list .li'); if (first && !panel.querySelector('.dn')) first.click(); }, 900);
   }
   // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
   let stockTrend = null, stockTrendAt = 0;
@@ -203,5 +225,5 @@
       h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
     nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); billsDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
