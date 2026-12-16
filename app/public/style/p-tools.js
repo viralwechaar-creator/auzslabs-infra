@@ -14,6 +14,8 @@ page('tools', {
         can('sty_manage') ? row('tag', 'Price lists', 'Special prices for chosen customers', () => priceListsSheet(), 'blue') : null,
         can('sty_stock') ? row('clock', 'Batches and expiry', 'Batch numbers and what expires soon', () => batchesSheet(), 'blue') : null,
         can('sty_stock') ? row('upload', 'Add new styles from Excel', 'One row per colour and size', () => importNewStyles(() => {}), 'blue') : null,
+        can('sty_manage') ? row('upload', 'Add customers from Excel', 'Name, phone, GSTIN, address', () => importParties('customer'), 'blue') : null,
+        can('sty_purchase') ? row('upload', 'Add suppliers from Excel', 'Name, phone, GSTIN, address', () => importParties('supplier'), 'blue') : null,
         S.user.role === 'owner' ? row('download', 'Backup, export or clear data', 'Owner only', () => auzMyData(sb)) : null]),
       grp('Messages and alerts', [
         can('sty_manage') ? row('phone', 'WhatsApp messages', 'Bill links and greetings. Set up in Settings', () => go('settings')) : null,

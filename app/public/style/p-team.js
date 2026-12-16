@@ -83,6 +83,7 @@ async function payrunSheet(month) {
   const sh = sheet({ title: t('Payroll') + ' · ' + month, closeLabel: t('Done'), body: h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('To pay'), inr(total, 0), r.rows.length + ' ' + t('people')), kpi(t('Status'), t(fin ? 'Final' : 'Draft'))),
     h('div', { class: 'list' }, r.rows.map((x) => liRow({ icon: 'user', tone: 'gray', title: x.name, sub: x.paid_days + '/' + x.days_in_month + ' ' + t('days') + (+x.advance_deduct ? ' · ' + t('advance') + ' −' + inr(x.advance_deduct, 0) : ''), value: inr(x.net, 0), valueSub: inr(x.salary, 0) + ' ' + t('a month'), onclick: () => fin ? payslipSheet({ ...x, month, leave: x.leave }) : payLineSheet(x, () => { sh.close(); payrunSheet(month); }) }))),
     h('div', { class: 'hint' }, t('PF') + ' ' + inr(r.rows.reduce((a, x) => a + +x.pf, 0), 0) + ' · ESI ' + inr(r.rows.reduce((a, x) => a + +x.esi, 0), 0) + ' · ' + t('Prof. tax') + ' ' + inr(r.rows.reduce((a, x) => a + +x.pt, 0), 0) + ' · TDS ' + inr(r.rows.reduce((a, x) => a + +x.tds, 0), 0)),
+    fin ? h('button', { class: 'btn', type: 'button', onclick: () => statCsv(month, r) }, icon('download', 16), t('Download PF and ESI sheet (CSV)')) : null,
     fin ? h('button', { class: 'btn', type: 'button', onclick: () => payCsv(month, r) }, icon('download', 16), t('Download bank file (CSV)')) : h('div', { class: 'hint' }, t('Tap a person to change paid days or deductions.'))),
     actions: fin ? [] : [{ label: t('Finish payroll'), primary: true, onclick: async (close) => { if (!await confirmBox(t('Finish this payroll?'), t('It is locked after this and advance deductions are recorded.'), t('Finish'), t('Not yet'))) return false; await api('sty_payrun_finalize', { p: { month } }); toast(t('Payroll finished')); close(); payrunSheet(month); } }] });
 }
@@ -146,4 +147,10 @@ async function geoSheet() {
   const here = h('button', { class: 'btn', type: 'button', onclick: () => navigator.geolocation ? navigator.geolocation.getCurrentPosition((x) => { lat = x.coords.latitude; lng = x.coords.longitude; where.textContent = t('Shop place set to this phone') + ': ' + lat.toFixed(5) + ', ' + lng.toFixed(5); }, () => toast(t('Allow location for this page'), { err: true }), { enableHighAccuracy: true, timeout: 12000 }) : toast(t('This phone cannot share its location'), { err: true }) }, icon('pin', 16), t('Use this phone\'s place as the shop'));
   sheet({ title: t('Clock-in place'), body: h('div', { class: 'grid' }, h('div', { class: 'hint' }, t('When on, staff can clock in or out only when they are near the shop. Stand in the shop and press the button first.')), where, here, field(t('Clock-in needs to be near the shop'), on), field(t('How close (metres)'), rad)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_geo_save', { p: { on: on.value === 'true', lat, lng, radius: +rad.value || 150 } }); toast(t('Saved')); close(); } }] });
+}
+
+// a working sheet for filing PF and ESI: who, wages, what the person pays and what the shop pays. Not an upload file for the portals.
+function statCsv(month, r) {
+  const rows = r.rows.map((x) => [x.name, x.paid_days, x.gross, x.basic, x.pf, x.employer_pf, +x.pf + +x.employer_pf, x.esi, x.employer_esi, +x.esi + +x.employer_esi]);
+  exportCSV('pf-esi-' + month, ['Name', 'Days paid', 'Gross wages', 'Basic wages (PF)', 'PF employee', 'PF employer', 'PF total', 'ESI employee', 'ESI employer', 'ESI total'], rows);
 }

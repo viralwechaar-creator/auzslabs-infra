@@ -33,3 +33,28 @@ function importNewStyles(done) {
   };
   document.body.append(file); file.click(); setTimeout(() => file.remove(), 60000);
 }
+
+// Customers or suppliers from an Excel / CSV sheet. Columns: Name (needed), Phone, Email, GSTIN, Address, City, Credit limit. A phone already on file is skipped for customers.
+function importParties(kind, done) {
+  const file = h('input', { type: 'file', accept: '.xlsx,.csv', class: 'hidden' });
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    let rows; try { rows = await readTable(f); } catch (e) { return toast(e.message || t('Could not read that file'), { err: true }); }
+    if (rows.length < 2) return toast(t('That sheet has no rows to import'), { err: true });
+    const head = rows[0].map((x) => String(x).trim().toLowerCase()), ix = (n) => head.indexOf(n.toLowerCase());
+    const I = { n: ix('Name'), ph: ix('Phone'), em: ix('Email'), gs: ix('GSTIN'), ad: ix('Address'), ct: ix('City'), cl: ix('Credit limit') };
+    if (I.n < 0) return toast(t('The sheet needs a Name column'), { err: true });
+    const g = (r, i) => (i < 0 || r[i] == null ? '' : String(r[i]).trim());
+    const list = rows.slice(1).filter((r) => g(r, I.n));
+    if (!list.length) return toast(t('Nothing to import'), { err: true });
+    if (!(await confirmBox(t('Import this sheet?'), list.length + ' ' + t(kind === 'customer' ? 'customers' : 'suppliers'), t('Import')))) return;
+    let ok = 0, fail1 = 0;
+    for (const r of list) {
+      const p = { newId: uid(), name: g(r, I.n), phone: g(r, I.ph), email: g(r, I.em), gstin: g(r, I.gs).toUpperCase(), address: g(r, I.ad), creditLimit: N(r[I.cl]) || 0 };
+      if (kind === 'customer') p.city = g(r, I.ct);
+      try { await api(kind === 'customer' ? 'sty_save_customer' : 'sty_save_supplier', { p }); ok++; } catch (e) { fail1++; }
+    }
+    toast(ok + ' ' + t('added') + (fail1 ? ' · ' + fail1 + ' ' + t('skipped (already on file or invalid)') : '')); done && done();
+  };
+  document.body.append(file); file.click(); setTimeout(() => file.remove(), 60000);
+}
