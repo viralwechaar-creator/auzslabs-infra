@@ -188,6 +188,8 @@
       name.textContent = nm || t('Untitled product'); cat.textContent = [c, b].filter(Boolean).join(' · ') || t('Clothing'); price.textContent = p ? inr(p) : '₹ —';
       clear(st).append(...[[t('Price off'), m > p && p ? Math.round((m - p) / m * 100) + '%' : '—'], ['GST', g ? g + '%' : '—'], ['MRP', m ? inr(m, 0) : '—']].map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v)))); };
     upd(); pp.append(card); pp.addEventListener('input', upd); pp.addEventListener('change', upd);
+    const hd = pp.querySelector('.pp-h'), fill = pp.querySelector('.pp-f .btn.fill');
+    if (hd && fill && !hd.querySelector('.nl-hsave')) { const sv = h('button', { class: 'btn fill nl-hsave', type: 'button', onclick: () => fill.click() }, icon('check', 16), (fill.textContent || t('Save')).trim()); hd.append(sv); new MutationObserver(() => { sv.disabled = fill.disabled; sv.lastChild.textContent = (fill.textContent || '').trim() || t('Save'); }).observe(fill, { attributes: true, childList: true, characterData: true, subtree: true }); }
   }
   // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
   let stockTrend = null, stockTrendAt = 0;

@@ -800,3 +800,14 @@ html.nl .nl-bill>.bill-items>.nl-micro,html.nl .nl-bill>.bill-items>.nl-more,htm
 html.nl .nl-bill>.nl-checkout{flex:none;margin-top:auto}
 }
 @media(min-width:900px){html.nl .cartpane{height:calc(100dvh - 96px)!important;max-height:calc(100dvh - 96px)!important;top:66px!important}html.nl .nl-bill>.bill-items .nl-more{padding:0}}
+
+/* product page: full width like the preview, Save in the header */
+@media(min-width:1000px){
+html.nl .pp{max-width:none!important;margin:0!important;padding-bottom:30px}
+html.nl .pp>.pp-h{position:sticky;top:58px;z-index:20;background:var(--card,#fff);border-radius:22px;padding:12px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep,rgba(127,127,127,.2))}
+html.nl .pp>.pp-h .pp-t{flex:1}
+html.nl .pp>.pp-f:has(~ .nl-prev),html.nl .pp:has(.nl-prev)>.pp-f{display:none}
+html.nl .pp-h .nl-hsave{margin-left:auto;height:40px;padding:0 20px;border-radius:999px}
+html.nl .pp:has(.nl-prev) .pp-b>.grid>.seg:first-child{max-width:340px}
+html.nl .pp .nl-et{position:sticky;top:122px;z-index:15;background:var(--bg,#f2f2f2)!important;padding:8px 0!important}
+}
