@@ -279,8 +279,8 @@
     if (!bar || btns.length < 2) { sh.querySelectorAll(':scope > .ssnav').forEach((n) => n.remove()); sh.classList.remove('subm'); if (autoMin) { sh.classList.remove('min'); autoMin = false; } document.querySelectorAll('.nl-barhid').forEach((x) => x.classList.remove('nl-barhid')); return; }
     bar.classList.add('nl-barhid');
     if (!sh.classList.contains('subm')) { sh.classList.add('subm'); if (!sh.classList.contains('min')) { sh.classList.add('min'); autoMin = true; } }
-    const sig = btns.map((x) => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')).join('|') + '|' + (document.getElementById('tb-t') || {}).textContent; let nav = sh.querySelector(':scope > .ssnav');
-    if (nav && nav.dataset.sig === sig) return; if (nav) nav.remove();
+    const sig = btns.map((x) => x.textContent.trim()).join('|') + '|' + (document.getElementById('tb-t') || {}).textContent; let nav = sh.querySelector(':scope > .ssnav');
+    if (nav && nav.dataset.sig === sig) { const sel = btns.findIndex((x) => x.getAttribute('aria-selected') === 'true'); nav.querySelectorAll('.ssi').forEach((e, i) => e.setAttribute('aria-selected', i === sel ? 'true' : 'false')); return; } if (nav) nav.remove();
     const title = ((document.getElementById('tb-t') || {}).textContent || t('Sections')).trim(), ini = (x) => String(x || 'S').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const st = (S.ctx && S.ctx.settings) || {}, shop = st.shopName || (S.dash && S.dash.tenant && S.dash.tenant.name) || t('Your shop'), em = (S.user && S.user.email) || '';
     const items = btns.map((x, i) => { const ic = x.querySelector('.ic, svg'), cnt = x.querySelector('.stn,.fcount,b'); const lab = x.textContent.trim().replace(cnt ? cnt.textContent : '', '').trim();
