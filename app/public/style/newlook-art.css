@@ -965,3 +965,17 @@ html.nl .bill-card .cin:focus,html.nl .bill-card .cin:focus-within{outline:0!imp
 html.nl .bill-card .seg{background:var(--fill)!important}
 html.nl .bill-card .nl-disc,html.nl .bill-card .bl .tag{background:transparent!important}
 html.nl .sheet .bill-card+.bill-card{margin-top:0}
+/* Calm navigation: no replaying animations when a tab changes, no repeated page title, smaller sizes */
+html.nl .shell.subm .ssnav,html.nl .shell .main .page>*,html.nl .shero,html.nl .subpage>*:not(.stwrap),html.nl .sdet{animation:none!important}
+@media(min-width:900px){
+html.nl .page:not([data-p=sell]) .nl-hero .hh{display:none!important}
+html.nl .page:not([data-p=sell]) .nl-hero{padding:0 0 6px!important;min-height:0;justify-content:flex-end}
+html.nl .page:not([data-p=sell]) .nl-hero:not(:has(.btn,button)){display:none!important}
+html.nl .large-title{display:none!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi{padding:10px 14px!important}
+html.nl .page:not([data-p=sell]) .kpis .v,html.nl .page:not([data-p=sell]) .kpis .n{font-size:20px!important}
+html.nl .page:not([data-p=sell]) .card{padding:14px!important}
+html.nl .page:not([data-p=sell]) .btn{height:34px;min-height:0;font-size:13px;padding:0 14px}
+html.nl .page:not([data-p=sell]) .chip{height:30px;min-height:0;font-size:12.5px}
+html.nl .page:not([data-p=sell]) .li{min-height:44px;padding-top:6px;padding-bottom:6px}
+}
