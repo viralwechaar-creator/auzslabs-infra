@@ -882,3 +882,8 @@ html.nl .nl-logo{display:none!important}
 /* phones: the page name sits at the far left of the header (the empty left slot that only held the hidden brand pill is dropped) */
 html.nl .topbar>.l:not(:has(> :not(.brandpill))){display:none!important}
 @media(max-width:899px){html.nl:root .shell .main .topbar:not(:has(>.l .btn)){grid-template-columns:minmax(0,1fr) auto!important}html.nl:root .shell .main .topbar>.tt{grid-column:1}}
+/* breathing room between metric cards and the list under them */
+html.nl .page[data-p=buy] .grid,html.nl .page[data-p=people] .grid,html.nl .page[data-p=receipts] .grid,html.nl .page[data-p=expenses] .grid{gap:12px}
+html.nl .page[data-p=buy] .kpis,html.nl .page[data-p=people] .kpis,html.nl .page[data-p=receipts] .kpis,html.nl .page[data-p=expenses] .kpis{margin-bottom:12px}
+html.nl .page[data-p=expenses]>.row,html.nl .page[data-p=expenses]>.chips{margin-bottom:8px}
+html.nl .side .foot .row{flex-wrap:wrap}
