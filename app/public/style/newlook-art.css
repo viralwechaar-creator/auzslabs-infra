@@ -930,3 +930,14 @@ html.nl .page:not([data-p=sell]) .kpis>.kpi.k-hero *{color:inherit!important}
 html.nl .page:not([data-p=sell]) .sec>.sec-h h3{font-size:13px;color:var(--label2)}
 html.nl .page:not([data-p=sell]) .empty{background:transparent!important;border:0!important;box-shadow:none!important}
 html.nl .page:not([data-p=sell]) .chip,html.nl .page:not([data-p=sell]) .seg{box-shadow:none!important}
+/* Sell cards: same shape, size and info as the classic look; no plus button */
+html.nl .shell .main .scard .plus{display:none!important}
+html.nl .shell .main .scard .pic{aspect-ratio:2/3!important;border-radius:18px!important;box-shadow:none!important}
+html.nl .shell .main .scard .pic img{object-fit:cover!important}
+html.nl .shell .main .scard:hover{transform:none}
+html.nl .shell .main .scard:hover .pic img{transform:none}
+html.nl .shell .main .scard .nm{font-size:11.5px!important;font-weight:500!important}
+html.nl .shell .main .scard .pr{font-size:10.5px!important}
+html.nl .sell-l .sgrid:not(.sv-small){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px 6px!important}
+@media(min-width:600px) and (max-width:899px){html.nl .sell-l .sgrid:not(.sv-small){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:900px){html.nl .sell-l .sgrid:not(.sv-small){grid-template-columns:repeat(auto-fill,minmax(180px,1fr))!important;gap:16px 8px!important}html.nl .shell .main .scard .nm{font-size:12px!important}html.nl .shell .main .scard .pr{font-size:11px!important}}
