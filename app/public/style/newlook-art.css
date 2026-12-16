@@ -667,3 +667,13 @@ html.nl .btn:focus-visible,html.nl .chip:focus-visible,html.nl .li:focus-visible
 html.nl .input:focus,html.nl select:focus,html.nl textarea:focus,html.nl .searchf:focus-within,html.nl .sfield:focus-within{outline:2px solid var(--ix-ring);outline-offset:0}
 html.nl .btn:disabled,html.nl .btn[disabled]{opacity:.45;filter:saturate(.6)}
 @media(prefers-reduced-motion:reduce){html.nl .btn,html.nl .chip,html.nl .li,html.nl .scard{transition:none;transform:none!important}}
+/* popups rise from the bottom on phones */
+@keyframes nlRise{from{transform:translateY(100%)}to{transform:none}}
+@keyframes nlFade{from{opacity:0}to{opacity:1}}
+@media(max-width:899px){
+html.nl:root .sheet{animation:nlRise .36s cubic-bezier(.2,.85,.25,1) both!important;transform-origin:bottom}
+html.nl:root .scrim{animation:nlFade .25s ease both}
+html.nl .nlmenu{top:calc(env(safe-area-inset-top,0px) + 10px);border-radius:26px 26px 0 0;transform:translateY(100%)!important;opacity:1!important;transition:transform .36s cubic-bezier(.2,.85,.25,1)!important;box-shadow:0 -10px 40px rgba(0,0,0,.45)}
+html.nl .nlmenu.in{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){html.nl:root .sheet,html.nl:root .scrim{animation:none!important}html.nl .nlmenu{transition:none!important}}
