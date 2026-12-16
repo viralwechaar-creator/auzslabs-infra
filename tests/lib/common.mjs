@@ -19,6 +19,8 @@ export async function newCtx(browser, stack, dev = { w: 1280, h: 800 }) {
   // AUZsLedger starts new businesses in the short beginner view (p-easy.js); the older suites test the full menu, so they ask for it
   // unless a suite passes { simple: true }.
   if (!dev.simple) await fullView(ctx);
+  // AUZsStyle's new look is the default now; the older suites drive the classic screens (set dev.newlook to test the new one)
+  if (!dev.newlook) await ctx.addInitScript(() => { try { if (localStorage.getItem('sty.newlook') == null) localStorage.setItem('sty.newlook', '0'); } catch (e) {} });
   // On phones the sign-in form is a bottom sheet that opens after tapping the big "Sign in" pill; tests fill the form directly, so keep the sheet open.
   await ctx.addInitScript(() => {
     const open = () => document.querySelectorAll('.login-form-pane:not(.open),.auth-form-pane:not(.open),.login2-form:not(.open)').forEach((e) => e.classList.add('open'));

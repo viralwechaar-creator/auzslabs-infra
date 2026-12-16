@@ -20,6 +20,7 @@ page('tools', {
       grp('Messages and alerts', [
         can('sty_manage') ? row('phone', 'WhatsApp messages', 'Bill links and greetings. Set up in Settings', () => go('settings')) : null,
         row('bell', 'Alerts', 'Things that need you', () => notesSheet()),
+        window.nlOn && window.nlOn() ? row('swap', 'Switch to the classic look', 'The older screens. You can come back to the new look any time', () => window.nlSet(false)) : null,
         can('sty_manage') ? row('bolt', 'AI connector', 'Ask questions or connect an AI app', () => go('ai')) : null]),
       grp('Guides', [
         row('book', 'User manual', 'Works offline, no internet needed', () => manualSheet()),

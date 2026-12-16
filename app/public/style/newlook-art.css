@@ -879,3 +879,6 @@ html.nl .nl-logo svg{width:20px!important;height:20px!important}
 html.nl .side .brand>.ic.nl-mark{background:#0b0b0c!important;color:#fff!important;box-shadow:0 0 0 1px #2c2c2f}
 html.nl .side .brand>.ic.nl-mark svg{width:30px!important;height:30px!important}
 html.nl .nl-logo{display:none!important}
+/* phones: the page name sits at the far left of the header (the empty left slot that only held the hidden brand pill is dropped) */
+html.nl .topbar>.l:not(:has(> :not(.brandpill))){display:none!important}
+@media(max-width:899px){html.nl:root .shell .main .topbar:not(:has(>.l .btn)){grid-template-columns:minmax(0,1fr) auto!important}html.nl:root .shell .main .topbar>.tt{grid-column:1}}
