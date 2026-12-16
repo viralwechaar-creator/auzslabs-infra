@@ -835,3 +835,5 @@ html.nl .page[data-p=drawer] .empty{padding:28px 16px}
 html.nl .page[data-p=drawer] .empty .ic{width:48px;height:48px}
 html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}
 @media(min-width:600px){html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:auto!important}}
+html.nl .nl-count{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+html.nl .nl-count .field{gap:4px}

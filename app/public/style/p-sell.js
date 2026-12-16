@@ -612,6 +612,20 @@ function cashMoveSheet(kind, done, movement) {
     } }] });
 }
 
+// A quick note-and-coin counter for the Cash drawer page (new look): only adds up what you type and shows the difference
+// from what the drawer should hold. Nothing is saved; closing a shift still records the real count.
+function drawerCounter(current) {
+  const D9 = [2000, 500, 200, 100, 50, 20, 10, 5, 2, 1], ins = {};
+  const tot = h('b', { class: 'num' }, inr(0)), dif = h('b', { class: 'num' }, current ? inr(0) : '—');
+  const calc = () => D9.reduce((a, d) => a + d * (parseInt(ins[d].value, 10) || 0), 0);
+  const upd = () => { const c = calc(); tot.textContent = inr(c); if (current) { const d = c - Number(current.expectedCash || 0); dif.textContent = (d >= 0 ? '+' : '-') + inr(Math.abs(d)); dif.className = 'num ' + (Math.abs(d) < 1 ? '' : d > 0 ? 'up' : 'down'); } };
+  const grid = h('div', { class: 'nl-count' }, D9.map((d) => { ins[d] = input({ type: 'number', mode: 'numeric', placeholder: '0', min: '0', oninput: upd }); return field('₹' + d, ins[d]); }));
+  return section(t('Count the notes and coins'), h('div', { class: 'card grid' }, grid,
+    h('div', { class: 'row sp' }, h('span', { class: 'muted' }, t('Counted')), tot),
+    current ? h('div', { class: 'row sp' }, h('span', { class: 'muted' }, t('Difference from expected')), dif) : null,
+    h('div', { class: 'cap' }, t('This only adds up what you type. Close the shift to save the count.'))));
+}
+
 page('drawer', {
   title: 'Cash drawer', perm: 'sty_view',
   async render(v) {
@@ -659,6 +673,7 @@ page('drawer', {
         : empty('cash', t('No open shift'), t('Open a shift to count starting cash and record drawer activity.')),
       current ? h('div', { class: 'kpis' }, kpi(t('Opening cash'), inr(current.openingCash)),
         kpi(t('Cash sales'), inr(current.cashSales)), kpi(t('Cash in'), inr(current.cashIn)), kpi(t('Cash out'), inr(current.cashOut))) : null,
+      (window.nlOn && window.nlOn()) ? drawerCounter(current) : null,
       current && can('sty_sell') ? section(t('Move cash'), h('div', { class: 'drawer-moves' },
         ...DRAWER_ACTIONS.map((action) => h('button', { class: 'btn', type: 'button', onclick: () => cashMoveSheet(undefined, refresh, action) }, t(action[2]))),
         ...['in', 'out'].map((kind) => h('button', { class: 'btn', type: 'button', onclick: () => cashMoveSheet(kind, refresh) }, t(kind === 'in' ? 'Cash in' : 'Cash out'))))) : null,
