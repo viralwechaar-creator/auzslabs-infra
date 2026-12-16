@@ -19,6 +19,8 @@ export const RPC = {
   public_sfx_theme_prices: { params: [], auth: false },
   public_reviews: { params: ['tenant_slug'], auth: false },
   public_site_content: { params: [], auth: false },
+  public_theme_showcase: { params: [], auth: false },
+  admin_theme_showcase_save: { params: ['p'], auth: true },
   admin_site_content_save: { params: ['p'], auth: true },
   public_page: { params: ['tenant_slug', 'page_slug'], auth: false },
   public_salon_page: { params: ['tenant_slug'], auth: false },

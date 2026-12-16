@@ -1081,6 +1081,10 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
         <h2 class="h-2">Themes and prices</h2>
         <p class="muted" style="font-size:13px;color:#777;margin:4px 0 14px">Approve or reject a developer's theme before it appears in a store owner's marketplace. Rejecting one requires a reason the developer can see.</p>
         <div id="themeQueueList">Loading&hellip;</div>
+        <h2 class="h-2" style="margin-top:28px">Themes page order</h2>
+        <p class="muted" style="font-size:13px;color:#777;margin:4px 0 14px">Move a template up or down to change where it shows on the public Themes page and in its slideshow. Untick Show to hide one. Press Save to publish the new order.</p>
+        <div id="themeShowcaseList">Loading&hellip;</div>
+        <div style="margin-top:10px"><button type="button" class="btn btn-primary" id="themeShowcaseSave">Save order</button> <span id="themeShowcaseMsg" style="font-size:13px;color:#777;margin-left:8px"></span></div>
         <h2 class="h-2" style="margin-top:28px">All themes</h2>
         <div id="themeAllList">Loading&hellip;</div>
         <h2 class="h-2" style="margin-top:28px">Developer commission ledger</h2>
@@ -1640,7 +1644,7 @@ function resetMainScroll() {
 // Each section loads when it is opened (and again if its data is older than 20 seconds), not all at once at sign-in:
 // signing in used to fire about 11 database requests together; now it is 2.
 const SECTION_LOADERS = {
-  leads: () => { loadLeads(); refreshOrdersBadge(); }, orders: () => loadOrders(), themeSubmissions: () => loadThemeSubmissions(), salesOs: () => loadSalesOsAdmin(),
+  leads: () => { loadLeads(); refreshOrdersBadge(); }, orders: () => loadOrders(), themeSubmissions: () => { loadThemeSubmissions(); loadThemeShowcase(); }, salesOs: () => loadSalesOsAdmin(),
   users: () => loadUsers(), systemStats: () => loadSystemStats(), auditLog: () => loadAuditLog(), privacyReq: () => loadPrivacyReq(), licences: () => loadLicences(), whatsapp: () => loadWhatsApp(),
   postStudio: () => { const f = document.getElementById('postStudioFrame'); if (f && !f.getAttribute('src')) f.src = f.dataset.src; },
 };
@@ -1960,6 +1964,41 @@ const FEATURE_LABEL = { pos: 'AUZsPOS', self_order: 'QR ordering', salon: 'AUZsl
 const PRODUCT_KEYS = new Set(['pos', 'accounting', 'style', 'salon']);
 
 
+
+/* Themes page order: the cards come from the public themes page itself, the order is saved in site_theme_showcase */
+let SHOWCASE = [];
+async function loadThemeShowcase() {
+  const box = document.getElementById('themeShowcaseList'); if (!box) return;
+  try {
+    const html = await (await fetch('/themes.html', { cache: 'no-store' })).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const cards = [...doc.querySelectorAll('.t-grid .t-card')].map((c) => { const n = (c.querySelector('h2') || {}).textContent || ''; const im = c.querySelector('img');
+      return { slug: n.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: n.trim(), type: (c.querySelector('.t-chip') || {}).textContent || '', img: im ? new URL(im.getAttribute('src'), location.origin + '/').href : '', visible: true }; });
+    let saved = []; try { const r = await fetch('https://api.auzslab.in/rpc/public_theme_showcase', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then((x) => x.json()); saved = Array.isArray(r) ? r : (r && r.data) || []; } catch (e) {}
+    const pos = {}; saved.forEach((x) => { pos[x.slug] = x; });
+    cards.forEach((c) => { if (pos[c.slug]) c.visible = pos[c.slug].visible !== false; });
+    cards.sort((a, b) => (pos[a.slug] ? pos[a.slug].position : 1e6 + cards.indexOf(a)) - (pos[b.slug] ? pos[b.slug].position : 1e6 + cards.indexOf(b)));
+    SHOWCASE = cards; paintThemeShowcase();
+  } catch (e) { box.textContent = 'Could not load the themes page: ' + (e.message || e); }
+}
+function paintThemeShowcase() {
+  const box = document.getElementById('themeShowcaseList'); box.innerHTML = '';
+  SHOWCASE.forEach((c, i) => {
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5e5e5;border-radius:12px;margin-bottom:6px;background:#fff';
+    const num = document.createElement('b'); num.textContent = i + 1; num.style.cssText = 'width:22px;text-align:center;color:#888';
+    const img = document.createElement('img'); img.src = c.img; img.alt = ''; img.style.cssText = 'width:84px;height:40px;object-fit:cover;border-radius:8px;background:#eee';
+    const nm = document.createElement('div'); nm.style.cssText = 'flex:1;min-width:0'; const t1 = document.createElement('div'); t1.textContent = c.name; t1.style.fontWeight = '700'; const t2 = document.createElement('div'); t2.textContent = c.type; t2.style.cssText = 'font-size:12px;color:#888'; nm.append(t1, t2);
+    const mk = (label, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!dis; b.className = 'btn'; b.style.cssText = 'min-width:38px;padding:6px 10px'; b.onclick = fn; return b; };
+    const sw = (a, b) => { const x = SHOWCASE[a]; SHOWCASE[a] = SHOWCASE[b]; SHOWCASE[b] = x; paintThemeShowcase(); };
+    const lab = document.createElement('label'); lab.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:13px'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = c.visible; cb.onchange = () => { c.visible = cb.checked; }; lab.append(cb, 'Show');
+    row.append(num, img, nm, lab, mk('\u2191', () => sw(i, i - 1), i === 0), mk('\u2193', () => sw(i, i + 1), i === SHOWCASE.length - 1)); box.append(row);
+  });
+}
+document.addEventListener('click', async (e) => {
+  if (e.target.id !== 'themeShowcaseSave') return; const msg = document.getElementById('themeShowcaseMsg'); msg.textContent = 'Saving...';
+  const { error } = await sb.rpc('admin_theme_showcase_save', { p: SHOWCASE.map((c, i) => ({ slug: c.slug, position: i + 1, visible: c.visible })) });
+  msg.textContent = error ? 'Could not save: ' + (error.message || error) : 'Saved. The Themes page shows this order now.';
+});
 async function loadThemeSubmissions() {
   const queueEl = document.getElementById('themeQueueList');
   const allEl = document.getElementById('themeAllList');
