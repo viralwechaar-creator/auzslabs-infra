@@ -899,3 +899,11 @@ html.nl .page .nl-quick{justify-self:start;align-self:flex-start;width:auto;disp
 html.nl .page:not([data-p=sell]) .card>.btn,html.nl .page:not([data-p=sell]) .card .grid>.btn,html.nl .page:not([data-p=sell]) .grid>.btn:not(.fill){justify-self:start;width:auto}
 html.nl .page .card>.btn.wide,html.nl .page .card .grid>.btn.wide{width:auto}
 html.nl .page .card{padding:14px 16px}
+/* wide screens: a page made of separate cards puts them side by side; an empty list does not keep an empty detail box */
+@media(min-width:1000px){
+html.nl .page[data-p=ai]{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+html.nl .page[data-p=ai]>.large-title,html.nl .page[data-p=ai]>.nl-hero,html.nl .page[data-p=ai]>:nth-child(n+4){grid-column:1/-1}
+}
+html.nl .nl-split:not(:has(.icard)){grid-template-columns:minmax(0,1fr)!important}
+html.nl .nl-split:not(:has(.icard))>.nl-detail{display:none}
+html.nl .nl-bsplit-off>.nl-detail{display:none}
