@@ -316,7 +316,7 @@ function buildShell() {
     h('div', { class: 'foot' }, h('span', null, pillNode()), h('span', null, S.user.email),
       seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); buildShell(); route_(); }, { full: true }),
       seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v), { full: true }),
-      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: () => auzHelp.open(sb) }, t('Help')), h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' ', t('Sign out')))));
+      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: () => auzHelp.open(sb) }, t('Help')), window.nlSet && !(window.nlOn && window.nlOn()) ? h('button', { class: 'btn sm', type: 'button', onclick: () => window.nlSet(true) }, t('New look')) : null, h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' ', t('Sign out')))));
   const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l', id: 'tb-l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r', id: 'tb-r' }));
   const tabs = tabsFor();
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Main' },
@@ -332,6 +332,7 @@ function moreSheet() {
   const brs = S.ctx.branches || [];
   const body = h('div', { class: 'grid' },
     h('div', { class: 'list' },
+      window.nlSet && !(window.nlOn && window.nlOn()) ? liRow({ icon: 'bolt', tone: 'purple', noChev: true, title: t('Try the new look'), sub: t('You can switch back any time'), onclick: () => window.nlSet(true) }) : null,
       liRow({ icon: 'plus', tone: 'blue', noChev: true, title: t('Customer request'), onclick: () => { s.close(); requestSheet({}); } }),
        liRow({ icon: 'cash', tone: 'green', noChev: true, title: t('Shift'), onclick: () => { s.close(); shiftSheet(); } }),
       liRow({ icon: 'print', tone: 'orange', noChev: true, title: t('Printers and label designs'), onclick: () => { s.close(); location.href = '/hw.html?from=style'; } }),
