@@ -93,17 +93,26 @@ function periodGstTab(host) {
       h('div', { class: 'row', style: { gap: '8px' } }, monthSel, yearSel, h('span', { class: 'chip', style: { pointerEvents: 'none' } }, filed ? t('Filed') : t('Open'))),
       h('p', { class: 'muted small' }, t('These are working papers built from your bills -- AUZsStyle does not file returns or call the GST portal. Have your accountant confirm figures and rates before filing.')),
       (window.nlOn && window.nlOn() && typeof gstrCard === 'function') ? gstrCard(p, period, filed) : null,
-      seg([['summary', t('Summary')], ['registers', t('Registers')], ['checks', t('Checks')], ['filing', t('Filing lock')]], sub, (x) => { sub = x; load(); }),
+      (() => { const sg = seg([['summary', t('Summary')], ['registers', t('Registers')], ['checks', t('Checks')], ['filing', t('Filing lock')]], sub, (x) => { sub = x; load(); }); if (window.nlOn && window.nlOn()) sg.classList.add('nl-pt'); return sg; })(),
       sub === 'summary' ? h('div', { class: 'grid' },
         h('div', { class: 'kpis' }, kpi(t('Output tax'), inr(p.output.tax, 0), t('On sales of') + ' ' + inr(p.output.taxable, 0)),
           kpi(t('Input tax credit'), inr(p.input.tax, 0), t('Eligible purchases') + ' ' + inr(p.input.taxable, 0)),
           kpi(t('Net payable'), inr(netPayable, 0), t('indicative'))),
+        (window.nlOn && window.nlOn()) ? h('div', { class: 'nl-gstrow' },
+          h('div', { class: 'card nl-steps' }, h('h3', null, t("This month's GST")),
+            ...[[t('Check your books'), t('Missing GST numbers or HSN codes are listed in Checks.'), t('Open checks'), 'checks'],
+                [t('Get the return files'), t('GSTR-1 and GSTR-3B to check in the GST offline tool.'), t('Open files'), null],
+                [t('Pay the tax'), netPayable ? inr(netPayable, 0) + ' ' + t('left to pay') : t('No tax due this month'), null, null],
+                [t('Mark the month filed'), t('Locks the month after filing.'), t('Open filing'), 'filing']].map((r, i) => h('div', { class: 'nl-step' },
+              h('span', { class: 'nl-n' }, String(i + 1)), h('div', { class: 'grow' }, h('b', null, r[0]), h('div', { class: 'nl-sub' }, r[1])),
+              r[2] ? h('button', { class: 'btn sm' + (r[3] === 'filing' || !r[3] ? ' fill' : ''), type: 'button', onclick: () => { if (r[3]) { sub = r[3]; load(); } else { const f = document.querySelector('.nl-gstr, .gstr-card, .page[data-p=gst] [data-gstr]'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); } } }, r[2]) : null))),
+          h('div', { class: 'card' }, h('h3', null, t('Tax on sales by rate')), p.byRate.length ? hbars(p.byRate.map((r) => ({ l: r.rate + '% GST', v: Number(r.tax) || 0, txt: inr(r.tax, 0) + ' · ' + t('Taxable') + ' ' + inr(r.taxable, 0) })), { money: true }) : h('p', { class: 'nl-sub' }, t('No taxed sales in this month yet.')))) : null,
         section(t('By tax head'), h('div', { class: 'card' }, isDesk() ? dataView([
             { label: t('Head'), render: (r) => r.head }, { label: t('Output'), r: true, render: (r) => inr(r.output, 0) },
             { label: t('Credit available'), r: true, render: (r) => inr(r.credit, 0) }, { label: t('Payable'), r: true, render: (r) => inr(Math.max(r.output - r.credit, 0), 0) }],
             [{ head: 'IGST', output: p.output.igst, credit: p.input.igst }, { head: 'CGST', output: p.output.cgst, credit: p.input.cgst }, { head: 'SGST', output: p.output.sgst, credit: p.input.sgst }])
           : h('div', { class: 'list' }, ['igst', 'cgst', 'sgst'].map((k) => liRow({ title: k.toUpperCase(), sub: t('Credit available') + ' ' + inr(p.input[k], 0), value: inr(p.output[k], 0), valueSub: t('Output') }))))),
-        (p.byRate.length && window.nlOn && window.nlOn()) ? section(t('Tax on sales by rate'), h('div', { class: 'card' }, hbars(p.byRate.map((r) => ({ l: r.rate + '% GST', v: Number(r.tax) || 0, txt: inr(r.tax, 0) + ' · ' + t('Taxable') + ' ' + inr(r.taxable, 0) })), { money: true }))) : p.byRate.length ? section(t('Sales by rate'), h('div', { class: 'list' }, p.byRate.map((r) => liRow({ title: r.rate + '% GST', sub: t('Taxable') + ' ' + inr(r.taxable, 0), value: inr(r.tax, 0), valueSub: t('Tax') })))) : null,
+        (p.byRate.length && !(window.nlOn && window.nlOn())) ? section(t('Sales by rate'), h('div', { class: 'list' }, p.byRate.map((r) => liRow({ title: r.rate + '% GST', sub: t('Taxable') + ' ' + inr(r.taxable, 0), value: inr(r.tax, 0), valueSub: t('Tax') })))) : null,
         null)
         : sub === 'registers' ? styleGstRegisters(p, purchases, salesRegister, period.from.slice(0, 7))
         : sub === 'filing' ? h('div', { class: 'card grid' },
