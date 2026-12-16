@@ -784,3 +784,19 @@ html.nl .nl-prev .pn{font-size:16px;font-weight:700}html.nl .nl-prev .ps{font-si
 html.nl .nl-prev .pp2{font-size:22px;font-weight:800;margin-bottom:12px}
 html.nl .nl-prev .pst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 html.nl .nl-prev .pst>div{background:var(--fill,#eee);border-radius:12px;padding:8px;text-align:center}html.nl .nl-prev .pst small{display:block;font-size:10.5px;color:var(--label3,#888)}html.nl .nl-prev .pst b{font-size:14px}
+
+/* photos fill the card; cart fits one screen with Checkout always visible */
+html.nl .shell .main .scard .pic img,html.nl .scard .pic .slide img,html.nl .scard .pic [class*=slide] img{width:100%!important;height:100%!important;max-width:none;object-fit:cover!important;object-position:center 25%;flex:0 0 100%}
+html.nl .scard .pic>*{min-width:100%}
+html.nl .nl-custrow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
+html.nl .nl-custrow .input{height:38px;min-width:0}
+@media(min-width:900px){
+html.nl .cartpane{overflow:hidden!important;display:flex;flex-direction:column}
+html.nl .cartpane>.nl-bill{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+html.nl .nl-bill>.bill-items{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+html.nl .nl-bill>.bill-items .blines{flex:1;min-height:60px;overflow:auto}
+html.nl .nl-bill>.bill-items .bempty{flex:1}
+html.nl .nl-bill>.bill-items>.nl-micro,html.nl .nl-bill>.bill-items>.nl-more,html.nl .nl-bill>.bill-items>.nl-sum,html.nl .nl-bill>.bill-items>.tot{flex:none}
+html.nl .nl-bill>.nl-checkout{flex:none;margin-top:auto}
+}
+@media(min-width:900px){html.nl .cartpane{height:calc(100dvh - 96px)!important;max-height:calc(100dvh - 96px)!important;top:66px!important}html.nl .nl-bill>.bill-items .nl-more{padding:0}}
