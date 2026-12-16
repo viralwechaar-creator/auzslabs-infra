@@ -604,6 +604,8 @@ export const RPC = {
   sty_journal_manual: { params: ['p'], jsonb: ['p'], auth: true },
   sty_asset_save: { params: ['p'], jsonb: ['p'], auth: true },
   sty_asset_list: { params: [], auth: true },
+  sty_budget_set: { params: ['p'], jsonb: ['p'], auth: true },
+  sty_budget_status: { params: ["p_month"], defaults: { p_month: null }, auth: true },
   sty_claim_apply: { params: ['p'], jsonb: ['p'], auth: true },
   sty_claim_list: { params: ['p'], jsonb: ['p'], defaults: { p: {} }, auth: true },
   sty_claim_decide: { params: ['p'], jsonb: ['p'], auth: true },
