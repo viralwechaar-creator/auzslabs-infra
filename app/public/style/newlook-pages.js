@@ -174,6 +174,11 @@
       if (!bar.dataset.on) { bar.dataset.on = '1'; paint(); }
     });
   }
+  // Sell: "Quick add product" above the search, like the preview
+  function sellQuick() {
+    const l = document.querySelector('.page[data-p=sell] .sell-l'); if (!l || l.querySelector(':scope > .nl-quick') || !can('sty_manage')) return;
+    l.prepend(h('button', { class: 'nl-quick', type: 'button', style: { justifySelf: 'start' }, onclick: () => { try { localStorage.setItem('sty.simpleNew', '1'); } catch (e) {} styleForm(null, () => {}); } }, icon('plus', 16), t('Quick add product')));
+  }
   // wide screens, like the approved preview: the main menu folds to an icon rail and the open page's tabs become a second panel (.ssnav) beside it
   let autoMin = false;
   function subNav() {
@@ -198,5 +203,5 @@
       h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
     nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();

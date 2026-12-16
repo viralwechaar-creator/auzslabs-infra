@@ -38,6 +38,7 @@ page('home', {
       let d, ins; try { [d, ins] = await Promise.all([api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } })]); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill', onclick: load }, t('Try again')))); }
       const c = d.current, p = d.previous, inv = d.inventory;
       const showProfit = S.ctx.canSeeCost;
+      if (window.nlOn && window.nlOn()) { overviewNl(host, d, ins, showProfit); if (window.nlSparks) window.nlSparks(d.daily || []); return; }
       clear(host).append(
         h('div', { class: 'hero-k' }, h('div', { class: 'cap' }, t('Revenue')), h('div', { class: 'big num' }, inr(c.revenue, 0)), h('div', null, delta(c.revenue, p.revenue), ' ', h('span', { class: 'muted small' }, t('vs the period before')))),
         h('div', { class: 'kpis' }, kpi(t('Bills'), c.bills, '', null), kpi(t('Units'), c.units), kpi(t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0)),
@@ -317,4 +318,26 @@ function paymentsView(v) {
       other.length ? section(t('Not received yet (credit, store credit)'), h('div', { class: 'card' }, list(other))) : null);
   }
   load();
+}
+
+// the new look's Overview, laid out like the approved preview: five figures in a row, then two columns of cards
+function overviewNl(host, d, ins, showProfit) {
+  const c = d.current, p = d.previous, inv = d.inventory;
+  const card = (title, sub, body) => h('div', { class: 'card ov-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' } }, h('b', null, title), sub ? h('span', { class: 'muted small' }, sub) : null), body);
+  const row = (ic, tone, title, sub, val, fn) => liRow({ icon: ic, tone, title, sub, value: val, chevron: !!fn, onclick: fn });
+  clear(host).append(
+    h('div', { class: 'kpis ov-kpis', 'data-kg': 'ov' }, kpi(t('Revenue'), inr(c.revenue, 0), delta(c.revenue, p.revenue)), kpi(t('Bills'), c.bills, delta(c.bills, p.bills)), kpi(t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0), c.units + ' ' + t('units')),
+      showProfit ? kpi(t('Profit'), inr(c.profit, 0), delta(c.profit, p.profit)) : null, kpi(t('Returns'), d.returns.count, inr(d.returns.amount, 0))),
+    h('div', { class: 'ovg' },
+      h('div', { class: 'ovl' },
+        d.byPayment.length ? card(t('Money received'), t('by how customers paid'), hbars(d.byPayment.map((x) => ({ l: String(x.mode).toUpperCase(), v: x.amount })), { money: true })) : null,
+        d.byHour.length ? card(t('Busy hours'), t('sales by hour of the day'), vbars(hourRows(d.byHour), { money: true })) : null,
+        d.topStyles.length ? card(t('Best sellers'), '', h('div', { class: 'list' }, d.topStyles.map((x, i) => liRow({ icon: 'shirt', title: x.name, sub: x.category, value: x.units + ' ' + t('Units'), valueSub: inr(x.revenue, 0) })))) : null),
+      h('div', { class: 'ovr' },
+        card(t('Needs attention'), '', h('div', { class: 'list' },
+          row('alert', inv.out ? 'red' : 'gray', t('Out of stock'), t('sizes you cannot sell'), inv.out, () => go('analytics?tab=next')),
+          row('bolt', ins.reorder.length ? 'orange' : 'gray', t('To reorder'), t('running low or fast'), ins.reorder.length, () => go('analytics?tab=next')),
+          row('wallet', 'gray', t('Customers owe you'), '', inr(d.receivable, 0)),
+          can('sty_purchase') ? row('truck', 'gray', t('You owe suppliers'), '', inr(Math.max(d.payable || 0, 0), 0)) : null)),
+        card(t('Stock'), '', h('div', { class: 'grid' }, h('div', { class: 'ov-stat' }, h('span', null, t('Units')), h('b', { class: 'num' }, nf0.format(inv.units))), h('div', { class: 'ov-stat' }, h('span', null, t('At cost')), h('b', { class: 'num' }, inr(inv.costValue, 0))), h('div', { class: 'ov-stat' }, h('span', null, t('Retail value')), h('b', { class: 'num' }, inr(inv.retailValue, 0))))))));
 }

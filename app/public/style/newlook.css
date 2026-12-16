@@ -282,3 +282,9 @@ html.nl .shell .main{margin:8px 8px 8px 0;border-radius:16px}
 html.nl .nl-barhid{display:none!important}
 html.nl .shell.subm .page{background:var(--bg);border-radius:16px;padding:6px 6px 14px;min-height:calc(100vh - 90px);margin-left:8px}
 }
+html.nl .kpis.ov-kpis{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+@media (max-width:899px){html.nl .kpis.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+html.nl .ov-stat{display:flex;justify-content:space-between;align-items:center;background:var(--bg2,#f0f0f2);border-radius:14px;padding:12px 16px}html.nl .ov-stat span{color:var(--label3)}html.nl .ov-stat b{font-size:22px}
+html.nl .ov-card{padding:16px 18px;border-radius:20px}
+html.nl .ovg{width:100%}
+@media (min-width:900px){html.nl .page[data-p=home]>.grid{display:grid;columns:auto;column-gap:0;gap:12px}html.nl .page[data-p=home]>.grid>*{margin-bottom:0}}
