@@ -1,7 +1,7 @@
 (() => {
   const showcase = document.querySelector('.t-showcase');
   const feature = document.querySelector('.t-feature');
-  const themes = [...document.querySelectorAll('.t-grid .t-card')].map(card => {
+  const themes = [...document.querySelectorAll('.t-grid .t-card:not([hidden])')].map(card => {
     const preview = card.querySelector('.t-img');
     return {
       name: card.querySelector('h2').textContent,
