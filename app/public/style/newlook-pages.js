@@ -8,6 +8,8 @@
      stock: ['shirt', 'Stock', 'Your products with stock for every option.', 'New product', () => typeof styleForm === 'function' && (() => { try { localStorage.setItem('sty.simpleNew', '0'); } catch (e) {} })() === undefined && styleForm(null, () => (typeof route === 'function' ? route() : location.reload()))] };
   const topPlus = () => { const b = document.querySelector('#tb-r button'); return () => b && b.click(); };
   HERO.people = ['users', 'People', 'Customers, dues and follow-ups.', 'Add customer', () => topPlus()()];
+  HERO.receipts = ['wallet', 'Money received', 'What customers owe you and what they paid.', 'Receive money', () => topPlus()()];
+  HERO.expenses = ['wallet', 'Expenses', 'Shop spending, by how it was paid.', 'New expense', () => topPlus()()];
   HERO.buy = ['truck', 'Buy', 'Receive stock and pay suppliers.', 'New purchase', () => topPlus()()];
   HERO.intel = ['bolt', 'Buying intelligence', 'What to buy, what is stuck, what is working.', null];
   HERO['home:payments'] = ['wallet', 'Payments', 'How customers paid.', null];
@@ -48,7 +50,7 @@
     }, 0);
   };
   // icons in the page tab buttons
-  const TI = { team: 'users', 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', masters: 'gear', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag', 'batches & expiry': 'clock', 'price lists': 'tag', 'units & masters': 'gear', summary: 'chart', registers: 'book', checks: 'check', 'filing lock': 'lock' };
+  const TI = { team: 'users', 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', masters: 'gear', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag', 'batches & expiry': 'clock', 'price lists': 'tag', 'units & masters': 'gear', parties: 'users', 'all expenses': 'wallet', 'audit log': 'clock', summary: 'chart', registers: 'book', checks: 'check', 'filing lock': 'lock' };
   function tabIcons() {
     document.querySelectorAll('.page>.seg>button, .page .nl-pt>button').forEach((b) => {
       if (b.querySelector('.nl-ti')) return; const k = (b.textContent || '').trim().toLowerCase(); const nm = TI[k]; if (!nm || !(typeof ICONS !== 'undefined' && (ICONS[nm] || (typeof ICONS_F !== 'undefined' && ICONS_F[nm])))) return;
