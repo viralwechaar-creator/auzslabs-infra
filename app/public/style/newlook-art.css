@@ -847,3 +847,18 @@ html.nl .nl-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;pl
 html.nl .nl-step b{font-size:15px}
 html.nl .nl-sub{color:var(--label2);font-size:13px;margin:2px 0 0;background:none;border:0;padding:0;box-shadow:none}
 @media(max-width:599px){html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1!important}}
+/* folded icon rail: bigger icons and buttons so they are easy to see and tap */
+@media(min-width:900px){
+html.nl .shell.min{--rail-w:64px}
+html.nl .shell.subm{grid-template-columns:64px 204px minmax(0,1fr)!important}
+html.nl .shell.min .side{width:64px!important;padding:8px 6px!important}
+html.nl .shell.min .side .nav-i{height:42px!important;min-height:42px!important;width:100%;border-radius:12px!important;justify-content:center;padding:0!important}
+html.nl .shell.min .side .nav-i svg{width:22px!important;height:22px!important;opacity:1}
+html.nl .shell.min .side .brand svg,html.nl .shell.min .side .brand .ic svg{width:30px!important;height:30px!important}
+html.nl .shell.min .side .side-tg{width:42px;height:42px}
+html.nl .shell.min .side .side-tg svg{width:22px!important;height:22px!important}
+html.nl .shell.min .rfb{width:42px;height:42px;border-radius:12px}
+html.nl .shell.min .rfb svg{width:22px;height:22px}
+}
+@media(min-width:900px){html.nl .shell.min .side{overflow-y:auto;scrollbar-width:none}html.nl .shell.min .side::-webkit-scrollbar{display:none}
+html.nl .shell.min .side .nav-i{height:40px!important;min-height:40px!important;flex:none}}
