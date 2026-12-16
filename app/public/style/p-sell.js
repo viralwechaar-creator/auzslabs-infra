@@ -1,12 +1,12 @@
 /* AUZsStyle: Sell (the till). Left/top: styles grid with category chips + barcode/search. Right (desktop) or a bottom bar
    (phone): the bill. Pick a style -> choose colour + size (stock shown) -> it joins the bill. */
 'use strict';
-const BILL = { lines: [], customer: null, custName: '', custPhone: '', custGstin: '', custAddress: '', gstProfile: null, paymentMode: 'cash', showGstin: false, billDiscPct: 0, billDiscAmt: 0, redeem: 0, holdId: null, note: '', exchange: 0, coupon: '', couponDiscount: 0, quoteId: null };
+const BILL = { soldBy: '', lines: [], customer: null, custName: '', custPhone: '', custGstin: '', custAddress: '', gstProfile: null, paymentMode: 'cash', showGstin: false, billDiscPct: 0, billDiscAmt: 0, redeem: 0, holdId: null, note: '', exchange: 0, coupon: '', couponDiscount: 0, quoteId: null };
 const UI = { q: '', cat: 'All', col: null, scanFirst: false };
 // How the style cards look on the Sell screen: big picture cards, small picture cards, or a plain list with no pictures (remembered on this device).
 const SELL_VIEWS = ['photos', 'small', 'list'];
 const sellView = () => { try { const v = localStorage.getItem('sty.sellView'); return SELL_VIEWS.includes(v) ? v : 'photos'; } catch { return 'photos'; } };
-const newBill = () => { Object.assign(BILL, { lines: [], customer: null, custName: '', custPhone: '', custGstin: '', custAddress: '', gstProfile: null, paymentMode: 'cash', showGstin: false, billDiscPct: 0, billDiscAmt: 0, redeem: 0, holdId: null, note: '', exchange: 0, coupon: '', couponDiscount: 0, quoteId: null }); };
+const newBill = () => { Object.assign(BILL, { soldBy: '', lines: [], customer: null, custName: '', custPhone: '', custGstin: '', custAddress: '', gstProfile: null, paymentMode: 'cash', showGstin: false, billDiscPct: 0, billDiscAmt: 0, redeem: 0, holdId: null, note: '', exchange: 0, coupon: '', couponDiscount: 0, quoteId: null }); };
 const billCalc = () => calcBill(BILL.lines.map((l) => ({ unit: l.price, qty: l.qty, discPct: l.discPct, discAmt: l.discAmt, taxPct: l.taxPct })), { billDiscPct: BILL.billDiscPct, billDiscAmt: BILL.billDiscAmt, extraAmt: BILL.couponDiscount });
 const unitCount = () => BILL.lines.reduce((a, l) => a + l.qty, 0);
 
@@ -162,11 +162,19 @@ page('sell', {
             h('div', { class: 'bill-h' }, h('b', null, t('Cart')), h('span', { class: 'muted small' }, unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), BILL.lines.length ? h('button', { class: 'btn plain sm', type: 'button', onclick: async () => { if (await confirmBox(t('Clear'), t('Remove everything from this bill?'), t('Clear'), true)) { newBill(); paintCart(); } } }, t('Clear')) : null),
             BILL.exchange > 0 ? h('div', { class: 'exbar' }, icon('swap', 16), t('Exchange credit') + ' ' + inr(BILL.exchange)) : null,
             BILL.lines.length ? h('div', { class: 'blines' }, lines) : h('div', { class: 'bempty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a product or scan a tag'))),
+            h('div', { class: 'nl-micro' },
+              h('button', { class: 'btn sm', type: 'button', onclick: () => customSaleSheet(() => paintCart()) }, icon('plus', 14), t('Custom sale')),
+              h('button', { class: 'btn sm', type: 'button', onclick: () => staffPick(() => paintCart()) }, icon('user', 14), BILL.soldBy ? t('Staff') + ': ' + BILL.soldBy : t('Staff')),
+              h('button', { class: 'btn sm', type: 'button', onclick: heldSheet }, icon('clock', 14), t('Held'))),
             BILL.lines.length ? h('div', { class: 'row nl-more', style: { gap: '6px', flexWrap: 'wrap' } },
               h('button', { class: 'btn sm', type: 'button', onclick: () => discountSheet(() => paintCart()) }, icon('tag', 14), t('Discount')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => holdBill(() => paintCart()) }, icon('clock', 14), t('Hold')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => saveAsQuote(() => paintCart()) }, t('Save as quote')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => previewInvoice(c) }, icon('eye', 14), t('Preview'))) : null,
+            BILL.lines.length ? h('div', { class: 'nl-sum' },
+              h('div', null, h('span', null, t('Subtotal') + ' · ' + unitCount() + ' ' + t(unitCount() === 1 ? 'item' : 'items')), h('b', { class: 'num' }, inr(c.subtotal))),
+              (() => { const sv = r2(BILL.lines.reduce((a, l) => a + Math.max((l.mrp || 0) - (l.price || 0), 0) * l.qty, 0) + (c.discount || 0)); return sv > 0 ? h('div', { class: 'sv' }, h('span', null, t('You save')), h('b', { class: 'num' }, inr(sv))) : null; })(),
+              h('div', null, h('span', null, t('Taxes (included)')), h('b', { class: 'num' }, inr(c.tax)))) : null,
             h('div', { class: 'tot' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(c.total)))),
           h('button', { class: 'btn fill wide nl-checkout', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; paySheet(billCalc(), () => { paintCart(); }); } }, t('Checkout') + ' ' + inr(c.total)));
       }
@@ -410,7 +418,7 @@ function paySheet(c, done) {
     if (ok.disabled || !BILL.lines.length) return; // a second tap (or Enter) after the bill was sent must not send an empty one
     ok.disabled = true;
     const payments = MODES.map(([m]) => ({ mode: m, amount: pay[m], denoms: m === 'cash' ? cashDenoms || undefined : undefined, tendered: m === 'cash' ? cashTendered || undefined : undefined, changeDenoms: m === 'cash' ? cashChangeDenoms || undefined : undefined })).filter((p) => p.amount > 0);
-    const p = { id: uid(), branchId: S.branch, customerId: cust ? cust.id : null, note: note.value || undefined, redeemPoints: BILL.redeem || 0,
+    const p = { id: uid(), branchId: S.branch, customerId: cust ? cust.id : null, note: [BILL.soldBy ? t('Sold by') + ' ' + BILL.soldBy : '', note.value].filter(Boolean).join(' · ') || undefined, redeemPoints: BILL.redeem || 0,
       dueDate: (cust && dueDate.value) || undefined,
       billDiscPct: BILL.billDiscPct || undefined, billDiscAmt: BILL.billDiscAmt || undefined, coupon: BILL.coupon || undefined, holdId: BILL.holdId || undefined, payments,
       lines: BILL.lines.map((l) => ({ variantId: l.variantId, qty: l.qty, discPct: l.discPct || undefined, discAmt: l.discAmt || undefined, price: l.price })) };
@@ -662,3 +670,24 @@ page('drawer', {
           })) : empty('cash', t('No shifts yet'), '')))));
   },
 });
+
+// Custom sale: a one-off item that is not in the catalogue (made as a small style with one option and stock for it, then added to the bill)
+function customSaleSheet(done) {
+  if (!can('sty_manage')) { toast(t('Only a manager can add a custom item'), { err: true }); return; }
+  const nm = input({ placeholder: t('What is it?') }), pr = input({ type: 'number', mode: 'decimal', placeholder: '0' }), q = input({ type: 'number', mode: 'numeric', value: '1' }), tx = input({ type: 'number', mode: 'decimal', placeholder: String((S.ctx.settings || {}).defaultTaxPct ?? '') });
+  sheet({ title: t('Custom sale'), body: h('div', { class: 'grid' }, field(t('Item name'), nm), h('div', { class: 'row', style: { gap: '8px' } }, field(t('Price'), pr), field(t('Quantity'), q)), h('div', { class: 'muted small' }, t('Kept in your stock as a Custom item so the bill, stock and reports stay correct.'))),
+    actions: [{ label: t('Add to bill'), primary: true, onclick: async (close) => {
+      const name = nm.value.trim(), price = N(pr.value), qty = Math.max(1, Math.floor(N(q.value) || 1));
+      if (!name || price <= 0) { toast(t('Enter a name and a price'), { err: true }); return false; }
+      const vid = uid();
+      try { await api('sty_save_style', { p: { newId: uid(), name, category: 'Custom', price, mrp: price, colours: ['-'], sizes: ['-'], variantIds: { '-|-': vid }, opening: { qty, unitCost: 0 } } }); } catch (e) { fail(e); return false; }
+      await loadCatalog(true).catch(() => {});
+      const v = allVariants().find((x) => x.id === vid); if (!v) { toast(t('Could not add it'), { err: true }); return false; }
+      addLine(v.style, v, qty); close(); done && done();
+    } }] });
+}
+// Staff: who made this sale (printed in the bill note; the signed-in person is still the one recorded on the bill)
+async function staffPick(done) {
+  let list = []; try { list = await api('sty_staff_list') || []; } catch (e) { return fail(e); }
+  const s = sheet({ title: t('Staff'), closeLabel: t('Done'), body: h('div', { class: 'list' }, [{ name: '' }, ...list].map((x) => liRow({ icon: 'user', title: x.name || x.email || t('Nobody'), chevron: false, onclick: () => { BILL.soldBy = x.name || x.email || ''; s.close(); done && done(); } }))) });
+}
