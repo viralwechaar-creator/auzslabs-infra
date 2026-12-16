@@ -740,3 +740,20 @@ html.nl .nl-more{padding-top:4px}
 @media(prefers-color-scheme:dark){html.nl:not([data-theme=light]) .nl-micro .btn:nth-child(1){background:rgba(47,107,255,.2)!important;color:#9db8ff!important}html.nl:not([data-theme=light]) .nl-micro .btn:nth-child(2){background:rgba(142,68,173,.25)!important;color:#d6b4f0!important}html.nl:not([data-theme=light]) .nl-micro .btn:nth-child(3),html.nl:not([data-theme=light]) .bl .ldisc{background:rgba(245,158,11,.2)!important;color:#ffcf85!important}html.nl:not([data-theme=light]) .nl-sum .sv{color:#6fdc9b}}
 html.nl .shell .main .nl-more .btn,html.nl .shell .main .nl-micro .btn{border:0!important;box-shadow:none!important}
 html.nl .shell .main .nl-more .btn{background:rgba(127,127,127,.14)!important;color:inherit!important;height:30px!important;font-size:12.5px!important}
+
+/* highlighted main action + motion from the preview */
+@keyframes nlRing{0%{box-shadow:0 0 0 0 rgba(17,17,17,.35)}100%{box-shadow:0 0 0 14px rgba(17,17,17,0)}}
+@keyframes nlRingD{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
+@keyframes nlBump{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes nlCheck{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes nlConf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 260px)) rotate(var(--r));opacity:0}}
+html.nl .nl-checkout:not(:disabled),html.nl .sheet-f .btn.fill:not(:disabled),html.nl .nl-hero .hb,html.nl .shell .main .topbar .tbmain{animation:nlRing 2.2s ease-out infinite}
+html.nl .nl-checkout:not(:disabled){font-size:16px;height:52px;font-weight:800;letter-spacing:.01em}
+html.nl .nl-checkout.nl-bump{animation:nlBump .4s ease,nlRing 2.2s ease-out infinite}
+html.nl .okmark{position:relative;text-align:center}
+html.nl .okmark>.ic,html.nl .okmark>span:first-child{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#e3f3e8;color:#16603a;animation:nlCheck .5s cubic-bezier(.2,.9,.3,1.3) both}
+html.nl .nl-conf{position:absolute;inset:0;pointer-events:none;overflow:visible}
+html.nl .nl-conf i{position:absolute;top:30px;width:7px;height:11px;border-radius:2px;animation:nlConf 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+@media(prefers-color-scheme:dark){html.nl:not([data-theme=light]) .nl-checkout:not(:disabled),html.nl:not([data-theme=light]) .sheet-f .btn.fill:not(:disabled){animation-name:nlRingD}}
+html.nl[data-theme=dark] .nl-checkout:not(:disabled),html.nl[data-theme=dark] .sheet-f .btn.fill:not(:disabled){animation-name:nlRingD}
+@media(prefers-reduced-motion:reduce){html.nl .nl-checkout,html.nl .sheet-f .btn.fill,html.nl .nl-hero .hb,html.nl .okmark>*{animation:none!important}}

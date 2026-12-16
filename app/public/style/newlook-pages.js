@@ -150,6 +150,19 @@
     const sp = h('button', { type: 'button', class: 'nl-pt nl-pts', onclick: () => sh.classList.toggle('nl-split') }, icon('swap', 24), h('span', null, t('Split payment'))); sp.style.setProperty('--pb', '#ececee'); sp.style.setProperty('--pf', '#333'); bar.append(sp);
     const first = pls[0].parentElement; first.before(bar);
   }
+
+  // motion from the preview: checkout button bump when the cart changes, sale-complete check + confetti
+  let lastLines = -1;
+  function motion() {
+    if (!window.nlOn || !window.nlOn()) return;
+    const n = document.querySelectorAll('.nl-bill .bl').length;
+    if (lastLines >= 0 && n > lastLines) { const b = document.querySelector('.nl-checkout'); if (b) { b.classList.remove('nl-bump'); void b.offsetWidth; b.classList.add('nl-bump'); } }
+    lastLines = n;
+    const ok = document.querySelector('.sheet .okmark:not([data-nlm])');
+    if (ok) { ok.dataset.nlm = '1'; if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const cols = ['#2f6bff', '#34a853', '#f59e0b', '#8e44ad', '#ef4444']; const box = h('div', { class: 'nl-conf', 'aria-hidden': 'true' });
+      for (let i = 0; i < 22; i++) { const c = h('i'); c.style.cssText = `left:${50 + (Math.random() - .5) * 20}%;background:${cols[i % cols.length]};--dx:${(Math.random() - .5) * 320}px;--dy:${-80 - Math.random() * 120}px;--r:${Math.random() * 540}deg;animation-delay:${Math.random() * .12}s`; box.append(c); }
+      ok.append(box); setTimeout(() => box.remove(), 1600); }
+  }
   // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
   let stockTrend = null, stockTrendAt = 0;
   function pieceTrend() {
@@ -239,5 +252,5 @@
       h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
     nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); billsDetail(); payTiles(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); billsDetail(); payTiles(); motion(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
