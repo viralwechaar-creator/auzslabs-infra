@@ -16,13 +16,16 @@
   HERO['bills:returns'] = ['swap', 'Returns & exchanges', 'Items brought back and what was refunded or swapped.', null];
   HERO['bills:web'] = ['storefront', 'Website orders', 'Orders customers placed on your online store.', null];
   HERO['bills:requests'] = ['swap', 'Return requests', 'Customers asking to return or exchange from the website.', null];
+  const AUTO_SUB = { 'Chart of accounts': 'Every account in your books.', 'Account ledger': 'Money in and out of one account.', 'Reports': 'Trial balance, profit and loss, balance sheet.', 'Journals': 'Every entry posted to your books.', 'Assets': 'Fittings, computers and vehicles, and what they are worth now.', 'Bank': 'Match your bank statement with your books.', 'Budgets': 'What you plan to spend and what you have spent.', 'Repeating': 'Entries that post by themselves.', 'Requests': 'Expense requests waiting for a decision.' };
   function decorate() {
     const pg = document.querySelector('.page[data-p]'); if (!pg) return;
     let key = pg.dataset.p;
     if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
     if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
+    let auto = null;
+    if (!HERO[key] && /^(accounts|reports|gst|tools|admin|store|analytics)$/.test(key)) { const sb = pg.querySelector(':scope > .seg [aria-selected=true], :scope > .seg [aria-pressed=true], :scope > .seg .on'); const lab = sb ? sb.textContent.trim() : ''; if (lab) { auto = [{ accounts: 'book', reports: 'chart', gst: 'percent', tools: 'gear', admin: 'shieldUser', store: 'storefront', analytics: 'chart' }[key] || 'home', lab, AUTO_SUB[lab] || '', null]; key = key + ':' + lab; } }
     const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) { old.remove(); const q0 = pg.querySelector(':scope > .nl-quick'); q0 && q0.remove(); }
-    const spec = HERO[key]; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel|bills)/.test(key)) return;
+    const spec = HERO[key] || auto; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel|bills)/.test(key)) return;
     const hero = h('div', { class: 'nl-hero', 'data-k': key }, h('div', { class: 'hh' }, h('span', { class: 'hi' }, icon(spec[0], 22)), h('div', null, h('div', { class: 'ht' }, t(spec[1])), h('div', { class: 'hs' }, t(spec[2])))),
       spec[3] ? h('button', { class: 'hb', type: 'button', onclick: spec[4] }, icon('plus', 18), t(spec[3])) : null);
     const first = pg.querySelector(':scope > .large-title'); first ? first.after(hero) : pg.prepend(hero);
@@ -129,9 +132,11 @@
   if (typeof origSheet === 'function') window.sheet = function (o) { const p = window.__nlPanel; if (p && p.el.isConnected && Date.now() - p.t < 5000) { window.__nlPanel = null; return intoPanel(p.el, o); } return origSheet(o); };
   function billsDetail() {
     const pg = document.querySelector('.page[data-p=bills], .page[data-p=buy], .page[data-p=people]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
-    const grid = pg.querySelector('.grid'); if (!grid || grid.classList.contains('nl-bsplit') || !grid.querySelector('.list, .people-cards')) return;
+    const grid = pg.querySelector('.grid'); if (!grid) return;
+    if (grid.classList.contains('nl-bsplit')) { grid.classList.toggle('nl-bsplit-off', !grid.querySelector('.list .li, .people-open')); return; }
+    if (!grid.querySelector('.list, .people-cards')) return;
     grid.classList.add('nl-bsplit'); const what = pg.dataset.p === 'bills' ? t('bill') : pg.dataset.p === 'buy' ? t('purchase') : t('person');
-    const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick one to see its details.') + ' (' + what + ')')); grid.append(panel);
+    const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick one to see its details.'))); grid.append(panel);
     setTimeout(() => { const first = grid.querySelector('.list .li, .people-open'); if (first && !panel.querySelector('.dn')) first.click(); }, 900);
   }
   if (!window.__nlSplitClick) { window.__nlSplitClick = 1; document.addEventListener('click', (e) => { window.__nlPanel = null; const li = e.target.closest && e.target.closest('.nl-bsplit .li, .nl-bsplit .people-open'); if (!li || li.closest('.nl-detail')) return; const grid = li.closest('.nl-bsplit'), panel = grid.querySelector(':scope > .nl-detail'); if (!panel) return;
