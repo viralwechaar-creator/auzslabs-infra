@@ -907,3 +907,26 @@ html.nl .page[data-p=ai]>.large-title,html.nl .page[data-p=ai]>.nl-hero,html.nl 
 html.nl .nl-split:not(:has(.icard)){grid-template-columns:minmax(0,1fr)!important}
 html.nl .nl-split:not(:has(.icard))>.nl-detail{display:none}
 html.nl .nl-bsplit-off>.nl-detail{display:none}
+/* ---- light and minimal, like Shopify's admin: plain page, hairlines, text and numbers; no stack of boxes ---- */
+html.nl .page:not([data-p=sell]) .card,
+html.nl .page:not([data-p=sell]) .list,
+html.nl .page:not([data-p=sell]) .people-card,
+html.nl .page:not([data-p=sell]) .nl-hero{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;backdrop-filter:none!important}
+html.nl .page:not([data-p=sell]) .card{padding:14px 0!important;border-top:1px solid var(--sep)!important}
+html.nl .page:not([data-p=sell]) .card .card{border-top:0!important;padding:0!important}
+html.nl .page:not([data-p=sell]) .list{border-top:1px solid var(--sep)!important}
+html.nl .page:not([data-p=sell]) .li{padding-left:2px;padding-right:2px;background:transparent!important}
+html.nl .page:not([data-p=sell]) .nl-hero{padding:6px 0 10px!important;border-bottom:1px solid var(--sep)!important}
+html.nl .page:not([data-p=sell]) .nl-hero .hi{background:transparent!important;color:var(--label)!important;width:auto;height:auto;box-shadow:none!important}
+/* the row of numbers is one plain strip with thin dividers (not four boxes) */
+html.nl .page:not([data-p=sell]) .kpis{gap:0!important;background:transparent!important;border-top:1px solid var(--sep);border-bottom:1px solid var(--sep);border-radius:0;padding:0;display:grid!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi,html.nl .page:not([data-p=sell]) .kpis>.k-tile{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;border-left:1px solid var(--sep)!important;padding:12px 16px!important;min-height:0!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi:first-child{border-left:0!important;padding-left:2px!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi:hover{transform:none!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi>:is(.k,.l,.cap){border:0!important;padding:0!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi.k-hero{background:transparent!important;color:var(--label)!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi.k-hero *{color:inherit!important}
+/* section titles quiet, panels in two columns breathe through spacing, not boxes */
+html.nl .page:not([data-p=sell]) .sec>.sec-h h3{font-size:13px;color:var(--label2)}
+html.nl .page:not([data-p=sell]) .empty{background:transparent!important;border:0!important;box-shadow:none!important}
+html.nl .page:not([data-p=sell]) .chip,html.nl .page:not([data-p=sell]) .seg{box-shadow:none!important}
