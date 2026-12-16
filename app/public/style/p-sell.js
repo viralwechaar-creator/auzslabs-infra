@@ -305,9 +305,11 @@ function paySheet(c, done) {
   const rows = h('div', { class: 'grid' }), sum = h('div', { class: 'tot2' });
   const inputs = {};
   const sumNow = () => MODES.reduce((a, [m]) => a + (pay[m] || 0), 0);
+  let credit = null; if (cust && cust.id && window.nlOn && window.nlOn()) api('sty_credit_check', { p_customer: cust.id }).then((x) => { credit = x; upd(); }, () => {});
   const upd = () => {
     const s = sumNow(), bal = r2(due0 - s);
-    clear(sum).append(h('span', null, bal > 0.005 ? t('Due') : bal < -0.005 ? t('Change') : t('Paid in full')), h('b', { class: 'num ' + (bal > 0.005 ? 'neg' : '') }, inr(Math.abs(bal))));
+    clear(sum).append(h('span', null, bal > 0.005 ? t('Due') : bal < -0.005 ? t('Change') : t('Paid in full')), h('b', { class: 'num ' + (bal > 0.005 ? 'neg' : '') }, inr(Math.abs(bal))),
+      credit && +credit.limit > 0 && bal > 0.005 && +credit.due + bal > +credit.limit ? h('div', { class: 'neg small', style: { flexBasis: '100%' } }, t('Over credit limit') + ': ' + inr(+credit.due + bal, 0) + ' / ' + inr(credit.limit, 0)) : null);
     paintQr();
     // A walk-in (no customer attached) has nowhere to carry a balance due, so nothing entered at all would
     // previously have silently gone through as a free, fully-cash sale (Cash defaulted to the full amount).
