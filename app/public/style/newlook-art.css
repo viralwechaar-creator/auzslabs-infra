@@ -771,3 +771,16 @@ html.nl .nl-pop .k{font-size:13px;color:var(--label2,#666);font-weight:600}html.
 html.nl .nl-pop .nl-spark-big{width:100%;height:90px;display:block}html.nl .nl-pop .d{font-size:12px;color:var(--label3,#888);margin-top:8px}
 @media(prefers-color-scheme:dark){html.nl:not([data-theme=light]) .nl-pop{background:#232326;color:#f2f2f3}}
 html.nl[data-theme=dark] .nl-pop{background:#232326;color:#f2f2f3}
+
+/* product page: sticky live preview beside the form */
+@media(min-width:1000px){
+html.nl .pp:has(.nl-prev){display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:16px;align-items:start}
+html.nl .pp:has(.nl-prev)>.pp-h,html.nl .pp:has(.nl-prev)>.pp-f{grid-column:1/-1}
+html.nl .pp:has(.nl-prev)>.pp-b{grid-column:1}
+html.nl .pp>.nl-prev{grid-column:2;grid-row:2;position:sticky;top:70px;align-self:start;background:var(--card,#fff);border-radius:22px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--sep,rgba(127,127,127,.2))}
+}
+html.nl .nl-prev .pim{aspect-ratio:1/1;border-radius:16px;background:var(--fill,#eee);display:grid;place-items:center;color:var(--label3,#999);margin-bottom:12px}
+html.nl .nl-prev .pn{font-size:16px;font-weight:700}html.nl .nl-prev .ps{font-size:12.5px;color:var(--label3,#888);margin:2px 0 10px}
+html.nl .nl-prev .pp2{font-size:22px;font-weight:800;margin-bottom:12px}
+html.nl .nl-prev .pst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+html.nl .nl-prev .pst>div{background:var(--fill,#eee);border-radius:12px;padding:8px;text-align:center}html.nl .nl-prev .pst small{display:block;font-size:10.5px;color:var(--label3,#888)}html.nl .nl-prev .pst b{font-size:14px}
