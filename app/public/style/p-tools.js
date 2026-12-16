@@ -11,6 +11,7 @@ page('tools', {
       grp('Excel and your data', [
         can('sty_manage') ? row('download', 'Export stock to Excel', 'Every style, size and price', () => exportInventoryExcel(), 'blue') : null,
         can('sty_stock') ? row('upload', 'Import stock from Excel', 'Add or update styles from a sheet', () => importInventorySheet(() => {}), 'blue') : null,
+        can('sty_stock') ? row('upload', 'Add new styles from Excel', 'One row per colour and size', () => importNewStyles(() => {}), 'blue') : null,
         S.user.role === 'owner' ? row('download', 'Backup, export or clear data', 'Owner only', () => auzMyData(sb)) : null]),
       grp('Messages and alerts', [
         can('sty_manage') ? row('phone', 'WhatsApp messages', 'Bill links and greetings. Set up in Settings', () => go('settings')) : null,
