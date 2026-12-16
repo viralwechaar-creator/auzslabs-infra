@@ -16,7 +16,7 @@ function addLine(style, v, q = 1) {
   const inCart = (have ? have.qty : 0) + q;
   if (!S.ctx.settings.allowNegativeStock && inCart > v.stock) { toast(`${style.name} ${v.colour} ${v.size}: ${t('only')} ${Math.max(v.stock, 0)} ${t('in stock')}`, { err: true }); beep(false); return false; }
   if (have) have.qty = inCart;
-  else BILL.lines.push({ variantId: v.id, styleId: style.id, name: style.name, colour: v.colour, size: v.size, barcode: v.barcode, price: v.price, mrp: style.mrp, taxPct: style.taxPct, qty: q, discPct: 0, discAmt: 0, stock: v.stock });
+  else BILL.lines.push({ variantId: v.id, styleId: style.id, name: style.name, colour: v.colour, size: v.size, barcode: v.barcode, price: listPx(style.id, v.price), basePrice: v.price, mrp: style.mrp, taxPct: style.taxPct, qty: q, discPct: 0, discAmt: 0, stock: v.stock });
   beep(true); return true;
 }
 let actx;
@@ -141,6 +141,7 @@ page('sell', {
     }
     // ---- the bill pane ----
     function paintCart() {
+      BILL.repaint = paintCart;
       const c = billCalc();
       clear(cartHost).append(billPanel(c));
       bar.replaceChildren(h('span', { class: 'bc' }, icon('tag', 18), unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), h('b', { class: 'num' }, inr(c.total)), h('span', { class: 'go' }, t('Bill'), icon('chevU', 16)));
@@ -160,7 +161,7 @@ page('sell', {
         }) }, icon('user', 18), h('span', { class: 'grow' }, h('b', null, t('Walk-in customer')),
           h('small', null, t('Choose an existing customer'))), icon('chevR', 16)) : null,
         BILL.customer
-          ? h('button', { class: 'cust', type: 'button', onclick: () => customerPicker((cu) => { selectBillCustomer(cu); paintCart(); inSheet && inSheet(); }) }, icon('user', 18), h('span', { class: 'grow' }, BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '')), h('span', { class: 'muted small' }, (BILL.customer.points || 0) + ' ' + t('Points')), h('span', { class: 'cust-x', role: 'button', 'aria-label': t('Clear'), onclick: (e) => { e.stopPropagation(); BILL.customer = null; BILL.exchange = 0; paintCart(); inSheet && inSheet(); } }, icon('x', 14)))
+          ? h('button', { class: 'cust', type: 'button', onclick: () => customerPicker((cu) => { selectBillCustomer(cu); paintCart(); inSheet && inSheet(); }) }, icon('user', 18), h('span', { class: 'grow' }, BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '')), h('span', { class: 'muted small' }, (BILL.customer.points || 0) + ' ' + t('Points')), h('span', { class: 'cust-x', role: 'button', 'aria-label': t('Clear'), onclick: (e) => { e.stopPropagation(); BILL.customer = null; BILL.exchange = 0; BILL.plist = null; applyPriceList(); paintCart(); inSheet && inSheet(); } }, icon('x', 14)))
           : h('div', { class: 'grid', style: { gap: '8px' } },
             h('div', { class: 'custrow' },
               h('input', { class: 'input cin', placeholder: t('Customer name'), value: BILL.custName, 'aria-label': t('Customer name'), autocomplete: 'off', oninput: (e) => { BILL.custName = e.target.value; } }),
@@ -406,7 +407,12 @@ function paySheet(c, done) {
   };
 }
 // Keep business billing details on the draft until the customer is linked.
+// price lists (new look): a customer on a list is billed at the list price. A line a manager has priced by hand is left alone.
+function listPx(styleId, base) { const pl = BILL.plist; if (!pl) return base; const f = pl.items && pl.items[styleId]; if (f != null) return +f; return pl.pct > 0 ? Math.round(base * (1 - pl.pct / 100) * 100) / 100 : base; }
+function applyPriceList() { BILL.lines.forEach((l) => { if (l.custom || l.basePrice == null) return; if (Math.abs(l.price - l.basePrice) < .005 || l.listed) { l.price = listPx(l.styleId, l.basePrice); l.listed = !!BILL.plist; } }); }
 function selectBillCustomer(customer) {
+  BILL.plist = null; applyPriceList();
+  if (window.nlOn && window.nlOn() && customer && customer.id) api('sty_price_for', { p_customer: customer.id }).then((pl) => { if (BILL.customer && BILL.customer.id === customer.id) { BILL.plist = pl; applyPriceList(); BILL.repaint && BILL.repaint(); if (pl) toast(t('Price list') + ': ' + pl.name); } }, () => {});
   if (customer.id !== BILL.customer?.id) BILL.exchange = 0;
   Object.assign(BILL, { customer, custName: '', custPhone: '', custGstin: '', custAddress: '', gstProfile: null, showGstin: false });
 }
