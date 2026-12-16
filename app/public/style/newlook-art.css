@@ -954,3 +954,14 @@ html.nl .page:not([data-p=sell]) .kpis>.kpi:first-child{padding-left:16px!import
 html.nl .page:not([data-p=sell]) hr,html.nl .page:not([data-p=sell]) .sep,html.nl .page:not([data-p=sell]) .sec-h{border:0!important}
 html.nl .page:not([data-p=sell]) table th,html.nl .page:not([data-p=sell]) table td{border:0!important}
 html.nl .page:not([data-p=sell]) .sec{border:0!important;margin-top:14px}
+/* Bill sheet (phone): flat soft cards, no outlines or divider lines, borderless buttons */
+html.nl .bill-card{border:0!important;box-shadow:none!important;border-radius:20px!important;background:var(--card)!important;padding:14px!important;gap:10px!important}
+html.nl .bill-card.bill-payment{background:var(--card)!important}
+html.nl .bill-card .tot,html.nl .bill-card .bl,html.nl .bill-card hr{border:0!important}
+html.nl .bill-card .btn,html.nl .bill-card .cin,html.nl .bill-card .cust,html.nl .bill-card .bill-walkin,html.nl .bill-card .seg,html.nl .bill-card .pay-seg{border:0!important;box-shadow:none!important}
+html.nl .bill-card .btn:not(.fill):not(.cko){background:var(--fill)!important;color:var(--label)!important}
+html.nl .bill-card .cin,html.nl .bill-card .cust,html.nl .bill-card .bill-walkin{background:var(--fill)!important;border-radius:14px!important}
+html.nl .bill-card .cin:focus,html.nl .bill-card .cin:focus-within{outline:0!important;box-shadow:0 0 0 2px var(--label3)!important}
+html.nl .bill-card .seg{background:var(--fill)!important}
+html.nl .bill-card .nl-disc,html.nl .bill-card .bl .tag{background:transparent!important}
+html.nl .sheet .bill-card+.bill-card{margin-top:0}
