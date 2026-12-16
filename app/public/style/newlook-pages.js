@@ -177,6 +177,18 @@
     document.addEventListener('mouseout', (e) => { const k = e.target.closest && e.target.closest('.kpi'); if (k && !(e.relatedTarget && k.contains(e.relatedTarget))) kill(); });
     document.addEventListener('scroll', kill, true);
   })();
+
+  // product page: a live preview card stays beside the form while it scrolls
+  function productRail() {
+    const pp = document.querySelector('.pp'); if (!pp || pp.querySelector(':scope > .nl-prev') || !matchMedia('(min-width:1000px)').matches) return;
+    const get = (rx) => { for (const l of pp.querySelectorAll('label')) { if (rx.test(l.textContent.trim())) { const c = l.control || (l.parentElement && l.parentElement.querySelector('input,select,textarea')); if (c) return c.value || ''; } } return ''; };
+    const name = h('div', { class: 'pn' }), cat = h('div', { class: 'ps' }), price = h('div', { class: 'pp2 num' }), st = h('div', { class: 'pst' });
+    const card = h('aside', { class: 'nl-prev', 'aria-label': t('Preview') }, h('div', { class: 'pim' }, icon('shirt', 44)), name, cat, price, st);
+    const upd = () => { const nm = get(/^(title|name|product name)/i), c = get(/^category/i), p = +get(/^(price|selling price)/i) || 0, m = +get(/^mrp/i) || 0, g = get(/^gst/i), b = get(/^brand/i);
+      name.textContent = nm || t('Untitled product'); cat.textContent = [c, b].filter(Boolean).join(' · ') || t('Clothing'); price.textContent = p ? inr(p) : '₹ —';
+      clear(st).append(...[[t('Price off'), m > p && p ? Math.round((m - p) / m * 100) + '%' : '—'], ['GST', g ? g + '%' : '—'], ['MRP', m ? inr(m, 0) : '—']].map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v)))); };
+    upd(); pp.append(card); pp.addEventListener('input', upd); pp.addEventListener('change', upd);
+  }
   // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
   let stockTrend = null, stockTrendAt = 0;
   function pieceTrend() {
@@ -266,5 +278,5 @@
       h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
     nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); billsDetail(); payTiles(); motion(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); billsDetail(); payTiles(); motion(); productRail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
