@@ -136,6 +136,20 @@
       grid.querySelectorAll('.li.nl-on').forEach((x) => x.classList.remove('nl-on')); li.classList.add('nl-on'); window.__nlPanel = { el: panel, t: Date.now() }; }, true);
     setTimeout(() => { const first = grid.querySelector('.list .li'); if (first && !panel.querySelector('.dn')) first.click(); }, 900);
   }
+
+  // Payment sheet: big amount + coloured mode tiles (tap = pay the whole bill that way); "Split payment" shows the per-mode boxes
+  const PTONE = { cash: ['#e3f3e8', '#16603a', 'cash'], upi: ['#e1ebfb', '#1d4fa8', 'phone'], card: ['#ece4f8', '#5b2fa0', 'wallet'] };
+  function payTiles() {
+    const sh = document.querySelector('.sheet:has(.payl)'); if (!sh || sh.dataset.nlpay || !window.nlOn || !window.nlOn()) return; sh.dataset.nlpay = '1';
+    const pls = [...sh.querySelectorAll('.payl')]; if (!pls.length) return;
+    const bar = h('div', { class: 'nl-ptiles' }); let cur = null;
+    pls.forEach((pl, i) => { const name = (pl.querySelector('label') || {}).textContent || '', k = name.trim().toLowerCase(), tone = PTONE[k] || ['#f7ead9', '#8a4d0a', 'tag'];
+      const ex = [...pl.querySelectorAll('.btn')].find((b) => /exact/i.test(b.textContent));
+      const tile = h('button', { type: 'button', class: 'nl-pt', onclick: () => { if (ex) ex.click(); bar.querySelectorAll('.nl-pt').forEach((x) => x.classList.remove('on')); tile.classList.add('on'); sh.classList.remove('nl-split'); } }, icon(tone[2], 24), h('span', null, name));
+      tile.style.setProperty('--pb', tone[0]); tile.style.setProperty('--pf', tone[1]); bar.append(tile); });
+    const sp = h('button', { type: 'button', class: 'nl-pt nl-pts', onclick: () => sh.classList.toggle('nl-split') }, icon('swap', 24), h('span', null, t('Split payment'))); sp.style.setProperty('--pb', '#ececee'); sp.style.setProperty('--pf', '#333'); bar.append(sp);
+    const first = pls[0].parentElement; first.before(bar);
+  }
   // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
   let stockTrend = null, stockTrendAt = 0;
   function pieceTrend() {
@@ -225,5 +239,5 @@
       h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
     nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
   }
-  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); billsDetail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { try { decorate(); stockTabs(); stockDetail(); billsDetail(); payTiles(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
