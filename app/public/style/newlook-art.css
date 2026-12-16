@@ -825,3 +825,13 @@ html.nl .page>.btn,html.nl .page>.row>.btn{border-radius:999px!important}
 
 html.nl .page .grid.nl-bsplit.nl-bsplit-off{display:block!important}
 html.nl .page .grid.nl-bsplit.nl-bsplit-off>.nl-detail{display:none!important}
+
+/* ---- leftovers from the preview: metric strips fill the whole row, GST and drawer pages tidy ---- */
+@media(min-width:600px){html.nl .page .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
+html.nl .page .kpis.kg>.kpi:not(.k-hero){grid-column:auto!important}}
+html.nl .page[data-p=gst] .row:has(select){flex-wrap:wrap;align-items:center}
+html.nl .page[data-p=gst] .row:has(select) select{width:auto;min-width:140px;flex:0 1 180px}
+html.nl .page[data-p=drawer] .empty{padding:28px 16px}
+html.nl .page[data-p=drawer] .empty .ic{width:48px;height:48px}
+html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}
+@media(min-width:600px){html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:auto!important}}
