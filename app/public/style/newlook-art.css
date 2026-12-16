@@ -887,3 +887,15 @@ html.nl .page[data-p=buy] .grid,html.nl .page[data-p=people] .grid,html.nl .page
 html.nl .page[data-p=buy] .kpis,html.nl .page[data-p=people] .kpis,html.nl .page[data-p=receipts] .kpis,html.nl .page[data-p=expenses] .kpis{margin-bottom:12px}
 html.nl .page[data-p=expenses]>.row,html.nl .page[data-p=expenses]>.chips{margin-bottom:8px}
 html.nl .side .foot .row{flex-wrap:wrap}
+/* ---- balance: no big empty boxes, no long stretched buttons ---- */
+html.nl .page .empty{display:grid!important;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;text-align:left;column-gap:14px;row-gap:2px;padding:14px 16px!important;min-height:0!important}
+html.nl .page .empty>.ic{grid-row:1/span 3;width:44px!important;height:44px!important;border-radius:12px}
+html.nl .page .empty>*:not(.ic){grid-column:2;margin:0}
+html.nl .page .empty h3,html.nl .page .empty>b{font-size:15px;margin:0}
+html.nl .page .empty p,html.nl .page .empty>span,html.nl .page .empty .cap{font-size:13px;color:var(--label2);margin:0}
+html.nl .page .empty .btn,html.nl .page .empty button{margin-top:8px;width:auto;justify-self:start}
+html.nl .page .empty>div:has(.btn){display:flex;gap:8px;flex-wrap:wrap}
+html.nl .page .nl-quick{justify-self:start;align-self:flex-start;width:auto;display:inline-flex}
+html.nl .page:not([data-p=sell]) .card>.btn,html.nl .page:not([data-p=sell]) .card .grid>.btn,html.nl .page:not([data-p=sell]) .grid>.btn:not(.fill){justify-self:start;width:auto}
+html.nl .page .card>.btn.wide,html.nl .page .card .grid>.btn.wide{width:auto}
+html.nl .page .card{padding:14px 16px}
