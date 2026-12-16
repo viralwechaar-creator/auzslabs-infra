@@ -128,14 +128,14 @@
   }
   if (typeof origSheet === 'function') window.sheet = function (o) { const p = window.__nlPanel; if (p && p.el.isConnected && Date.now() - p.t < 5000) { window.__nlPanel = null; return intoPanel(p.el, o); } return origSheet(o); };
   function billsDetail() {
-    const pg = document.querySelector('.page[data-p=bills]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
-    const grid = pg.querySelector(':scope > .grid'); if (!grid || grid.classList.contains('nl-bsplit')) return;
-    grid.classList.add('nl-bsplit');
-    const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick a bill to see its details.'))); grid.append(panel);
-    document.addEventListener('click', (e) => { window.__nlPanel = null; const li = e.target.closest && e.target.closest('.nl-bsplit .li'); if (!li || li.closest('.nl-detail')) return;
-      grid.querySelectorAll('.li.nl-on').forEach((x) => x.classList.remove('nl-on')); li.classList.add('nl-on'); window.__nlPanel = { el: panel, t: Date.now() }; }, true);
-    setTimeout(() => { const first = grid.querySelector('.list .li'); if (first && !panel.querySelector('.dn')) first.click(); }, 900);
+    const pg = document.querySelector('.page[data-p=bills], .page[data-p=buy], .page[data-p=people]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
+    const grid = pg.querySelector('.grid'); if (!grid || grid.classList.contains('nl-bsplit') || !grid.querySelector('.list, .people-cards')) return;
+    grid.classList.add('nl-bsplit'); const what = pg.dataset.p === 'bills' ? t('bill') : pg.dataset.p === 'buy' ? t('purchase') : t('person');
+    const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick one to see its details.') + ' (' + what + ')')); grid.append(panel);
+    setTimeout(() => { const first = grid.querySelector('.list .li, .people-open'); if (first && !panel.querySelector('.dn')) first.click(); }, 900);
   }
+  if (!window.__nlSplitClick) { window.__nlSplitClick = 1; document.addEventListener('click', (e) => { window.__nlPanel = null; const li = e.target.closest && e.target.closest('.nl-bsplit .li, .nl-bsplit .people-open'); if (!li || li.closest('.nl-detail')) return; const grid = li.closest('.nl-bsplit'), panel = grid.querySelector(':scope > .nl-detail'); if (!panel) return;
+    grid.querySelectorAll('.nl-on').forEach((x) => x.classList.remove('nl-on')); (li.closest('.people-card') || li).classList.add('nl-on'); window.__nlPanel = { el: panel, t: Date.now() }; }, true); }
 
   // Payment sheet: big amount + coloured mode tiles (tap = pay the whole bill that way); "Split payment" shows the per-mode boxes
   const PTONE = { cash: ['#e3f3e8', '#16603a', 'cash'], upi: ['#e1ebfb', '#1d4fa8', 'phone'], card: ['#ece4f8', '#5b2fa0', 'wallet'] };

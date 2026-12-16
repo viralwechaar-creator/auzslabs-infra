@@ -695,10 +695,10 @@ html.nl[data-theme=dark] .payl{background:#232326}html.nl[data-theme=dark] .tot2
 
 /* Bills: list + detail side by side (wide screens) */
 @media(min-width:900px){
-html.nl .page[data-p=bills]>.grid.nl-bsplit{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;align-items:start}
-html.nl .page[data-p=bills]>.grid.nl-bsplit>*{grid-column:1;min-width:0}
-html.nl .page[data-p=bills]>.grid.nl-bsplit>.kpis{grid-column:1/-1;grid-row:1}
-html.nl .page[data-p=bills]>.grid.nl-bsplit>.nl-detail{grid-column:2;grid-row:2/span 12;position:sticky;top:12px;max-height:calc(100dvh - 96px);overflow:auto}
+html.nl .page[data-p] .grid.nl-bsplit{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;align-items:start}
+html.nl .page[data-p] .grid.nl-bsplit>*{grid-column:1;min-width:0}
+html.nl .page[data-p] .grid.nl-bsplit>.kpis{grid-column:1/-1;grid-row:1}
+html.nl .page[data-p] .grid.nl-bsplit>.nl-detail{grid-column:2;grid-row:2/span 12;position:sticky;top:12px;max-height:calc(100dvh - 96px);overflow:auto}
 html.nl .nl-detail .sheet-b{padding:12px 0 0;display:grid;gap:12px}
 html.nl .nl-detail .sheet-f{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid rgba(127,127,127,.18);margin-top:12px}
 html.nl .nl-bsplit .li.nl-on{background:var(--phov,rgba(127,127,127,.12))!important;box-shadow:inset 3px 0 0 var(--label,#111)}
@@ -811,3 +811,5 @@ html.nl .pp-h .nl-hsave{margin-left:auto;height:40px;padding:0 20px;border-radiu
 html.nl .pp:has(.nl-prev) .pp-b>.grid>.seg:first-child{max-width:340px}
 html.nl .pp .nl-et{position:sticky;top:122px;z-index:15;background:var(--bg,#f2f2f2)!important;padding:8px 0!important}
 }
+
+@media(min-width:900px){html.nl .nl-bsplit .people-cards{grid-template-columns:1fr!important}html.nl .nl-bsplit .people-card.nl-on{box-shadow:inset 3px 0 0 var(--label,#111),0 0 0 1px rgba(127,127,127,.2)}}
