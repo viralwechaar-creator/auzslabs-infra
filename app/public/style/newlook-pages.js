@@ -285,12 +285,11 @@
       h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
     nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
   }
-  // phones: the AUZsStyle logo icon sits at the top left of the header when the page has no back button or brand pill there
+  // desktop: the real AUZsStyle app mark (white T-shirt with two price-tag squares) at the top left of the menu / rail
+  const MARK = '<svg viewBox="0 0 512 512" aria-hidden="true"><path d="M178 132 L222 110 Q256 150 290 110 L334 132 L388 196 L342 232 L322 208 L322 392 L190 392 L190 208 L170 232 L124 196 Z" fill="#fff"/><rect x="298" y="328" width="70" height="70" fill="#c2183f"/><rect x="346" y="276" width="56" height="56" fill="#c2183f" opacity=".6"/></svg>';
   function brandTop() {
-    const l = document.getElementById('tb-l'); if (!l || matchMedia('(min-width:900px)').matches) return;
-    if (l.querySelector('.nl-logo')) return; if ([...l.children].some((c) => !c.classList.contains('brandpill'))) return;
-    const logo = S.ctx && S.ctx.settings && S.ctx.settings.logoUrl;
-    l.append(h('button', { class: 'nl-logo', type: 'button', 'aria-label': 'AUZsStyle', onclick: () => go('home') }, logo ? h('img', { src: logo, alt: '' }) : icon('shirt', 18)));
+    const ic = document.querySelector('.shell .side .brand > .ic'); if (!ic || ic.dataset.nlm) return;
+    ic.dataset.nlm = '1'; ic.classList.add('nl-mark'); ic.innerHTML = MARK;
   }
   new MutationObserver(() => { try { brandTop(); decorate(); stockTabs(); stockDetail(); billsDetail(); payTiles(); motion(); productRail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
