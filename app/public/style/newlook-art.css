@@ -941,3 +941,16 @@ html.nl .shell .main .scard .pr{font-size:10.5px!important}
 html.nl .sell-l .sgrid:not(.sv-small){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px 6px!important}
 @media(min-width:600px) and (max-width:899px){html.nl .sell-l .sgrid:not(.sv-small){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(min-width:900px){html.nl .sell-l .sgrid:not(.sv-small){grid-template-columns:repeat(auto-fill,minmax(180px,1fr))!important;gap:16px 8px!important}html.nl .shell .main .scard .nm{font-size:12px!important}html.nl .shell .main .scard .pr{font-size:11px!important}}
+/* Soft cards for main sections, no divider lines anywhere */
+html.nl .page:not([data-p=sell]) .card{background:var(--card)!important;border:0!important;border-radius:18px!important;padding:16px!important;box-shadow:none!important}
+html.nl .page:not([data-p=sell]) .card .card{background:transparent!important;padding:0!important;border-radius:0!important}
+html.nl .page:not([data-p=sell]) .list{background:var(--card)!important;border:0!important;border-radius:18px!important;padding:4px 10px!important}
+html.nl .page:not([data-p=sell]) .li{background:transparent!important;border:0!important;box-shadow:none!important}
+html.nl .page:not([data-p=sell]) .li::before,html.nl .page:not([data-p=sell]) .li::after,html.nl .page:not([data-p=sell]) .li+.li::before{display:none!important}
+html.nl .page:not([data-p=sell]) .nl-hero{border:0!important;border-bottom:0!important}
+html.nl .page:not([data-p=sell]) .kpis{background:var(--card)!important;border:0!important;border-radius:18px!important;padding:6px 4px!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi{border:0!important;border-left:0!important}
+html.nl .page:not([data-p=sell]) .kpis>.kpi:first-child{padding-left:16px!important}
+html.nl .page:not([data-p=sell]) hr,html.nl .page:not([data-p=sell]) .sep,html.nl .page:not([data-p=sell]) .sec-h{border:0!important}
+html.nl .page:not([data-p=sell]) table th,html.nl .page:not([data-p=sell]) table td{border:0!important}
+html.nl .page:not([data-p=sell]) .sec{border:0!important;margin-top:14px}
