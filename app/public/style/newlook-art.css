@@ -635,3 +635,8 @@ html.nl .fsbar2 .fsc{width:52px;height:52px;border-radius:50%;background:rgba(40
 @media(max-width:899px){html.nl:root .stwrap{display:contents!important}html.nl:root .stabs{position:sticky!important;top:76px;z-index:35;margin:0 -12px 12px!important;padding:6px 12px!important;border-radius:0!important;background:var(--bg,#f3f3f4)!important;border-bottom:1px solid rgba(127,127,127,.18)!important;box-shadow:none!important}html.nl:root .stabs .stab{background:transparent!important}html.nl:root .stabs .stab[aria-selected=true],html.nl:root .stabs .stab[aria-current=page],html.nl:root .stabs .stab.on{background:#111!important;color:#fff!important;box-shadow:none!important}html.nl:root .stwrap>.shero{margin-bottom:12px}}
 @media(max-width:899px) and (prefers-color-scheme:dark){html.nl:not([data-theme=light]) .stabs{background:#18181a!important}html.nl:not([data-theme=light]) .stabs .stab[aria-selected=true],html.nl:not([data-theme=light]) .stabs .stab.on{background:#f2f2f4!important;color:#111!important}}
 @media(max-width:899px){html.nl[data-theme=dark] .stabs{background:#18181a!important}html.nl[data-theme=dark] .stabs .stab[aria-selected=true],html.nl[data-theme=dark] .stabs .stab.on{background:#f2f2f4!important;color:#111!important}}
+/* dark mode: --card was left white inside .main */
+html.nl[data-theme=dark] .shell .main{--card:#232326}
+@media(prefers-color-scheme:dark){html.nl:not([data-theme=light]) .shell .main{--card:#232326}}
+html.nl[data-theme=dark] .nl-hero .hi,html.nl[data-theme=dark] .nl-hero .hb{background:#f2f2f4;color:#111}
+@media(prefers-color-scheme:dark){html.nl:not([data-theme=light]) .nl-hero .hi,html.nl:not([data-theme=light]) .nl-hero .hb{background:#f2f2f4;color:#111}}
