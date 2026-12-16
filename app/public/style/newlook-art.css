@@ -677,3 +677,18 @@ html.nl .nlmenu{top:calc(env(safe-area-inset-top,0px) + 10px);border-radius:26px
 html.nl .nlmenu.in{transform:none!important}
 }
 @media(prefers-reduced-motion:reduce){html.nl:root .sheet,html.nl:root .scrim{animation:none!important}html.nl .nlmenu{transition:none!important}}
+/* ===== payment sheet ===== */
+html.nl .sheet:has(.payl) .sheet-b>.grid{gap:10px}
+html.nl .payl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;padding:10px 12px;border-radius:18px;background:var(--card,#fff);box-shadow:0 0 0 1px rgba(127,127,127,.16);transition:box-shadow .16s,transform .16s}
+html.nl .payl:focus-within{box-shadow:0 0 0 2px var(--ix-ring,#2f6bff)}
+html.nl .payl>label{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;min-width:64px}
+html.nl .payl>label::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--pd,#8a8a8e)}
+html.nl .grid>.payl:nth-of-type(2){--pd:#34a853}html.nl .grid>.payl:nth-of-type(3){--pd:#2f6bff}html.nl .grid>.payl:nth-of-type(4){--pd:#8e44ad}html.nl .grid>.payl:nth-of-type(5){--pd:#f59e0b}
+html.nl .payl .input{height:44px;border-radius:12px;font-size:17px;font-weight:700;text-align:right}
+html.nl .tot2{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-radius:18px;background:rgba(220,38,38,.1);color:#b42318;font-size:15px;font-weight:700}
+html.nl .tot2 b{font-size:22px}
+html.nl .tot2:has(b:not(.neg)){background:rgba(34,160,90,.14);color:#157347}
+html.nl .upiq{border-radius:18px;background:var(--ix-soft,rgba(47,107,255,.12));padding:12px 14px}
+html.nl .sheet-f .btn.fill{height:54px;border-radius:999px;font-size:16px}
+@media(prefers-color-scheme:dark){html.nl:not([data-theme=light]) .payl{background:#232326}html.nl:not([data-theme=light]) .tot2{color:#ff8a80}html.nl:not([data-theme=light]) .tot2:has(b:not(.neg)){color:#6fdc9b}}
+html.nl[data-theme=dark] .payl{background:#232326}html.nl[data-theme=dark] .tot2{color:#ff8a80}html.nl[data-theme=dark] .tot2:has(b:not(.neg)){color:#6fdc9b}
