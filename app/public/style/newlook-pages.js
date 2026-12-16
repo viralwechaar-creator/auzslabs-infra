@@ -163,6 +163,20 @@
       for (let i = 0; i < 22; i++) { const c = h('i'); c.style.cssText = `left:${50 + (Math.random() - .5) * 20}%;background:${cols[i % cols.length]};--dx:${(Math.random() - .5) * 320}px;--dy:${-80 - Math.random() * 120}px;--r:${Math.random() * 540}deg;animation-delay:${Math.random() * .12}s`; box.append(c); }
       ok.append(box); setTimeout(() => box.remove(), 1600); }
   }
+
+  // hover a figure card: a bigger copy of it with its trend opens beside the cursor (like the preview)
+  (function hoverPop() {
+    if (!matchMedia('(hover:hover) and (min-width:900px)').matches) return; let pop = null, timer = 0;
+    const kill = () => { clearTimeout(timer); if (pop) { pop.remove(); pop = null; } };
+    document.addEventListener('mouseover', (e) => { const k = e.target.closest && e.target.closest('html.nl .kpi'); if (!k || (pop && pop.__k === k)) return; kill();
+      timer = setTimeout(() => { const sp = k.querySelector('.nl-spark'); if (!sp) return; const lab = (k.querySelector('.k') || {}).textContent || '', val = (k.querySelector('.n') || {}).textContent || '';
+        const big = sp.cloneNode(true); big.removeAttribute('width'); big.removeAttribute('height'); big.classList.add('nl-spark-big');
+        pop = h('div', { class: 'nl-pop', role: 'tooltip' }, h('div', { class: 'k' }, lab), h('div', { class: 'n num' }, val), big, h('div', { class: 'd' }, t('Trend over the last few days'))); pop.__k = k;
+        document.body.append(pop); const r = k.getBoundingClientRect(); const w = 300; pop.style.width = w + 'px';
+        pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 8) + 'px'; requestAnimationFrame(() => pop && pop.classList.add('on')); }, 250); });
+    document.addEventListener('mouseout', (e) => { const k = e.target.closest && e.target.closest('.kpi'); if (k && !(e.relatedTarget && k.contains(e.relatedTarget))) kill(); });
+    document.addEventListener('scroll', kill, true);
+  })();
   // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
   let stockTrend = null, stockTrendAt = 0;
   function pieceTrend() {
