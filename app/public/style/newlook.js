@@ -7,7 +7,7 @@
   const set = (v) => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} };
   const q = new URLSearchParams(location.search).get('newlook');
   if (q === '1' || q === '0') set(q === '1');
-  if (get()) { document.documentElement.classList.add('nl'); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/style/newlook-art.css?v=17'; document.head.appendChild(l); }
+  if (get()) { document.documentElement.classList.add('nl'); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/style/newlook-art.css?v=18'; document.head.appendChild(l); }
   window.nlOn = get;
   window.nlSet = (v) => { set(v); location.reload(); };
 })();
