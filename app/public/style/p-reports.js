@@ -103,7 +103,7 @@ function periodGstTab(host) {
             { label: t('Credit available'), r: true, render: (r) => inr(r.credit, 0) }, { label: t('Payable'), r: true, render: (r) => inr(Math.max(r.output - r.credit, 0), 0) }],
             [{ head: 'IGST', output: p.output.igst, credit: p.input.igst }, { head: 'CGST', output: p.output.cgst, credit: p.input.cgst }, { head: 'SGST', output: p.output.sgst, credit: p.input.sgst }])
           : h('div', { class: 'list' }, ['igst', 'cgst', 'sgst'].map((k) => liRow({ title: k.toUpperCase(), sub: t('Credit available') + ' ' + inr(p.input[k], 0), value: inr(p.output[k], 0), valueSub: t('Output') }))))),
-        p.byRate.length ? section(t('Sales by rate'), h('div', { class: 'list' }, p.byRate.map((r) => liRow({ title: r.rate + '% GST', sub: t('Taxable') + ' ' + inr(r.taxable, 0), value: inr(r.tax, 0), valueSub: t('Tax') })))) : null,
+        (p.byRate.length && window.nlOn && window.nlOn()) ? section(t('Tax on sales by rate'), h('div', { class: 'card' }, hbars(p.byRate.map((r) => ({ l: r.rate + '% GST', v: Number(r.tax) || 0, txt: inr(r.tax, 0) + ' · ' + t('Taxable') + ' ' + inr(r.taxable, 0) })), { money: true }))) : p.byRate.length ? section(t('Sales by rate'), h('div', { class: 'list' }, p.byRate.map((r) => liRow({ title: r.rate + '% GST', sub: t('Taxable') + ' ' + inr(r.taxable, 0), value: inr(r.tax, 0), valueSub: t('Tax') })))) : null,
         null)
         : sub === 'registers' ? styleGstRegisters(p, purchases, salesRegister, period.from.slice(0, 7))
         : sub === 'filing' ? h('div', { class: 'card grid' },
