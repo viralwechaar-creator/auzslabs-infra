@@ -837,3 +837,13 @@ html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}
 @media(min-width:600px){html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:auto!important}}
 html.nl .nl-count{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
 html.nl .nl-count .field{gap:4px}
+/* GST summary like the preview: this month's steps beside the tax-by-rate chart */
+html.nl .nl-gstrow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:899px){html.nl .nl-gstrow{grid-template-columns:1fr}}
+html.nl .nl-steps h3,html.nl .nl-gstrow>.card>h3{font-size:15px;font-weight:700;margin:0 0 6px}
+html.nl .nl-step{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--sep)}
+html.nl .nl-step:first-of-type{border-top:0}
+html.nl .nl-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill2);font-weight:700;font-size:13px}
+html.nl .nl-step b{font-size:15px}
+html.nl .nl-sub{color:var(--label2);font-size:13px;margin:2px 0 0;background:none;border:0;padding:0;box-shadow:none}
+@media(max-width:599px){html.nl .page .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1!important}}
