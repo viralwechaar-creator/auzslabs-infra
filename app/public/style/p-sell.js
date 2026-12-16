@@ -154,6 +154,22 @@ page('sell', {
         h('div', { class: 'stp' }, h('button', { type: 'button', 'aria-label': '-', onclick: () => { if (l.qty > 1) l.qty--; else BILL.lines.splice(i, 1); paintCart(); inSheet && inSheet(); } }, icon('minus', 16)), h('b', { class: 'num' }, l.qty),
           h('button', { type: 'button', 'aria-label': '+', onclick: () => { const vv = allVariants().find((x) => x.id === l.variantId); if (vv && addLine(vv.style, vv)) { paintCart(); inSheet && inSheet(); } } }, icon('plus', 16))),
         h('div', { class: 'amt num' }, l.mrp > l.price ? h('s', { class: 'muted small', style: { marginRight: '5px' } }, inr(l.mrp)) : null, inr(c.lines[i].net))));
+      if (!inSheet && window.nlOn && window.nlOn() && isDesk()) {
+        const pickC = () => customerPicker((cu) => { selectBillCustomer(cu); paintCart(); });
+        return h('div', { class: 'bill nl-bill' },
+          h('section', { class: 'bill-card' }, h('button', { class: 'cust nl-addcust', type: 'button', onclick: pickC }, icon('user', 18), h('span', { class: 'grow' }, BILL.customer ? BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '') : t('Add customer')), BILL.customer ? h('span', { class: 'cust-x', role: 'button', 'aria-label': t('Clear'), onclick: (e) => { e.stopPropagation(); BILL.customer = null; BILL.exchange = 0; BILL.plist = null; applyPriceList(); paintCart(); } }, icon('x', 14)) : icon('chevR', 16))),
+          h('section', { class: 'bill-card bill-items', 'aria-label': t('Cart') },
+            h('div', { class: 'bill-h' }, h('b', null, t('Cart')), h('span', { class: 'muted small' }, unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), BILL.lines.length ? h('button', { class: 'btn plain sm', type: 'button', onclick: async () => { if (await confirmBox(t('Clear'), t('Remove everything from this bill?'), t('Clear'), true)) { newBill(); paintCart(); } } }, t('Clear')) : null),
+            BILL.exchange > 0 ? h('div', { class: 'exbar' }, icon('swap', 16), t('Exchange credit') + ' ' + inr(BILL.exchange)) : null,
+            BILL.lines.length ? h('div', { class: 'blines' }, lines) : h('div', { class: 'bempty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a product or scan a tag'))),
+            BILL.lines.length ? h('div', { class: 'row nl-more', style: { gap: '6px', flexWrap: 'wrap' } },
+              h('button', { class: 'btn sm', type: 'button', onclick: () => discountSheet(() => paintCart()) }, icon('tag', 14), t('Discount')),
+              h('button', { class: 'btn sm', type: 'button', onclick: () => holdBill(() => paintCart()) }, icon('clock', 14), t('Hold')),
+              h('button', { class: 'btn sm', type: 'button', onclick: () => saveAsQuote(() => paintCart()) }, t('Save as quote')),
+              h('button', { class: 'btn sm', type: 'button', onclick: () => previewInvoice(c) }, icon('eye', 14), t('Preview'))) : null,
+            h('div', { class: 'tot' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(c.total)))),
+          h('button', { class: 'btn fill wide nl-checkout', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; paySheet(billCalc(), () => { paintCart(); }); } }, t('Checkout') + ' ' + inr(c.total)));
+      }
       return h('div', { class: 'bill' },
         h('section', { class: 'bill-card bill-customer', 'aria-label': t('Customer') },
         !BILL.customer ? h('button', { class: 'cust bill-walkin', type: 'button', onclick: () => customerPicker((cu) => {

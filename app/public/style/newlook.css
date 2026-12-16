@@ -288,3 +288,16 @@ html.nl .ov-stat{display:flex;justify-content:space-between;align-items:center;b
 html.nl .ov-card{padding:16px 18px;border-radius:20px}
 html.nl .ovg{width:100%}
 @media (min-width:900px){html.nl .page[data-p=home]>.grid{display:grid;columns:auto;column-gap:0;gap:12px}html.nl .page[data-p=home]>.grid>*{margin-bottom:0}}
+/* Sell: cart like the preview (Add customer row, Cart, Checkout) and product cards in the same square shape */
+html.nl .nl-addcust{width:100%;background:var(--fill,#e6e6ea)!important;color:#1d6fd6;font-weight:650;border-radius:12px;min-height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border:0}
+html.nl .nl-addcust .grow{text-align:left}
+html.nl .nl-checkout{height:46px;font-size:15px;font-weight:700;border-radius:14px}
+html.nl .nl-more{padding:8px 0 2px}
+html.nl .scard .pic{aspect-ratio:1/1;background:var(--fill,#efefef);border-radius:18px;box-shadow:0 0 0 .5px var(--sep,rgba(0,0,0,.1))}
+html.nl .scard .nopic{color:var(--label3)}
+html.nl .scard .plus{display:none}
+html.nl .scard .nm{font-size:14px;font-weight:650;padding:8px 2px 0;min-height:0;-webkit-line-clamp:1}
+html.nl .scard .pr{padding:2px 2px 0;font-size:13px}
+html.nl .scard .mt{display:block}
+html.nl .scard .pic{background-image:none}
+html.nl .scard .meta{display:grid;gap:0}html.nl .scard .meta .mt{min-height:0}html.nl .scard .nm{min-height:0!important;height:auto}
