@@ -30,3 +30,24 @@ function recurringForm(x, done) {
   sheet({ title: t('Repeating expense'), body: h('div', { class: 'grid' }, field(t('Expense kind'), f.c), field(t('Amount'), f.a), field(t('Day of month (1 to 28)'), f.d), field(t('Paid by'), f.m), act ? field(t('Status'), act) : null),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_recurring_save', { p: { id: x && x.id, category: f.c.value, amount: +f.a.value, day_of_month: +f.d.value || 1, mode: f.m.value, active: act ? act.value === 'true' : undefined } }); toast(t('Saved')); close(); done(); } }] });
 }
+
+async function exreqView(host, v) {
+  let list; try { list = await api('sty_exreq_list'); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message || '')); }
+  const mg = can('sty_manage'), tone = { pending: 'orange', approved: 'green', rejected: 'red' };
+  clear(host).append(
+    h('button', { class: 'btn', type: 'button', style: { justifySelf: 'start' }, onclick: () => exreqForm(() => v.refresh()) }, icon('plus', 16), t('Ask for an expense')),
+    list.length ? h('div', { class: 'list' }, list.map((x) => liRow({ icon: 'wallet', tone: tone[x.status] || 'gray', title: x.category, sub: [x.by, x.status === 'pending' ? t('waiting') : x.status === 'approved' ? t('approved') : t('rejected') + (x.reason ? ': ' + x.reason : '')].filter(Boolean).join(' · '), value: inr(x.amount, 0),
+      onclick: mg && x.status === 'pending' && !x.mine ? () => exreqDecide(x, () => v.refresh()) : null })))
+      : empty('wallet', t('No requests'), t('Staff can ask here. A manager approves before it counts as an expense.')));
+}
+function exreqForm(done) {
+  const f = { c: input({ placeholder: t('Cleaning, Repair') }), a: input({ type: 'number', mode: 'decimal' }), n: input({ placeholder: t('Why') }) };
+  sheet({ title: t('Ask for an expense'), body: h('div', { class: 'grid' }, field(t('Expense kind'), f.c), field(t('Amount'), f.a), field(t('Note'), f.n)),
+    actions: [{ label: t('Send'), primary: true, onclick: async (close) => { await api('sty_exreq_save', { p: { category: f.c.value, amount: +f.a.value, note: f.n.value } }); toast(t('Sent')); close(); done(); } }] });
+}
+function exreqDecide(x, done) {
+  const r = input({ placeholder: t('Reason (if rejecting)') });
+  sheet({ title: x.category + ' · ' + inr(x.amount, 0), body: h('div', { class: 'grid' }, h('div', { class: 'hint' }, (x.by || '') + (x.note ? ' · ' + x.note : '')), field(t('Reason'), r)),
+    actions: [{ label: t('Approve'), primary: true, onclick: async (close) => { await api('sty_exreq_decide', { p_id: x.id, p_ok: true }); toast(t('Approved')); close(); done(); } },
+      { label: t('Reject'), onclick: async (close) => { await api('sty_exreq_decide', { p_id: x.id, p_ok: false, p_reason: r.value }); toast(t('Rejected')); close(); done(); } }] });
+}
