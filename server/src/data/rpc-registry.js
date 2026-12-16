@@ -610,6 +610,7 @@ export const RPC = {
   sty_exreq_save: { params: ['p'], jsonb: ['p'], auth: true },
   sty_exreq_list: { params: [], auth: true },
   sty_exreq_decide: { params: ['p_id','p_ok','p_reason'], defaults: { p_reason: null }, auth: true },
+  sty_dep_post: { params: ['p_month'], defaults: { p_month: null }, auth: true },
   sty_budget_set: { params: ['p'], jsonb: ['p'], auth: true },
   sty_budget_status: { params: ["p_month"], defaults: { p_month: null }, auth: true },
   sty_claim_apply: { params: ['p'], jsonb: ['p'], auth: true },
