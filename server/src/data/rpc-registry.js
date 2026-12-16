@@ -625,6 +625,7 @@ export const RPC = {
   sty_batch_list: { params: ['p'], jsonb: ['p'], defaults: { p: {} }, auth: true },
   sty_batch_delete: { params: ['p_id'], auth: true },
   sty_alerts_run: { params: [], auth: true },
+  sty_salary_history: { params: ['p_user'], auth: true },
   sty_budget_set: { params: ['p'], jsonb: ['p'], auth: true },
   sty_budget_status: { params: ["p_month"], defaults: { p_month: null }, auth: true },
   sty_claim_apply: { params: ['p'], jsonb: ['p'], auth: true },
