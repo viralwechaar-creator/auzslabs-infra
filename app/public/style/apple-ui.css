@@ -99,8 +99,20 @@ h1,h2,h3,h4{color:var(--label);letter-spacing:-.015em}
 .topbar .r{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;overflow:visible}
 .brandpill{display:none!important}
 
-/* ---------- buttons: one shape, one height, one meaning ---------- */
-.btn,.hb,.db,button.btn{
+/* ---------- buttons: one shape, one height, one meaning ----------
+   `.hb` was in this list by mistake: it collides with a completely different, unrelated
+   class of the same name -- the horizontal-bar-chart container built by hbars() in
+   p-reports.js/p-intel.js/p-store.js ("Sales by category" on Analytics, score bars on
+   Buying intelligence, stock-by-option bars on Stock). The button rule's !important
+   display:inline-flex overrode that chart's own, un-!important .chart,.hb{display:grid;
+   gap:10px} rule further down this file, turning a vertical stack of category rows into
+   one overlapping horizontal line -- confirmed with a real build (Shirts/Jeans text
+   overlapping) and reproduced in a minimal Playwright repro before this fix. No real
+   button anywhere in the app uses class "hb" (grepped every app/public/style/*.js file);
+   the only place `.hb` meant "button" was a dead `.nl-hero .hb` rule in newlook.css/
+   newlook-art.css that nothing ever creates. Removed from this selector list; `.nl-hero
+   .hb` is left as-is since it's unreachable either way and not part of this fix's scope. */
+.btn,.db,button.btn{
   appearance:none;border:0;cursor:pointer;text-decoration:none;
   display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
   min-height:40px;padding:0 17px;border-radius:var(--r-pill)!important;
