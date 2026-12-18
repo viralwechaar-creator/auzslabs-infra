@@ -28,7 +28,7 @@
       S.user.role === 'owner' ? row('download', 'Backup, export or clear data', { fn: () => auzMyData(sb) }) : null,
       row('logout', t('Sign out'), { fn: signOut })]);
     const prefs = h('div', { class: 'nlgw' }, h('div', { class: 'nlgt' }, t('Appearance')), h('div', { class: 'nlg nlap' },
-      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v), { full: true }),
+      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v, el) => auzTheme(v, el), { full: true }),
       seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); close(); buildShell(); route_(); }, { full: true })));
     const m = h('div', { class: 'nlmenu', role: 'dialog', 'aria-label': 'Menu' },
       h('h1', { class: 'nlbig' }, 'Menu'),

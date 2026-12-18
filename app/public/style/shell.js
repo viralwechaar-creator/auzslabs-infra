@@ -315,7 +315,7 @@ function buildShell() {
     storefrontOn() ? h('button', { class: 'nav-i', type: 'button', title: t('Storefront dashboard'), 'aria-label': t('Storefront dashboard'), onclick: () => { location.href = window.auzAppUrl('/storefront.html'); } }, icon('storefront', 20), h('span', { class: 'lbl-t' }, t('Storefront dashboard'))) : null,
     h('div', { class: 'foot' }, h('span', null, pillNode()), h('span', null, S.user.email),
       seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); buildShell(); route_(); }, { full: true }),
-      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v), { full: true }),
+      seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v, el) => auzTheme(v, el), { full: true }),
       h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', title: t('Help'), 'aria-label': t('Help'), onclick: () => auzHelp.open(sb) }, icon('info', 16), t('Help')), h('button', { class: 'btn sm', type: 'button', title: t('Sign out'), 'aria-label': t('Sign out'), onclick: signOut }, icon('logout', 16), ' ', t('Sign out')))));
   const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l', id: 'tb-l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r', id: 'tb-r' }));
   const tabs = tabsFor();
@@ -342,7 +342,7 @@ function moreSheet() {
     h('div', { class: 'list' },
       brs.length > 1 ? liRow({ icon: 'building', tone: 'gray', noChev: true, title: t('Branches'), sub: branchName(), onclick: (e) => { s.close(); setTimeout(() => pickBranch($('.topbar .tt')), 50); } }) : null,
       liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); s.close(); buildShell(); route_(); }) }),
-      liRow({ icon: 'moon', tone: 'gray', title: t('Appearance'), badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v)) })),
+      liRow({ icon: 'moon', tone: 'gray', title: t('Appearance'), badge: seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v, el) => auzTheme(v, el)) })),
     h('div', { class: 'list' }, liRow({ icon: 'user', tone: 'gray', title: S.user.email, sub: S.user.role }),
       liRow({ icon: 'user', tone: 'gray', title: 'Plan & account', noChev: true, onclick: () => { s.close(); auzPlan.open(sb); } }),
       liRow({ icon: 'book', tone: 'gray', title: t('User manual'), noChev: true, sub: t('Works offline, no internet needed'), onclick: () => { s.close(); manualSheet(); } }),
