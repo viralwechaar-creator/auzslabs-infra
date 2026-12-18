@@ -52,6 +52,8 @@
     hoverInfo();
     markMore();
     declutterCart();
+    headerOverflow();
+    titleChevron();
     pinAdmin();
     reveal();
     /* primary stays in fixed header */
@@ -289,4 +291,49 @@
   window.addEventListener('resize', queue);
   containerLayout();
   queue();
+  /* v38: header crowding — primary + at most two secondary stay visible,
+     the rest move (same buttons/handlers) behind one ••• overflow. */
+  function headerOverflow() {
+    var r = document.querySelector('.topbar .r');
+    if (!r || r.dataset.overflowDone) return;
+    var btns = Array.prototype.slice.call(r.querySelectorAll(':scope > button'));
+    if (btns.length <= 3) return;
+    r.dataset.overflowDone = '1';
+    var primary = btns.filter(function (b) { return b.classList.contains('primary-action'); });
+    var rest = btns.filter(function (b) { return !b.classList.contains('primary-action'); });
+    var extra = rest.slice(2);
+    if (!extra.length) return;
+    var pop = document.createElement('div');
+    pop.className = 'apple-overflow-pop'; pop.hidden = true;
+    extra.forEach(function (b) { pop.appendChild(b); });
+    var more = document.createElement('button');
+    more.type = 'button'; more.className = 'btn plain icon';
+    more.textContent = '\u2022\u2022\u2022'; more.setAttribute('aria-label', 'More actions');
+    more.setAttribute('aria-expanded', 'false');
+    more.addEventListener('click', function (e) {
+      e.stopPropagation(); pop.hidden = !pop.hidden;
+      more.setAttribute('aria-expanded', String(!pop.hidden));
+    });
+    document.addEventListener('click', function () { pop.hidden = true; });
+    r.appendChild(more); r.appendChild(pop);
+    if (primary[0]) r.appendChild(primary[0]);
+  }
+
+  /* v38: mobile title chevron switches sub-tabs (same seg buttons). */
+  function titleChevron() {
+    if (window.matchMedia('(min-width:900px)').matches) return;
+    var tt = document.querySelector('.topbar .tt');
+    var seg = document.querySelector('.page > .seg, .page > .nl-stabs, .page > .nl-set');
+    if (!tt || !seg || tt.dataset.chevDone) return;
+    if (seg.querySelectorAll(':scope > button').length < 2) return;
+    tt.dataset.chevDone = '1';
+    var chev = document.createElement('button');
+    chev.type = 'button'; chev.className = 'apple-title-chev';
+    chev.textContent = '\u2304'; chev.setAttribute('aria-label', 'Switch section');
+    chev.addEventListener('click', function () {
+      seg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      seg.classList.toggle('apple-seg-open');
+    });
+    tt.after(chev);
+  }
 })();
