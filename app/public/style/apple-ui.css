@@ -450,22 +450,15 @@ table.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:1
 .topbar{min-height:54px;padding:6px 24px!important}
 .topbar .tt{font-size:18px!important}
 
-/* desktop: slim icon rail, no nav names */
-@media(min-width:900px){
-  .shell,.shell.min,.shell:not(.full){grid-template-columns:68px minmax(0,1fr)!important}
-  .side{padding:14px 10px!important;align-items:center;overflow-x:hidden}
-  .side .brand{justify-content:center;padding:2px 0 12px!important}
-  .side .brand .lbl-t,.side .lbl-t,.side .nl-ss{display:none!important}
-  .side-tg{display:none!important}
-  .side .nav-group-lbl{font-size:0!important;height:1px;padding:0!important;margin:10px 8px!important;background:var(--sep);align-self:stretch}
-  .side .nav-i{justify-content:center;width:44px;min-height:42px!important;padding:0!important;border-radius:12px!important}
-  .side .nav-i svg{width:21px!important;height:21px!important}
-  .side .foot{align-items:center;gap:6px;width:100%}
-  .side .foot>span,.side .foot .seg{display:none!important}
-  .side .foot .row{flex-direction:column;gap:6px!important;margin:0!important}
-  .side .foot .btn{width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;border-radius:50%!important;font-size:0!important}
-  .side .foot .btn svg{width:18px;height:18px}
-}
+/* Earlier draft of the desktop sidebar ("slim icon rail, no nav names", collapsed by default) used to live
+   here, gated on `.shell:not(.full)` -- but nothing in shell.js/apple-ui.js ever adds a `.full` class (the
+   sidebar toggle only ever sets/clears `.min`, see side-tg's onclick), so `:not(.full)` always matched and,
+   because a :not() pseudo-class carries its argument's specificity, permanently out-specified the real
+   "v5 Shopify desktop frame" sidebar rule below (plain `.shell` at min-width:900px) regardless of source
+   order -- every desktop sidebar rendered as this dead draft's 68px icon-only rail, with its .foot content
+   (admin/language/theme/help) spilling out past the collapsed rail's shorter area, unstyled. Removed outright:
+   superseded by the later, intended design (the full 234px labeled sidebar, collapsing only via `.shell.min`,
+   which shell.js's own toggle actually drives). */
 /* phone: icon-only tab bar, compact cards */
 @media(max-width:899px){
   .page{padding:14px 14px 30px!important;gap:12px!important}
