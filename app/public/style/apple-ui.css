@@ -1283,7 +1283,7 @@ html.apple-ui.nl .apple-title-chev{background:transparent;border:0;color:inherit
   html.apple-ui.nl .tabbar>button[data-tab=more]{order:-1;flex:0 0 54px}
   html.apple-ui.nl .main{border-radius:24px 24px 0 0;margin-top:0}
 }
-:root[data-theme=dark] html.apple-ui.nl body{background:#000!important}
+html[data-theme=dark].apple-ui.nl body{background:#000!important}
 
 /* ---------- v39: full designed UI parity (preview v39) ----------
    Sidebar fixed in v38; this restores the rest of the designed system
@@ -1346,11 +1346,126 @@ html.apple-ui.nl .nl-stabs>button[aria-selected=true],html.apple-ui.nl .apple-su
   html.apple-ui.nl .sheet{margin:12px 12px calc(84px + env(safe-area-inset-bottom))!important}
   html.apple-ui.nl .btn{min-height:36px}
 }
-:root[data-theme=dark] html.apple-ui.nl .card,:root[data-theme=dark] html.apple-ui.nl .list,:root[data-theme=dark] html.apple-ui.nl .kpi,:root[data-theme=dark] html.apple-ui.nl table,:root[data-theme=dark] html.apple-ui.nl .sheet{background:#1c1c1e!important;color:#f5f5f7!important}
-:root[data-theme=dark] html.apple-ui.nl table th{background:#2c2c2e!important}
-:root[data-theme=dark] html.apple-ui.nl .chip,:root[data-theme=dark] html.apple-ui.nl .seg>button{color:#f5f5f7!important}
-:root[data-theme=dark] html.apple-ui.nl .seg>button[aria-selected=true]{background:#3a3a3c!important}
+html[data-theme=dark].apple-ui.nl .card,html[data-theme=dark].apple-ui.nl .list,html[data-theme=dark].apple-ui.nl .kpi,html[data-theme=dark].apple-ui.nl table,html[data-theme=dark].apple-ui.nl .sheet{background:#1c1c1e!important;color:#f5f5f7!important}
+html[data-theme=dark].apple-ui.nl table th{background:#2c2c2e!important}
+html[data-theme=dark].apple-ui.nl .chip,html[data-theme=dark].apple-ui.nl .seg>button{color:#f5f5f7!important}
+html[data-theme=dark].apple-ui.nl .seg>button[aria-selected=true]{background:#3a3a3c!important}
 @media(prefers-reduced-motion:reduce){html.apple-ui.nl .btn,html.apple-ui.nl .seg>button{transition:none}}
 
 /* v42: hidden placeholder left in page when sub-tabs move to sidebar */
 [data-apple-placeholder]{display:none!important}
+
+/* ---------- v43: ROOT-CAUSE consolidation, whole design at once ----------
+   Inventory (style.html load order): ds/auz.css, style.css,
+   style.mobile/desktop.css (media), style.fine.css, newlook.css,
+   ds/ux.css, ds/rules.css, apple-ui.css -- THEN newlook.js appends
+   newlook-art.css (987 lines, 318 !important) to <head> at runtime,
+   AFTER apple-ui.css. That appended art skin, not any single rule,
+   is why every patch left gaps: equal-specificity art rules won by
+   order. Fix: apple-ui.js now keeps this stylesheet LAST in <head>
+   permanently, and this layer settles every component with
+   html.apple-ui.nl specificity. One system: white ground, black
+   sidebar/drawer/header(mobile), blue primary, green checkout,
+   B/W icons, 13px compact, colour only in graphs/status. */
+html.apple-ui.nl{--ap-bg:#fff;--ap-ink:#1d1d1f;--ap-mut:#6e6e73;--ap-line:rgba(60,60,67,.14);--ap-soft:#f5f5f7;--ap-blue:#0071e3;--ap-green:#248a3d;--ap-red:#d70015;--ap-r:14px}
+html.apple-ui.nl body{margin:0;background:var(--ap-bg)!important;color:var(--ap-ink)!important}
+html.apple-ui.nl .shell{display:grid!important;min-height:100dvh;background:#000!important}
+html.apple-ui.nl .main{background:var(--ap-bg)!important;min-width:0;display:flex;flex-direction:column}
+html.apple-ui.nl #main{flex:1;min-width:0}
+html.apple-ui.nl .page{box-sizing:border-box}
+html.apple-ui.nl .ssnav{display:none!important}
+html.apple-ui.nl .nl-hero{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 0 12px!important;margin:0!important}
+html.apple-ui.nl .nl-hero .hs,html.apple-ui.nl .nl-hero p{display:none!important}
+html.apple-ui.nl .nl-hero .ht{font-size:20px!important;font-weight:700;letter-spacing:-.02em;color:var(--ap-ink)!important}
+html.apple-ui.nl .nl-hero .hi{display:none!important}
+html.apple-ui.nl .sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 10px;font-size:15px;font-weight:650}
+html.apple-ui.nl .sec-h .btn{min-height:28px!important}
+/* KPI strip: 4 across desktop, 2x2 phone, hairline, graph colour */
+html.apple-ui.nl .kpis{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+html.apple-ui.nl .kpi{position:relative;overflow:hidden}
+html.apple-ui.nl .kpi .delta,html.apple-ui.nl .delta{font-size:11px;font-weight:650;border-radius:999px;padding:2px 7px;background:rgba(36,138,61,.12);color:var(--ap-green)}
+html.apple-ui.nl .delta.down{background:rgba(215,0,21,.1);color:var(--ap-red)}
+html.apple-ui.nl .spark,html.apple-ui.nl .bars{color:var(--ap-blue)}
+/* Product / listing cards */
+html.apple-ui.nl .sgrid,html.apple-ui.nl .grid,html.apple-ui.nl .igrid{display:grid;gap:12px}
+html.apple-ui.nl .scard,html.apple-ui.nl .ptile,html.apple-ui.nl .icard{background:#fff!important;border:.5px solid var(--ap-line)!important;border-radius:16px!important;box-shadow:none!important;overflow:hidden}
+html.apple-ui.nl .scard .nm,html.apple-ui.nl .ptile .nm{font-size:13px!important;font-weight:600;color:var(--ap-ink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.apple-ui.nl .scard .pr,html.apple-ui.nl .ptile .pr{font-size:13px!important;font-weight:700;font-variant-numeric:tabular-nums}
+html.apple-ui.nl .scard img,html.apple-ui.nl .ptile img{object-fit:cover;width:100%}
+/* List rows */
+html.apple-ui.nl .list{background:#fff!important;border:.5px solid var(--ap-line)!important}
+html.apple-ui.nl .li{display:flex;align-items:center;gap:10px;padding:10px 14px!important;min-height:48px;border-bottom:.5px solid rgba(60,60,67,.09);background:transparent!important}
+html.apple-ui.nl .li:last-child{border-bottom:0}
+html.apple-ui.nl .badge,html.apple-ui.nl .pill,html.apple-ui.nl .tag{font-size:11px!important;font-weight:650;border-radius:999px!important;padding:2px 8px;background:var(--ap-soft)!important;color:var(--ap-mut)!important;white-space:nowrap}
+/* Search + fields */
+html.apple-ui.nl .search{display:flex;align-items:center;gap:8px;background:var(--ap-soft)!important;border:.5px solid var(--ap-line)!important;border-radius:999px!important;padding:0 14px;min-height:38px}
+html.apple-ui.nl .search input{border:0!important;background:transparent!important;outline:0;flex:1;min-width:0;font-size:13px}
+html.apple-ui.nl .field{display:grid;gap:5px;margin-bottom:12px}
+html.apple-ui.nl textarea.input{min-height:80px;padding:10px 12px!important;font-family:inherit!important}
+/* Buttons: one primary blue, green money, neutral rest, red text danger */
+html.apple-ui.nl .btn{background:var(--ap-soft)!important;color:var(--ap-ink)!important;border:.5px solid var(--ap-line)!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+html.apple-ui.nl .btn.plain,html.apple-ui.nl .btn.ghost{background:transparent!important;border-color:transparent!important}
+html.apple-ui.nl .btn.icon{width:34px;height:34px;padding:0!important;border-radius:50%!important;flex:none}
+html.apple-ui.nl .btn.lg{min-height:44px!important;padding:0 20px!important;font-size:14px!important}
+html.apple-ui.nl .btn:disabled{opacity:.45;pointer-events:none}
+html.apple-ui.nl :focus-visible{outline:2px solid rgba(0,113,227,.55);outline-offset:2px}
+/* Menus / popovers / alerts / modals */
+html.apple-ui.nl .menu,html.apple-ui.nl .md,html.apple-ui.nl .modal,html.apple-ui.nl .alert{background:#fff!important;border:.5px solid var(--ap-line)!important;border-radius:18px!important;box-shadow:0 24px 64px -20px rgba(0,0,0,.35)!important;padding:8px}
+html.apple-ui.nl .menu button,html.apple-ui.nl .menu a{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:0 12px;border:0;background:transparent;border-radius:10px;font-size:13px;color:var(--ap-ink);text-align:left;cursor:pointer}
+html.apple-ui.nl .menu button:hover{background:var(--ap-soft)}
+html.apple-ui.nl .scrim,html.apple-ui.nl .ov{background:rgba(0,0,0,.4)!important;backdrop-filter:blur(4px)}
+/* Switches */
+html.apple-ui.nl .switch,html.apple-ui.nl input[type=checkbox].sw{appearance:none;width:51px!important;height:31px!important;border-radius:999px!important;background:#e9e9ea!important;position:relative;transition:background .25s;flex:none;border:0;cursor:pointer}
+html.apple-ui.nl .switch::after,html.apple-ui.nl input[type=checkbox].sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s}
+html.apple-ui.nl .switch.on,html.apple-ui.nl input[type=checkbox].sw:checked{background:#34c759!important}
+html.apple-ui.nl .switch.on::after,html.apple-ui.nl input[type=checkbox].sw:checked::after{transform:translateX(20px)}
+/* Cart / bill */
+html.apple-ui.nl .bill-card{background:#fff!important;border:.5px solid var(--ap-line)!important;border-radius:16px!important;box-shadow:none!important}
+html.apple-ui.nl .bl{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid rgba(60,60,67,.09)}
+html.apple-ui.nl .bl .amt{font-weight:700;font-variant-numeric:tabular-nums;margin-left:auto}
+html.apple-ui.nl .stp{display:inline-flex;align-items:center;gap:2px;background:var(--ap-soft);border-radius:999px;padding:2px}
+html.apple-ui.nl .stp button{width:28px;height:28px;border:0;border-radius:50%;background:#fff;font-weight:700;cursor:pointer}
+html.apple-ui.nl .cart-bar{position:sticky;bottom:12px;background:#111!important;color:#fff!important;border-radius:999px!important;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45)}
+/* Drawer (mobile More): black 84%, large rows */
+html.apple-ui.nl .sheet.apple-more{background:#000!important;color:#f5f5f7!important;width:min(84vw,340px)!important;left:0!important;right:auto!important;margin:0!important;border-radius:0 28px 28px 0!important;height:100dvh;max-height:100dvh}
+html.apple-ui.nl .sheet.apple-more .li,html.apple-ui.nl .sheet.apple-more .nav-i{color:#f5f5f7!important;background:transparent!important;border-bottom:.5px solid #2c2c2e;min-height:52px;font-size:15px}
+html.apple-ui.nl .sheet.apple-more .nav-group-lbl{color:#8e8e93!important;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:16px 14px 5px}
+/* Desktop frame */
+@media(min-width:900px){
+  html.apple-ui.nl .shell{grid-template-columns:232px minmax(0,1fr)!important}
+  html.apple-ui.nl .shell.min{grid-template-columns:64px minmax(0,1fr)!important}
+  html.apple-ui.nl .main{margin:8px 8px 8px 0;border-radius:16px;overflow:hidden}
+  html.apple-ui.nl .tabbar{display:none!important}
+  html.apple-ui.nl .sgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+}
+/* Mobile: black header, white sheet curve, liquid nav More-left/search-right */
+@media(max-width:899px){
+  html.apple-ui.nl .shell{grid-template-columns:minmax(0,1fr)!important;background:#000!important}
+  html.apple-ui.nl .side{display:none!important}
+  html.apple-ui.nl .topbar{background:#000!important;color:#fff!important;min-height:54px}
+  html.apple-ui.nl .main{background:#fff!important;border-radius:24px 24px 0 0;margin-top:-2px}
+  html.apple-ui.nl .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html.apple-ui.nl .sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.apple-ui.nl .btn{min-height:40px}
+  html.apple-ui.nl .tabbar{position:fixed!important;left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;height:62px!important;display:flex!important;align-items:center;gap:4px;padding:4px!important;border-radius:999px!important;z-index:70;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.08))!important;border:.5px solid rgba(255,255,255,.65)!important;box-shadow:0 18px 40px -16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.8)!important;-webkit-backdrop-filter:blur(3px) saturate(1.9);backdrop-filter:blur(3px) saturate(1.9)}
+  html.apple-ui.nl .tabbar>button{flex:1;min-height:54px;border:0;background:transparent;border-radius:999px!important;color:#111}
+  html.apple-ui.nl .tabbar>button span:not(.ic){display:none!important}
+  html.apple-ui.nl .tabbar>button svg{width:28px;height:28px}
+  html.apple-ui.nl .tabbar>button[aria-current=page]{background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.2))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 18px -8px rgba(0,0,0,.35)!important}
+  html.apple-ui.nl .tabbar>button[data-tab=more]{order:-1;flex:0 0 54px}
+  html.apple-ui.nl .sheet{margin:12px 12px calc(84px + env(safe-area-inset-bottom))!important}
+  html.apple-ui.nl .sheet.apple-more{margin:0!important}
+}
+/* Container-width (panel) overrides viewport assumptions */
+html.apple-ui.nl.cw-phone .side{display:none!important}
+html.apple-ui.nl.cw-phone .tabbar{display:flex!important}
+html.apple-ui.nl.cw-panel .kpis,html.apple-ui.nl.cw-phone .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html.apple-ui.nl.cw-panel .cartpane{width:320px;flex-basis:320px}
+/* Dark */
+html[data-theme=dark].apple-ui.nl{--ap-bg:#000;--ap-ink:#f5f5f7;--ap-mut:#98989f;--ap-line:rgba(84,84,88,.4);--ap-soft:#1c1c1e}
+html[data-theme=dark].apple-ui.nl .main,html[data-theme=dark].apple-ui.nl .page{background:#000!important;color:#f5f5f7!important}
+html[data-theme=dark].apple-ui.nl .scard,html[data-theme=dark].apple-ui.nl .ptile,html[data-theme=dark].apple-ui.nl .bill-card,html[data-theme=dark].apple-ui.nl .menu,html[data-theme=dark].apple-ui.nl .md{background:#1c1c1e!important;color:#f5f5f7!important}
+html[data-theme=dark].apple-ui.nl .btn{background:#2c2c2e!important;color:#f5f5f7!important}
+html[data-theme=dark].apple-ui.nl .btn.fill,html[data-theme=dark].apple-ui.nl .btn.primary{background:var(--ap-blue)!important;color:#fff!important}
+html[data-theme=dark].apple-ui.nl .tabbar>button{color:#f5f5f7}
+@media(prefers-reduced-motion:reduce){html.apple-ui.nl *{transition:none!important;animation:none!important}}

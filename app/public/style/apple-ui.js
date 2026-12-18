@@ -13,6 +13,20 @@
   document.documentElement.classList.add('apple-ui');
   try { localStorage.setItem('sty.newlook', '1'); } catch (e) {}
 
+  /* v43 ROOT CAUSE: newlook.js appends newlook-art.css to <head> at
+     runtime, AFTER apple-ui.css, so the art skin won by order and
+     every patch left gaps. Keep this design system LAST in <head>
+     permanently; idempotent, no loop (only moves when not last). */
+  function ensureAppleLast() {
+    var links = document.querySelectorAll('link[rel="stylesheet"][href*="apple-ui.css"]');
+    if (!links.length) return;
+    var mine = links[links.length - 1];
+    for (var i = 0; i < links.length - 1; i++) links[i].remove();
+    if (document.head.lastElementChild !== mine) document.head.appendChild(mine);
+  }
+  ensureAppleLast();
+  new MutationObserver(ensureAppleLast).observe(document.head, { childList: true });
+
   var ACTION_BARS = '.topbar .r, .sheet-f, .pp-f, .dock, .selbar, .toolbar, .sheet-h, .alert .acts';
   var INJECTED_DUPES = '.nl-hero .hb, .nl-quick, .nl-hsave';
 
