@@ -1283,7 +1283,7 @@ html.apple-ui.nl .apple-title-chev{background:transparent;border:0;color:inherit
   html.apple-ui.nl .tabbar>button[data-tab=more]{order:-1;flex:0 0 54px}
   html.apple-ui.nl .main{border-radius:24px 24px 0 0;margin-top:0}
 }
-html[data-theme=dark].apple-ui.nl body{background:#000!important}
+:root[data-theme=dark] html.apple-ui.nl body{background:#000!important}
 
 /* ---------- v39: full designed UI parity (preview v39) ----------
    Sidebar fixed in v38; this restores the rest of the designed system
@@ -1346,10 +1346,10 @@ html.apple-ui.nl .nl-stabs>button[aria-selected=true],html.apple-ui.nl .apple-su
   html.apple-ui.nl .sheet{margin:12px 12px calc(84px + env(safe-area-inset-bottom))!important}
   html.apple-ui.nl .btn{min-height:36px}
 }
-html[data-theme=dark].apple-ui.nl .card,html[data-theme=dark].apple-ui.nl .list,html[data-theme=dark].apple-ui.nl .kpi,html[data-theme=dark].apple-ui.nl table,html[data-theme=dark].apple-ui.nl .sheet{background:#1c1c1e!important;color:#f5f5f7!important}
-html[data-theme=dark].apple-ui.nl table th{background:#2c2c2e!important}
-html[data-theme=dark].apple-ui.nl .chip,html[data-theme=dark].apple-ui.nl .seg>button{color:#f5f5f7!important}
-html[data-theme=dark].apple-ui.nl .seg>button[aria-selected=true]{background:#3a3a3c!important}
+:root[data-theme=dark] html.apple-ui.nl .card,:root[data-theme=dark] html.apple-ui.nl .list,:root[data-theme=dark] html.apple-ui.nl .kpi,:root[data-theme=dark] html.apple-ui.nl table,:root[data-theme=dark] html.apple-ui.nl .sheet{background:#1c1c1e!important;color:#f5f5f7!important}
+:root[data-theme=dark] html.apple-ui.nl table th{background:#2c2c2e!important}
+:root[data-theme=dark] html.apple-ui.nl .chip,:root[data-theme=dark] html.apple-ui.nl .seg>button{color:#f5f5f7!important}
+:root[data-theme=dark] html.apple-ui.nl .seg>button[aria-selected=true]{background:#3a3a3c!important}
 @media(prefers-reduced-motion:reduce){html.apple-ui.nl .btn,html.apple-ui.nl .seg>button{transition:none}}
 
 /* v42: hidden placeholder left in page when sub-tabs move to sidebar */
@@ -1462,10 +1462,10 @@ html.apple-ui.nl.cw-phone .tabbar{display:flex!important}
 html.apple-ui.nl.cw-panel .kpis,html.apple-ui.nl.cw-phone .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html.apple-ui.nl.cw-panel .cartpane{width:320px;flex-basis:320px}
 /* Dark */
-html[data-theme=dark].apple-ui.nl{--ap-bg:#000;--ap-ink:#f5f5f7;--ap-mut:#98989f;--ap-line:rgba(84,84,88,.4);--ap-soft:#1c1c1e}
-html[data-theme=dark].apple-ui.nl .main,html[data-theme=dark].apple-ui.nl .page{background:#000!important;color:#f5f5f7!important}
-html[data-theme=dark].apple-ui.nl .scard,html[data-theme=dark].apple-ui.nl .ptile,html[data-theme=dark].apple-ui.nl .bill-card,html[data-theme=dark].apple-ui.nl .menu,html[data-theme=dark].apple-ui.nl .md{background:#1c1c1e!important;color:#f5f5f7!important}
-html[data-theme=dark].apple-ui.nl .btn{background:#2c2c2e!important;color:#f5f5f7!important}
-html[data-theme=dark].apple-ui.nl .btn.fill,html[data-theme=dark].apple-ui.nl .btn.primary{background:var(--ap-blue)!important;color:#fff!important}
-html[data-theme=dark].apple-ui.nl .tabbar>button{color:#f5f5f7}
+:root[data-theme=dark] html.apple-ui.nl{--ap-bg:#000;--ap-ink:#f5f5f7;--ap-mut:#98989f;--ap-line:rgba(84,84,88,.4);--ap-soft:#1c1c1e}
+:root[data-theme=dark] html.apple-ui.nl .main,:root[data-theme=dark] html.apple-ui.nl .page{background:#000!important;color:#f5f5f7!important}
+:root[data-theme=dark] html.apple-ui.nl .scard,:root[data-theme=dark] html.apple-ui.nl .ptile,:root[data-theme=dark] html.apple-ui.nl .bill-card,:root[data-theme=dark] html.apple-ui.nl .menu,:root[data-theme=dark] html.apple-ui.nl .md{background:#1c1c1e!important;color:#f5f5f7!important}
+:root[data-theme=dark] html.apple-ui.nl .btn{background:#2c2c2e!important;color:#f5f5f7!important}
+:root[data-theme=dark] html.apple-ui.nl .btn.fill,:root[data-theme=dark] html.apple-ui.nl .btn.primary{background:var(--ap-blue)!important;color:#fff!important}
+:root[data-theme=dark] html.apple-ui.nl .tabbar>button{color:#f5f5f7}
 @media(prefers-reduced-motion:reduce){html.apple-ui.nl *{transition:none!important;animation:none!important}}
