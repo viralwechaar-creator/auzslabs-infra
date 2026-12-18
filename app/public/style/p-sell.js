@@ -168,13 +168,12 @@ page('sell', {
             BILL.lines.length ? h('div', { class: 'blines' }, lines) : h('div', { class: 'bempty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a product or scan a tag'))),
             h('div', { class: 'nl-micro' },
               h('button', { class: 'btn sm', type: 'button', onclick: () => customSaleSheet(() => paintCart()) }, icon('plus', 14), t('Custom sale')),
-              h('button', { class: 'btn sm', type: 'button', onclick: () => staffPick(() => paintCart()) }, icon('user', 14), BILL.soldBy ? t('Staff') + ': ' + BILL.soldBy : t('Staff')),
-              h('button', { class: 'btn sm', type: 'button', onclick: heldSheet }, icon('clock', 14), t('Held'))),
+              h('button', { class: 'btn sm', type: 'button', onclick: () => staffPick(() => paintCart()) }, icon('user', 14), BILL.soldBy ? t('Staff') + ': ' + BILL.soldBy : t('Staff'))),
             BILL.lines.length ? h('div', { class: 'row nl-more', style: { gap: '6px', flexWrap: 'wrap' } },
               h('button', { class: 'btn sm', type: 'button', onclick: () => discountSheet(() => paintCart()) }, icon('tag', 14), t('Discount')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => holdBill(() => paintCart()) }, icon('clock', 14), t('Hold')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => saveAsQuote(() => paintCart()) }, t('Save as quote')),
-              h('button', { class: 'btn sm', type: 'button', onclick: () => previewInvoice(c) }, icon('eye', 14), t('Preview'))) : null,
+              h('button', { class: 'btn sm', type: 'button', onclick: () => previewInvoice(c) }, icon('eye', 14), t('Preview invoice'))) : null,
             BILL.lines.length ? h('div', { class: 'nl-sum' },
               h('div', null, h('span', null, t('Subtotal') + ' · ' + unitCount() + ' ' + t(unitCount() === 1 ? 'item' : 'items')), h('b', { class: 'num' }, inr(c.subtotal))),
               (() => { const sv = r2(BILL.lines.reduce((a, l) => a + Math.max((l.mrp || 0) - (l.price || 0), 0) * l.qty, 0) + (c.discount || 0)); return sv > 0 ? h('div', { class: 'sv' }, h('span', null, t('You save')), h('b', { class: 'num' }, inr(sv))) : null; })(),
@@ -210,7 +209,7 @@ page('sell', {
             (mode) => { BILL.paymentMode = mode; paintCart(); inSheet && inSheet(); }, { full: true }),
           h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn', type: 'button', disabled: !BILL.lines.length, onclick: () => holdBill(() => { paintCart(); inSheet && inSheet(true); }) }, t('Hold')),
             h('button', { class: 'btn', type: 'button', disabled: !BILL.lines.length, onclick: () => saveAsQuote(() => { paintCart(); inSheet && inSheet(true); }) }, t('Save as quote')),
-            h('button', { class: 'btn fill grow', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; inSheet && inSheet('close'); paySheet(billCalc(), () => { paintCart(); }); } }, t('Pay') + ' ' + inr(c.total)))));
+            h('button', { class: 'btn fill grow', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; inSheet && inSheet('close'); paySheet(billCalc(), () => { paintCart(); }); } }, t('Checkout') + ' ' + inr(c.total)))));
     }
     // fills the free space under the lines with a few styles to add next
     function quickAdd() {

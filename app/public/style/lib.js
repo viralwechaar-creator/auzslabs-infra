@@ -9,7 +9,7 @@ function colourDot(name, size = 14) {
   return h('span', { class: 'cdot', title: name, style: { width: size + 'px', height: size + 'px', background: c || 'transparent', borderColor: c ? 'var(--sep2, rgba(0,0,0,.2))' : 'var(--label3)' } });
 }
 const SIZE_SETS = { Clothing: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], Jeans: ['28', '30', '32', '34', '36', '38'], Footwear: ['6', '7', '8', '9', '10', '11'], Kids: ['2-3Y', '4-5Y', '6-7Y', '8-9Y', '10-11Y'] };
-const COMMON_CATS = ['Shirts', 'T-shirts', 'Jeans', 'Trousers', 'Dresses', 'Kurtas', 'Ethnic', 'Jackets', 'Innerwear', 'Kids', 'Footwear', 'Accessories'];
+const COMMON_CATS = ['Clothing', 'Footwear', 'Accessories', 'Grocery', 'Food & beverages', 'Electronics', 'Beauty', 'Pharmacy', 'Books', 'Stationery', 'Jewellery', 'Home', 'Furniture', 'Hardware', 'Sports', 'Toys', 'Auto parts', 'Pet supplies', 'General'];
 const sizeRank = (s) => { const o = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL']; const i = o.indexOf(String(s).toUpperCase()); return i >= 0 ? i : (parseFloat(s) || 99) + 20; };
 const byRank = (a, b) => sizeRank(a.size) - sizeRank(b.size);
 

@@ -29,7 +29,7 @@ page('home', {
       (id) => go(id === 'overview' ? 'home' : 'home?view=' + id), { full: true }));
     if (sectionId === 'analytics') return PAGES.analytics.render(v);
     if (sectionId === 'payments') return paymentsView(v);
-    v.header({ title: t('Overview') });
+    v.header({ title: t('Overview'), actions: can('sty_sell') ? [{ label: t('New bill'), icon: 'plus', primary: true, run: () => go('sell') }] : [] });
     Object.assign(RU, rangeFor(RU.k, RU.from ? { from: RU.from, to: RU.to } : null));
     const host = h('div', { class: 'grid' });
     v.root.append(rangePicker(RU, load), host);
