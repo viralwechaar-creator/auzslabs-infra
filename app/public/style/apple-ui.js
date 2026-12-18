@@ -75,37 +75,66 @@
      own tab bar MOVES into the sidebar (same buttons/handlers, no copy);
      on phone it moves back into the page. */
   var movedSeg = null, segHome = null;
+  /* v42 sidebar-duplicate fix. Root cause: subNav MOVED the page tab bar
+     into the sidebar; newlook-pages stockTabs()/settingsTabs() then saw no
+     bar in the page and created a fresh one on every mutation, which subNav
+     moved again -- Stock/Tags/Movement stacked up in the sidebar, and stale
+     bars from previous pages were never removed. Fix: leave a hidden
+     placeholder with the bar's classes in the page (creators see it and do
+     not recreate), stamp the moved bar with its owner page, and purge any
+     other in-sidebar bar / duplicate nav item / extra fold toggle on every
+     pass. Idempotent on re-render and route change. */
+  function purgeSidebar(side, keep) {
+    side.querySelectorAll('.seg.in-sidebar, .nl-stabs.in-sidebar, .nl-set.in-sidebar, .nl-pt.in-sidebar').forEach(function (el) {
+      if (el !== keep) el.remove();
+    });
+    var seen = {};
+    side.querySelectorAll('.nav-i[data-nav]').forEach(function (el) {
+      var id = el.getAttribute('data-nav');
+      if (seen[id]) el.remove(); else seen[id] = el;
+    });
+    var toggles = side.querySelectorAll('.subfold-toggle');
+    toggles.forEach(function (el, i) { if (i > 0) el.remove(); });
+  }
   function subNav(shell) {
     if (!shell) return;
     var desk = window.matchMedia('(min-width:900px)').matches;
     var side = shell.querySelector(':scope > .side');
     if (!desk || !side) {
-      if (movedSeg && segHome && segHome.parentNode) segHome.parentNode.insertBefore(movedSeg, segHome);
+      if (movedSeg && segHome && segHome.parentNode) { segHome.parentNode.insertBefore(movedSeg, segHome); segHome.remove(); }
       if (movedSeg) movedSeg.classList.remove('in-sidebar');
-      var tg = side && side.querySelector('.subfold-toggle');
-      if (tg) tg.remove();
+      if (side) purgeSidebar(side, null);
       movedSeg = null; segHome = null;
       return;
     }
     var page = document.querySelector('.page[data-p]');
-    var seg = page && page.querySelector(':scope > .seg, :scope > .nl-stabs, :scope > .nl-set, :scope > .nl-pt');
-    if (!seg && movedSeg && movedSeg.isConnected && side.contains(movedSeg)) seg = movedSeg;
+    var owner = page && page.getAttribute('data-p');
+    var seg = page && page.querySelector(':scope > .seg:not([data-apple-placeholder]), :scope > .nl-stabs:not([data-apple-placeholder]), :scope > .nl-set:not([data-apple-placeholder]), :scope > .nl-pt:not([data-apple-placeholder])');
+    if (!seg && movedSeg && movedSeg.isConnected && side.contains(movedSeg) && movedSeg.getAttribute('data-apple-owner') === owner) seg = movedSeg;
     var current = side.querySelector('.nav-i[aria-current="page"]');
     if (!seg || seg.querySelectorAll(':scope > button').length < 2 || !current) {
-      var old = side.querySelector('.subfold-toggle');
-      if (old && (!seg || !side.contains(seg))) old.remove();
-      if (movedSeg && !movedSeg.isConnected) { movedSeg = null; segHome = null; }
+      purgeSidebar(side, null);
+      movedSeg = null; segHome = null;
       return;
     }
+    purgeSidebar(side, seg);
     if (!side.contains(seg)) {
-      segHome = document.createComment('apple-subnav-home');
-      seg.parentNode.insertBefore(segHome, seg);
+      var ph = document.createElement('div');
+      ph.className = seg.className.replace(/\bin-sidebar\b/g, '').trim();
+      ph.setAttribute('data-apple-placeholder', '1');
+      ph.hidden = true;
+      seg.parentNode.insertBefore(ph, seg);
+      segHome = ph;
+      seg.setAttribute('data-apple-owner', owner || '');
       current.after(seg);
       seg.classList.add('in-sidebar');
       movedSeg = seg;
+    } else if (seg.previousElementSibling !== current && !(seg.previousElementSibling && seg.previousElementSibling.classList.contains('subfold-toggle'))) {
+      current.after(seg);
     }
-    if (!side.querySelector('.subfold-toggle')) {
-      var btn = document.createElement('button');
+    var btn = side.querySelector('.subfold-toggle');
+    if (!btn) {
+      btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'subfold-toggle';
       btn.setAttribute('aria-label', 'Fold sub-tabs');
@@ -323,7 +352,7 @@
   function titleChevron() {
     if (window.matchMedia('(min-width:900px)').matches) return;
     var tt = document.querySelector('.topbar .tt');
-    var seg = document.querySelector('.page > .seg, .page > .nl-stabs, .page > .nl-set');
+    var seg = document.querySelector('.page > .seg:not([data-apple-placeholder]), .page > .nl-stabs:not([data-apple-placeholder]), .page > .nl-set:not([data-apple-placeholder])');
     if (!tt || !seg || tt.dataset.chevDone) return;
     if (seg.querySelectorAll(':scope > button').length < 2) return;
     tt.dataset.chevDone = '1';
