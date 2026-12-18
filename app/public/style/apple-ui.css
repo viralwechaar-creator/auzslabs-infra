@@ -644,7 +644,7 @@ table.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:1
   .side .side-tg{display:grid!important;place-items:center;width:32px;height:32px;border-radius:8px;background:transparent;color:#9a9a9a;margin-left:auto}
   .side .side-tg:hover{background:#262626;color:#fff}
   .side .nav-group-lbl{cursor:pointer;display:flex;align-items:center;gap:6px}
-  .side .nav-group-lbl::after{content:'\\203a';font-size:14px;transition:transform .2s var(--ease)}
+  .side .nav-group-lbl::after{content:'\203a';font-size:14px;transition:transform .2s var(--ease)}
   .side .nav-group-lbl.folded::after{transform:rotate(0)}
   .side .nav-group-lbl:not(.folded)::after{transform:rotate(90deg)}
   .side .fold-hide{display:none!important}
