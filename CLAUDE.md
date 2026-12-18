@@ -3585,3 +3585,56 @@ Applied to POS, AUZsStyle, AUZsLedger/AUZsScan, AUZsMob, AUZsReviews, AUZsDance 
 
 ## System update map
 Planned changes and open decisions live in `docs/SYSTEM_UPDATE_MAP.md` (entry 1: two plan types, software-only vs website + software + CRM and reviews, with a revenue-percentage setting and a 3-day autopay pause). Add new ideas there.
+
+## Muse/Sheloy design memory (`docs/muse-memory/`) — read before AUZsStyle/Salon/Dashboard design work
+
+The owner (Ashish) also works with a separate design AI, Muse (self-named "Sheloy", after his dog),
+on interactive sample-data previews and design direction — independently of whichever Claude
+account is running a given session. Three files handed over 2026-12-17 are committed verbatim
+(no secrets, no real client data, checked before committing) under `docs/muse-memory/`:
+`sheloy-memory-complete.md` (long-term memory + alignment notes + the full Apple HIG reference
+Muse works from), `auzslab-system-design.md` (the latest, cleanest statement of the bigger
+product plan below), `APPLE-DESIGN-GUIDE.md` (the same Apple HIG reference, standalone). Read
+`auzslab-system-design.md` first — it supersedes the older, more scattered notes in the memory
+file where they conflict (it says so itself: "latest decisions supersede earlier").
+
+- **AUZsStyle's actual, current, owner-approved design direction (do not re-derive this from
+  scratch):** a flat Shopify-style card/page system with Apple touches only in the chrome —
+  blue capsule primary, green checkout/money, iOS switches, sliding segmented controls,
+  Liquid Glass nav/header, spring motion. **A full pure-Apple-HIG redesign was tried twice
+  (AUZsStyle and the not-yet-built Dashboard) and explicitly undone both times at the owner's
+  word** ("back") — do not re-attempt a pure-HIG pass on AUZsStyle unless he asks again; Salon
+  Console is the one surface where he kept more HIG. Liquid Glass is scoped to floating chrome
+  only (nav/buttons/toolbar/segmented/sheets) and must never spread to whole-page or content-card
+  styling — this matches what `apple-ui.css` already implements. Compact density (~13px type,
+  32px desktop controls), white ground only (no beige/warm grey), one task = one button with
+  overflow behind a single •••, header shows the page name only (no subtitle), detail lives in
+  a tap popup/sheet, not inline prose.
+- **A much bigger, NOT YET BUILT product plan exists alongside today's real AUZsStyle app**: a
+  new **AUZslab Dashboard** (account/profile/security/team-roles/plans/billing/website-builder/
+  CRM/reviews layer, separate from and redirecting into each niche app, each app's revenue wired
+  back in) and a **Salon Console** redesign (pure-HIG direction, unlike AUZsStyle). Both exist
+  today only as Muse's own interactive sample-data previews (not committed to this repo, not
+  live) — treat every "built" or "done" claim about the Dashboard/Salon preview in the memory
+  file as describing that separate preview space, never this codebase, until a real zip/patch
+  for it is actually handed over and ported the same careful way as AUZsStyle's. The revenue-
+  share billing plan this Dashboard would need is `docs/SYSTEM_UPDATE_MAP.md`'s entry 1 (now
+  updated: 0.25%-7%, not 0.75% floor — see that file's own note).
+- **How the owner works (confirmed consistent with every session's own experience of him, not
+  just Muse's — extends "Clarification-first protocol" and "Working style" above):** short,
+  direct messages, often one correction per message while a build is running — stack each new
+  instruction into the work already in progress rather than starting a duplicate pass, and
+  confirm in one line that it's included. He treats a screenshot he sends as the literal spec:
+  match layout/sizing/placement/feel closely, not loose inspiration. He asks "done?" when he
+  can't tell from the preview alone — lead every status reply with the honest one-line answer
+  (done / still running / exactly what remains), and never say "done" or "everything" without
+  naming the exact scope checked and what's still simulated or unverified: he has caught
+  overclaimed completeness repeatedly (features he'd asked for turning out missing after a
+  "done" report). When he corrects one element, change only that element and leave everything
+  else he already approved untouched — a full pass he said was right has been broken more than
+  once by an unrelated "fix" bundled into the same change. Calibration moves one dimension at a
+  time (too plain -> add richness back without overshooting into clutter on the next pass).
+- Muse's own working rule, equally true here: **never present a subset, a sample-data preview,
+  or a partial pass as the complete app** — this is exactly why this project's own Playwright
+  verification (real seeded catalog/cart data, not empty stubs) matters before reporting a fix
+  as done, a lesson this session already learned the hard way once on AUZsStyle's sidebar fix.
