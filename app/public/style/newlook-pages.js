@@ -1,28 +1,27 @@
-/* New look: small additions to real pages (hero card with the main action). Only when the new look is on. */
+/* Page title blocks and in-page tabs. The header owns each page's primary action. */
 (function () {
   if (!(window.nlOn && window.nlOn())) return;
-  const HERO = { tools: ['gear', 'Tools', 'Import, alerts, guides and device settings.', null],
-     settings: ['gear', 'Settings', 'Shop details, selling rules, books and screens.', null],
-     home: ['home', 'Overview', 'How today is going.', 'New bill', () => { location.hash = '#/sell'; }],
-    bills: ['receipt', 'Bills', 'Every sale, return and payment.', 'New bill', () => { location.hash = '#/sell'; }],
-     stock: ['shirt', 'Stock', 'Your products with stock for every option.', 'New product', () => typeof styleForm === 'function' && (() => { try { localStorage.setItem('sty.simpleNew', '0'); } catch (e) {} })() === undefined && styleForm(null, () => (typeof route === 'function' ? route() : location.reload()))] };
-  const topPlus = () => { const b = document.querySelector('#tb-r button'); return () => b && b.click(); };
-  HERO.people = ['users', 'People', 'Customers, dues and follow-ups.', 'Add customer', () => topPlus()()];
-  HERO.gst = ['percent', 'GST', 'Tax collected, credit claimed and what is left to pay.', null];
-  HERO.drawer = ['drawer', 'Cash drawer', 'Count the notes, record cash in and out.', null];
-  HERO.store = ['storefront', 'Online store', 'Your website orders and settings.', null];
-  HERO.ai = ['chip', 'AI connector', 'Let an AI app read your business.', null];
-  HERO.admin = ['shieldUser', 'Admin', 'Your account, team access and plan.', null];
-  HERO.receipts = ['wallet', 'Money received', 'What customers owe you and what they paid.', 'Receive money', () => topPlus()()];
-  HERO.expenses = ['wallet', 'Expenses', 'Shop spending, by how it was paid.', 'New expense', () => topPlus()()];
-  HERO.buy = ['truck', 'Buy', 'Receive stock and pay suppliers.', 'New purchase', () => topPlus()()];
-  HERO.intel = ['bolt', 'Buying intelligence', 'What to buy, what is stuck, what is working.', null];
-  HERO['home:payments'] = ['wallet', 'Payments', 'How customers paid.', null];
-  HERO['home:analytics'] = ['chart', 'Analytics', 'What sells, how fast and what to buy.', null];
-  HERO['bills:quotes'] = ['book', 'Quotations', 'Prices you gave customers. Turn one into a bill when they say yes.', null];
-  HERO['bills:returns'] = ['swap', 'Returns & exchanges', 'Items brought back and what was refunded or swapped.', null];
-  HERO['bills:web'] = ['storefront', 'Website orders', 'Orders customers placed on your online store.', null];
-  HERO['bills:requests'] = ['swap', 'Return requests', 'Customers asking to return or exchange from the website.', null];
+  const HERO = { tools: ['gear', 'Tools', 'Import, alerts, guides and device settings.'],
+     settings: ['gear', 'Settings', 'Shop details, selling rules, books and screens.'],
+     home: ['home', 'Overview', 'How today is going.'],
+    bills: ['receipt', 'Bills', 'Every sale, return and payment.'],
+     stock: ['shirt', 'Stock', 'Your products with stock for every option.'] };
+  HERO.people = ['users', 'People', 'Customers, dues and follow-ups.'];
+  HERO.gst = ['percent', 'GST', 'Tax collected, credit claimed and what is left to pay.'];
+  HERO.drawer = ['drawer', 'Cash drawer', 'Count the notes, record cash in and out.'];
+  HERO.store = ['storefront', 'Online store', 'Your website orders and settings.'];
+  HERO.ai = ['chip', 'AI connector', 'Let an AI app read your business.'];
+  HERO.admin = ['shieldUser', 'Admin', 'Your account, team access and plan.'];
+  HERO.receipts = ['wallet', 'Money received', 'What customers owe you and what they paid.'];
+  HERO.expenses = ['wallet', 'Expenses', 'Shop spending, by how it was paid.'];
+  HERO.buy = ['truck', 'Buy', 'Receive stock and pay suppliers.'];
+  HERO.intel = ['bolt', 'Buying intelligence', 'What to buy, what is stuck, what is working.'];
+  HERO['home:payments'] = ['wallet', 'Payments', 'How customers paid.'];
+  HERO['home:analytics'] = ['chart', 'Analytics', 'What sells, how fast and what to buy.'];
+  HERO['bills:quotes'] = ['book', 'Quotations', 'Prices you gave customers. Turn one into a bill when they say yes.'];
+  HERO['bills:returns'] = ['swap', 'Returns & exchanges', 'Items brought back and what was refunded or swapped.'];
+  HERO['bills:web'] = ['storefront', 'Website orders', 'Orders customers placed on your online store.'];
+  HERO['bills:requests'] = ['swap', 'Return requests', 'Customers asking to return or exchange from the website.'];
   const AUTO_SUB = { 'Chart of accounts': 'Every account in your books.', 'Account ledger': 'Money in and out of one account.', 'Reports': 'Trial balance, profit and loss, balance sheet.', 'Journals': 'Every entry posted to your books.', 'Assets': 'Fittings, computers and vehicles, and what they are worth now.', 'Bank': 'Match your bank statement with your books.', 'Budgets': 'What you plan to spend and what you have spent.', 'Repeating': 'Entries that post by themselves.', 'Requests': 'Expense requests waiting for a decision.' };
   function decorate() {
     const pg = document.querySelector('.page[data-p]'); if (!pg) return;
@@ -30,13 +29,16 @@
     if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
     if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
     let auto = null;
-    if (!HERO[key] && /^(accounts|reports|gst|tools|admin|store|analytics)$/.test(key)) { const sb = pg.querySelector(':scope > .seg [aria-selected=true], :scope > .seg [aria-pressed=true], :scope > .seg .on'); const lab = sb ? sb.textContent.trim() : ''; if (lab) { auto = [{ accounts: 'book', reports: 'chart', gst: 'percent', tools: 'gear', admin: 'shieldUser', store: 'storefront', analytics: 'chart' }[key] || 'home', lab, AUTO_SUB[lab] || '', null]; key = key + ':' + lab; } }
+    if (!HERO[key] && /^(accounts|reports|gst|tools|admin|store|analytics)$/.test(key)) { const sb = pg.querySelector(':scope > .seg [aria-selected=true], :scope > .seg [aria-pressed=true], :scope > .seg .on'); const lab = sb ? sb.textContent.trim() : ''; if (lab) { auto = [{ accounts: 'book', reports: 'chart', gst: 'percent', tools: 'gear', admin: 'shieldUser', store: 'storefront', analytics: 'chart' }[key] || 'home', lab, AUTO_SUB[lab] || '']; key = key + ':' + lab; } }
     const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) { old.remove(); const q0 = pg.querySelector(':scope > .nl-quick'); q0 && q0.remove(); }
     const spec = HERO[key] || auto; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel|bills)/.test(key)) return;
-    const hero = h('div', { class: 'nl-hero', 'data-k': key }, h('div', { class: 'hh' }, h('span', { class: 'hi' }, icon(spec[0], 22)), h('div', null, h('div', { class: 'ht' }, t(spec[1])), h('div', { class: 'hs' }, t(spec[2])))),
-      spec[3] ? h('button', { class: 'hb', type: 'button', onclick: spec[4] }, icon('plus', 18), t(spec[3])) : null);
+    // Hero is a title block only. The header button is the one canonical primary
+    // action for the page; a second hero button for the same task behaved
+    // differently (e.g. Bills: hero went to Sell, header opens New invoice).
+    const hero = h('div', { class: 'nl-hero', 'data-k': key }, h('div', { class: 'hh' }, h('span', { class: 'hi' }, icon(spec[0], 22)), h('div', null, h('div', { class: 'ht' }, t(spec[1])), h('div', { class: 'hs' }, t(spec[2])))));
     const first = pg.querySelector(':scope > .large-title'); first ? first.after(hero) : pg.prepend(hero);
-    if (key === 'stock' && can('sty_manage')) hero.after(h('button', { class: 'nl-quick', type: 'button', onclick: () => { try { localStorage.setItem('sty.simpleNew', '1'); } catch (e) {} styleForm(null, () => {}); } }, icon('plus', 16), t('Quick add product')));
+    // No "Quick add product" beside the hero: it opened a different (simple)
+    // form from the header's New style button for the same task.
   }
   // little trend lines inside the Revenue / Bills / Units / Profit cards, from the daily numbers already loaded
   function line(vals) {
@@ -102,7 +104,7 @@
         h('div', { class: 'list' }, Object.entries(rows).sort((a, b) => b[1].cost - a[1].cost).map(([c, r]) => liRow({ icon: 'shirt', title: c, sub: nf0.format(r.u) + ' ' + t('pieces'), value: inr(r.cost, 0), valueSub: t('at cost') }))));
       if (window.nlSparks) window.nlSparks([]);
     }
-    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_stock') && typeof batchesSheet === 'function' ? [['batches', 'Batches & expiry', () => batchesSheet()]] : []), ...(can('sty_manage') && typeof priceListsSheet === 'function' ? [['pricelists', 'Price lists', () => priceListsSheet()]] : []), ['masters', 'Units & masters', () => show('masters')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []),   ...(can('sty_stock') && (S.ctx.branches || []).length > 1 ? [['transfers', 'Transfers', () => transfersSheet(() => {})]] : []), ['collections', 'Collections', () => typeof collectionsSheet === 'function' && collectionsSheet(() => {})], ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)], ...(PAGES.requests && allowed(PAGES.requests) ? [['requests', 'Requests', () => go('requests')]] : [])]
+    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_stock') && typeof batchesSheet === 'function' ? [['batches', 'Batches & expiry', () => batchesSheet()]] : []), ...(can('sty_manage') && typeof priceListsSheet === 'function' ? [['pricelists', 'Price lists', () => priceListsSheet()]] : []), ['masters', 'Units & masters', () => show('masters')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []),   ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]] // Collections / Transfers live in the header, Requests in the nav: not repeated as tabs
       .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
     const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
   }
@@ -200,8 +202,7 @@
       name.textContent = nm || t('Untitled product'); cat.textContent = [c, b].filter(Boolean).join(' · ') || t('Clothing'); price.textContent = p ? inr(p) : '₹ —';
       clear(st).append(...[[t('Price off'), m > p && p ? Math.round((m - p) / m * 100) + '%' : '—'], ['GST', g ? g + '%' : '—'], ['MRP', m ? inr(m, 0) : '—']].map(([k, v]) => h('div', null, h('small', null, k), h('b', null, v)))); };
     upd(); pp.append(card); pp.addEventListener('input', upd); pp.addEventListener('change', upd);
-    const hd = pp.querySelector('.pp-h'), fill = pp.querySelector('.pp-f .btn.fill');
-    if (hd && fill && !hd.querySelector('.nl-hsave')) { const sv = h('button', { class: 'btn fill nl-hsave', type: 'button', onclick: () => fill.click() }, icon('check', 16), (fill.textContent || t('Save')).trim()); hd.append(sv); new MutationObserver(() => { sv.disabled = fill.disabled; sv.lastChild.textContent = (fill.textContent || '').trim() || t('Save'); }).observe(fill, { attributes: true, childList: true, characterData: true, subtree: true }); }
+    // No second Save in the product header: the sticky footer Save is the one save action.
   }
   // Stock "Units" card: stock level over the last 30 days, rebuilt from the real stock movements
   let stockTrend = null, stockTrendAt = 0;
@@ -264,34 +265,18 @@
     });
   }
   // Sell: "Quick add product" above the search, like the preview
-  function sellQuick() {
-    const l = document.querySelector('.page[data-p=sell] .sell-l'); if (!l || l.querySelector(':scope > .nl-quick') || !can('sty_manage')) return;
-    l.prepend(h('button', { class: 'nl-quick', type: 'button', style: { justifySelf: 'start' }, onclick: () => { try { localStorage.setItem('sty.simpleNew', '1'); } catch (e) {} styleForm(null, () => {}); } }, icon('plus', 16), t('Quick add product')));
-  }
+  function sellQuick() { /* removed: duplicate of Stock > New style, with a different form */ }
   // wide screens, like the approved preview: the main menu folds to an icon rail and the open page's tabs become a second panel (.ssnav) beside it
   let autoMin = false;
   function subNav() {
-    { const pg0 = document.querySelector('.page[data-p=store]'); if (pg0 && !pg0.querySelector('[data-subnav]')) { const sg = pg0.querySelector('.seg'); if (sg) sg.dataset.subnav = '1'; } }
+    // Removed: the second sidebar panel duplicated the page tabs on desktop
+    // (and hid the originals), so tabs lived in two places and could disagree.
+    // Tabs now stay in the page, in the same place on phone and desktop.
     const sh = document.getElementById('shell'); if (!sh) return;
-    const desk = matchMedia('(min-width:900px)').matches, pg = document.querySelector('.page[data-p]');
-    const bar = desk && pg && pg.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg, .at-nav, [data-subnav]');
-    const btns = bar ? [...bar.querySelectorAll(':scope > button')] : [];
-    if (!bar || btns.length < 2) { sh.querySelectorAll(':scope > .ssnav').forEach((n) => n.remove()); sh.classList.remove('subm'); if (autoMin) { sh.classList.remove('min'); autoMin = false; } document.querySelectorAll('.nl-barhid').forEach((x) => x.classList.remove('nl-barhid')); return; }
-    bar.classList.add('nl-barhid');
-    if (!sh.classList.contains('subm')) { sh.classList.add('subm'); if (!sh.classList.contains('min')) { sh.classList.add('min'); autoMin = true; } }
-    const sig = btns.map((x) => x.textContent.trim()).join('|') + '|' + (document.getElementById('tb-t') || {}).textContent; let nav = sh.querySelector(':scope > .ssnav');
-    if (nav && nav.dataset.sig === sig) { const sel = btns.findIndex((x) => x.getAttribute('aria-selected') === 'true'); nav.querySelectorAll('.ssi').forEach((e, i) => e.setAttribute('aria-selected', i === sel ? 'true' : 'false')); return; } if (nav) nav.remove();
-    const title = ((document.getElementById('tb-t') || {}).textContent || t('Sections')).trim(), ini = (x) => String(x || 'S').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-    const st = (S.ctx && S.ctx.settings) || {}, shop = st.shopName || (S.dash && S.dash.tenant && S.dash.tenant.name) || t('Your shop'), em = (S.user && S.user.email) || '';
-    const items = btns.map((x, i) => { const ic = x.querySelector('.ic, svg'), cnt = x.querySelector('.stn,.fcount,b'); const lab = x.textContent.trim().replace(cnt ? cnt.textContent : '', '').trim();
-      return h('button', { class: 'ssi', type: 'button', 'data-l': lab.toLowerCase(), 'aria-selected': x.getAttribute('aria-selected') === 'true' ? 'true' : 'false', onclick: () => { const p2 = document.querySelector('.page[data-p]'), b2 = p2 && p2.querySelector('.nl-stabs, .nl-pt, .nl-set, :scope > .seg, .at-nav, [data-subnav]'), t2 = b2 && b2.querySelectorAll(':scope > button')[i]; if (t2) t2.click(); } }, ic ? ic.cloneNode(true) : null, h('span', { class: 'grow' }, lab), cnt && /^\d+$/.test(cnt.textContent.trim()) ? h('em', null, cnt.textContent.trim()) : null); });
-    const q = h('input', { class: 'ssq', type: 'search', placeholder: t('Search') + ' ' + title.toLowerCase(), 'aria-label': t('Search sections'), oninput: (e) => { const v = e.target.value.toLowerCase(); items.forEach((i) => { i.hidden = !!v && !i.dataset.l.includes(v); }); } });
-    nav = h('nav', { class: 'ssnav', 'aria-label': title }, h('div', { class: 'ssh' }, h('button', { class: 'ssb', type: 'button', 'aria-label': t('Back to Overview'), onclick: () => go('home') }, icon('chevL', 18)), h('b', null, title)),
-      h('label', { class: 'sssearch' }, icon('search', 15), q),
-      h('div', { class: 'ssstore' }, h('div', { class: 'ssst' }, h('b', null, shop), h('span', null, st.gstin ? 'GSTIN ' + st.gstin : 'AUZsStyle')), h('div', { class: 'ssav' }, ini(shop))),
-      h('div', { class: 'ssl' }, ...items),
-      h('div', { class: 'ssuser' }, h('div', { class: 'ssu' }, ini(em.split('@')[0])), h('div', { class: 'ssst' }, h('b', null, em.split('@')[0] || t('Signed in')), h('span', null, em))));
-    nav.dataset.sig = sig; sh.insertBefore(nav, sh.querySelector('.main'));
+    sh.querySelectorAll(':scope > .ssnav').forEach((n) => n.remove());
+    sh.classList.remove('subm');
+    if (autoMin) { sh.classList.remove('min'); autoMin = false; }
+    document.querySelectorAll('.nl-barhid').forEach((x) => x.classList.remove('nl-barhid'));
   }
   // desktop: the real AUZsStyle app mark (white T-shirt with two price-tag squares) at the top left of the menu / rail
   const MARK = '<svg viewBox="0 0 512 512" aria-hidden="true"><path d="M178 132 L222 110 Q256 150 290 110 L334 132 L388 196 L342 232 L322 208 L322 392 L190 392 L190 208 L170 232 L124 196 Z" fill="#fff"/><rect x="298" y="328" width="70" height="70" fill="#c2183f"/><rect x="346" y="276" width="56" height="56" fill="#c2183f" opacity=".6"/></svg>';

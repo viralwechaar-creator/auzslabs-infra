@@ -4,7 +4,10 @@
 const OPT = { names: null, busy: null };
 const OPT_TYPES = [['clothing', 'Clothing', 'Colour', 'Size'], ['footwear', 'Footwear', 'Colour', 'Size'], ['grocery', 'Grocery & food', 'Pack size', 'Flavour'],
   ['electronics', 'Electronics', 'Colour', 'Storage'], ['beauty', 'Beauty & pharmacy', 'Shade', 'Size'], ['books', 'Books & stationery', 'Edition', 'Language'],
-  ['jewellery', 'Jewellery', 'Metal', 'Size'], ['home', 'Home & general', 'Colour', 'Size'], ['service', 'Service', 'Option', 'Duration'], ['simple', 'Simple item', 'Option', 'Size']];
+  ['jewellery', 'Jewellery', 'Metal', 'Size'], ['home', 'Home & furniture', 'Finish', 'Dimension'], ['hardware', 'Hardware & tools', 'Specification', 'Length'],
+  ['sports', 'Sports & fitness', 'Colour', 'Size'], ['toys', 'Toys & games', 'Age group', 'Edition'], ['auto', 'Auto parts', 'Vehicle', 'Specification'],
+  ['pet', 'Pet supplies', 'Pet', 'Pack size'], ['pharmacy', 'Pharmacy', 'Strength', 'Pack size'], ['service', 'Service', 'Option', 'Duration'],
+  ['simple', 'Simple / general item', 'Option', 'Variant']];
 function optLoad() {
   if (OPT.busy) return OPT.busy;
   OPT.busy = api('sty_option_names').then((r) => { OPT.names = r; return r; }, () => OPT.names).finally(() => { OPT.busy = null; });

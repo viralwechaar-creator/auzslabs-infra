@@ -284,7 +284,7 @@ async function shopIcon() {
 }
 function navItem(id, label, ic) {
   if (!allowed(PAGES[id])) return null;
-  return h('a', { href: '#/' + id, 'data-nav': id, class: 'nav-i', title: t(label) }, icon(ic, 20), h('span', { class: 'lbl-t' }, t(label)));
+  return h('a', { href: '#/' + id, 'data-nav': id, class: 'nav-i', title: t(label), 'aria-label': t(label) }, icon(ic, 20), h('span', { class: 'lbl-t' }, t(label)));
 }
 function pillNode() {
   const n = pendingCount(), bad = failedOps().length, off = netDown() || S.offlineData;
@@ -310,13 +310,13 @@ function buildShell() {
   const side = h('aside', { class: 'side', 'aria-label': 'Sections' },
     h('div', { class: 'brand' }, (S.ctx.settings && S.ctx.settings.logoUrl) ? h('img', { class: 'brand-logo', src: S.ctx.settings.logoUrl, alt: '' }) : icon('shirt', 28), h('div', { class: 'lbl-t grow' }, h('b', null, 'AUZsStyle'), h('span', null, S.ctx.settings.shopName || (S.dash.tenant ? S.dash.tenant.name : ''))),
       h('button', { class: 'side-tg', type: 'button', 'aria-label': 'Toggle sidebar', onclick: () => $('#shell').classList.toggle('min') }, icon('sidebar', 20))),
-    (S.ctx.branches || []).length > 1 ? h('button', { class: 'nav-i', type: 'button', onclick: (e) => pickBranch(e.currentTarget) }, icon('building', 20), h('span', { class: 'lbl-t' }, branchName())) : null,
+    (S.ctx.branches || []).length > 1 ? h('button', { class: 'nav-i', type: 'button', title: t('Branches'), 'aria-label': t('Branches'), onclick: (e) => pickBranch(e.currentTarget) }, icon('building', 20), h('span', { class: 'lbl-t' }, branchName())) : null,
     navNodes,
-    storefrontOn() ? h('button', { class: 'nav-i', type: 'button', onclick: () => { location.href = window.auzAppUrl('/storefront.html'); } }, icon('storefront', 20), h('span', { class: 'lbl-t' }, t('Storefront dashboard'))) : null,
+    storefrontOn() ? h('button', { class: 'nav-i', type: 'button', title: t('Storefront dashboard'), 'aria-label': t('Storefront dashboard'), onclick: () => { location.href = window.auzAppUrl('/storefront.html'); } }, icon('storefront', 20), h('span', { class: 'lbl-t' }, t('Storefront dashboard'))) : null,
     h('div', { class: 'foot' }, h('span', null, pillNode()), h('span', null, S.user.email),
       seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); buildShell(); route_(); }, { full: true }),
       seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v) => auzTheme(v), { full: true }),
-      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: () => auzHelp.open(sb) }, t('Help')), window.nlSet && !(window.nlOn && window.nlOn()) ? h('button', { class: 'btn sm', type: 'button', onclick: () => window.nlSet(true) }, t('New look')) : null, window.nlSet && (window.nlOn && window.nlOn()) ? h('button', { class: 'btn sm', type: 'button', onclick: () => window.nlSet(false) }, t('Classic look')) : null, h('button', { class: 'btn sm', type: 'button', onclick: signOut }, icon('logout', 16), ' ', t('Sign out')))));
+      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', title: t('Help'), 'aria-label': t('Help'), onclick: () => auzHelp.open(sb) }, icon('info', 16), t('Help')), h('button', { class: 'btn sm', type: 'button', title: t('Sign out'), 'aria-label': t('Sign out'), onclick: signOut }, icon('logout', 16), ' ', t('Sign out')))));
   const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l', id: 'tb-l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r', id: 'tb-r' }));
   const tabs = tabsFor();
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Main' },
@@ -418,7 +418,7 @@ function header(o, root) {
   t_.textContent = o.title || '';
   document.title = (o.title ? o.title + ' · ' : '') + 'AUZsStyle';
   if (o.back) l.append(h('button', { class: 'btn plain', type: 'button', 'aria-label': 'Back', onclick: () => go(o.back) }, icon('chevL', 22)));
-  else if (!isDesk()) l.append(h('button', { class: 'brandpill', type: 'button', onclick: moreSheet }, (S.ctx.settings && S.ctx.settings.logoUrl) ? h('img', { class: 'pill-logo', src: S.ctx.settings.logoUrl, alt: '' }) : icon('shirt', 16), h('b', null, (S.ctx.settings.shopName || (S.dash.tenant && S.dash.tenant.name) || 'AUZsStyle').slice(0, 18))));
+  // No brand pill here: it duplicated the tab bar's More button.
   const desk = isDesk();
   let acts = (o.actions || []).filter(Boolean);
   // On a phone keep the header short: at most two buttons, the rest go behind a "more" button.
@@ -426,8 +426,8 @@ function header(o, root) {
     const extra = acts.slice(1); acts = [acts[0]];
     acts.push({ label: t('More'), icon: 'more', run: () => { const sh = sheet({ title: o.title || t('More'), closeLabel: t('Done'), body: h('div', { class: 'list' }, extra.map((a) => liRow({ icon: a.icon, title: a.label, chevron: true, onclick: () => { sh.close(); a.run(); } }))) }); } });
   }
-  acts.forEach((a) => r.append(h('button', { class: 'btn ' + (desk ? (a.primary ? 'fill' : '') : 'plain') + (!desk ? ' icon' : ''), type: 'button', 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, desk ? a.label : null)));
-  if (route.id !== 'drawer' && allowed(PAGES.drawer)) r.append(h('button', { class: 'btn plain icon', type: 'button', 'aria-label': t('Cash drawer'), title: t('Cash drawer'), onclick: () => go('drawer') }, icon('cash', 20)));
+  acts.forEach((a) => r.append(h('button', { class: 'btn ' + (a.primary ? 'fill primary-action' : (desk ? '' : 'plain icon')), type: 'button', 'data-action': a.label, 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, (desk || a.primary) ? h('span', { class: 'btn-label' }, a.label) : null)));
+  // No Cash drawer button in every header: it already lives in the sidebar / More menu.
   r.append(bellBtn());
   r.append(!desk ? null : h('a', { class: 'btn plain icon', href: '/hw.html?from=style', 'aria-label': t('Printers and label designs'), title: t('Printers and label designs') }, icon('print', 20)));
   r.append(capOff('online_store') || !desk ? null : h('a', { class: 'btn plain icon', href: 'https://' + ((S.dash.tenant && S.dash.tenant.slug) || '') + '.auzslab.in/store.html', target: '_blank', rel: 'noopener', 'aria-label': 'Open my online store', title: 'Open my online store' }, icon('globe', 20)));
