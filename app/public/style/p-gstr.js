@@ -19,7 +19,18 @@ function gstrCard(p, period, filed) {
     save('GSTR1-' + fp, { gstin, fp, gt: 0, cur_gt: 0, b2b: Object.entries(by).map(([ctin, inv]) => ({ ctin, inv })),
       b2cs: Object.values(cs).map((c) => ({ ...c, txval: r2x(c.txval), iamt: r2x(c.iamt), camt: r2x(c.camt), samt: r2x(c.samt) })),
       hsn: { data: reg.hsn.map((x, n) => ({ num: n + 1, hsn_sc: x.hsn || '', uqc: 'NOS', qty: 0, txval: r2x(x.taxable), iamt: r2x(x.igst), camt: r2x(x.cgst), samt: r2x(x.sgst), csamt: 0, rt: +x.rate })) } }); };
-  return h('div', { class: 'card grid pv-card pv-gstrcard' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Return files')),
-    h('div', { class: 'row pv-row pv-actions', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: b3 }, icon('download', 16), 'GSTR-3B'), h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: b1 }, icon('download', 16), 'GSTR-1')),
-    h('div', { class: 'hint pv-hint pv-note' }, t('Working files built from this month\'s bills. Nothing is sent to the GST portal. Check them in the GST offline tool or with your accountant first. A bill with several tax rates is shown as one rate in GSTR-1.')));
+  // Big-number + status-pill cards (measured off the reference's own GSTR-1/GSTR-3B
+  // cards) instead of two bare download buttons -- same real numbers already in `p`,
+  // same two download actions (now secondary, inside each card).
+  const netPayable = Math.max(Math.round((p.output.tax - p.input.tax) * 100) / 100, 0);
+  const pill = (label, tone) => h('span', { class: 'chip pv-chip pv-badge nl-gstr-pill' + (tone ? ' ' + tone : ''), style: { pointerEvents: 'none' } }, label);
+  const card = (title, sub, amount, pillNode, dl, dlLabel) => h('div', { class: 'card grid pv-card nl-gstr-card' },
+    h('div', { class: 'row pv-row', style: { justifyContent: 'space-between', alignItems: 'flex-start' } },
+      h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, title), h('div', { class: 'nl-sub pv-note' }, sub)), pillNode),
+    h('div', { class: 'nl-ov-big num' }, inr(amount, 0)),
+    h('button', { class: 'btn sm pv-btn pv-btnsm pv-secondary', type: 'button', onclick: dl }, icon('download', 15), dlLabel));
+  return h('div', { class: 'grid pv-two nl-gstr pv-gstrcard' },
+    card(t('GSTR-1'), t('Sales'), p.output.taxable, pill(filed ? t('Filed') : t('Open'), filed ? 'ok' : ''), b1, 'GSTR-1'),
+    card(t('GSTR-3B'), t('GST to pay'), netPayable, pill(filed ? t('Filed') : (netPayable ? t('Pay before due date') : t('Nothing due')), filed ? 'ok' : (netPayable ? 'warn' : '')), b3, 'GSTR-3B'),
+    h('div', { class: 'hint pv-hint pv-note', style: { gridColumn: '1 / -1' } }, t('Working files built from this month\'s bills. Nothing is sent to the GST portal. Check them in the GST offline tool or with your accountant first. A bill with several tax rates is shown as one rate in GSTR-1.')));
 }
