@@ -7,12 +7,20 @@ const SEL = { on: false, ids: new Set() };
 page('stock', {
   title: 'Stock', perm: 'sty_view',
   async render(v) {
-    v.header({ title: t('Stock'), actions: [can('sty_manage') ? { label: t('New style'), icon: 'plus', primary: true, run: () => styleForm(null, () => v.refresh()) } : null,
-      can('sty_manage') ? { label: SEL.on ? t('Done selecting') : t('Select'), icon: 'check', run: () => { SEL.on = !SEL.on; SEL.ids.clear(); v.refresh(); } } : null,
-      { label: t('Collections'), icon: 'tag', run: () => collectionsSheet(() => v.refresh()) },
-      can('sty_stock') ? { label: t('Transfers'), icon: 'swap', run: () => transfersSheet(() => v.refresh()) } : null,
-      can('sty_manage') ? { label: t('Export Excel'), icon: 'download', run: () => exportInventoryExcel() } : null,
-      can('sty_stock') ? { label: t('Import Excel'), icon: 'upload', run: () => importInventorySheet(() => v.refresh()) } : null].filter(Boolean) });
+    const isNl = window.nlOn && window.nlOn();
+    const newStyleAct = can('sty_manage') ? { label: t('New style'), icon: 'plus', primary: true, run: () => styleForm(null, () => v.refresh()) } : null;
+    const selectAct = can('sty_manage') ? { label: SEL.on ? t('Done selecting') : t('Select'), icon: 'check', run: () => { SEL.on = !SEL.on; SEL.ids.clear(); v.refresh(); } } : null;
+    const collectionsAct = { label: t('Collections'), icon: 'tag', run: () => collectionsSheet(() => v.refresh()) };
+    const transfersAct = can('sty_stock') ? { label: t('Transfers'), icon: 'swap', run: () => transfersSheet(() => v.refresh()) } : null;
+    const exportAct = can('sty_manage') ? { label: t('Export Excel'), icon: 'download', run: () => exportInventoryExcel() } : null;
+    const importAct = can('sty_stock') ? { label: t('Import Excel'), icon: 'upload', run: () => importInventorySheet(() => v.refresh()) } : null;
+    // New look (measured off the reference's own Stock header): Export/Import stay
+    // visible, Select/Collections/Transfers fall behind the header's "..." overflow
+    // (apple-ui.js's headerOverflow() already does this generically by array order --
+    // no new menu needed). Classic keeps its original order untouched.
+    v.header({ title: t('Stock'), actions: (isNl
+      ? [newStyleAct, exportAct, importAct, selectAct, collectionsAct, transfersAct]
+      : [newStyleAct, selectAct, collectionsAct, transfersAct, exportAct, importAct]).filter(Boolean) });
     const root = v.root; root.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '30px auto' } }));
     try { await loadCatalog(true); } catch (e) { return clear(root).append(h('div', { class: 'pv-page pv-state' }, empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-primary', onclick: () => v.refresh() }, t('Try again'))))); }
     await loadCollections();
@@ -92,10 +100,18 @@ page('stock', {
       }
     }
     const pvStat = (label, value) => h('div', { class: 'pv-summary-stat' }, h('div', { class: 'pv-summary-label' }, label), h('div', { class: 'pv-summary-value num' }, value));
+    // New look's headline is the cost-basis figure ("Stock value", measured off the
+    // reference), not retail -- a genuinely different number, so this only applies
+    // when nlOn(); classic keeps its original "Retail value" headline and 4 stats
+    // (including "At cost", which new look drops since cost is already the headline).
+    const heroLabel = isNl ? t('Stock value') : t('Retail value'), heroValue = isNl ? cost : retail;
+    const summaryStats = isNl
+      ? [pvStat(t('Units'), nf0.format(units)), pvStat(t('Products'), S.cat.length), pvStat(t('Margin in stock'), inr(retail - cost, 0))]
+      : [pvStat(t('Units'), nf0.format(units)), pvStat(t('Styles'), S.cat.length), pvStat(t('At cost'), inr(cost, 0)), pvStat(t('Margin in stock'), inr(retail - cost, 0))];
     clear(root).append(h('div', { class: 'pv-page pv-stock' },
       h('div', { class: 'pv-summary pv-card' }, h('div', { class: 'pv-summary-row' },
-        h('div', { class: 'pv-summary-hero' }, h('div', { class: 'pv-summary-eyebrow' }, t('Retail value')), h('div', { class: 'pv-summary-big num' }, inr(retail, 0))),
-        h('div', { class: 'pv-summary-stats' }, pvStat(t('Units'), nf0.format(units)), pvStat(t('Styles'), S.cat.length), pvStat(t('At cost'), inr(cost, 0)), pvStat(t('Margin in stock'), inr(retail - cost, 0))),
+        h('div', { class: 'pv-summary-hero' }, h('div', { class: 'pv-summary-eyebrow' }, heroLabel), h('div', { class: 'pv-summary-big num' }, inr(heroValue, 0))),
+        h('div', { class: 'pv-summary-stats' }, ...summaryStats),
         lowN ? h('span', { class: 'pv-badge warn' }, icon('alert', 16), lowN + ' ' + t('Low stock') + (outN ? ' · ' + outN + ' ' + t('Out of stock') : '')) : h('span', { class: 'pv-badge ok' }, t('Stock healthy')))),
       h('div', { class: 'toolbar pv-toolbar pv-form' }, h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, xHost, h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list, table));
     list.before ? 0 : 0;
