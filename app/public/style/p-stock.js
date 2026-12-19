@@ -192,10 +192,12 @@ page('product', {
     styleForm(s, (saved && saved[1]) || (() => {}), (saved && saved[2]) || '', (saved && saved[3]) || false); // keep the caller's refresh callback
   },
 });
-function styleForm(s, done, scannedBarcode = '', forceSimple = false) {
-  // new look: a style opens as its own page (#/product) instead of a popup
+function styleForm(s, done, scannedBarcode = '', forceSimple = false, forcePopup = false) {
+  // new look: a style opens as its own page (#/product) instead of a popup --
+  // except Sell's Quick add (forcePopup), which the reference design keeps as a
+  // quick-entry popup, not a full-page takeover.
   if (STYLE_PAGE.host && !STYLE_PAGE.host.isConnected) STYLE_PAGE.host = null;
-  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off) { STYLE_PAGE.args = [s, done, scannedBarcode, forceSimple]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
+  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off && !forcePopup) { STYLE_PAGE.args = [s, done, scannedBarcode, forceSimple]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
   const isNew = !s;
   const f = {
     name: input({ value: s ? s.name : '', placeholder: t('Product name') }), brand: input({ value: s ? s.brand || '' : '' }), gender: selectEl(['', 'Men', 'Women', 'Kids', 'Unisex'], s ? s.gender || '' : ''),
