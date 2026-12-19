@@ -15,6 +15,16 @@
      window.nlOn() (accounts tabs, price lists, credit check, tools nav),
      so it stays permanently on in new look; nlSet switches back to classic. */
   window.nlOn = function () { return true; };
+  /* Self-update (new look only): a stale service worker / cached
+     style.html kept serving the first Overview proof after merge.
+     Force an update check; reload once when a new worker takes over. */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update().catch(function () {}); }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      try { if (sessionStorage.getItem('nl-sw-reloaded')) return; sessionStorage.setItem('nl-sw-reloaded', '1'); } catch (e) {}
+      location.reload();
+    });
+  }
   window.nlSet = function (v) { try { localStorage.setItem('sty.ui', v ? 'new' : 'classic'); localStorage.setItem('sty.newlook', v ? '1' : '0'); } catch (e) {} location.reload(); };
   /* Neutralise competing skins if a stale cached style.html still links
      them: they must never load alongside the one design system. */
@@ -68,7 +78,6 @@
     sideSearch();
     sideLayout();
     slidingPills();
-    pinAdmin();
     reveal(); moreFoot(); cartTab();
     /* primary stays in fixed header */
     document.querySelectorAll(ACTION_BARS).forEach(dedupeBar);
@@ -369,12 +378,6 @@
     }).observe(host);
     apply(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
   }
-  function pinAdmin() {
-    var admin = document.querySelector('.side .nav-i[data-nav="admin"]');
-    var foot = document.querySelector('.side .foot');
-    if (admin && foot && admin.parentNode !== foot) foot.insertBefore(admin, foot.firstChild);
-  }
-
   var queued = false;
   function queue() {
     if (queued) return;
@@ -620,20 +623,15 @@
     var brandSpan = document.querySelector('.side .brand span');
     var shop = (brandSpan && brandSpan.textContent.trim()) || 'AUZsStyle';
     var avEl = top.querySelector('.apple-chrome-avatar');
-    var key = logo ? logo.getAttribute('src') : 'initial:' + shop.charAt(0).toUpperCase();
+    var acct=(window.S&&S.user&&S.user.email)?S.user.email:shop; var key = logo ? logo.getAttribute('src') : 'initial:' + acct.charAt(0).toUpperCase();
     if (avEl.dataset.key !== key) {
       avEl.dataset.key = key;
       avEl.textContent = '';
       if (logo) { var img = document.createElement('img'); img.src = logo.getAttribute('src'); img.alt = ''; avEl.appendChild(img); }
-      else avEl.textContent = shop.charAt(0).toUpperCase();
+      else avEl.textContent = acct.charAt(0).toUpperCase();
     }
     var nameEl = top.querySelector('.apple-chrome-shop');
-    if (nameEl.dataset.shop !== shop) {
-      nameEl.dataset.shop = shop;
-      nameEl.textContent = '';
-      if (window.icon) nameEl.appendChild(window.icon('building', 15));
-      nameEl.appendChild(document.createTextNode(shop));
-    }
+    if (nameEl.dataset.shop !== shop) { nameEl.dataset.shop = shop; nameEl.innerHTML = ''; if (window.icon) nameEl.appendChild(icon('building', 14)); var sp=document.createElement('span'); sp.textContent=shop; nameEl.appendChild(sp); }
     /* Bell: exactly one, newest wins. The fresh bell from #tb-r
        replaces any older bells already in the slot (and any strays in
        the pagerow/topbar); with no fresh bell, keep the slot's last. */
