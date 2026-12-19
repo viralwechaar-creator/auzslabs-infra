@@ -3583,5 +3583,36 @@ Owner signs in with Google once (Google reviews page): `POST /reviews/google/sta
 ## Five UI rules for every staff app (`ds/auz.css` tokens + `ds/rules.css`, loaded last)
 Applied to POS, AUZsStyle, AUZsLedger/AUZsScan, AUZsMob, AUZsReviews, AUZsDance and the admin console. 1) Concentric radius: card `--r4` 24, blocks inside `--r3` 16, controls `--r2` 12 (outer = inner + gap). 2) 4-point spacing: `--s1..--s12` are all multiples of 4 and shared surfaces use them. 3) Three layers: page `--bg`, surface `--card`, raised `--elev` (sheets, menus, dialogs). 4) Surface elevation: dark mode gets lighter per layer, light mode softer-to-stronger shadow (`--sh1`..`--sh3`). 5) 60:30:10: neutral page, surfaces, accent only for the main action and selected state (the accent is already forced to one colour). Only shared classes (`.card .list .kpi .sheet .menu .alert .md .modal .input .select .textarea .li`) are restyled; each app's own hard-coded radii and paddings are NOT rewritten, so some screens only follow partly. Not covered: AUZsFinance (own tokens), storefront dashboard, marketing site, client account page and admin panel. Seen only in headless Chromium (POS, AUZsLedger); not on a real phone. Bump `?v=` of `ds/rules.css` and `ds/auz.css` in each app page and `sw.js` when editing.
 
+## AUZsStyle "new look" port: Muse's preview is a visual reference, not code to drop in
+
+The owner works with a separate design AI ("Muse"/Sheloy) that periodically hands over an
+`auzsstyle-preview.html` — a single, self-contained demo file with its own fake data and its own
+class names (`.product`, `.cartcard`, `.sellwrap`, `.kpis`, ...). **It is not the real app and
+cannot be copied into it.** The real app (`style.html` + one JS file per page under `style/` +
+`style/apple-ui.css`/`apple-ui.js`) has entirely different markup, real RPC data, real
+permissions, real sync — matching the preview's look means re-styling the real app's actual
+elements to look the same, never pasting the preview's HTML/CSS in. Treating this as a quick
+copy-paste job is exactly what caused a string of real regressions in one session (Sell's product
+cards silently shrunk to 104px by a stray fallback rule, the fix's own cache-busting version number
+then silently reverted by the very next patch, a second "polish pass" rule further down the same
+file re-overriding the first fix's column widths) — all from several patches landing on the same
+shared CSS file in quick succession without re-verifying against the previous one.
+
+**The rule going forward, whoever is doing this work (Muse or a Claude session):**
+- Work one real page at a time, start to finish, before touching the next: open the real page and
+  the matching preview page side by side at the same width, restyle only that page, verify with
+  **real seeded data** (several products/bills, a non-empty cart — an empty state can look fine
+  while a real one breaks), and only move on once it matches at both phone and desktop width,
+  light and dark.
+- Never touch `style.fine.css`, `newlook.css`, `newlook.js`, or rename/remove an existing class in
+  a `p-*.js` file's markup for new-look work — classic mode depends on all of these; only *add* new
+  classes to real markup, never rename or remove ones already there.
+- **Pull the latest `main` before starting any new patch.** Don't branch from an older copy. Every
+  "the fix came back broken" report in the session above traced back to a patch built on an old
+  copy silently reverting a version number (`?v=` in `style.html`, `V=` in `sw.js`) that had just
+  been bumped by someone else's patch moments earlier, even though it never touched the CSS the fix
+  changed. Bump to a number higher than whatever is actually on `main` right now, not just +1 from
+  whatever you started with.
+
 ## System update map
 Planned changes and open decisions live in `docs/SYSTEM_UPDATE_MAP.md` (entry 1: two plan types, software-only vs website + software + CRM and reviews, with a revenue-percentage setting and a 3-day autopay pause). Add new ideas there.
