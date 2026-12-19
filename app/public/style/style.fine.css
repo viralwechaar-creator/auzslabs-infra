@@ -883,3 +883,14 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
   .pv-checkoutsheet .payl{grid-template-columns:64px minmax(0,1fr) auto}
   .pv-checkoutsheet .pv-payactions .btn{padding:0 7px;font-size:12px}
 }
+
+/* classic product card columns (Ashish 2026-12-19, both looks): desktop
+   exactly 4 in one line, mobile exactly 2 in one line (overrides the
+   600-899px 3-column tablet rule). Photos view only; small/list
+   card-size views unchanged. Card rules only. */
+@media(min-width:900px){
+  .sgrid.sv-photos{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:899px){
+  .sgrid.sv-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
