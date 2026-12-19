@@ -14,9 +14,9 @@
   /* v47 ONE system: newlook.js is no longer loaded (it runtime-injected
      newlook-art.css after this system). Features across p-*.js gate on
      window.nlOn() (accounts tabs, price lists, credit check, tools nav),
-     so it stays permanently on; there is no classic-look switch anymore. */
+     so it stays permanently on in new look; nlSet switches back to classic. */
   window.nlOn = function () { return true; };
-  window.nlSet = function () {};
+  window.nlSet = function (v) { try { localStorage.setItem('sty.ui', v ? 'new' : 'classic'); localStorage.setItem('sty.newlook', v ? '1' : '0'); } catch (e) {} location.reload(); };
   /* Neutralise competing skins if a stale cached style.html still links
      them: they must never load alongside the one design system. */
   document.querySelectorAll('link[rel="stylesheet"][href*="newlook"],link[rel="stylesheet"][href*="style.fine"],link[rel="stylesheet"][href*="ds/ux.css"],link[rel="stylesheet"][href*="ds/rules.css"]').forEach(function (l) { l.remove(); });

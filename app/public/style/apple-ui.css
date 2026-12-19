@@ -1971,3 +1971,19 @@ html.apple-ui.nl .sheet .nv-qrseg button{min-width:0;padding:7px 12px;background
 html.apple-ui.nl .sheet .nv-complete{width:100%;min-width:0;background:linear-gradient(180deg,#2fa84f,#248a3d)!important;color:#fff!important;opacity:1;white-space:nowrap;overflow:hidden}
 html.apple-ui.nl .sheet .nv-complete:disabled{opacity:.82;color:#fff!important}
 @media(max-width:380px){html.apple-ui.nl .nv-qrcard{grid-template-columns:112px minmax(0,1fr);padding:12px;gap:11px}html.apple-ui.nl .nv-qrimgwrap,html.apple-ui.nl .nv-qrimg{width:112px;height:112px}}
+
+/* v62 desktop new Sell: cart aside exists, no mobile cart bar; sheets capped */
+@media(min-width:900px){
+  html.apple-ui.nl .cartbar,html.apple-ui.nl .pv-cartbar,html.apple-ui.nl .nv-cartbar{display:none!important}
+  html.apple-ui.nl .sheet.nv-sheet,html.apple-ui.nl .sheet.nv-sheet.full,html.apple-ui.nl .sheet.nv-sheet.wide{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(560px,92vw)!important;max-width:560px!important;max-height:min(88dvh,780px)!important;height:auto!important;margin:0!important}
+  html.apple-ui.nl .sheet.nv-sheet .sheet-b{overflow-x:hidden;min-width:0}
+  html.apple-ui.nl .nv-qrcard{grid-template-columns:140px minmax(0,1fr);gap:14px;padding:14px}
+  html.apple-ui.nl .nv-qrimgwrap,html.apple-ui.nl .nv-qrimg{width:140px;height:140px}
+  html.apple-ui.nl .nv-qrmeta{min-width:0;overflow:hidden}
+  html.apple-ui.nl .nv-qrshop,html.apple-ui.nl .nv-qrtitle{overflow-wrap:anywhere}
+  html.apple-ui.nl .nv-upiid{max-width:100%}
+  html.apple-ui.nl .nv-qrseg{width:100%;overflow:hidden}
+  html.apple-ui.nl .nv-qrseg button{flex:1 1 0;min-width:0;padding:7px 6px;overflow:hidden;text-overflow:ellipsis}
+  html.apple-ui.nl .side .foot{flex:none}
+  html.apple-ui.nl .side .foot>.btn{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
