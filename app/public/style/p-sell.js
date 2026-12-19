@@ -38,10 +38,19 @@ function addLine(style, v, q = 1) {
   else BILL.lines.push({ variantId: v.id, styleId: style.id, name: style.name, colour: v.colour, size: v.size, barcode: v.barcode, price: listPx(style.id, v.price), basePrice: v.price, mrp: style.mrp, taxPct: style.taxPct, qty: q, discPct: 0, discAmt: 0, stock: v.stock });
   beep(true); return true;
 }
-let actx;
+let actx, audioBad = false;
 function beep(ok) {
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
-    o.frequency.value = ok ? 1040 : 220; g.gain.value = .06; o.start(); o.stop(actx.currentTime + (ok ? .07 : .22)); } catch { /* no audio */ }
+  // iOS Safari can throw InvalidStateError ("Failed to start the audio
+  // device") from inside AudioContext construction/start when the audio
+  // hardware is busy (a call, AirPods switching, etc) -- cosmetic sound
+  // only, so once it fails once, stop retrying rather than keep throwing
+  // on every single sale (seen flooding Sentry, one event per beep).
+  if (audioBad) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
+    o.frequency.value = ok ? 1040 : 220; g.gain.value = .06; o.start(); o.stop(actx.currentTime + (ok ? .07 : .22));
+  } catch { audioBad = true; /* no audio */ }
 }
 
 page('sell', {
