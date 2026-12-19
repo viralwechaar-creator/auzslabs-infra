@@ -378,7 +378,7 @@ async function route_() {
   let def = PAGES[route.id];
   if (!def || !allowed(def) || (route.id === 'store' && legacyStoreOff())) { route = { id: 'sell', args: [], q: new URLSearchParams() }; def = PAGES.sell; }
   const main = $('#main'); if (!main) return;
-  const root = h('div', { class: 'page' + (def.pos ? ' pos-page' : ''), 'data-p': route.id });
+  const root = h('div', { class: 'page' + (def.pos ? ' pos-page' : '') + (window.nlOn && window.nlOn() ? ' page-enter' : ''), 'data-p': route.id });
   clear(main).append(root);
   $$('[data-nav]').forEach((a) => a.removeAttribute('aria-current')); $$('[data-tab]').forEach((a) => a.removeAttribute('aria-current'));
   $(`[data-nav="${route.id}"]`)?.setAttribute('aria-current', 'page');

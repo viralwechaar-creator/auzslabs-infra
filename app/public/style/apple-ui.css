@@ -1094,9 +1094,25 @@ html.apple-ui.nl .apple-title-chev{border-radius:50%;cursor:pointer;display:grid
 html.apple-ui.nl .subfold-toggle{align-self:flex-end;border-radius:50%;cursor:pointer;font-size:15px;height:24px;line-height:1;transition:transform .28s var(--spring-soft);width:24px;-webkit-backdrop-filter:blur(2px) saturate(205%) brightness(1.06);backdrop-filter:blur(2px) saturate(205%) brightness(1.06);background:var(--lg-bg);border:1px solid var(--lg-rim);box-shadow:var(--lg-edge);color:var(--label)}
 html.apple-ui.nl .sheet-h .btn{min-width:64px;-webkit-backdrop-filter:blur(2px) saturate(205%) brightness(1.06);backdrop-filter:blur(2px) saturate(205%) brightness(1.06);background:var(--lg-bg);border:1px solid var(--lg-rim);box-shadow:var(--lg-edge);color:var(--label)}
 html.apple-ui.nl .selbar .btn{flex:1;-webkit-backdrop-filter:blur(2px) saturate(205%) brightness(1.06);backdrop-filter:blur(2px) saturate(205%) brightness(1.06);background:var(--lg-bg);border:1px solid var(--lg-rim);box-shadow:var(--lg-edge);color:var(--label)}
-html.apple-ui.nl .btn:active{transform:scale(.94)}
-html.apple-ui.nl .chip:active{transform:scale(.94)}
-html.apple-ui.nl .plus:active{transform:scale(.94)}
+/* Press feedback (animation spec S1): scale+saturate/brightness lift, never ripple,
+   never colour-swap alone. Disabled buttons get none at all. */
+html.apple-ui.nl .btn:active:not([disabled]){transform:scale(.94)}
+html.apple-ui.nl .btn.fill:active:not([disabled]),html.apple-ui.nl .btn.primary:active:not([disabled]),html.apple-ui.nl .btn.primary-action:active:not([disabled]),
+html.apple-ui.nl .btn.nl-checkout:active:not([disabled]),html.apple-ui.nl .btn.checkout:active:not([disabled]),html.apple-ui.nl .btn.pay:active:not([disabled]),html.apple-ui.nl .btn.green:active:not([disabled]){
+  transform:scale(.95);filter:saturate(1.3) brightness(1.1)
+}
+html.apple-ui.nl .btn.icon:active:not([disabled]),html.apple-ui.nl .btn.plain:active:not([disabled]),html.apple-ui.nl .btn.bell:active:not([disabled]),html.apple-ui.nl .closebtn:active:not([disabled]){
+  transform:scale(.93);filter:saturate(1.25) brightness(1.09)
+}
+html.apple-ui.nl .btn.icon:active:not([disabled]) svg,html.apple-ui.nl .btn.bell:active:not([disabled]) svg,html.apple-ui.nl .closebtn:active:not([disabled]) svg{transform:scale(1.16)}
+html.apple-ui.nl .chip:active:not([disabled]){transform:scale(.96)}
+html.apple-ui.nl .seg>button:active:not([disabled]),html.apple-ui.nl .nv-cattab:active:not([disabled]){transform:scale(.97)}
+html.apple-ui.nl .plus:active:not([disabled]){transform:scale(.9)}
+html.apple-ui.nl .stp>button:active:not([disabled]){transform:scale(.9)}
+html.apple-ui.nl .scard:active:not([disabled]),html.apple-ui.nl .nv-product:active:not([disabled]),html.apple-ui.nl .product:active:not([disabled]){transform:scale(.97)}
+html.apple-ui.nl .li:active:not([disabled]),html.apple-ui.nl .kpi:active:not([disabled]),html.apple-ui.nl .menu button:active:not([disabled]),html.apple-ui.nl .nv-strow:active:not([disabled]){transform:scale(.985)}
+html.apple-ui.nl .btn,html.apple-ui.nl .chip,html.apple-ui.nl .plus,html.apple-ui.nl .scard,html.apple-ui.nl .nv-product,html.apple-ui.nl .product,html.apple-ui.nl .li,html.apple-ui.nl .kpi,html.apple-ui.nl .nv-strow{transition:transform .35s var(--spring),opacity .16s,background .16s,filter .16s}
+html.apple-ui.nl .btn[disabled],html.apple-ui.nl .btn:disabled{opacity:.4}
 html.apple-ui.nl .sizes>button.on{background:radial-gradient(120% 130% at 50% -45%,rgba(255,255,255,.38),transparent 55%),linear-gradient(180deg,rgba(24,146,255,.92),rgba(0,113,227,.9));border-color:rgba(255,255,255,.34);color:#fff}
 html.apple-ui.nl .btn.danger{color:var(--red);background:linear-gradient(180deg,rgba(255,90,80,.20),rgba(215,0,21,.14));border:1px solid rgba(215,0,21,.28);box-shadow:var(--lg-edge)}
 html.apple-ui.nl .seg{border-radius:999px;display:inline-flex;gap:2px;justify-self:start;max-width:100%;overflow-x:auto;padding:3px;position:relative;scrollbar-width:none;-webkit-backdrop-filter:blur(2px) saturate(205%);backdrop-filter:blur(2px) saturate(205%);background:var(--lg-bg);border:1px solid var(--lg-rim);box-shadow:var(--lg-edge)}
@@ -2374,3 +2390,10 @@ html.apple-ui.nl .nv-stocktable{display:none}
      hide the whole leftover wrapper rather than the panel alone (list stays hidden too). */
   html.apple-ui.nl .page[data-p=stock] .nl-split{display:none}
 }
+
+/* Page switch (animation spec S2.1): old page replaced instantly (no exit/crossfade),
+   new page fades in from 30% opacity + 6px lower, 300ms, no staggered children. */
+html.apple-ui.nl .page-enter{animation:apple-pagefade .3s cubic-bezier(.22,.9,.3,1) both}
+@keyframes apple-pagefade{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
+html.apple-ui.nl .page-enter *{animation:none!important}
+@media(prefers-reduced-motion:reduce){html.apple-ui.nl .page-enter{animation:none}}
