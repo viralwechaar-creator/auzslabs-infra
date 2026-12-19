@@ -19,7 +19,7 @@ function gstrCard(p, period, filed) {
     save('GSTR1-' + fp, { gstin, fp, gt: 0, cur_gt: 0, b2b: Object.entries(by).map(([ctin, inv]) => ({ ctin, inv })),
       b2cs: Object.values(cs).map((c) => ({ ...c, txval: r2x(c.txval), iamt: r2x(c.iamt), camt: r2x(c.camt), samt: r2x(c.samt) })),
       hsn: { data: reg.hsn.map((x, n) => ({ num: n + 1, hsn_sc: x.hsn || '', uqc: 'NOS', qty: 0, txval: r2x(x.taxable), iamt: r2x(x.igst), camt: r2x(x.cgst), samt: r2x(x.sgst), csamt: 0, rt: +x.rate })) } }); };
-  return h('div', { class: 'card grid' }, h('div', { class: 'cap' }, t('Return files')),
-    h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn', type: 'button', onclick: b3 }, icon('download', 16), 'GSTR-3B'), h('button', { class: 'btn', type: 'button', onclick: b1 }, icon('download', 16), 'GSTR-1')),
-    h('div', { class: 'hint' }, t('Working files built from this month\'s bills. Nothing is sent to the GST portal. Check them in the GST offline tool or with your accountant first. A bill with several tax rates is shown as one rate in GSTR-1.')));
+  return h('div', { class: 'card grid pv-card pv-gstrcard' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Return files')),
+    h('div', { class: 'row pv-row pv-actions', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: b3 }, icon('download', 16), 'GSTR-3B'), h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: b1 }, icon('download', 16), 'GSTR-1')),
+    h('div', { class: 'hint pv-hint pv-note' }, t('Working files built from this month\'s bills. Nothing is sent to the GST portal. Check them in the GST offline tool or with your accountant first. A bill with several tax rates is shown as one rate in GSTR-1.')));
 }

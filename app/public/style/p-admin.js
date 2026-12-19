@@ -3,7 +3,7 @@ page('admin', {
   title: 'Admin', perm: () => !!S.adminOk,
   async render(v) {
     v.header({ title: t('Admin') });
-    const host = h('div', { class: 'page-pad' });
+    const host = h('div', { class: 'page-pad pv-page' });
     v.root.append(host);
     window.auzAdminTab.mount(host, { rpc: (fn, args) => api(fn, args), toast: (m, err) => toast(m, err ? { err: true } : {}), isOwner: !!S.adminOwner, sb });
   },

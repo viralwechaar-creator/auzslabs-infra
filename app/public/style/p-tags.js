@@ -69,7 +69,7 @@ function tagsSheet(styles, onlyVariant, preset) {
   const shop = (S.ctx.settings.shopName || '').slice(0, 24);
   const copies = {}; const setStock = () => vs.forEach((x) => { copies[x.id] = Math.max(1, x.stock > 0 ? x.stock : 1); }); setStock();
   if (preset) vs.forEach((x) => { if (preset[x.id] > 0) copies[x.id] = preset[x.id]; });
-  const inputs = {}; const total = h('b'); const prev = h('div', { class: 'tagprev' });
+  const inputs = {}; const total = h('b'); const prev = h('div', { class: 'tagprev pv-card pv-preview' });
   let design = tagDesignId(); const size = selectEl([['50x25', '50 × 25 mm'], ['2up', '2 across (50 × 25 mm each)'], ['38x25', '38 × 25 mm'], ['a4', 'A4 sheet (4 × 10)'], ['a4-65', 'A4 label sheet (5 × 13, 65 tags)'], ['a4-48', 'A4 label sheet (4 × 12, 48 tags — Oddy ST-48)']], tagSizePref());
   const dsel = selectEl(TAG_DESIGNS.map((d) => [d.id, d.name]), design);
   const note = h('div', { class: 'muted small' });
@@ -80,14 +80,14 @@ function tagsSheet(styles, onlyVariant, preset) {
   const row = (x) => {
     const i = input({ type: 'number', mode: 'numeric', value: copies[x.id], oninput: () => { copies[x.id] = Math.max(0, Math.round(N(i.value))); sum(); } }); i.style.width = '64px'; i.style.textAlign = 'center'; inputs[x.id] = i;
     const bump = (d) => () => { copies[x.id] = Math.max(0, (copies[x.id] || 0) + d); i.value = copies[x.id]; sum(); };
-    return h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.style.name), h('div', { class: 's' }, [x.colour, x.size].filter(Boolean).join(' · ') + ' · ' + t('in stock') + ' ' + (x.stock || 0))),
-      h('div', { class: 'row', style: { gap: '4px', alignItems: 'center' } }, h('button', { class: 'btn sm', type: 'button', 'aria-label': '-1', onclick: bump(-1) }, '−'), i, h('button', { class: 'btn sm', type: 'button', 'aria-label': '+1', onclick: bump(1) }, '+')));
+    return h('div', { class: 'li pv-row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.style.name), h('div', { class: 's' }, [x.colour, x.size].filter(Boolean).join(' · ') + ' · ' + t('in stock') + ' ' + (x.stock || 0))),
+      h('div', { class: 'row pv-actions', style: { gap: '4px', alignItems: 'center' } }, h('button', { class: 'btn sm', type: 'button', 'aria-label': '-1', onclick: bump(-1) }, '−'), i, h('button', { class: 'btn sm', type: 'button', 'aria-label': '+1', onclick: bump(1) }, '+')));
   };
-  const rows = h('div', { class: 'list' }, vs.map(row));
-  const all = h('div', { class: 'tagall' }); let showAll = false;
-  paintAll = () => { clear(all); if (!showAll) return; const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0]; const list = vs.filter((x) => (copies[x.id] || 0) > 0); all.append(...list.map((x) => h('div', { class: 'tagone' }, h('div', { class: 'tags tags-' + size.value + ' tagbox' }, tagBuild(d, x, shop)), h('div', { class: 'q' }, '× ' + copies[x.id])))); if (!list.length) all.append(h('div', { class: 'muted small' }, t('Nothing to print'))); };
+  const rows = h('div', { class: 'list pv-list' }, vs.map(row));
+  const all = h('div', { class: 'tagall pv-grid pv-preview' }); let showAll = false;
+  paintAll = () => { clear(all); if (!showAll) return; const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0]; const list = vs.filter((x) => (copies[x.id] || 0) > 0); all.append(...list.map((x) => h('div', { class: 'tagone pv-card pv-preview' }, h('div', { class: 'tags tags-' + size.value + ' tagbox' }, tagBuild(d, x, shop)), h('div', { class: 'q' }, '× ' + copies[x.id])))); if (!list.length) all.append(h('div', { class: 'muted small' }, t('Nothing to print'))); };
   const seeAll = h('button', { class: 'btn sm', type: 'button', onclick: () => { showAll = !showAll; seeAll.textContent = showAll ? t('Hide all tags') : t('Preview all tags'); paintAll(); } }, t('Preview all tags'));
-  const quick = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
+  const quick = h('div', { class: 'row pv-actions', style: { gap: '6px', flexWrap: 'wrap' } },
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll((x) => Math.max(1, x.stock > 0 ? x.stock : 1)) }, t('Stock quantity')),
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll(() => 1) }, t('1 each')),
     h('button', { class: 'btn sm', type: 'button', onclick: () => setAll((x) => (copies[x.id] || 0) + 1) }, '+1 ' + t('all')),
@@ -95,12 +95,12 @@ function tagsSheet(styles, onlyVariant, preset) {
   dsel.onchange = () => { try { localStorage.setItem('sty.tagDesign', dsel.value); } catch (e) {} paintPrev(); paintSheet(); };
   const geo = tagGeo(); const gapI = input({ type: 'number', mode: 'decimal', value: geo.gap }); const leftI = input({ type: 'number', mode: 'decimal', value: geo.left }); const topI = input({ type: 'number', mode: 'decimal', value: geo.top }); const pitchI = input({ type: 'number', mode: 'decimal', value: geo.pitch }); const heightI = input({ type: 'number', mode: 'decimal', value: geo.height });
   const gapField = field(t('Gap between labels (mm)'), gapI);
-  const geoBox = h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, gapField), h('div', { class: 'grow' }, field(t('Shift right (mm, negative = left)'), leftI)), h('div', { class: 'grow' }, field(t('Shift down (mm, negative = up)'), topI)), h('div', { class: 'grow' }, field(t('Row step (mm, keep equal to the printer paper height)'), pitchI)), h('div', { class: 'grow' }, field(t('Tag height (mm, smaller if the top or bottom is cut)'), heightI)));
+  const geoBox = h('div', { class: 'row pv-grid', style: { gap: '8px' } }, h('div', { class: 'grow' }, gapField), h('div', { class: 'grow' }, field(t('Shift right (mm, negative = left)'), leftI)), h('div', { class: 'grow' }, field(t('Shift down (mm, negative = up)'), topI)), h('div', { class: 'grow' }, field(t('Row step (mm, keep equal to the printer paper height)'), pitchI)), h('div', { class: 'grow' }, field(t('Tag height (mm, smaller if the top or bottom is cut)'), heightI)));
   // A scaled, on-screen mimic of the whole printed sheet -- built from the exact same grid CSS and geometry
   // (--gap/--left/--top/--tagh) printing itself uses, with a dashed outline added to each tag purely for this
   // preview (real print has no such outline) so the label's own box, the shift, and the page margins can all be
   // checked and adjusted here with no printer and no paper, before committing to a real print.
-  const sheetHost = h('div', { style: { display: 'none', justifyContent: 'center', margin: '10px 0', overflow: 'auto' } });
+  const sheetHost = h('div', { class: 'pv-card pv-preview', style: { display: 'none', justifyContent: 'center', margin: '10px 0', overflow: 'auto' } });
   let showSheet = false;
   const paintSheet = () => {
     clear(sheetHost);
@@ -112,7 +112,7 @@ function tagsSheet(styles, onlyVariant, preset) {
     const d = TAG_DESIGNS.find((q) => q.id === dsel.value) || TAG_DESIGNS[0];
     const n = size.value === 'a4-48' ? 48 : 65;
     const topBottom = size.value === 'a4-48' ? g2.height : 8;
-    const page = h('div', { style: { width: '210mm', height: '297mm', background: '#fff', boxShadow: '0 0 0 1px var(--sep2, rgba(0,0,0,.25)), 0 2px 14px rgba(0,0,0,.18)', flex: 'none', zoom: '0.42', boxSizing: 'border-box', padding: topBottom + 'mm 8mm', overflow: 'hidden' } });
+    const page = h('div', { class: 'pv-preview', style: { width: '210mm', height: '297mm', background: '#fff', boxShadow: '0 0 0 1px var(--sep2, rgba(0,0,0,.25)), 0 2px 14px rgba(0,0,0,.18)', flex: 'none', zoom: '0.42', boxSizing: 'border-box', padding: topBottom + 'mm 8mm', overflow: 'hidden' } });
     const grid = h('div', { class: 'tags tags-' + size.value });
     grid.style.setProperty('--tagh', g2.height + 'mm'); grid.style.setProperty('--gap', g2.gap + 'mm'); grid.style.setProperty('--left', g2.left + 'mm'); grid.style.setProperty('--top', g2.top + 'mm');
     for (let i = 0; i < n; i++) { const node = tagBuild(d, vs[i % vs.length], shop); node.style.outline = '.4mm dashed #c00'; node.style.outlineOffset = '-.2mm'; grid.append(node); }
@@ -146,10 +146,10 @@ function tagsSheet(styles, onlyVariant, preset) {
     nudgeHeight();
     showGeo(); paintPrev(); paintSheet(); sum();
   }; nudgeHeight(); showGeo(); paintPrev(); paintSheet(); sum();
-  sheet({ title: t('Print tags'), full: true, body: h('div', { class: 'grid' },
-      prev, h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), tagOptRow(() => { paintPrev(); paintSheet(); if (paintAll) paintAll(); }), geoBox,
+  sheet({ title: t('Print tags'), full: true, body: h('div', { class: 'grid pv-sheet pv-form' },
+      prev, h('div', { class: 'row pv-form pv-actions', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Tag design'), dsel)), h('div', { class: 'grow' }, field(t('Label size'), size))), tagOptRow(() => { paintPrev(); paintSheet(); if (paintAll) paintAll(); }), geoBox,
       sheetBtn, sheetHost, h('button', { class: 'btn', type: 'button', onclick: () => hwCustomTags(vs, copies) }, t('Print with a custom design')),
-      h('div', { class: 'muted small' }, t('Set how many tags to print for each item. Every item has its own barcode. Tags print item by item, in this list order.')), h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted small' }, t('Total tags')), total), note, quick, all, rows),
+      h('div', { class: 'muted small' }, t('Set how many tags to print for each item. Every item has its own barcode. Tags print item by item, in this list order.')), h('div', { class: 'row pv-row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted small' }, t('Total tags')), total), note, quick, all, rows),
     actions: [{ label: t('Print'), primary: true, onclick: () => { printTags(vs, copies, size.value, dsel.value); return false; } }] });
 }
 function printTags(vs, copies, size, designId) {
@@ -175,7 +175,7 @@ function printTags(vs, copies, size, designId) {
 
 function tagOptRow(repaint) {
   const o = tagOpts(), sv = () => { try { localStorage.setItem('sty.tagOpts', JSON.stringify(o)); } catch (e) { /* not saved */ } repaint(); };
-  return h('div', { class: 'row', style: { gap: '14px', flexWrap: 'wrap' } }, [['shop', 'Shop name'], ['price', 'Price'], ['mrp', 'MRP']].map(([k, l]) => h('label', { class: 'row small', style: { gap: '6px' } }, h('input', { type: 'checkbox', checked: !!o[k], onchange: (e) => { o[k] = e.target.checked; sv(); } }), t(l))));
+  return h('div', { class: 'row pv-row', style: { gap: '14px', flexWrap: 'wrap' } }, [['shop', 'Shop name'], ['price', 'Price'], ['mrp', 'MRP']].map(([k, l]) => h('label', { class: 'row small pv-actions', style: { gap: '6px' } }, h('input', { type: 'checkbox', checked: !!o[k], onchange: (e) => { o[k] = e.target.checked; sv(); } }), t(l))));
 }
 // one place for the tag defaults and the label printer checklist (Tools)
 function tagSettingsSheet() {
@@ -186,10 +186,10 @@ function tagSettingsSheet() {
   const save = () => { try { localStorage.setItem('sty.tagGeo', JSON.stringify({ ...g, gap: +gap.value || 0, left: +left.value || 0 })); } catch (e) { /* */ } };
   gap.onchange = save; left.onchange = save;
   const sample = () => { const st = (S.cat || []).find((x) => x.active !== false && x.variants && x.variants.length); if (st) tagsSheet([st]); else toast(t('Add a style first'), { err: true }); };
-  sheet({ title: t('Tag printing'), closeLabel: t('Done'), body: h('div', { class: 'grid' },
-    h('div', { class: 'hint' }, t('These are remembered on this computer. You can still change them each time you print.')),
-    field(t('Tag design'), dsel), field(t('Label size'), ssel), tagOptRow(() => {}), h('div', { class: 'two' }, field(t('Gap between two labels (mm)'), gap), field(t('Shift right (mm)'), left)),
+  sheet({ title: t('Tag printing'), closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-form' },
+    h('div', { class: 'hint pv-hint' }, t('These are remembered on this computer. You can still change them each time you print.')),
+    field(t('Tag design'), dsel), field(t('Label size'), ssel), tagOptRow(() => {}), h('div', { class: 'two pv-two' }, field(t('Gap between two labels (mm)'), gap), field(t('Shift right (mm)'), left)),
     h('button', { class: 'btn', type: 'button', onclick: sample }, icon('eye', 16), t('Open tag preview')),
-    h('div', { class: 'cap' }, t('Label printer checklist')),
+    h('div', { class: 'cap pv-cap pv-card-h' }, t('Label printer checklist')),
     ['Printer driver: set the paper to your label roll, for example 103 × 25 mm for a two-across roll.', 'Stock type: labels with gaps, thermal transfer. Gap height 3 mm.', 'Gap offset 0. After printing: tear off.', 'Sensor: place the slider under the left label column.', 'If the red light blinks: switch off and on, tear off the strip, print again.', 'Print speed about 50 mm/sec (2 inch/sec) works well.'].map((x) => h('div', { class: 'small' }, '• ' + t(x)))) });
 }

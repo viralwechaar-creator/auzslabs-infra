@@ -29,7 +29,7 @@ page('bills', {
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''), sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.validUntil ? ' · ' + t('Valid till') + ' ' + fmtDay(r.validUntil) : ''), value: inr(r.total), valueSub: r.status === 'converted' ? t('Converted') : r.status === 'void' ? t('Cancelled') : t('Open'), chevron: true, onclick: () => quoteSheet(r, load) })) : [empty('tag', t('No quotations yet'), t('Save a cart as a quote from the Sell page.'))]));
     }
     function quoteSheet(row, reload) {
-      sheet({ title: row.number, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-quotesheet' },
+      sheet({ title: row.number, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-quotesheet pv-form' },
         h('div', { class: 'kv pv-kv' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(row.total))),
         row.customer ? h('div', { class: 'muted small' }, row.customer) : null,
         row.validUntil ? h('div', { class: 'muted small' }, t('Valid till') + ' ' + fmtDay(row.validUntil)) : null,
@@ -61,7 +61,7 @@ page('bills', {
     }
     function requestSheet(req, reload) {
       const rejectNote = input({ placeholder: t('Reason (shown only to staff)') });
-      sheet({ title: req.number, body: h('div', { class: 'grid pv-sheet pv-requestsheet' },
+      sheet({ title: req.number, body: h('div', { class: 'grid pv-sheet pv-requestsheet pv-form' },
         h('div', { class: 'list pv-list' }, liRow({ icon: 'user', title: req.customer || t('Walk-in customer'), sub: (req.mode === 'exchange' ? t('Wants to exchange') : t('Wants to return')) + ' · ' + req.reason })),
         section(t('Items'), h('div', { class: 'list pv-list' }, req.lines.map((l) => liRow({ icon: 'tag', title: l.name, sub: [l.colour, l.size].filter(Boolean).join(' · '), value: l.qty + ' ' + t('pcs') })))),
         field(t('If you reject instead') + ' (' + t('optional note') + ')', rejectNote)),
@@ -81,10 +81,10 @@ page('bills', {
             returnSheet(sale, reload, { requestId: req.id, mode: req.mode, reason: req.reason, lines: req.lines.map((l) => ({ saleLineId: l.saleLineId, qty: l.qty })) });
           } }] });
     }
-    const srcSeg = seg([['shop', t('Shop bills')], ['quotes', t('Quotations')], ['returns', t('Returns & exchanges')]].concat(storefrontOn() ? [] : [['web', t('Website orders')], ['requests', t('Return requests')]]), BU.src, (x) => { BU.src = x; v.refresh(); }, { full: true });
+    const srcSeg = seg([['shop', t('Shop bills')], ['quotes', t('Quotations')], ['returns', t('Returns & exchanges')]].concat(storefrontOn() ? [] : [['web', t('Website orders')], ['requests', t('Return requests')]]), BU.src, (x) => { BU.src = x; v.refresh(); }, { full: true }); srcSeg.classList.add('pv-seg', 'pv-tabs');
     const rangeNode = custId ? banner('', 'user', t('Bills of one customer'), ' ', h('button', { class: 'btn plain sm', onclick: () => go('bills') }, t('Show all'))) : (BU.src === 'web' || BU.src === 'requests' || BU.src === 'quotes' ? null : rangePicker(BU, load));
     const searchNode = BU.src === 'requests' || BU.src === 'returns' || BU.src === 'quotes' ? null : searchField(t('Bill number, customer, phone'), debounce((x) => { BU.q = x; load(); }, 250), BU.q);
-    v.root.append(h('div', { class: 'grid pv-page pv-bills' }, h('div', { class: 'pv-toolbar pv-chiprow' }, srcSeg), kp,
+    v.root.append(h('div', { class: 'grid pv-page pv-bills' }, h('div', { class: 'pv-toolbar pv-chiprow pv-tabs' }, srcSeg), kp,
       searchNode || rangeNode ? h('div', { class: 'pv-searchrow' }, searchNode, rangeNode) : null, list));
     load();
   },
@@ -119,11 +119,11 @@ async function billSheet(id, changed) {
   let sale; try { sale = await api('sty_get_sale', { p_id: id }); } catch (e) { return fail(e); }
   if (!sale) return;
   const open = sale.status !== 'void';
-  const s = sheet({ title: sale.number, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-billsheet' }, sale.status === 'void' ? banner('warn', 'alert', t('Cancelled') + (sale.voidReason ? ': ' + sale.voidReason : '')) : null,
+  const s = sheet({ title: sale.number, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-billsheet pv-form' }, sale.status === 'void' ? banner('warn', 'alert', t('Cancelled') + (sale.voidReason ? ': ' + sale.voidReason : '')) : null,
     sale.returns && sale.returns.length ? banner('warn', 'swap', (sale.returns.some((r) => r.mode === 'exchange') ? t('This bill has an exchange') : t('This bill has a return')) + ' · ' + t('Refunded') + ' ' + inr(sale.returns.reduce((a, r) => a + r.refund, 0))) : null,
-    receiptNode(sale),
+    h('div', { class: 'pv-card pv-preview' }, receiptNode(sale)),
     sale.returns && sale.returns.length ? section(t('Returns'), h('div', { class: 'list pv-list' }, sale.returns.map((r) => liRow({ icon: 'swap', title: inr(r.refund), sub: fmtDT(r.at) + ' · ' + r.mode + (r.reason ? ' · ' + r.reason : '') })))) : null,
-    h('div', { class: 'row pv-actionrow', style: { gap: '8px', flexWrap: 'wrap' } },
+    h('div', { class: 'row pv-actionrow pv-actions', style: { gap: '8px', flexWrap: 'wrap' } },
       h('button', { class: 'btn', type: 'button', onclick: () => printReceipt(sale) }, icon('print', 18), t('Print')),
       h('button', { class: 'btn', type: 'button', onclick: () => shareWa(sale) }, icon('share', 18), t('WhatsApp')),
       open && sale.lines.some((l) => l.qty > l.returned) ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); returnSheet(sale, changed); } }, icon('swap', 18), t('Return or exchange')) : null,
@@ -137,8 +137,8 @@ async function billSheet(id, changed) {
 function cancelSheet() {
   return new Promise((res) => {
     const i = input({ placeholder: t('Reason') }); const back = h('input', { type: 'checkbox', checked: true });
-    sheet({ title: t('Cancel this bill?'), onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid pv-sheet' }, field(t('Reason'), i),
-      h('label', { class: 'swrow' }, h('div', { class: 'grow' }, h('div', null, t('Put the items back in stock')), h('div', { class: 'muted small' }, t('Untick if the goods are damaged or lost'))), back)),
+    sheet({ title: t('Cancel this bill?'), onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Reason'), i),
+      h('label', { class: 'swrow pv-row' }, h('div', { class: 'grow' }, h('div', null, t('Put the items back in stock')), h('div', { class: 'muted small' }, t('Untick if the goods are damaged or lost'))), back)),
       actions: [{ label: t('Confirm'), danger: true, onclick: (close) => { res({ reason: i.value.trim(), restock: back.checked }); close('ok'); } }] });
   });
 }
@@ -146,7 +146,7 @@ function cancelSheet() {
 function editBill(sale, changed) {
   const nm = input({ value: sale.customer ? sale.customer.name || '' : '', placeholder: t('Customer name') }), ph = input({ value: sale.customer ? sale.customer.phone || '' : '', mode: 'tel', placeholder: t('Phone') });
   const note = h('textarea', { class: 'textarea', rows: 2 }, sale.note || '');
-  sheet({ title: t('Edit') + ' ' + sale.number, body: h('div', { class: 'grid pv-sheet' }, field(t('Customer name'), nm), field(t('Phone'), ph), field(t('Note'), note), h('div', { class: 'hint pv-hint' }, t('Items and amounts stay as billed. To change those, cancel the bill and make a new one.'))),
+  sheet({ title: t('Edit') + ' ' + sale.number, body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Customer name'), nm), field(t('Phone'), ph), field(t('Note'), note), h('div', { class: 'hint pv-hint' }, t('Items and amounts stay as billed. To change those, cancel the bill and make a new one.'))),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
       try { await api('sty_edit_sale', { p_id: sale.id, p: { customerName: nm.value, customerPhone: ph.value, note: note.value } }); } catch (e) { fail(e); return false; }
       close(); S.catAt = 0; toast(t('Saved')); changed && changed();
@@ -165,7 +165,7 @@ function correctPaymentSheet(sale, done) {
   const otherPaid = Math.max(0, r2(N(sale.paid) - origSum));   // e.g. loyalty points already counted
   const maxPay = r2(N(sale.total) - otherPaid);
   const pay = { ...start };
-  const rows = h('div', { class: 'grid pv-payrows' }), sum = h('div', { class: 'tot2 pv-paysum' }); const inputs = {};
+  const rows = h('div', { class: 'grid pv-payrows pv-form' }), sum = h('div', { class: 'tot2 pv-paysum' }); const inputs = {};
   const sumNow = () => MODES.reduce((a, [m]) => a + (pay[m] || 0), 0);
   const upd = () => {
     const s2 = r2(sumNow()), short = r2(maxPay - s2);
@@ -183,19 +183,19 @@ function correctPaymentSheet(sale, done) {
     try { await api('sty_correct_payment_mode', { p_id: sale.id, p_payments: payments }); } catch (e) { return fail(e); }
     sh.close(); toast(t('Payment method corrected')); done && done();
   } }, t('Save correction'));
-  const sh = sheet({ title: t('Correct payment mode') + ' · ' + sale.number, body: h('div', { class: 'grid pv-sheet pv-paycorrect' },
+  const sh = sheet({ title: t('Correct payment mode') + ' · ' + sale.number, body: h('div', { class: 'grid pv-sheet pv-paycorrect pv-form' },
     h('div', { class: 'muted small pv-hint' }, t('Fix which method(s) this bill is attributed to, or the amount the customer really paid. If it is less than the bill total, the rest is kept as a balance due on the customer. The bill, its items and stock are unchanged.')),
     rows, sum), actions: [] });
   sh.el.querySelector('.sheet-f') || sh.el.append(h('div', { class: 'sheet-f' }));
-  sh.el.querySelector('.sheet-f').append(ok);
+  sh.el.querySelector('.sheet-f').classList.add('pv-actions'); sh.el.querySelector('.sheet-f').append(ok);
   upd();
 }
 function promptReason(title) {
-  return new Promise((res) => { const i = input({ placeholder: t('Reason') }); sheet({ title, onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid pv-sheet' }, field(t('Reason'), i)), actions: [{ label: t('Confirm'), danger: true, onclick: (close) => { res(i.value.trim()); close('ok'); } }] }); });
+  return new Promise((res) => { const i = input({ placeholder: t('Reason') }); sheet({ title, onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Reason'), i)), actions: [{ label: t('Confirm'), danger: true, onclick: (close) => { res(i.value.trim()); close('ok'); } }] }); });
 }
 function collectDue(sale, done) {
   const amt = input({ type: 'number', mode: 'decimal', value: sale.balance }), mode = selectEl([['cash', t('Cash')], ['upi', 'UPI'], ['card', t('Card')]], 'cash');
-  sheet({ title: t('Collect due'), body: h('div', { class: 'grid pv-sheet' }, h('div', { class: 'kv pv-kv' }, h('span', null, t('Due')), h('b', { class: 'num' }, inr(sale.balance))), field(t('Amount'), amt), field(t('Mode'), mode)),
+  sheet({ title: t('Collect due'), body: h('div', { class: 'grid pv-sheet pv-form' }, h('div', { class: 'kv pv-kv' }, h('span', null, t('Due')), h('b', { class: 'num' }, inr(sale.balance))), field(t('Amount'), amt), field(t('Mode'), mode)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { if (!N(amt.value)) { toast(t('Enter an amount'), { err: true }); return false; } await api('sty_collect_due', { p_id: sale.id, p_amount: N(amt.value), p_mode: mode.value }); close(); toast(t('Payment saved')); done && done(); } }] });
 }
 function returnSheet(sale, done, prefill) {
@@ -221,7 +221,7 @@ function returnSheet(sale, done, prefill) {
   });
   paintTot();
   const old = (Date.now() - new Date(sale.at).getTime()) / 86400000 > st.returnDays;
-  sheet({ title: t('Return or exchange'), full: true, body: h('div', { class: 'grid pv-sheet pv-returnsheet' }, old && !can('sty_manage') ? banner('warn', 'alert', t('This bill is older than') + ' ' + st.returnDays + ' ' + t('days. A manager must take it back.')) : null,
+  sheet({ title: t('Return or exchange'), full: true, body: h('div', { class: 'grid pv-sheet pv-returnsheet pv-form' }, old && !can('sty_manage') ? banner('warn', 'alert', t('This bill is older than') + ' ' + st.returnDays + ' ' + t('days. A manager must take it back.')) : null,
     clamped ? banner('warn', 'alert', t('Some of what the customer asked for was already taken back separately -- only what is still available is picked below.')) : null, rows, tot, field(t('How to settle'), mode), field(t('Reason'), reason)),
     actions: [{ label: t('Take back'), primary: true, onclick: async (close) => {
       const lines = sale.lines.filter((l) => picks[l.id].qty > 0).map((l) => ({ saleLineId: l.id, qty: picks[l.id].qty, damaged: picks[l.id].dmg }));

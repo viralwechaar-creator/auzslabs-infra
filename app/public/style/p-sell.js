@@ -45,7 +45,7 @@ page('sell', {
     const scanBtn = window.auzScanner ? h('button', { class: 'btn icon', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => scanCode(c)) }, icon('camera', 20)) : null;
     const sf = searchField(t('Search or scan a tag'), (val) => { UI.q = val; paintGrid(); }, UI.q);
     sf.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const val = sf.input.value.trim(); if (val && onCode(val, !UI.scanFirst)) { sf.input.value = ''; UI.q = ''; paintGrid(); } } });
-    const chips = h('div', { class: 'chips pv-chiprow' });
+    const chips = h('div', { class: 'chips pv-chiprow pv-tabs' });
     const filterHost = h('span');
     const scanHint = h('p', { class: 'muted small pv-scanhint' }, t('Scan a barcode or type it and press Enter.'));
     const unknownItem = h('div', { class: 'pv-unknown', hidden: true }, h('button', { class: 'btn', type: 'button', onclick: () => {
@@ -81,7 +81,7 @@ page('sell', {
       chips.style.display = grid.style.display = UI.scanFirst ? 'none' : '';
     }
     const paintFilter = () => { clear(filterHost).append(filterButton(() => { paintFilter(); paintGrid(); })); };
-    function paintChips() { clear(chips).append(...COL.list.filter((c) => (c.styleIds || []).length).map((c) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(UI.col === c.id), onclick: () => { UI.col = UI.col === c.id ? null : c.id; paintChips(); paintGrid(); } }, icon('tag', 14), c.name)), ...cats.map((c) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(UI.cat === c), onclick: () => { UI.cat = c; paintChips(); paintGrid(); } }, c === 'All' ? t('All') : c))); }
+    function paintChips() { clear(chips).append(...COL.list.filter((c) => (c.styleIds || []).length).map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(UI.col === c.id), onclick: () => { UI.col = UI.col === c.id ? null : c.id; paintChips(); paintGrid(); } }, icon('tag', 14), c.name)), ...cats.map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(UI.cat === c), onclick: () => { UI.cat = c; paintChips(); paintGrid(); } }, c === 'All' ? t('All') : c))); }
     // camera scan: say what happened on the scanner itself, so every scan has a visible answer
     function scanCode(code) {
       unknownItem.hidden = true;
@@ -111,7 +111,7 @@ page('sell', {
       list.slice(0, 160).forEach((s) => {
         const st = styleStock(s); const pics = [s.photoUrl, ...(s.photos || [])].filter(Boolean);
         const minP = Math.min(...s.variants.map((x) => x.price));
-        grid.append(h('div', { class: 'scard pv-product' + (st <= 0 || s.badge === 'soldout' ? ' out' : '') },
+        grid.append(h('div', { class: 'scard pv-product pv-card' + (st <= 0 || s.badge === 'soldout' ? ' out' : '') },
           h('button', { class: 'pic pv-product-pic', type: 'button', 'aria-label': s.name, onclick: () => pickVariant(s) },
             pics.length ? h('img', { src: thumbOf(pics[0]), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => { const i = e.target; if (i.src !== pics[0]) i.src = pics[0]; } }) : h('span', { class: 'nopic' }, icon('shirt', 34)),
             st <= 0 || s.badge === 'soldout' ? h('span', { class: 'pill' }, t('Sold out')) : (s.badge === 'limited' ? h('span', { class: 'pill' }, t('Limited stock')) : null),
@@ -125,14 +125,14 @@ page('sell', {
       const cols = [...new Set(s.variants.filter((x) => x.active !== false).map((x) => x.colour))];
       if (s.variants.filter((x) => x.active !== false).length === 1) { const only = s.variants.find((x) => x.active !== false); if (addLine(s, only)) { paintCart(); } return; }
       let col = cols.find((c) => s.variants.some((x) => x.colour === c && x.stock > 0)) ?? cols[0];
-      const body = h('div', { class: 'grid pv-sheet pv-variant' });
+      const body = h('div', { class: 'grid pv-sheet pv-variant pv-form' });
       const paint = () => {
         const vs = s.variants.filter((x) => x.colour === col && x.active !== false).sort(byRank);
         clear(body).append(
-          colourPics(s, col).length > 1 ? h('div', { class: 'gal' }, colourPics(s, col).map((u) => h('img', { src: u, alt: '', loading: 'lazy', decoding: 'async' }))) : null,
-          h('div', { class: 'vp-h pv-variant-head' }, h('div', { class: 'ph sm' }, colourPics(s, col)[0] ? h('img', { src: colourPics(s, col)[0], alt: '' }) : icon('shirt', 24)), h('div', null, h('b', null, s.name), h('div', { class: 'muted small' }, [s.brand, s.category, s.fabric].filter(Boolean).join(' · ')), h('div', { class: 'num' }, inr(s.price), s.mrp > s.price ? h('s', { class: 'muted small', style: { marginLeft: '6px' } }, inr(s.mrp)) : null))),
-          cols.length > 1 || (cols[0] || '') ? h('div', null, h('div', { class: 'cap' }, t('Colour')), h('div', { class: 'chips wrap pv-chiprow' }, cols.map((c) => { const n = s.variants.filter((x) => x.colour === c).reduce((a, x) => a + x.stock, 0); return h('button', { class: 'chip', type: 'button', 'aria-pressed': String(c === col), onclick: () => { col = c; paint(); } }, colourDot(c, 14), c || '—', h('span', { class: 'muted small' }, n)); }))) : null,
-          h('div', null, h('div', { class: 'cap' }, t('Size')), h('div', { class: 'sizes pv-sizes' }, vs.map((x) => {
+          colourPics(s, col).length > 1 ? h('div', { class: 'gal pv-grid' }, colourPics(s, col).map((u) => h('img', { src: u, alt: '', loading: 'lazy', decoding: 'async' }))) : null,
+          h('div', { class: 'vp-h pv-variant-head pv-card-h' }, h('div', { class: 'ph sm' }, colourPics(s, col)[0] ? h('img', { src: colourPics(s, col)[0], alt: '' }) : icon('shirt', 24)), h('div', null, h('div', { class: 'muted small' }, [s.brand, s.category, s.fabric].filter(Boolean).join(' · ')), h('div', { class: 'num' }, inr(s.price), s.mrp > s.price ? h('s', { class: 'muted small', style: { marginLeft: '6px' } }, inr(s.mrp)) : null))),
+          cols.length > 1 || (cols[0] || '') ? h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, t('Colour')), h('div', { class: 'chips wrap pv-chiprow' }, cols.map((c) => { const n = s.variants.filter((x) => x.colour === c).reduce((a, x) => a + x.stock, 0); return h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(c === col), onclick: () => { col = c; paint(); } }, colourDot(c, 14), c || '—', h('span', { class: 'muted small' }, n)); }))) : null,
+          h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, t('Size')), h('div', { class: 'sizes pv-sizes pv-chiprow' }, vs.map((x) => {
             const dis = x.stock <= 0 && !S.ctx.settings.allowNegativeStock;
             return h('button', { class: 'sz' + (dis ? ' dis' : '') + (x.stock > 0 && x.stock <= (x.reorderAt || 2) ? ' lo' : ''), type: 'button', disabled: dis, onclick: () => { if (addLine(s, x)) { paintCart(); ps.close(); } } }, h('b', null, x.size || '—'), h('span', null, x.stock));
           }))));
@@ -148,28 +148,28 @@ page('sell', {
 
     }
     function billPanel(c, inSheet) {
-      const lines = BILL.lines.map((l, i) => h('div', { class: 'bl pv-cartline' },
+      const lines = BILL.lines.map((l, i) => h('div', { class: 'bl pv-cartline pv-row' },
         h('div', { class: 'grow', onclick: () => lineSheet(i) }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, [l.colour, l.size].filter(Boolean).join(' · ')),
-          h('button', { class: 'chip ldisc pv-discpill' + (l.discPct || l.discAmt ? ' on' : ''), type: 'button', onclick: (e) => { e.stopPropagation(); lineSheet(i); } }, icon('tag', 12), l.discPct ? '-' + l.discPct + '%' : l.discAmt ? '-' + inr(l.discAmt) : t('Discount'))),
+          h('button', { class: 'chip ldisc pv-discpill pv-chip' + (l.discPct || l.discAmt ? ' on' : ''), type: 'button', onclick: (e) => { e.stopPropagation(); lineSheet(i); } }, icon('tag', 12), l.discPct ? '-' + l.discPct + '%' : l.discAmt ? '-' + inr(l.discAmt) : t('Discount'))),
         h('div', { class: 'stp pv-stepper' }, h('button', { type: 'button', 'aria-label': '-', onclick: () => { if (l.qty > 1) l.qty--; else BILL.lines.splice(i, 1); paintCart(); inSheet && inSheet(); } }, icon('minus', 16)), h('b', { class: 'num' }, l.qty),
           h('button', { type: 'button', 'aria-label': '+', onclick: () => { const vv = allVariants().find((x) => x.id === l.variantId); if (vv && addLine(vv.style, vv)) { paintCart(); inSheet && inSheet(); } } }, icon('plus', 16))),
         h('div', { class: 'amt num pv-lineamt' }, l.mrp > l.price ? h('s', { class: 'muted small', style: { marginRight: '5px' } }, inr(l.mrp)) : null, inr(c.lines[i].net))));
       if (!inSheet && window.nlOn && window.nlOn() && isDesk()) {
         const pickC = () => customerPicker((cu) => { selectBillCustomer(cu); paintCart(); });
         return h('div', { class: 'bill nl-bill pv-cart-inner' },
-          h('section', { class: 'bill-card nl-cust pv-cartcust' + (BILL.customer ? '' : ' open') }, BILL.customer ? h('button', { class: 'cust nl-addcust', type: 'button', onclick: pickC }, icon('user', 18), h('span', { class: 'grow' }, BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '')), h('span', { class: 'cust-x', role: 'button', 'aria-label': t('Clear'), onclick: (e) => { e.stopPropagation(); BILL.customer = null; BILL.exchange = 0; BILL.plist = null; applyPriceList(); paintCart(); } }, icon('x', 14))) :
-            h('div', { class: 'custrow nl-custrow pv-custinputs' },
+          h('section', { class: 'bill-card nl-cust pv-cartcust pv-card' + (BILL.customer ? '' : ' open') }, BILL.customer ? h('button', { class: 'cust nl-addcust pv-row', type: 'button', onclick: pickC }, icon('user', 18), h('span', { class: 'grow' }, BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '')), h('span', { class: 'cust-x', role: 'button', 'aria-label': t('Clear'), onclick: (e) => { e.stopPropagation(); BILL.customer = null; BILL.exchange = 0; BILL.plist = null; applyPriceList(); paintCart(); } }, icon('x', 14))) :
+            h('div', { class: 'custrow nl-custrow pv-custinputs pv-row' },
               h('input', { class: 'input cin', placeholder: t('Customer name'), value: BILL.custName, 'aria-label': t('Customer name'), autocomplete: 'off', oninput: (e) => { BILL.custName = e.target.value; } }),
               h('input', { class: 'input cin', placeholder: t('Phone'), value: BILL.custPhone, inputmode: 'tel', 'aria-label': t('Phone'), autocomplete: 'off', oninput: (e) => { BILL.custPhone = e.target.value; } }),
               h('button', { class: 'btn icon sm', type: 'button', 'aria-label': t('Find a customer'), title: t('Find a customer'), onclick: pickC }, icon('search', 16)))),
-          h('section', { class: 'bill-card bill-items pv-cartitems', 'aria-label': t('Cart') },
-            h('div', { class: 'bill-h pv-carthead' }, h('b', null, t('Cart')), h('span', { class: 'muted small' }, unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), BILL.lines.length ? h('button', { class: 'btn plain sm', type: 'button', onclick: async () => { if (await confirmBox(t('Clear'), t('Remove everything from this bill?'), t('Clear'), true)) { newBill(); paintCart(); } } }, t('Clear')) : null),
+          h('section', { class: 'bill-card bill-items pv-cartitems pv-card', 'aria-label': t('Cart') },
+            h('div', { class: 'bill-h pv-carthead pv-card-h' }, h('b', null, t('Cart')), h('span', { class: 'muted small' }, unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), BILL.lines.length ? h('button', { class: 'btn plain sm', type: 'button', onclick: async () => { if (await confirmBox(t('Clear'), t('Remove everything from this bill?'), t('Clear'), true)) { newBill(); paintCart(); } } }, t('Clear')) : null),
             BILL.exchange > 0 ? h('div', { class: 'exbar' }, icon('swap', 16), t('Exchange credit') + ' ' + inr(BILL.exchange)) : null,
-            BILL.lines.length ? h('div', { class: 'blines pv-cartlines' }, lines) : h('div', { class: 'bempty pv-cartempty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a product or scan a tag'))),
-            h('div', { class: 'nl-micro pv-actionchips' },
+            BILL.lines.length ? h('div', { class: 'blines pv-cartlines pv-list' }, lines) : h('div', { class: 'bempty pv-cartempty pv-empty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a product or scan a tag'))),
+            h('div', { class: 'nl-micro pv-actionchips pv-actions' },
               h('button', { class: 'btn sm', type: 'button', onclick: () => customSaleSheet(() => paintCart()) }, icon('plus', 14), t('Custom sale')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => staffPick(() => paintCart()) }, icon('user', 14), BILL.soldBy ? t('Staff') + ': ' + BILL.soldBy : t('Staff'))),
-            BILL.lines.length ? h('div', { class: 'row nl-more pv-actionchips', style: { gap: '6px', flexWrap: 'wrap' } },
+            BILL.lines.length ? h('div', { class: 'row nl-more pv-actionchips pv-actions', style: { gap: '6px', flexWrap: 'wrap' } },
               h('button', { class: 'btn sm', type: 'button', onclick: () => discountSheet(() => paintCart()) }, icon('tag', 14), t('Discount')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => holdBill(() => paintCart()) }, icon('clock', 14), t('Hold')),
               h('button', { class: 'btn sm', type: 'button', onclick: () => saveAsQuote(() => paintCart()) }, t('Save as quote')),
@@ -182,31 +182,31 @@ page('sell', {
           h('button', { class: 'btn fill wide nl-checkout pv-checkout', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; paySheet(billCalc(), () => { paintCart(); }); } }, t('Checkout') + ' ' + inr(c.total)));
       }
       return h('div', { class: 'bill pv-cart-inner' },
-        h('section', { class: 'bill-card bill-customer pv-cartcust', 'aria-label': t('Customer') },
-        !BILL.customer ? h('button', { class: 'cust bill-walkin', type: 'button', onclick: () => customerPicker((cu) => {
+        h('section', { class: 'bill-card bill-customer pv-cartcust pv-card', 'aria-label': t('Customer') },
+        !BILL.customer ? h('button', { class: 'cust bill-walkin pv-row', type: 'button', onclick: () => customerPicker((cu) => {
           selectBillCustomer(cu); paintCart(); inSheet && inSheet();
         }) }, icon('user', 18), h('span', { class: 'grow' }, h('b', null, t('Walk-in customer'))), icon('chevR', 16)) : null,
         BILL.customer
-          ? h('button', { class: 'cust', type: 'button', onclick: () => customerPicker((cu) => { selectBillCustomer(cu); paintCart(); inSheet && inSheet(); }) }, icon('user', 18), h('span', { class: 'grow' }, BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '')), h('span', { class: 'muted small' }, (BILL.customer.points || 0) + ' ' + t('Points')), h('span', { class: 'cust-x', role: 'button', 'aria-label': t('Clear'), onclick: (e) => { e.stopPropagation(); BILL.customer = null; BILL.exchange = 0; BILL.plist = null; applyPriceList(); paintCart(); inSheet && inSheet(); } }, icon('x', 14)))
-          : h('div', { class: 'grid', style: { gap: '8px' } },
-            h('div', { class: 'custrow pv-custinputs' },
+          ? h('button', { class: 'cust pv-row', type: 'button', onclick: () => customerPicker((cu) => { selectBillCustomer(cu); paintCart(); inSheet && inSheet(); }) }, icon('user', 18), h('span', { class: 'grow' }, BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '')), h('span', { class: 'muted small' }, (BILL.customer.points || 0) + ' ' + t('Points')), h('span', { class: 'cust-x', role: 'button', 'aria-label': t('Clear'), onclick: (e) => { e.stopPropagation(); BILL.customer = null; BILL.exchange = 0; BILL.plist = null; applyPriceList(); paintCart(); inSheet && inSheet(); } }, icon('x', 14)))
+          : h('div', { class: 'grid pv-form', style: { gap: '8px' } },
+            h('div', { class: 'custrow pv-custinputs pv-row' },
               h('input', { class: 'input cin', placeholder: t('Customer name'), value: BILL.custName, 'aria-label': t('Customer name'), autocomplete: 'off', oninput: (e) => { BILL.custName = e.target.value; } }),
               h('input', { class: 'input cin', placeholder: t('Phone'), value: BILL.custPhone, inputmode: 'tel', 'aria-label': t('Phone'), autocomplete: 'off', oninput: (e) => { BILL.custPhone = e.target.value; } }),
               h('button', { class: 'btn icon sm', type: 'button', 'aria-label': t('Customer'), title: t('Find a customer'), onclick: () => customerPicker((cu) => { selectBillCustomer(cu); paintCart(); inSheet && inSheet(); }) }, icon('search', 16))),
             canGstLookup() ? (BILL.showGstin ? gstBillRow(paintCart, inSheet) : h('button', { class: 'btn plain sm', type: 'button', style: { alignSelf: 'flex-start' }, onclick: () => { BILL.showGstin = true; paintCart(); inSheet && inSheet(); } }, icon('plus', 14), t('Bill to a GST number'))) : null)),
-        h('section', { class: 'bill-card bill-items pv-cartitems', 'aria-label': t('Bill') },
-        h('div', { class: 'bill-h pv-carthead' }, h('b', null, t('Bill')), h('span', { class: 'muted small' }, unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), BILL.lines.length ? h('button', { class: 'btn plain sm', type: 'button', onclick: async () => { if (await confirmBox(t('Clear'), t('Remove everything from this bill?'), t('Clear'), true)) { newBill(); paintCart(); inSheet && inSheet(true); } } }, t('Clear')) : null),
+        h('section', { class: 'bill-card bill-items pv-cartitems pv-card', 'aria-label': t('Bill') },
+        h('div', { class: 'bill-h pv-carthead pv-card-h' }, h('b', null, t('Bill')), h('span', { class: 'muted small' }, unitCount() + ' ' + t('Units')), h('span', { class: 'grow' }), BILL.lines.length ? h('button', { class: 'btn plain sm', type: 'button', onclick: async () => { if (await confirmBox(t('Clear'), t('Remove everything from this bill?'), t('Clear'), true)) { newBill(); paintCart(); inSheet && inSheet(true); } } }, t('Clear')) : null),
         BILL.exchange > 0 ? h('div', { class: 'exbar' }, icon('swap', 16), t('Exchange credit') + ' ' + inr(BILL.exchange)) : null,
-        BILL.lines.length ? h('div', { class: 'blines pv-cartlines' }, lines, inSheet ? null : quickAdd()) : h('div', { class: 'bempty pv-cartempty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a style or scan a tag'))),
-        BILL.lines.length ? h('div', { class: 'row pv-actionchips', style: { gap: '8px' } },
+        BILL.lines.length ? h('div', { class: 'blines pv-cartlines pv-list' }, lines, inSheet ? null : quickAdd()) : h('div', { class: 'bempty pv-cartempty pv-empty' }, icon('tag', 26), h('div', null, t('Cart is empty')), h('div', { class: 'small' }, t('Tap a style or scan a tag'))),
+        BILL.lines.length ? h('div', { class: 'row pv-actionchips pv-actions', style: { gap: '8px' } },
           h('button', { class: 'btn wide sm grow', type: 'button', onclick: () => discountSheet(() => { paintCart(); inSheet && inSheet(); }) }, icon('tag', 16), t('Discount')),
           h('button', { class: 'btn wide sm grow', type: 'button', onclick: () => previewInvoice(c) }, icon('eye', 18), t('Preview invoice'))) : null,
         h('div', { class: 'tot pv-grand' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(c.total)))),
-        h('section', { class: 'bill-card bill-payment pv-cartfoot', 'aria-label': t('Payment') },
+        h('section', { class: 'bill-card bill-payment pv-cartfoot pv-card', 'aria-label': t('Payment') },
           h('b', null, t('Payment')),
-          h('div', { class: 'pv-paytiles' }, seg([['cash', t('Cash')], ['upi', t('UPI')], ['card', t('Card')]], BILL.paymentMode,
+          h('div', { class: 'pv-paytiles pv-seg' }, seg([['cash', t('Cash')], ['upi', t('UPI')], ['card', t('Card')]], BILL.paymentMode,
             (mode) => { BILL.paymentMode = mode; paintCart(); inSheet && inSheet(); }, { full: true })),
-          h('div', { class: 'row pv-checkoutrow', style: { gap: '8px' } }, h('button', { class: 'btn pv-actionchip', type: 'button', disabled: !BILL.lines.length, onclick: () => holdBill(() => { paintCart(); inSheet && inSheet(true); }) }, t('Hold')),
+          h('div', { class: 'row pv-checkoutrow pv-actions', style: { gap: '8px' } }, h('button', { class: 'btn pv-actionchip', type: 'button', disabled: !BILL.lines.length, onclick: () => holdBill(() => { paintCart(); inSheet && inSheet(true); }) }, t('Hold')),
             h('button', { class: 'btn pv-actionchip', type: 'button', disabled: !BILL.lines.length, onclick: () => saveAsQuote(() => { paintCart(); inSheet && inSheet(true); }) }, t('Save as quote')),
             h('button', { class: 'btn fill grow pv-checkout', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; inSheet && inSheet('close'); paySheet(billCalc(), () => { paintCart(); }); } }, t('Checkout') + ' ' + inr(c.total)))));
     }
@@ -214,10 +214,10 @@ page('sell', {
     function quickAdd() {
       const picks = (S.cat || []).filter((x) => x.active !== false && styleStock(x) > 0).slice(0, 8);
       if (!picks.length) return null;
-      return h('div', { class: 'quick pv-quickadd' }, h('div', { class: 'cap' }, t('Add more')), h('div', { class: 'chips wrap pv-chiprow' }, picks.map((x) => h('button', { class: 'chip', type: 'button', onclick: () => pickVariant(x) }, x.name))));
+      return h('div', { class: 'quick pv-quickadd' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Add more')), h('div', { class: 'chips wrap pv-chiprow' }, picks.map((x) => h('button', { class: 'chip pv-chip', type: 'button', onclick: () => pickVariant(x) }, x.name))));
     }
     function cartSheet() {
-      let sh; const body = h('div', { class: 'pv-cartsheet' });
+      let sh; const body = h('div', { class: 'pv-cartsheet pv-sheet pv-form' });
       const rerender = (flag) => { if (flag === 'close' || flag === true) { sh.close(); return; } clear(body).append(billPanel(billCalc(), rerender)); };
       const rr = () => { if (body.isConnected) rerender(); };
       window.addEventListener('sty:cartchanged', rr);
@@ -226,14 +226,14 @@ page('sell', {
     function lineSheet(i) {
       const l = BILL.lines[i]; if (!l) return;
       const pr = input({ type: 'number', value: l.price, mode: 'decimal' }), dp = input({ type: 'number', value: l.discPct || '', mode: 'decimal', placeholder: '%' }), da = input({ type: 'number', value: l.discAmt || '', mode: 'decimal', placeholder: '₹' });
-      const info = h('div', { class: 'card pv-lineinfo', style: { padding: '10px 12px' } });
+      const info = h('div', { class: 'card pv-lineinfo pv-card', style: { padding: '10px 12px' } });
       const upd = () => { const unit = can('sty_manage') ? (N(pr.value) || l.price) : l.price, g = unit * l.qty, d = N(dp.value) ? g * N(dp.value) / 100 : N(da.value), net = Math.max(g - d, 0), mrpT = (l.mrp || unit) * l.qty;
-        clear(info).append(h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, 'MRP'), h('b', { class: 'num' }, inr(l.mrp || unit) + (l.qty > 1 ? ' × ' + l.qty : ''))),
-          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, t('Discount')), h('b', { class: 'num' }, d > 0 ? '− ' + inr(d) : '—')),
-          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, t('This item')), h('b', { class: 'num' }, inr(net))),
+        clear(info).append(h('div', { class: 'row pv-row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, 'MRP'), h('b', { class: 'num' }, inr(l.mrp || unit) + (l.qty > 1 ? ' × ' + l.qty : ''))),
+          h('div', { class: 'row pv-row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, t('Discount')), h('b', { class: 'num' }, d > 0 ? '− ' + inr(d) : '—')),
+          h('div', { class: 'row pv-row', style: { justifyContent: 'space-between' } }, h('span', { class: 'muted' }, t('This item')), h('b', { class: 'num' }, inr(net))),
           mrpT > net + .005 ? h('div', { class: 'muted small' }, t('Customer saves') + ' ' + inr(mrpT - net) + ' (' + Math.round((mrpT - net) / mrpT * 100) + '% ' + t('off MRP') + ')') : null); };
       [pr, dp, da].forEach((i2) => i2.addEventListener('input', upd)); upd();
-      const sh = sheet({ title: l.name, body: h('div', { class: 'grid pv-sheet pv-linesheet' }, h('div', { class: 'muted' }, [l.colour, l.size].filter(Boolean).join(' · ')), info,
+      const sh = sheet({ title: l.name, body: h('div', { class: 'grid pv-sheet pv-linesheet pv-form' }, h('div', { class: 'muted' }, [l.colour, l.size].filter(Boolean).join(' · ')), info,
         can('sty_manage') ? field(t('Price'), pr) : null, h('div', { class: 'two pv-two' }, field(t('Discount') + ' %', dp), field(t('Discount') + ' ₹', da)),
         can('sty_manage') ? null : h('div', { class: 'muted small' }, t('Above') + ' ' + st.maxDiscountPct + '% ' + t('needs a manager')),
         h('button', { class: 'btn danger wide', type: 'button', onclick: () => { BILL.lines.splice(i, 1); sh.close(); window.dispatchEvent(new Event('sty:cartchanged')); } }, icon('trash', 18), t('Remove'))),
@@ -272,9 +272,9 @@ function discountSheet(done) {
       BILL.coupon = r.code; BILL.couponDiscount = r.discount; cpMsg.textContent = r.msg;
     } catch (e) { BILL.coupon = ''; BILL.couponDiscount = 0; cpMsg.textContent = e.message || t('Could not check that code'); }
   } }, t('Apply'));
-  sheet({ title: t('Discount'), body: h('div', { class: 'grid pv-sheet pv-discountsheet' }, h('div', { class: 'two pv-two' }, field(t('Bill discount') + ' %', dp), field(t('Bill discount') + ' ₹', da)),
+  sheet({ title: t('Discount'), body: h('div', { class: 'grid pv-sheet pv-discountsheet pv-form' }, h('div', { class: 'two pv-two' }, field(t('Bill discount') + ' %', dp), field(t('Bill discount') + ' ₹', da)),
     can('sty_manage') ? null : h('div', { class: 'muted small' }, t('Above') + ' ' + st.maxDiscountPct + '% ' + t('needs a manager')),
-    h('div', { class: 'row pv-couponrow', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Coupon code'), cp)), cpBtn), cpMsg,
+    h('div', { class: 'row pv-couponrow pv-actions', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Coupon code'), cp)), cpBtn), cpMsg,
     pts ? field(t('Use points') + ' (' + BILL.customer.points + ' ' + t('available') + ', ₹' + st.loyaltyPointValue + ' ' + t('each') + ')', pts) : null),
     actions: [{ label: t('Apply'), primary: true, onclick: (close) => { BILL.billDiscPct = N(dp.value); BILL.billDiscAmt = BILL.billDiscPct ? 0 : N(da.value); BILL.redeem = pts ? Math.min(Math.floor(N(pts.value)), BILL.customer.points) : 0; close(); done(); } }] });
 }
@@ -294,7 +294,7 @@ function promptValidUntil() {
   return new Promise((res) => {
     const i = input({ type: 'date', value: '' });
     sheet({ title: t('Save as quotation'), onClose: (v) => { if (v === undefined) res(null); },
-      body: h('div', { class: 'grid pv-sheet' }, field(t('Valid until') + ' (' + t('optional') + ')', i)),
+      body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Valid until') + ' (' + t('optional') + ')', i)),
       actions: [{ label: t('Save'), primary: true, onclick: (close) => { res(i.value); close('ok'); } }] });
   });
 }
@@ -310,7 +310,7 @@ async function holdBill(done) {
 function promptLabel() {
   return new Promise((res) => {
     const i = input({ placeholder: t('Name or note, e.g. Trial room 2') });
-    const s = sheet({ title: t('Hold this bill'), onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid pv-sheet' }, field(t('Label'), i)), actions: [{ label: t('Hold'), primary: true, onclick: (close) => { res(i.value.trim()); close('ok'); } }] });
+    const s = sheet({ title: t('Hold this bill'), onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Label'), i)), actions: [{ label: t('Hold'), primary: true, onclick: (close) => { res(i.value.trim()); close('ok'); } }] });
   });
 }
 async function heldSheet() {
@@ -336,7 +336,7 @@ function paySheet(c, done) {
   const pay = {}; MODES.forEach(([m]) => pay[m] = 0);
   if (BILL.exchange > 0) { pay.exchange = Math.min(BILL.exchange, due0); }
   let cashDenoms = null, cashTendered = null, cashChangeDenoms = null;
-  const rows = h('div', { class: 'grid pv-payrows' }), sum = h('div', { class: 'tot2 pv-paysum' });
+  const rows = h('div', { class: 'grid pv-payrows pv-form' }), sum = h('div', { class: 'tot2 pv-paysum' });
   const inputs = {};
   const sumNow = () => MODES.reduce((a, [m]) => a + (pay[m] || 0), 0);
   let credit = null; if (cust && cust.id && window.nlOn && window.nlOn()) api('sty_credit_check', { p_customer: cust.id }).then((x) => { credit = x; upd(); }, () => {});
@@ -357,7 +357,7 @@ function paySheet(c, done) {
     // grid (label, input, actions), and a 4th top-level child used to wrap onto its own row, under the label,
     // instead of sitting beside Count cash.
     rows.append(h('div', { class: 'payl pv-paytile pv-pay-' + m }, h('label', null, l), i,
-      h('div', { class: 'row', style: { gap: '6px', flex: 'none' } },
+      h('div', { class: 'row pv-actions', style: { gap: '6px', flex: 'none' } },
         m === 'cash' ? h('button', { class: 'btn sm', type: 'button', onclick: async () => {
           const target = r2(due0 - sumNow() + (pay.cash || 0));
           const r = await cashCountSheet(target); if (!r) return;
@@ -392,7 +392,7 @@ function paySheet(c, done) {
       img ? h('img', { src: img, alt: 'UPI QR', class: 'upiq-i pv-qrimg' }) : h('div', { class: 'muted small' }, t('QR could not be drawn')),
       h('div', { class: 'pv-qrmeta' }, h('div', { class: 'upiq-amt num pv-qramt' }, inr(amt)),
         h('div', { class: 'upiq-rows pv-qrrows' }, row(t('Store'), st.shopName || '-'), row(t('Shows to the customer as'), upiName || '-'), row(t('UPI id'), upiId))));
-    const q = sheet({ title: t('Scan to pay'), closeLabel: t('Change payment'), body: h('div', { class: 'grid pv-sheet pv-qrsheet' }, body, h('button', { class: 'btn fill pv-complete', type: 'button', onclick: () => { upiGot = true; custSend({ type: 'paid', amount: amt }); usbDisplaySendPaid(amt).catch(() => {}); q.close(); upd(); } }, t('Payment received'))),
+    const q = sheet({ title: t('Scan to pay'), closeLabel: t('Change payment'), body: h('div', { class: 'grid pv-sheet pv-qrsheet pv-form' }, body, h('button', { class: 'btn fill pv-complete', type: 'button', onclick: () => { upiGot = true; custSend({ type: 'paid', amount: amt }); usbDisplaySendPaid(amt).catch(() => {}); q.close(); upd(); } }, t('Payment received'))),
       onClose: () => { if (!upiGot) usbDisplaySendFailed().catch(() => {}); } });
   };
   const paintQr = () => {
@@ -409,12 +409,12 @@ function paySheet(c, done) {
   const note = input({ placeholder: t('Note (optional)') });
   const dueDate = input({ type: 'date', value: '' });
   const ok = h('button', { class: 'btn fill pv-complete', type: 'button' }, t('Complete sale') + ' · ' + inr(c.total));
-  const sh = sheet({ title: t('Pay'), body: h('div', { class: 'grid pv-sheet pv-checkoutsheet' },
+  const sh = sheet({ title: t('Pay'), body: h('div', { class: 'grid pv-sheet pv-checkoutsheet pv-form' },
     h('div', { class: 'paytot pv-paytotal' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(c.total))), redeemVal > 0 ? h('div', { class: 'muted small' }, t('Points used') + ': -' + inr(redeemVal)) : null,
     cust ? h('div', { class: 'muted small' }, cust.name + (cust.phone ? ' · ' + cust.phone : '')) : h('div', { class: 'muted small' }, t('Walk-in') + ' — ' + t('add a customer to leave a balance due')),
     rows, qrBox, sum, cust ? field(t('Due date (if a balance is left)'), dueDate) : null, field(t('Note'), note)), actions: [], onClose: () => { custSendIdle(); usbDisplaySendIdle().catch(() => {}); } });
   sh.el.querySelector('.sheet-f') || sh.el.append(h('div', { class: 'sheet-f' }));
-  sh.el.querySelector('.sheet-f').append(ok);
+  sh.el.querySelector('.sheet-f').classList.add('pv-actions'); sh.el.querySelector('.sheet-f').append(ok);
   upd();
   ok.onclick = async () => {
     if (ok.disabled || !BILL.lines.length) return; // a second tap (or Enter) after the bill was sent must not send an empty one
@@ -465,8 +465,8 @@ function gstBillRow(paintCart, inSheet) {
     BILL.custAddress = address ? [address, ...[d.city, d.pincode].filter((part) => part && !address.toLowerCase().includes(String(part).toLowerCase()))].join(', ') : '';
     repaint();
   });
-  return h('div', { class: 'grid bill-gst pv-gstrow' },
-    h('div', { class: 'row wrap', style: { gap: '6px' } }, g, row,
+  return h('div', { class: 'grid bill-gst pv-gstrow pv-form' },
+    h('div', { class: 'row wrap pv-actions', style: { gap: '6px' } }, g, row,
       h('button', { class: 'btn icon sm', type: 'button', 'aria-label': t('Clear GST details'), onclick: () => {
         if (BILL.gstProfile) BILL.custName = '';
         Object.assign(BILL, { custGstin: '', custAddress: '', gstProfile: null, showGstin: false }); repaint();
@@ -508,15 +508,15 @@ function previewInvoice(c) {
   const sale = { number: t('Preview'), at: new Date().toISOString(), customer: BILL.customer,
     lines: c.lines.map((l, i) => ({ name: BILL.lines[i].name, colour: BILL.lines[i].colour, size: BILL.lines[i].size, mrp: BILL.lines[i].mrp, hsn: BILL.lines[i].hsn, qty: l.qty, price: l.unit, net: l.net, tax: l.tax })),
     subtotal: c.subtotal, discount: c.discount, tax: c.tax, rounding: c.rounding, total: c.total, payments: [], balance: c.total };
-  sheet({ title: t('Invoice preview'), closeLabel: t('Close'), body: receiptNode(sale) });
+  sheet({ title: t('Invoice preview'), closeLabel: t('Close'), body: h('div', { class: 'pv-sheet pv-card pv-preview pv-form' }, receiptNode(sale)) });
 }
 function successSheet(sale, queued) {
   const cashPay = (sale.payments || []).find((x) => x.mode === 'cash' && x.denoms);
-  const s = sheet({ title: queued ? t('Saved on this device') : t('Sale complete'), closeLabel: t('New bill'), body: h('div', { class: 'grid pv-sheet pv-success' },
+  const s = sheet({ title: queued ? t('Saved on this device') : t('Sale complete'), closeLabel: t('New bill'), body: h('div', { class: 'grid pv-sheet pv-success pv-form' },
     queued ? banner('warn', 'cloudOff', t('No connection. This bill is saved here and will be sent automatically.')) : h('div', { class: 'okmark pv-okmark' }, icon('check', 34), h('div', null, sale.number), h('b', { class: 'num' }, inr(sale.total))),
     cashPay && cashPay.tendered > cashPay.amount ? h('div', { class: 'muted small' }, t('Cash counted') + ' ' + inr(cashPay.tendered) + ' · ' + t('Change given') + ' ' + inr(r2(cashPay.tendered - cashPay.amount))) : null,
-    receiptNode(sale),
-    h('div', { class: 'row pv-actionrow', style: { gap: '8px', flexWrap: 'wrap' } },
+    h('div', { class: 'pv-card pv-preview' }, receiptNode(sale)),
+    h('div', { class: 'row pv-actionrow pv-actions', style: { gap: '8px', flexWrap: 'wrap' } },
       h('button', { class: 'btn', type: 'button', onclick: () => printReceipt(sale) }, icon('print', 18), t('Print')),
       h('button', { class: 'btn', type: 'button', onclick: () => shareWa(sale) }, icon('share', 18), t('WhatsApp')))) });
 }
@@ -532,14 +532,14 @@ async function shiftSheet(done) {
     const note = input({ placeholder: t('Note (optional)') });
     const count = {};
     const breakdown = h('details', null, h('summary', null, t('Count notes and coins')),
-      h('div', { class: 'two' }, [2000, 500, 200, 100, 50, 20, 10, 5, 2, 1].map((denomination) => field(inr(denomination, 0),
+      h('div', { class: 'two pv-two' }, [2000, 500, 200, 100, 50, 20, 10, 5, 2, 1].map((denomination) => field(inr(denomination, 0),
         input({ type: 'number', mode: 'numeric', min: 0, placeholder: '0', oninput: (event) => {
           const quantity = Math.max(0, Math.floor(Number(event.target.value) || 0));
           if (event.target.value === '') delete count[denomination];
           else count[denomination] = quantity;
           amount.value = Object.entries(count).reduce((total, [value, units]) => total + Number(value) * units, 0);
         } })))));
-    sheet({ title: t('Open shift'), body: h('div', { class: 'grid' }, field(t('Opening cash'), amount), breakdown, field(t('Note'), note)),
+    sheet({ title: t('Open shift'), body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Opening cash'), amount), breakdown, field(t('Note'), note)),
       actions: [{ label: t('Open shift'), primary: true, onclick: async (close) => {
         const openingCash = N(amount.value);
         if (openingCash < 0) { toast(t('Opening cash cannot be negative'), { err: true }); return false; }
@@ -552,27 +552,27 @@ async function shiftSheet(done) {
   } else {
     const moves = await api('sty_cash_moves_list', {});
     const nt = input({ placeholder: t('Note (optional)') });
-    const moveList = moves.length ? h('div', { class: 'grid', style: { gap: '2px' } }, moves.map((m) => h('div', { class: 'kv small' },
+    const moveList = moves.length ? h('div', { class: 'grid pv-list pv-form', style: { gap: '2px' } }, moves.map((m) => h('div', { class: 'kv small pv-kv' },
       h('span', null, (m.kind === 'in' ? '+ ' : '- ') + (m.reason || t(m.kind === 'in' ? 'Cash in' : 'Cash out')) + ' · ' + (m.staff || '')),
       h('b', { class: 'num' }, inr(m.amount))))) : null;
     const DENOMS = [2000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
     const qty = {}; const totalEl = h('b', { class: 'num' }, inr(0));
     const recalcTotal = () => { const n = DENOMS.reduce((a, d) => a + d * (qty[d] || 0), 0); totalEl.textContent = inr(n); return n; };
     recalcTotal();
-    const denomGrid = h('div', { class: 'grid', style: { gap: '4px' } }, DENOMS.map((d) => {
+    const denomGrid = h('div', { class: 'grid pv-grid', style: { gap: '4px' } }, DENOMS.map((d) => {
       const qi = input({ type: 'number', mode: 'numeric', placeholder: '0', min: '0', oninput: (e) => { qty[d] = Math.max(0, parseInt(e.target.value, 10) || 0); recalcTotal(); } });
-      return h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } },
+      return h('div', { class: 'row pv-actions', style: { gap: '8px', alignItems: 'center' } },
         h('span', { style: { width: '64px' } }, '₹' + d), h('div', { class: 'grow' }, qi));
     }));
-    sheet({ title: t('Close shift'), body: h('div', { class: 'grid' }, h('div', { class: 'kv' }, h('span', null, t('Opening cash')), h('b', { class: 'num' }, inr(cur.openingCash))), h('div', { class: 'kv' }, h('span', null, t('Cash sales')), h('b', { class: 'num' }, inr(cur.cashSales))),
-      cur.cashIn ? h('div', { class: 'kv' }, h('span', null, t('Cash in')), h('b', { class: 'num' }, '+' + inr(cur.cashIn))) : null,
-      cur.cashOut ? h('div', { class: 'kv' }, h('span', null, t('Cash out')), h('b', { class: 'num' }, '-' + inr(cur.cashOut))) : null,
-      h('div', { class: 'kv' }, h('span', null, t('Expected in drawer')), h('b', { class: 'num' }, inr(cur.expectedCash))),
-      h('div', { class: 'row', style: { gap: '8px' } },
+    sheet({ title: t('Close shift'), body: h('div', { class: 'grid pv-sheet pv-form' }, h('div', { class: 'kv pv-kv' }, h('span', null, t('Opening cash')), h('b', { class: 'num' }, inr(cur.openingCash))), h('div', { class: 'kv pv-kv' }, h('span', null, t('Cash sales')), h('b', { class: 'num' }, inr(cur.cashSales))),
+      cur.cashIn ? h('div', { class: 'kv pv-kv' }, h('span', null, t('Cash in')), h('b', { class: 'num' }, '+' + inr(cur.cashIn))) : null,
+      cur.cashOut ? h('div', { class: 'kv pv-kv' }, h('span', null, t('Cash out')), h('b', { class: 'num' }, '-' + inr(cur.cashOut))) : null,
+      h('div', { class: 'kv pv-kv' }, h('span', null, t('Expected in drawer')), h('b', { class: 'num' }, inr(cur.expectedCash))),
+      h('div', { class: 'row pv-actions', style: { gap: '8px' } },
         h('button', { class: 'btn', type: 'button', onclick: () => cashMoveSheet('in', () => shiftSheet()) }, t('Cash in')),
         h('button', { class: 'btn', type: 'button', onclick: () => cashMoveSheet('out', () => shiftSheet()) }, t('Cash out'))),
-      moveList, h('div', { class: 'cap' }, t('Count the drawer')), denomGrid,
-      h('div', { class: 'kv' }, h('span', null, t('Counted total')), totalEl), field(t('Note'), nt)),
+      moveList, h('div', { class: 'cap pv-cap pv-card-h' }, t('Count the drawer')), denomGrid,
+      h('div', { class: 'kv pv-kv' }, h('span', null, t('Counted total')), totalEl), field(t('Note'), nt)),
       actions: [{ label: t('Close shift'), primary: true, onclick: async (close) => {
         const denominations = {}; for (const d of DENOMS) if (qty[d]) denominations[d] = qty[d];
         const r = await api('sty_shift_close', { p: { denominations, note: nt.value } }); close(); done?.();
@@ -597,7 +597,7 @@ function cashMoveSheet(kind, done, movement) {
   const date = input({ type: 'date', value: today });
   const party = input({ max: 160 });
   const amt = input({ type: 'number', mode: 'decimal', placeholder: '0' }), rs = input({ placeholder: t('Reason (optional)') });
-  sheet({ title: t(movement ? movement[2] : kind === 'in' ? 'Cash in' : 'Cash out'), body: h('div', { class: 'grid' }, field(t('Amount'), amt),
+  sheet({ title: t(movement ? movement[2] : kind === 'in' ? 'Cash in' : 'Cash out'), body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Amount'), amt),
     movement ? field(t('Date'), date) : null, movement ? field(t(movement[3]), party) : null, field(t('Note'), rs)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
       const n = N(amt.value); if (!(n > 0)) { toast(t('Enter an amount above 0'), { err: true }); return false; }
@@ -617,11 +617,11 @@ function drawerCounter(current) {
   const tot = h('b', { class: 'num' }, inr(0)), dif = h('b', { class: 'num' }, current ? inr(0) : '—');
   const calc = () => D9.reduce((a, d) => a + d * (parseInt(ins[d].value, 10) || 0), 0);
   const upd = () => { const c = calc(); tot.textContent = inr(c); if (current) { const d = c - Number(current.expectedCash || 0); dif.textContent = (d >= 0 ? '+' : '-') + inr(Math.abs(d)); dif.className = 'num ' + (Math.abs(d) < 1 ? '' : d > 0 ? 'up' : 'down'); } };
-  const grid = h('div', { class: 'nl-count' }, D9.map((d) => { ins[d] = input({ type: 'number', mode: 'numeric', placeholder: '0', min: '0', oninput: upd }); return field('₹' + d, ins[d]); }));
-  return section(t('Count the notes and coins'), h('div', { class: 'card grid' }, grid,
-    h('div', { class: 'row sp' }, h('span', { class: 'muted' }, t('Counted')), tot),
-    current ? h('div', { class: 'row sp' }, h('span', { class: 'muted' }, t('Difference from expected')), dif) : null,
-    h('div', { class: 'cap' }, t('This only adds up what you type. Close the shift to save the count.'))));
+  const grid = h('div', { class: 'nl-count pv-grid' }, D9.map((d) => { ins[d] = input({ type: 'number', mode: 'numeric', placeholder: '0', min: '0', oninput: upd }); return field('₹' + d, ins[d]); }));
+  return section(t('Count the notes and coins'), h('div', { class: 'card grid pv-card pv-form' }, grid,
+    h('div', { class: 'row sp pv-row' }, h('span', { class: 'muted' }, t('Counted')), tot),
+    current ? h('div', { class: 'row sp pv-row' }, h('span', { class: 'muted' }, t('Difference from expected')), dif) : null,
+    h('div', { class: 'cap pv-cap pv-card-h' }, t('This only adds up what you type. Close the shift to save the count.'))));
 }
 
 page('drawer', {
@@ -637,10 +637,10 @@ page('drawer', {
       can('sty_sell') ? { label: t(current ? 'Count drawer' : 'Open shift'), icon: 'cash', primary: true, run: () => shiftSheet(refresh) } : null,
     ] });
     const moves = current ? await api('sty_cash_moves_list', { p_shift_id: current.id }).then(rows => ({ rows }), error => ({ error })) : {};
-    const countDetails = (title, denominations) => denominations ? section(t(title), h('div', { class: 'list' },
+    const countDetails = (title, denominations) => denominations ? section(t(title), h('div', { class: 'list pv-list' },
       Object.entries(denominations).sort((a, b) => Number(b[0]) - Number(a[0])).map(([value, units]) =>
         liRow({ title: inr(Number(value), 0), sub: String(units), value: inr(Number(value) * units) })))) : null;
-    const showShift = (shift) => sheet({ title: t('Shift count'), body: h('div', { class: 'grid' },
+    const showShift = (shift) => sheet({ title: t('Shift count'), body: h('div', { class: 'grid pv-sheet pv-form' },
       kpi(t('Opening cash'), inr(shift.openingCash), shift.openingNote || ''),
       countDetails('Opening count', shift.openingDenominations),
       shift.countedCash != null ? kpi(t('Closing cash'), inr(shift.countedCash), shift.note || '') : null,
@@ -648,7 +648,7 @@ page('drawer', {
       shift.countedCash != null && shift.expectedCash != null
         ? kpi(t('Difference'), inr(Number(shift.countedCash) - Number(shift.expectedCash))) : null,
     ) });
-    const movementList = h('div', { class: 'list' });
+    const movementList = h('div', { class: 'list pv-list' });
     function showMoves(filter) {
       if (moves.error) return clear(movementList).append(empty('cloudOff', t('Could not load movements'), moves.error.message));
       const rows = [];
@@ -666,19 +666,19 @@ page('drawer', {
     }
     showMoves('All');
     const openingCount = (history.rows || []).find((shift) => shift.id === current?.id)?.openingDenominations;
-    v.root.append(h('div', { class: 'grid' },
-      current ? h('div', { class: 'people-total' }, h('strong', null, t('Expected in drawer')), h('b', null, inr(current.expectedCash)))
+    v.root.append(h('div', { class: 'grid pv-page' },
+      current ? h('div', { class: 'people-total pv-card pv-row' }, h('strong', null, t('Expected in drawer')), h('b', null, inr(current.expectedCash)))
         : empty('cash', t('No open shift'), t('Open a shift to count starting cash and record drawer activity.')),
-      current ? h('div', { class: 'kpis' }, kpi(t('Opening cash'), inr(current.openingCash)),
+      current ? h('div', { class: 'kpis pv-kpis' }, kpi(t('Opening cash'), inr(current.openingCash)),
         kpi(t('Cash sales'), inr(current.cashSales)), kpi(t('Cash in'), inr(current.cashIn)), kpi(t('Cash out'), inr(current.cashOut))) : null,
       (window.nlOn && window.nlOn()) ? drawerCounter(current) : null,
-      current && can('sty_sell') ? section(t('Move cash'), h('div', { class: 'drawer-moves' },
+      current && can('sty_sell') ? section(t('Move cash'), h('div', { class: 'drawer-moves pv-card pv-grid pv-actions' },
         ...DRAWER_ACTIONS.map((action) => h('button', { class: 'btn', type: 'button', onclick: () => cashMoveSheet(undefined, refresh, action) }, t(action[2]))),
         ...['in', 'out'].map((kind) => h('button', { class: 'btn', type: 'button', onclick: () => cashMoveSheet(kind, refresh) }, t(kind === 'in' ? 'Cash in' : 'Cash out'))))) : null,
       countDetails('Opening balance by note and coin', openingCount),
-      current ? section(t('Cash movements'), h('div', { class: 'grid' },
+      current ? section(t('Cash movements'), h('div', { class: 'grid pv-card pv-form' },
         seg(['All', 'Sales', 'Bank', 'Loans', 'Owner'].map((key) => [key, t(key)]), 'All', showMoves, { full: true }), movementList)) : null,
-      section(t('Shift history'), h('div', { class: 'people-cards' },
+      section(t('Shift history'), h('div', { class: 'people-cards pv-grid' },
         history.error ? empty('cloudOff', t('Could not load shift history'), history.error.message)
           : (history.rows || []).length ? history.rows.map(shift => peopleRecordCard({
             name: fmtDT(shift.startedAt), detail: shift.openingNote || shift.note || t('Shift count'),
@@ -692,7 +692,7 @@ page('drawer', {
 function customSaleSheet(done) {
   if (!can('sty_manage')) { toast(t('Only a manager can add a custom item'), { err: true }); return; }
   const nm = input({ placeholder: t('What is it?') }), pr = input({ type: 'number', mode: 'decimal', placeholder: '0' }), q = input({ type: 'number', mode: 'numeric', value: '1' }), tx = input({ type: 'number', mode: 'decimal', placeholder: String((S.ctx.settings || {}).defaultTaxPct ?? '') });
-  sheet({ title: t('Custom sale'), body: h('div', { class: 'grid pv-sheet' }, field(t('Item name'), nm), h('div', { class: 'row pv-two', style: { gap: '8px' } }, field(t('Price'), pr), field(t('Quantity'), q))),
+  sheet({ title: t('Custom sale'), body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Item name'), nm), h('div', { class: 'row pv-two', style: { gap: '8px' } }, field(t('Price'), pr), field(t('Quantity'), q))),
     actions: [{ label: t('Add to bill'), primary: true, onclick: async (close) => {
       const name = nm.value.trim(), price = N(pr.value), qty = Math.max(1, Math.floor(N(q.value) || 1));
       if (!name || price <= 0) { toast(t('Enter a name and a price'), { err: true }); return false; }

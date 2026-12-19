@@ -34,7 +34,7 @@ function aiValueText(v) {
 function aiArgsNode(args) {
   const entries = Object.entries(args || {}).filter(([, v]) => v != null && v !== '');
   if (!entries.length) return h('div', { class: 'small muted' }, 'No details recorded for this action.');
-  return h('div', { class: 'card grid', style: { gap: '4px' } }, entries.map(([k, v]) => h('div', { class: 'small' }, h('b', null, aiLabel(k) + ': '), aiValueText(v))));
+  return h('div', { class: 'card grid pv-card', style: { gap: '4px' } }, entries.map(([k, v]) => h('div', { class: 'small' }, h('b', null, aiLabel(k) + ': '), aiValueText(v))));
 }
 
 
@@ -48,27 +48,25 @@ page('ai', {
     let keys = []; if (isOwner) { try { keys = (await api('mcp_list_keys')) || []; } catch (e) { keys = null; } }
     let audit = []; try { audit = (await api('mcp_audit_list', { p_limit: 100 })) || []; } catch (e) { audit = null; }
 
-    v.root.append(
-      h('div', { class: 'card grid' },
-        h('h3', { class: 'h-2' }, 'Connect an AI app'),
-        h('p', { class: 'muted small' }, 'Let Claude, ChatGPT or any AI app that supports MCP connectors read this shop’s sales, stock and customers and (if you allow it) make changes -- draft sales, manage stock, save customers. It uses your own AI subscription; this never costs AUZslab anything, and the AI app never sees your password, only a connector key.'),
-        h('div', { class: 'card', style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
+    v.root.append(h('div', { class: 'grid pv-page' },
+      h('div', { class: 'card grid pv-card' },
+        h('h3', { class: 'h-2 pv-card-h' }, 'Connect an AI app'),
+        h('div', { class: 'card pv-card', style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
           h('code', { style: { fontFamily: 'monospace', fontSize: '13px' } }, url),
-          h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url); toast('Copied'); } catch { toast('Could not copy -- select and copy manually', { err: true }); } } }, 'Copy')),
-        h('p', { class: 'muted small' }, 'In your AI app, add a new connector with the URL above, and one of the keys below as the Bearer token / API key.')),
+          h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url); toast('Copied'); } catch { toast('Could not copy -- select and copy manually', { err: true }); } } }, 'Copy'))),
       aiKeysCard(isOwner, keys, v, allowed),
       aiAuditCard(audit),
-    );
+    ));
   },
 });
 
 function aiKeysCard(isOwner, keys, v, allowed) {
   const fmt = (t) => t ? fmtDT(t) : 'never';
-  if (!isOwner) return h('div', { class: 'card grid' }, h('h3', { class: 'h-2' }, 'Connector keys'), h('p', { class: 'muted small' }, 'Only the business owner can create or revoke connector keys.'));
-  if (keys === null) return h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'Could not load connector keys.'));
-  return h('div', { class: 'card grid' },
-    h('div', { class: 'row sp' }, h('h3', { class: 'h-2' }, 'Connector keys'), (allowed ? h('button', { class: 'btn sm fill', type: 'button', onclick: () => aiNewKeySheet(() => v.refresh()) }, 'New key') : h('span', { class: 'muted small' }, 'Waiting for AUZslab to approve this'))),
-    keys.length ? h('div', { class: 'list' }, keys.map((k) => h('div', { class: 'li' },
+  if (!isOwner) return h('div', { class: 'card grid pv-card' }, h('h3', { class: 'h-2 pv-card-h' }, 'Connector keys'), h('p', { class: 'muted small' }, 'Only the business owner can create or revoke connector keys.'));
+  if (keys === null) return h('div', { class: 'card pv-card' }, h('p', { class: 'muted small' }, 'Could not load connector keys.'));
+  return h('div', { class: 'card grid pv-card' },
+    h('div', { class: 'row sp pv-card-h' }, h('h3', { class: 'h-2 pv-card-h' }, 'Connector keys'), (allowed ? h('button', { class: 'btn sm fill', type: 'button', onclick: () => aiNewKeySheet(() => v.refresh()) }, 'New key') : h('span', { class: 'muted small' }, 'Waiting for AUZslab to approve this'))),
+    keys.length ? h('div', { class: 'list pv-list' }, keys.map((k) => h('div', { class: 'li pv-row' },
       h('div', { class: 'grow' }, h('div', { class: 't' }, k.label), h('div', { class: 's' }, (k.scope === 'read' ? 'Read only' : 'Can make changes') + ' · created ' + fmt(k.created_at) + ' · last used ' + fmt(k.last_used_at) + (k.revoked ? ' · revoked' : ''))),
       k.revoked ? badge('Revoked') : h('button', { class: 'btn sm', type: 'button', onclick: async () => {
         if (!(await confirmBox('Revoke "' + k.label + '"?', 'Any AI app using this key stops working immediately.', 'Revoke', true))) return;
@@ -79,9 +77,9 @@ function aiKeysCard(isOwner, keys, v, allowed) {
 function aiNewKeySheet(done) {
   const label = input({ value: '', placeholder: 'e.g. Claude, ChatGPT', label: 'Name this key' });
   let full = false;
-  const row = h('label', { class: 'li', style: { cursor: 'pointer' } }, h('div', { class: 'grow' }, h('div', { class: 't' }, 'Can make changes'), h('div', { class: 's' }, 'Off: the AI app can only look, never change anything (recommended to start with).')),
+  const row = h('label', { class: 'li pv-row', style: { cursor: 'pointer' } }, h('div', { class: 'grow' }, h('div', { class: 't' }, 'Can make changes'), h('div', { class: 's' }, 'Off: the AI app can only look, never change anything (recommended to start with).')),
     h('input', { type: 'checkbox', role: 'switch', onchange: (e) => { full = e.target.checked; } }));
-  const s = sheet({ title: 'New connector key', body: h('div', { class: 'grid' }, field('Name', label), row, h('p', { class: 'muted small' }, 'The key is shown once, right after creation -- copy it immediately, you cannot see it again.')),
+  const s = sheet({ title: 'New connector key', body: h('div', { class: 'grid pv-sheet' }, field('Name', label), row, h('p', { class: 'muted small' }, 'The key is shown once, right after creation -- copy it immediately, you cannot see it again.')),
     actions: [{ label: 'Create', primary: true, onclick: async (c) => {
       if (!label.value.trim()) { toast('Name is required', { err: true }); return false; }
       let created; try { created = await api('mcp_create_key', { p_label: label.value.trim(), p_scope: full ? 'full' : 'read' }); } catch (e) { fail(e); return false; }
@@ -91,25 +89,24 @@ function aiNewKeySheet(done) {
 }
 function aiShowNewKey(key) {
   const inp = h('input', { class: 'input', readonly: true, value: key, style: { fontFamily: 'monospace', fontSize: '13px' }, onclick: (e) => e.target.select() });
-  sheet({ title: 'Copy this key now', body: h('div', { class: 'grid' },
+  sheet({ title: 'Copy this key now', body: h('div', { class: 'grid pv-sheet' },
     h('p', { class: 'small' }, 'You will not be able to see it again. Paste it into your AI app’s connector setup as the Bearer token / API key.'),
     inp, h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(key); toast('Copied'); } catch {} } }, 'Copy')),
     closeLabel: 'Done' });
 }
 function aiAuditCard(audit) {
-  if (audit === null) return h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'You do not have access to the activity log.'));
-  return h('div', { class: 'card grid' },
-    h('h3', { class: 'h-2' }, 'Recent AI activity'),
-    h('p', { class: 'muted small' }, 'Every action taken through a connector key -- what it tried, when, and whether it worked.'),
-    audit.length ? dataView([
+  if (audit === null) return h('div', { class: 'card pv-card' }, h('p', { class: 'muted small' }, 'You do not have access to the activity log.'));
+  return h('div', { class: 'card grid pv-card' },
+    h('h3', { class: 'h-2 pv-card-h' }, 'Recent AI activity'),
+    audit.length ? h('div', { class: 'pv-list' }, dataView([
       { key: 'tool', label: 'Action', title: true, render: (a) => h('div', null, h('div', { class: 't' }, aiToolLabel(a.tool)), h('div', { class: 's' }, a.key_label || '')) },
       { key: 'at', label: 'When', sub: true, render: (a) => fmtDT(a.at) },
       { key: 'ok', label: 'Result', badge: true, render: (a) => (a.ok ? badge('OK', 'green') : badge('Failed', 'red')) },
-    ], audit, { cards: true, cap: 15, onRow: (a) => aiAuditDetail(a) })
+    ], audit, { cards: true, cap: 15, onRow: (a) => aiAuditDetail(a) }))
       : empty('bolt', 'Nothing yet', 'Actions an AI app takes through a connector key show up here.'));
 }
 function aiAuditDetail(a) {
-  sheet({ title: aiToolLabel(a.tool), closeLabel: 'Close', body: h('div', { class: 'grid' },
+  sheet({ title: aiToolLabel(a.tool), closeLabel: 'Close', body: h('div', { class: 'grid pv-sheet' },
     h('div', { class: 'small muted' }, fmtDT(a.at) + (a.key_label ? ' · ' + a.key_label : '')),
     h('div', { class: 'small muted' }, 'Tool: ' + a.tool),
     a.ok ? h('div', { class: 'small' }, 'Completed successfully.') : h('div', { class: 'banner bad' }, a.error || 'Failed'),
