@@ -338,7 +338,7 @@
      the rest move (same buttons/handlers) behind one ••• overflow. */
   function headerOverflow() {
     var r = document.querySelector('.topbar .r');
-    if (!r || r.dataset.overflowDone) return;
+    if (!r) return; if (r.dataset.overflowDone && r.querySelector('.apple-overflow-pop')) return;
     var btns = Array.prototype.slice.call(r.querySelectorAll(':scope > button'));
     if (btns.length <= 3) return;
     r.dataset.overflowDone = '1';
@@ -379,4 +379,19 @@
     });
     tt.after(chev);
   }
+
+  /* v46 sliding pill for seg/sub-tabs */
+  function slidingPills(){
+    document.querySelectorAll('.seg,.nl-stabs').forEach(function(seg){
+      if(seg.closest('.side')||seg.dataset.applePlaceholder) return;
+      var btns=[].slice.call(seg.querySelectorAll(':scope > button'));
+      if(btns.length<2) return;
+      var pill=seg.querySelector(':scope > .apple-pill');
+      if(!pill){pill=document.createElement('span');pill.className='apple-pill';seg.prepend(pill);}
+      var on=btns.find(function(b){return b.getAttribute('aria-selected')==='true'||b.classList.contains('on')||b.classList.contains('active')})||btns[0];
+      pill.style.left=on.offsetLeft+'px';pill.style.width=on.offsetWidth+'px';
+      btns.forEach(function(b){ if(!b.dataset.pillBound){b.dataset.pillBound='1';b.addEventListener('click',function(){setTimeout(slidingPills,30);});}});
+    });
+  }
+  setInterval(slidingPills,800); document.addEventListener('click',function(){setTimeout(slidingPills,60);});
 })();
