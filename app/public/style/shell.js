@@ -381,7 +381,11 @@ async function route_() {
   const root = h('div', { class: 'page' + (def.pos ? ' pos-page' : '') + (window.nlOn && window.nlOn() ? ' page-enter' : ''), 'data-p': route.id });
   clear(main).append(root);
   $$('[data-nav]').forEach((a) => a.removeAttribute('aria-current')); $$('[data-tab]').forEach((a) => a.removeAttribute('aria-current'));
-  $(`[data-nav="${route.id}"]`)?.setAttribute('aria-current', 'page');
+  // Reports (nav id 'analytics') is internally rewritten to '#/home?view=analytics' above
+  // (reusing Overview's page registration), so route.id is 'home' here even when the user is
+  // really on Reports -- without this, the Overview nav item stayed highlighted instead of Reports.
+  const navId = (route.id === 'home' && route.q.get('view') === 'analytics') ? 'analytics' : route.id;
+  $(`[data-nav="${navId}"]`)?.setAttribute('aria-current', 'page');
   const tab = tabsFor().includes(route.id) ? route.id : 'more'; $(`[data-tab="${tab}"]`)?.setAttribute('aria-current', 'page');
   const nm = (flatNav().find((x) => x[0] === route.id) || [0, route.id])[1];
   const view = { id: route.id, args: route.args, q: route.q, root, header: (o) => header(o, root), refresh: () => route_(), onLeave: (f) => cleanup.push(f) };
