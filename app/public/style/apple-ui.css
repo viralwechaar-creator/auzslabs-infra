@@ -2276,3 +2276,12 @@ html.apple-ui.nl .sheet .nv-complete:disabled{opacity:.82;color:#fff!important}
   html.apple-ui.nl .nv-sellsearch input.input{height:54px;min-height:54px;border-radius:999px;background:var(--card);border:1px solid var(--hair);box-shadow:0 6px 20px rgba(0,0,0,.06);padding:0 20px 0 46px;font-size:15.5px}
   html.apple-ui.nl .nv-cattab{font-size:15.5px;padding:10px 16px}
 }
+
+/* v66 mobile header top row fully visible: reserve the whole safe area
+   plus breathing room, fixed-height first grid row, nothing clips the
+   hamburger/avatar/••• circles. New look only. */
+@media(max-width:899px){
+  html.apple-ui.nl .topbar.apple-chrome{box-sizing:border-box;grid-template-rows:58px auto;padding-top:calc(18px + env(safe-area-inset-top,0px));overflow:visible}
+  html.apple-ui.nl .apple-chrome-top{height:58px;min-height:58px;align-items:center;overflow:visible;margin:0;padding:0}
+  html.apple-ui.nl .apple-chrome-btn,html.apple-ui.nl .apple-chrome-avatar{flex:none;align-self:center;margin:0}
+}
