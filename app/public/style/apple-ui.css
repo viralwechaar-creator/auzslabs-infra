@@ -1914,3 +1914,15 @@ html.apple-ui.nl .nv-complete{background:linear-gradient(180deg,#2fa84f,#248a3d)
   html.apple-ui.nl .nv-qrcard{grid-template-columns:1fr}
   html.apple-ui.nl .nv-custinputs{grid-template-columns:1fr 1fr 44px}
 }
+
+/* v60 Sell screenshot fix: card button oval, header clip, search double layer */
+html.apple-ui.nl button.nv-product{border-radius:16px!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible}
+html.apple-ui.nl .nv-ptile{border-radius:16px}
+html.apple-ui.nl .nv-soldout{top:6px;left:6px;bottom:auto;font-size:9.5px;padding:2px 7px;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.apple-ui.nl .nv-sellsearch .search{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;min-height:0!important}
+html.apple-ui.nl .nv-sellsearch .search>svg,html.apple-ui.nl .nv-sellsearch .search .ic{left:16px;z-index:1}
+@media(max-width:899px){
+  html.apple-ui.nl .topbar{padding-top:calc(14px + env(safe-area-inset-top));align-items:center;overflow:visible}
+  html.apple-ui.nl .topbar .tt{line-height:1.25;padding:2px 0}
+  html.apple-ui.nl .page[data-p=sell]{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+}
