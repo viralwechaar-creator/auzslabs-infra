@@ -316,6 +316,7 @@ function buildShell() {
     h('div', { class: 'foot' }, h('span', null, pillNode()), h('span', null, S.user.email),
       seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); buildShell(); route_(); }, { full: true }),
       seg([['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], auzThemeGet(), (v, el) => auzTheme(v, el), { full: true }),
+      window.__auzUiMode !== 'new' && window.nlSet ? h('button', { class: 'btn sm', type: 'button', style: { width: '100%', marginTop: '6px' }, title: t('Try the new look'), 'aria-label': t('Try the new look'), onclick: () => window.nlSet(true) }, icon('bolt', 16), ' ', t('Try the new look')) : null,
       h('div', { class: 'row', style: { gap: '6px', marginTop: '6px' } }, h('button', { class: 'btn sm', type: 'button', title: t('Help'), 'aria-label': t('Help'), onclick: () => auzHelp.open(sb) }, icon('info', 16), t('Help')), h('button', { class: 'btn sm', type: 'button', title: t('Sign out'), 'aria-label': t('Sign out'), onclick: signOut }, icon('logout', 16), ' ', t('Sign out')))));
   const topbar = h('header', { class: 'topbar', id: 'topbar' }, h('div', { class: 'l', id: 'tb-l' }), h('div', { class: 'tt', id: 'tb-t' }), h('div', { class: 'r', id: 'tb-r' }));
   const tabs = tabsFor();
