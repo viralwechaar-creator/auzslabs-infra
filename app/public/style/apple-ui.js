@@ -462,7 +462,21 @@
     if (!bar) return;
     var more = bar.querySelector('[data-tab="more"]');
     var search = bar.querySelector('[data-apple-search]');
-    if (more) { more.classList.add('tabround'); if (bar.firstElementChild !== more) bar.prepend(more); }
+    if (more) {
+      more.classList.add('tabround');
+      /* Designed glass nav: hamburger circle left, box for Stock centre. */
+      if (!more.dataset.appleBurger) {
+        more.dataset.appleBurger = '1';
+        more.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      }
+      if (bar.firstElementChild !== more) bar.prepend(more);
+    }
+    var stockTab = bar.querySelector('[data-tab="stock"]');
+    if (stockTab && !stockTab.dataset.appleBox) {
+      stockTab.dataset.appleBox = '1';
+      var sic = stockTab.querySelector('.ic, svg');
+      if (sic) sic.outerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 7.5v9L12 21l-9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>';
+    }
     if (search) { search.classList.add('tabround'); bar.appendChild(search); }
     var pill = bar.querySelector(':scope > .tabpill');
     if (!pill) {
