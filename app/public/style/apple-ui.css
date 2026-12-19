@@ -2521,6 +2521,16 @@ html.apple-ui.nl .nl-ov-live{align-items:center;background:#d9f2e2;border-radius
 html.apple-ui.nl .nl-ov-live i{background:#248a3d;border-radius:50%;height:8px;width:8px}
 html.apple-ui.nl .nl-ov-allalerts{background:none;border:0;color:#0a6fe0;cursor:pointer;font:inherit;font-size:15px;font-weight:650}
 html.apple-ui.nl .nl-ov-empty{color:var(--sec);margin:0;padding:16px}
+/* Stock > Valuation (measured off the reference): donut+legend reuses nl-ov-* above;
+   this is just the two-column layout + the per-category units bar row. */
+html.apple-ui.nl .nl-val-grid{display:grid;gap:20px}
+@media(min-width:900px){html.apple-ui.nl .nl-val-grid{align-items:start;grid-template-columns:1fr 1fr}}
+html.apple-ui.nl .nl-val-bars{gap:10px}
+html.apple-ui.nl .nl-val-barrow{align-items:center;display:flex;gap:10px}
+html.apple-ui.nl .nl-val-barlbl{color:var(--sec);flex:0 0 100px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.apple-ui.nl .nl-val-bar{flex:1;height:7px}
+html.apple-ui.nl .nl-val-bar i{background:#0a84ff}
+html.apple-ui.nl .nl-val-barval{color:var(--sec);flex:0 0 auto;font-size:12.5px;white-space:nowrap}
 /* sub-tab glass popup + appearance popup exact */
 html.apple-ui.nl .apple-subpop{background:rgba(255,255,255,.72)!important;border-radius:28px!important;padding:14px!important;width:min(350px,calc(100vw - 24px))!important}
 html.apple-ui.nl[data-theme=dark] .apple-subpop{background:rgba(38,38,44,.72)!important}
