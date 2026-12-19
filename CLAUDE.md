@@ -3583,36 +3583,92 @@ Owner signs in with Google once (Google reviews page): `POST /reviews/google/sta
 ## Five UI rules for every staff app (`ds/auz.css` tokens + `ds/rules.css`, loaded last)
 Applied to POS, AUZsStyle, AUZsLedger/AUZsScan, AUZsMob, AUZsReviews, AUZsDance and the admin console. 1) Concentric radius: card `--r4` 24, blocks inside `--r3` 16, controls `--r2` 12 (outer = inner + gap). 2) 4-point spacing: `--s1..--s12` are all multiples of 4 and shared surfaces use them. 3) Three layers: page `--bg`, surface `--card`, raised `--elev` (sheets, menus, dialogs). 4) Surface elevation: dark mode gets lighter per layer, light mode softer-to-stronger shadow (`--sh1`..`--sh3`). 5) 60:30:10: neutral page, surfaces, accent only for the main action and selected state (the accent is already forced to one colour). Only shared classes (`.card .list .kpi .sheet .menu .alert .md .modal .input .select .textarea .li`) are restyled; each app's own hard-coded radii and paddings are NOT rewritten, so some screens only follow partly. Not covered: AUZsFinance (own tokens), storefront dashboard, marketing site, client account page and admin panel. Seen only in headless Chromium (POS, AUZsLedger); not on a real phone. Bump `?v=` of `ds/rules.css` and `ds/auz.css` in each app page and `sw.js` when editing.
 
-## AUZsStyle "new look" port: Muse's preview is a visual reference, not code to drop in
+## AUZsStyle "new look": Muse now has write access to the real repo (owner decision, 2026-12-19)
 
-The owner works with a separate design AI ("Muse"/Sheloy) that periodically hands over an
-`auzsstyle-preview.html` — a single, self-contained demo file with its own fake data and its own
-class names (`.product`, `.cartcard`, `.sellwrap`, `.kpis`, ...). **It is not the real app and
-cannot be copied into it.** The real app (`style.html` + one JS file per page under `style/` +
-`style/apple-ui.css`/`apple-ui.js`) has entirely different markup, real RPC data, real
-permissions, real sync — matching the preview's look means re-styling the real app's actual
-elements to look the same, never pasting the preview's HTML/CSS in. Treating this as a quick
-copy-paste job is exactly what caused a string of real regressions in one session (Sell's product
-cards silently shrunk to 104px by a stray fallback rule, the fix's own cache-busting version number
-then silently reverted by the very next patch, a second "polish pass" rule further down the same
-file re-overriding the first fix's column widths) — all from several patches landing on the same
-shared CSS file in quick succession without re-verifying against the previous one.
+The owner works with a separate design AI ("Muse"/Sheloy). Through most of this effort Muse only
+ever produced a static, self-contained `auzsstyle-preview.html` demo file — its own fake data, its
+own class names, no backend — that a Claude session then manually re-implemented against the real
+app page by page. **As of 2026-12-19 the owner has decided to let Muse write and commit code
+directly into this repository for new-look work**, specifically so Muse can read the real backend
+(RPCs, DB schema, permissions) instead of guessing at it from a static mockup. This section is the
+handover brief: read it in full before touching anything, whether you are Muse or a Claude session
+picking this up later.
 
-**The rule going forward, whoever is doing this work (Muse or a Claude session):**
-- Work one real page at a time, start to finish, before touching the next: open the real page and
-  the matching preview page side by side at the same width, restyle only that page, verify with
-  **real seeded data** (several products/bills, a non-empty cart — an empty state can look fine
-  while a real one breaks), and only move on once it matches at both phone and desktop width,
-  light and dark.
-- Never touch `style.fine.css`, `newlook.css`, `newlook.js`, or rename/remove an existing class in
-  a `p-*.js` file's markup for new-look work — classic mode depends on all of these; only *add* new
-  classes to real markup, never rename or remove ones already there.
-- **Pull the latest `main` before starting any new patch.** Don't branch from an older copy. Every
-  "the fix came back broken" report in the session above traced back to a patch built on an old
-  copy silently reverting a version number (`?v=` in `style.html`, `V=` in `sw.js`) that had just
-  been bumped by someone else's patch moments earlier, even though it never touched the CSS the fix
-  changed. Bump to a number higher than whatever is actually on `main` right now, not just +1 from
-  whatever you started with.
+### The one hard boundary: classic is not yours to touch
+
+Classic look (`style.fine.css`, `newlook.css`, `newlook.js`, the default/no-query-param experience,
+still what every real paying tenant uses right now) **must stay byte-for-byte unaffected by new-look
+work, with no exceptions.** Concretely:
+- Never edit `style.fine.css`, `newlook.css`, `newlook.js`, or `newlook-pages.js`.
+- In any file shared between modes (`shell.js`, a `p-*.js` page file, `ds/*`), only *add* new
+  classes/behavior gated behind `window.nlOn()` — never rename or remove a class or element an
+  existing (classic) code path depends on.
+- Before every PR, run the classic-mode regression check (below) and paste its output in the PR
+  description. A PR that doesn't include this, or whose output differs from the last known-good
+  baseline, does not get merged.
+
+### Rollback point, in case anything breaks
+
+Branch **`rollback/newlook-muse-handover-point`** on GitHub is pinned at commit `91013717` — the
+exact, verified-good state of the whole app (classic and new-look both) at the moment this handover
+started. If a change ever needs to be undone, that branch is the reference to reset new-look files
+back to — not a guess, not "whatever looked okay before." Do not delete or move this branch.
+
+### What you need to actually read before writing anything
+
+This whole `CLAUDE.md` file, not a summary of it — it is the only place the real architecture,
+the gotchas, and the reasons behind each rule are written down. At minimum, before touching
+AUZsStyle specifically: the "Design system" and "Testing an `app/public/*.html` change before
+committing" sections near the top, this whole section, and the AUZsStyle-specific notes scattered
+through the file (search for "AUZsStyle" and "apple-ui"). Then read the real source, not a preview:
+`app/public/style/shell.js` (the router, the `page()` registry, the shared `header()` function),
+`app/public/style/core.js` (`h()` the hyperscript DOM builder, `api()` the RPC caller, `icon()`),
+one real `p-*.js` file end to end (e.g. `p-stock.js`), and `app/public/style/apple-ui.js` /
+`apple-ui.css` (the new-look chrome and styling layer built so far).
+
+### The architecture rule that actually matters (Muse's own prior audit found this independently)
+
+A page's real render function (`page('stock', {render(v){...}})` in its `p-*.js` file) is shared
+between classic and new-look today — new-look work so far has mostly been CSS plus small additive
+`if (window.nlOn())` branches inside that same function. Muse's own `Full_UI_design_prompt.md`
+(§3, uploaded 2026-12-19, read in full by the Claude session that received it) independently
+identified this as the real cause of the repeated regressions earlier in this project, and
+prescribes the correct fix: **a separate new-look-only renderer that swaps a page's render function
+entirely when `nlOn()` is true**, reusing the same underlying data/cart/checkout functions, rather
+than patching the classic-shared render function with more conditionals every round. Prefer this
+architecture going forward for any page not already finished; it is more work up front per page
+but is what stops the "fixed one thing, broke another" pattern for good.
+
+### Working method (non-negotiable, this is what "verify, don't guess" means in practice)
+
+- **Measure, never eyeball.** Every size/padding/color/font comes from actually reading the
+  reference (the live-hosted preview the owner can give you a URL for, or the static
+  `auzsstyle-preview.html`) with real computed-style/bounding-box reads — not "looks about right."
+  Guessing here is exactly what the owner has pushed back on hardest.
+- **Real seeded data, every time**, not an empty state — several products/bills, a non-empty cart.
+  An empty state can look fine while a real one breaks.
+- **Both breakpoints, phone and desktop**, and both themes if the page has dark mode.
+- **Scroll and tap it, not just screenshot it.** A pixel-perfect static screenshot can still hide a
+  real bug — the scroll-architecture fix earlier this session (header looked "pasted over" a flat
+  list once you actually scrolled) is the proof: it was invisible in every top-of-page screenshot.
+- **Pull latest `main` before starting any new patch**, and bump `?v=` in `style.html` / `V=` in
+  `sw.js` to a number higher than whatever is actually on `main` right now, not +1 from whichever
+  copy you branched from — two independent sessions landing commits around the same time has
+  already silently reverted a version bump this way, twice.
+- **Flag real backend gaps honestly, never fake them.** If the design wants a number the backend
+  doesn't compute anywhere (e.g. Stock's "Sold · 30d" — confirmed via grep to not exist in
+  `p-stock.js` or its RPCs; the preview's own sample data hardcodes it), say so and leave it
+  unbuilt rather than inventing a fake value.
+- **Classic-mode regression check, every PR, no exceptions**: the 18-page Playwright audit
+  (`full_audit_classic.js` pattern — navigates every route in classic mode with real RPC stubs,
+  captures console errors, diffs the result against the last known-good baseline) must come back
+  identical. The only pre-existing, unrelated errors that have ever been expected are two: "Cannot
+  read properties of null (reading 'set')" at `p-pin.js:38` and "(reading 'on')" at
+  `p-approval.js:32`, both on Buy/Settings, present on `main` itself before any of this work.
+  Anything else in that diff means stop and fix it before merging.
+- **PR, not direct push to `main`.** Branch → commit → push → PR → the owner says "merge it" →
+  merge. This has been the workflow for every change in this file's history above and does not
+  change now that Muse is also writing code.
 
 ## System update map
 Planned changes and open decisions live in `docs/SYSTEM_UPDATE_MAP.md` (entry 1: two plan types, software-only vs website + software + CRM and reviews, with a revenue-percentage setting and a 3-day autopay pause). Add new ideas there.
