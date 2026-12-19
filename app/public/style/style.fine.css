@@ -158,8 +158,8 @@
 }
 @media (min-width:600px) and (max-width:899px){.sgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:900px){
-  .page.pos-page{max-width:none;padding:18px 24px 24px}
-  .sellpage{grid-template-columns:minmax(0,1fr) 392px;gap:20px;align-items:start}
+  .page.pos-page{max-width:none!important;width:100%!important;margin:0!important;padding:18px 24px 24px}
+  .sellpage{width:100%;grid-template-columns:minmax(0,1fr) 392px;gap:20px;align-items:start}
   .sgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
   .cartpane{display:block;position:sticky;top:76px;padding:16px;border-radius:20px;background:var(--card);box-shadow:0 0 0 .5px var(--sep),var(--sh1);max-height:calc(100vh - 100px);overflow:auto}
   .cartbar{display:none!important}
