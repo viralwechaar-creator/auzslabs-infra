@@ -1489,6 +1489,19 @@ html.apple-ui.nl .pv-spin{border:2px solid var(--hair);border-radius:50%;border-
 html.apple-ui.nl .nl-on{background:var(--fill);box-shadow:inset 0 0 0 1px var(--hair)}
 html.apple-ui.nl .mono{font-size:12.5px}
 html.apple-ui.nl .pp{background:var(--bg);color:var(--label);display:flex;flex-direction:column;inset:0;position:fixed;z-index:75}
+@media(min-width:1000px){
+/* newlook-pages.js's productRail() appends .nl-prev as a 4th flex child of .pp (same breakpoint,
+   min-width:1000px) meaning to show it beside the form -- with no layout rule for it, it was a
+   bare sibling in the vertical flex column, so its own intrinsic height (the 4/3 preview image at
+   full container width) crushed .pp-b (the actual form) down to a sliver. Switch .pp to a grid only
+   when .nl-prev is present, so the preview gets its own fixed column instead of fighting the form
+   for vertical space. */
+html.apple-ui.nl .pp:has(>.nl-prev){display:grid;grid-template-areas:"h h" "b p" "f f";grid-template-columns:1fr 320px;grid-template-rows:auto 1fr auto;column-gap:16px}
+html.apple-ui.nl .pp:has(>.nl-prev)>.pp-h{grid-area:h}
+html.apple-ui.nl .pp:has(>.nl-prev)>.pp-b{grid-area:b;min-height:0}
+html.apple-ui.nl .pp:has(>.nl-prev)>.pp-f{grid-area:f}
+html.apple-ui.nl .pp:has(>.nl-prev)>.nl-prev{grid-area:p;align-self:start;position:sticky;top:0;max-height:100%;overflow:auto}
+}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 html.apple-ui.nl .toast{align-items:center;background:rgba(29,29,31,.94);border-radius:999px;bottom:calc(92px + env(safe-area-inset-bottom));box-shadow:var(--sh2);color:#fff;display:flex;font-size:13.5px;font-weight:600;gap:10px;left:50%;max-width:calc(100vw - 32px);padding:11px 18px;position:fixed;z-index:120;transform:translateX(-50%);animation:toastIn .45s var(--spring)}
 html.apple-ui.nl .nl-sw-banner{align-items:center;background:rgba(29,29,31,.96);border-radius:999px;bottom:calc(92px + env(safe-area-inset-bottom));box-shadow:var(--sh2);color:#fff;display:flex;font-size:13.5px;font-weight:600;gap:10px;left:50%;max-width:calc(100vw - 32px);padding:9px 10px 9px 18px;position:fixed;z-index:120;transform:translateX(-50%);animation:toastIn .45s var(--spring)}
@@ -2415,8 +2428,17 @@ html.apple-ui.nl .nv-stocktable{display:none}
 }
 
 /* Page switch (animation spec S2.1): old page replaced instantly (no exit/crossfade),
-   new page fades in from 30% opacity + 6px lower, 300ms, no staggered children. */
-html.apple-ui.nl .page-enter{animation:apple-pagefade .3s cubic-bezier(.22,.9,.3,1) both}
+   new page fades in from 30% opacity + 6px lower, 300ms, no staggered children.
+   fill-mode is "backwards", not "both": .page-enter is never removed after the page
+   renders, and "both"/"forwards" permanently pins the animated `transform` property at
+   its resolved end value (computed as matrix(1,0,0,1,0,0), not the literal keyword
+   "none") -- which, even though visually identical to no transform, still establishes
+   a CSS containing block for any `position:fixed` descendant (e.g. the product editor's
+   .pp full-screen overlay), confining it to .page's own box instead of the real
+   viewport. "backwards" only holds the *from* state before the animation starts (so
+   there's no flash of the wrong state) and lets the element return to its actual
+   declared style (no transform at all) once the animation ends. */
+html.apple-ui.nl .page-enter{animation:apple-pagefade .3s cubic-bezier(.22,.9,.3,1) backwards}
 @keyframes apple-pagefade{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
 html.apple-ui.nl .page-enter *{animation:none!important}
 @media(prefers-reduced-motion:reduce){html.apple-ui.nl .page-enter{animation:none}}
