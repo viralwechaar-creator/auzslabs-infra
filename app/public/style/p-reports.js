@@ -4,7 +4,7 @@
 const RU = { k: 'today', from: null, to: null };
 function hbars(rows, o = {}) {
   const max = Math.max(1, ...rows.map((r) => r.v));
-  return h('div', { class: 'hb' }, rows.map((r) => h('div', { class: 'hb-r' }, h('div', { class: 'hb-l' }, r.l), h('div', { class: 'hb-t' }, h('div', { class: 'hb-f' + (r.tone ? ' ' + r.tone : ''), style: { width: Math.max(2, r.v / max * 100) + '%' } })), h('div', { class: 'hb-v num' }, r.txt != null ? r.txt : o.money ? inr(r.v, 0) : nf0.format(r.v)))));
+  return h('div', { class: 'hb pv-hbars' }, rows.map((r) => h('div', { class: 'hb-r pv-hbar' }, h('div', { class: 'hb-l pv-hbarlabel' }, r.l), h('div', { class: 'hb-t pv-hbartrack' }, h('div', { class: 'hb-f pv-hbarfill' + (r.tone ? ' ' + r.tone : ''), style: { width: Math.max(2, r.v / max * 100) + '%' } })), h('div', { class: 'hb-v num pv-hbarvalue' }, r.txt != null ? r.txt : o.money ? inr(r.v, 0) : nf0.format(r.v)))));
 }
 // every hour in the shop's busy window gets a bar (even with no sales), so one hour never becomes one giant block
 function hourRows(by) {
@@ -15,9 +15,13 @@ function hourRows(by) {
 }
 function vbars(rows, o = {}) {
   const max = Math.max(1, ...rows.map((r) => r.v));
-  return h('div', { class: 'vb' }, rows.map((r) => h('div', { class: 'vb-c', title: r.l + ': ' + (o.money ? inr(r.v, 0) : r.v) }, h('div', { class: 'vb-b' }, h('div', { class: 'vb-f', style: { height: Math.max(2, r.v / max * 100) + '%' } })), h('div', { class: 'vb-l' }, r.l))));
+  return h('div', { class: 'vb pv-vbars' }, rows.map((r) => h('div', { class: 'vb-c pv-vbar', title: r.l + ': ' + (o.money ? inr(r.v, 0) : r.v) }, h('div', { class: 'vb-b pv-vbartrack' }, h('div', { class: 'vb-f pv-vbarfill', style: { height: Math.max(2, r.v / max * 100) + '%' } })), h('div', { class: 'vb-l pv-vbarlabel' }, r.l))));
 }
-const delta = (a, b) => { const d = pct(a, b); return h('span', { class: 'dl ' + (d >= 0 ? 'up' : 'dn') }, (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%'); };
+const delta = (a, b) => { const d = pct(a, b); return h('span', { class: 'dl pv-delta ' + (d >= 0 ? 'up' : 'dn') }, (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%'); };
+// Preview v39 info card: small label, tiny B/W icon top-right (pv-kpi-icon), value, delta pill in .d, sparkline appended by nlSparks.
+function pvKpi(ic, label, value, sub) { const n = kpi(label, value, sub); n.classList.add('pv-kpi'); n.prepend(h('span', { class: 'pv-kpi-icon', 'aria-hidden': 'true' }, icon(ic, 14))); return n; }
+function pvCard(title, body) { return h('div', { class: 'card ov-card pv-card' }, h('div', { class: 'pv-cardhead' }, h('b', { class: 'pv-cardtitle' }, title)), body); }
+function pvStat(label, value) { return h('div', { class: 'ov-stat pv-stat' }, h('span', { class: 'pv-statlabel' }, label), h('b', { class: 'num pv-statvalue' }, value)); }
 
 page('home', {
   title: 'Overview', perm: 'sty_reports',
@@ -25,33 +29,38 @@ page('home', {
     if (!(await overviewGate(v))) return;
     const view = v.q.get('view');
     const sectionId = view === 'analytics' ? 'analytics' : view === 'payments' ? 'payments' : 'overview';
-    v.root.append(seg([['overview', t('Overview')], ['payments', t('Payments')], ['analytics', t('Analytics')]], sectionId,
-      (id) => go(id === 'overview' ? 'home' : 'home?view=' + id), { full: true }));
+    const pvTabs = seg([['overview', t('Overview')], ['payments', t('Payments')], ['analytics', t('Analytics')]], sectionId,
+      (id) => go(id === 'overview' ? 'home' : 'home?view=' + id), { full: true }); pvTabs.classList.add('pv-viewtabs', 'pv-subtabs'); v.root.append(pvTabs);
     if (sectionId === 'analytics') return PAGES.analytics.render(v);
     if (sectionId === 'payments') return paymentsView(v);
     v.header({ title: t('Overview'), actions: can('sty_sell') ? [{ label: t('New bill'), icon: 'plus', primary: true, run: () => go('sell') }] : [] });
     Object.assign(RU, rangeFor(RU.k, RU.from ? { from: RU.from, to: RU.to } : null));
-    const host = h('div', { class: 'grid' });
-    v.root.append(rangePicker(RU, load), host);
+    const host = h('div', { class: 'grid pv-page pv-overview' });
+    const pvRange = rangePicker(RU, load); pvRange.classList.add('pv-toolbar', 'pv-rangebar');
+    v.root.append(pvRange, host);
     async function load() {
       clear(host).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
-      let d, ins; try { [d, ins] = await Promise.all([api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } })]); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill', onclick: load }, t('Try again')))); }
+      let d, ins; try { [d, ins] = await Promise.all([api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } })]); } catch (e) { return clear(host).append(h('div', { class: 'pv-empty' }, empty('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-primary', onclick: load }, t('Try again'))))); }
       const c = d.current, p = d.previous, inv = d.inventory;
       const showProfit = S.ctx.canSeeCost;
       if (window.nlOn && window.nlOn()) { overviewNl(host, d, ins, showProfit); if (window.nlSparks) window.nlSparks(d.daily || []); return; }
       clear(host).append(
-        h('div', { class: 'hero-k' }, h('div', { class: 'cap' }, t('Revenue')), h('div', { class: 'big num' }, inr(c.revenue, 0)), h('div', null, delta(c.revenue, p.revenue), ' ', h('span', { class: 'muted small' }, t('vs the period before')))),
-        h('div', { class: 'kpis' }, kpi(t('Bills'), c.bills, '', null), kpi(t('Units'), c.units), kpi(t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0)),
-          showProfit ? kpi(t('Profit'), inr(c.profit, 0), c.revenue ? Math.round(c.profit / c.revenue * 100) + '% ' + t('margin') : '') : null, kpi(t('Returns'), d.returns.count, inr(d.returns.amount, 0)), kpi(t('Discount'), inr(d.discount, 0))),
-        d.byPayment.length ? section(t('Money received'), h('div', { class: 'card' }, hbars(d.byPayment.map((x) => ({ l: String(x.mode).toUpperCase(), v: x.amount })), { money: true }))) : null,
-        d.byHour.length ? section(t('Busy hours'), h('div', { class: 'card' }, vbars(hourRows(d.byHour), { money: true }))) : null,
-        d.topStyles.length ? section(t('Best sellers'), h('div', { class: 'list' }, d.topStyles.map((x, i) => liRow({ icon: 'shirt', title: x.name, sub: x.category, value: x.units + ' ' + t('Units'), valueSub: inr(x.revenue, 0) })))) : (c.bills ? null : empty('tag', t('No sales in this period'))),
-        section(t('Needs attention'), h('div', { class: 'list' },
-          liRow({ icon: 'alert', tone: inv.out ? 'red' : 'gray', title: t('Out of stock'), value: inv.out, sub: t('items you cannot sell right now'), chevron: true, onclick: () => go('analytics?tab=next') }),
-          liRow({ icon: 'bolt', tone: ins.reorder.length ? 'orange' : 'gray', title: t('To reorder'), value: ins.reorder.length, sub: t('running low or selling fast'), chevron: true, onclick: () => go('analytics?tab=next') }),
-          liRow({ icon: 'clock', tone: 'gray', title: t('Slow stock'), value: ins.slow.length, sub: t('not sold for') + ' ' + S.ctx.settings.slowDays + '+ ' + t('days'), chevron: true, onclick: () => go('analytics?tab=next') }),
-          liRow({ icon: 'wallet', tone: 'gray', title: t('Customers owe you'), value: inr(d.receivable, 0) }), can('sty_purchase') ? liRow({ icon: 'truck', tone: 'gray', title: t('You owe suppliers'), value: inr(Math.max(d.payable, 0), 0), chevron: true, onclick: () => go('buy?tab=suppliers') }) : null)),
-        section(t('Stock'), h('div', { class: 'kpis' }, kpi(t('Units'), nf0.format(inv.units)), kpi(t('Stock value'), inr(inv.costValue, 0), t('at cost')), kpi(t('Retail value'), inr(inv.retailValue, 0)))));
+        h('div', { class: 'kpis pv-kpis' }, pvKpi('cash', t('Revenue'), inr(c.revenue, 0), delta(c.revenue, p.revenue)), pvKpi('tag', t('Bills'), c.bills, delta(c.bills, p.bills)), pvKpi('chart', t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0), c.units + ' ' + t('units')),
+          showProfit ? pvKpi('wallet', t('Profit'), inr(c.profit, 0), h('span', { class: 'pv-kpi-sub' }, delta(c.profit, p.profit), c.revenue ? ' ' + Math.round(c.profit / c.revenue * 100) + '% ' + t('margin') : '')) : pvKpi('swap', t('Returns'), d.returns.count, inr(d.returns.amount, 0))),
+        h('div', { class: 'ovg pv-dashgrid' },
+          h('div', { class: 'ovl pv-col pv-col-main' },
+            d.byPayment.length ? pvCard(t('Money received'), hbars(d.byPayment.map((x) => ({ l: String(x.mode).toUpperCase(), v: x.amount })), { money: true })) : null,
+            d.byHour.length ? pvCard(t('Busy hours'), vbars(hourRows(d.byHour), { money: true })) : null,
+            d.topStyles.length ? pvCard(t('Best sellers'), h('div', { class: 'list pv-list' }, d.topStyles.map((x, i) => liRow({ icon: 'shirt', title: x.name, sub: x.category, value: x.units + ' ' + t('Units'), valueSub: inr(x.revenue, 0) })))) : (c.bills ? null : h('div', { class: 'pv-empty' }, empty('tag', t('No sales in this period'))))),
+          h('div', { class: 'ovr pv-col pv-col-side' },
+            pvCard(t('Needs attention'), h('div', { class: 'list pv-list' },
+              liRow({ icon: 'alert', tone: inv.out ? 'red' : 'gray', title: t('Out of stock'), value: inv.out, sub: t('items you cannot sell right now'), chevron: true, onclick: () => go('analytics?tab=next') }),
+              liRow({ icon: 'bolt', tone: ins.reorder.length ? 'orange' : 'gray', title: t('To reorder'), value: ins.reorder.length, sub: t('running low or selling fast'), chevron: true, onclick: () => go('analytics?tab=next') }),
+              liRow({ icon: 'clock', tone: 'gray', title: t('Slow stock'), value: ins.slow.length, sub: t('not sold for') + ' ' + S.ctx.settings.slowDays + '+ ' + t('days'), chevron: true, onclick: () => go('analytics?tab=next') }),
+              showProfit ? liRow({ icon: 'swap', tone: 'gray', title: t('Returns'), value: d.returns.count, valueSub: inr(d.returns.amount, 0) }) : null,
+              liRow({ icon: 'tag', tone: 'gray', title: t('Discount'), value: inr(d.discount, 0) }),
+              liRow({ icon: 'wallet', tone: 'gray', title: t('Customers owe you'), value: inr(d.receivable, 0) }), can('sty_purchase') ? liRow({ icon: 'truck', tone: 'gray', title: t('You owe suppliers'), value: inr(Math.max(d.payable, 0), 0), chevron: true, onclick: () => go('buy?tab=suppliers') }) : null)),
+            pvCard(t('Stock'), h('div', { class: 'pv-statgrid' }, pvStat(t('Units'), nf0.format(inv.units)), pvStat(t('At cost'), inr(inv.costValue, 0)), pvStat(t('Retail value'), inr(inv.retailValue, 0)))))));
       if (window.nlSparks) window.nlSparks(d.daily || []);
     }
     load();
@@ -303,12 +312,13 @@ function sizeCurveNode(rows) {
 function paymentsView(v) {
   v.header({ title: t('Overview') });
   Object.assign(RU, rangeFor(RU.k, RU.from ? { from: RU.from, to: RU.to } : null));
-  const host = h('div', { class: 'grid' });
-  v.root.append(rangePicker(RU, load), host);
+  const host = h('div', { class: 'grid pv-page pv-overview pv-payments' });
+  const pvRange = rangePicker(RU, load); pvRange.classList.add('pv-toolbar', 'pv-rangebar');
+  v.root.append(pvRange, host);
   const ONLINE = ['upi', 'card', 'online', 'bank', 'razorpay', 'netbanking', 'wallet'];
   async function load() {
-    clear(host).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
-    let d; try { d = await api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }); } catch (e) { clear(host).append(h('p', { class: 'muted' }, e.message || t('Could not load.'))); return; }
+    clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+    let d; try { d = await api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }); } catch (e) { clear(host).append(h('p', { class: 'muted pv-note' }, e.message || t('Could not load.'))); return; }
     const rows = (d.byPayment || []).map((x) => ({ mode: String(x.mode || '').toLowerCase(), amount: Number(x.amount) || 0 }));
     const cash = rows.filter((x) => x.mode === 'cash');
     const online = rows.filter((x) => ONLINE.includes(x.mode));
@@ -317,36 +327,34 @@ function paymentsView(v) {
     const cashT = sum(cash), onT = sum(online), total = cashT + onT;
     const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
     const label = (m) => ({ cash: t('Cash'), upi: 'UPI', card: t('Card'), online: t('Online'), bank: t('Bank transfer') }[m] || m.toUpperCase());
-    const list = (a) => a.length ? h('div', { class: 'list' }, ...a.map((x) => liRow({ icon: 'cash', title: label(x.mode), right: h('b', { class: 'num' }, inr(x.amount, 0)) }))) : h('p', { class: 'muted small' }, t('Nothing received this way in this period.'));
+    const list = (a) => a.length ? h('div', { class: 'list pv-list' }, ...a.map((x) => liRow({ icon: 'cash', title: label(x.mode), right: h('b', { class: 'num pv-rowvalue' }, inr(x.amount, 0)) }))) : h('p', { class: 'muted small pv-emptytext' }, t('Nothing received this way in this period.'));
     clear(host).append(
-      h('div', { class: 'hero-k' }, h('div', { class: 'cap' }, t('Received in this period')), h('div', { class: 'big num' }, inr(total, 0)),
-        h('div', { class: 'muted small' }, t('Cash') + ' ' + pct(cashT) + '% · ' + t('Online') + ' ' + pct(onT) + '%')),
-      h('div', { class: 'kpis' }, kpi(t('Cash'), inr(cashT, 0), pct(cashT) + '%', null), kpi(t('Online'), inr(onT, 0), pct(onT) + '%', null)),
-      section(t('Cash'), h('div', { class: 'card' }, list(cash))),
-      section(t('Online (UPI, card, bank)'), h('div', { class: 'card' }, list(online))),
-      other.length ? section(t('Not received yet (credit, store credit)'), h('div', { class: 'card' }, list(other))) : null);
+      h('div', { class: 'kpis pv-kpis' }, pvKpi('cash', t('Received in this period'), inr(total, 0), t('Cash') + ' ' + pct(cashT) + '% · ' + t('Online') + ' ' + pct(onT) + '%'), pvKpi('cash', t('Cash'), inr(cashT, 0), pct(cashT) + '%'), pvKpi('wallet', t('Online'), inr(onT, 0), pct(onT) + '%'), pvKpi('clock', t('Not received yet (credit, store credit)'), inr(sum(other), 0))),
+      h('div', { class: 'ovg pv-dashgrid' },
+        h('div', { class: 'ovl pv-col pv-col-main' }, pvCard(t('Cash'), list(cash)), pvCard(t('Online (UPI, card, bank)'), list(online))),
+        other.length ? h('div', { class: 'ovr pv-col pv-col-side' }, pvCard(t('Not received yet (credit, store credit)'), list(other))) : null));
   }
   load();
 }
 
-// the new look's Overview, laid out like the approved preview: five figures in a row, then two columns of cards
+// the new look's Overview, laid out like the approved preview: four info cards, then two columns of cards
 function overviewNl(host, d, ins, showProfit) {
   const c = d.current, p = d.previous, inv = d.inventory;
-  const card = (title, sub, body) => h('div', { class: 'card ov-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' } }, h('b', null, title), sub ? h('span', { class: 'muted small' }, sub) : null), body);
   const row = (ic, tone, title, sub, val, fn) => liRow({ icon: ic, tone, title, sub, value: val, chevron: !!fn, onclick: fn });
   clear(host).append(
-    h('div', { class: 'kpis ov-kpis', 'data-kg': 'ov' }, kpi(t('Revenue'), inr(c.revenue, 0), delta(c.revenue, p.revenue)), kpi(t('Bills'), c.bills, delta(c.bills, p.bills)), kpi(t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0), c.units + ' ' + t('units')),
-      showProfit ? kpi(t('Profit'), inr(c.profit, 0), delta(c.profit, p.profit)) : null, kpi(t('Returns'), d.returns.count, inr(d.returns.amount, 0))),
-    h('div', { class: 'ovg' },
-      h('div', { class: 'ovl' },
-        d.byPayment.length ? card(t('Money received'), t('by how customers paid'), hbars(d.byPayment.map((x) => ({ l: String(x.mode).toUpperCase(), v: x.amount })), { money: true })) : null,
-        d.byHour.length ? card(t('Busy hours'), t('sales by hour of the day'), vbars(hourRows(d.byHour), { money: true })) : null,
-        d.topStyles.length ? card(t('Best sellers'), '', h('div', { class: 'list' }, d.topStyles.map((x, i) => liRow({ icon: 'shirt', title: x.name, sub: x.category, value: x.units + ' ' + t('Units'), valueSub: inr(x.revenue, 0) })))) : null),
-      h('div', { class: 'ovr' },
-        card(t('Needs attention'), '', h('div', { class: 'list' },
+    h('div', { class: 'kpis pv-kpis', 'data-kg': 'ov' }, pvKpi('cash', t('Revenue'), inr(c.revenue, 0), delta(c.revenue, p.revenue)), pvKpi('tag', t('Bills'), c.bills, delta(c.bills, p.bills)), pvKpi('chart', t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0), c.units + ' ' + t('units')),
+      showProfit ? pvKpi('wallet', t('Profit'), inr(c.profit, 0), delta(c.profit, p.profit)) : pvKpi('swap', t('Returns'), d.returns.count, inr(d.returns.amount, 0))),
+    h('div', { class: 'ovg pv-dashgrid' },
+      h('div', { class: 'ovl pv-col pv-col-main' },
+        d.byPayment.length ? pvCard(t('Money received'), hbars(d.byPayment.map((x) => ({ l: String(x.mode).toUpperCase(), v: x.amount })), { money: true })) : null,
+        d.byHour.length ? pvCard(t('Busy hours'), vbars(hourRows(d.byHour), { money: true })) : null,
+        d.topStyles.length ? pvCard(t('Best sellers'), h('div', { class: 'list pv-list' }, d.topStyles.map((x, i) => liRow({ icon: 'shirt', title: x.name, sub: x.category, value: x.units + ' ' + t('Units'), valueSub: inr(x.revenue, 0) })))) : null),
+      h('div', { class: 'ovr pv-col pv-col-side' },
+        pvCard(t('Needs attention'), h('div', { class: 'list pv-list' },
           row('alert', inv.out ? 'red' : 'gray', t('Out of stock'), t('sizes you cannot sell'), inv.out, () => go('analytics?tab=next')),
           row('bolt', ins.reorder.length ? 'orange' : 'gray', t('To reorder'), t('running low or fast'), ins.reorder.length, () => go('analytics?tab=next')),
+          showProfit ? row('swap', 'gray', t('Returns'), inr(d.returns.amount, 0), d.returns.count) : null,
           row('wallet', 'gray', t('Customers owe you'), '', inr(d.receivable, 0)),
           can('sty_purchase') ? row('truck', 'gray', t('You owe suppliers'), '', inr(Math.max(d.payable || 0, 0), 0)) : null)),
-        card(t('Stock'), '', h('div', { class: 'grid' }, h('div', { class: 'ov-stat' }, h('span', null, t('Units')), h('b', { class: 'num' }, nf0.format(inv.units))), h('div', { class: 'ov-stat' }, h('span', null, t('At cost')), h('b', { class: 'num' }, inr(inv.costValue, 0))), h('div', { class: 'ov-stat' }, h('span', null, t('Retail value')), h('b', { class: 'num' }, inr(inv.retailValue, 0))))))));
+        pvCard(t('Stock'), h('div', { class: 'pv-statgrid' }, pvStat(t('Units'), nf0.format(inv.units)), pvStat(t('At cost'), inr(inv.costValue, 0)), pvStat(t('Retail value'), inr(inv.retailValue, 0)))))));
 }
