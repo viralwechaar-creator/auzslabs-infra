@@ -81,6 +81,22 @@ page('home', {
 const AU = { tab: 'sells', k: '30', from: null, to: null };
 const GU = { sub: 'period', year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Small sparkline/line-chart SVG, same stroke-dasharray-free technique nl-overview.js
+// already uses for Overview's own sparklines -- kept local here since that file's
+// version is private to its own closure.
+function gstSpark(vals, w, hh, fill) {
+  vals = (vals || []).map(Number).filter(Number.isFinite);
+  if (vals.length < 2) vals = [0, vals[0] || 0];
+  const max = Math.max(...vals, 1), min = Math.min(...vals, 0);
+  const pts = vals.map((v, i) => [(i / (vals.length - 1) * w), (hh - 2 - (v - min) / Math.max(max - min, 1) * (hh - 5))]);
+  const line = pts.map((pt) => pt[0].toFixed(1) + ',' + pt[1].toFixed(1)).join(' ');
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 ' + w + ' ' + hh); s.setAttribute('class', 'nl-ov-spark'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = (fill ? '<polygon points="0,' + hh + ' ' + line + ' ' + w + ',' + hh + '" fill="rgba(10,132,255,.10)"/>' : '') +
+    '<polyline points="' + line + '" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle cx="' + pts[pts.length - 1][0] + '" cy="' + pts[pts.length - 1][1] + '" r="3" fill="#0a84ff"/>';
+  return s;
+}
 function periodGstTab(host) {
   host.append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
   let sub = 'summary', request = 0;
@@ -89,22 +105,29 @@ function periodGstTab(host) {
     const period = { year: GU.year, month: GU.month };
     const from = period.year + '-' + String(period.month).padStart(2, '0') + '-01';
     const to = from.slice(0, 8) + new Date(period.year, period.month, 0).getDate();
-    let summary, checks, purchases, salesRegister;
+    let summary, checks, purchases, salesRegister, trend;
+    // 6-month trend for the new-look sparklines/charts, reusing the exact same
+    // existing sty_gst_period_summary RPC (just called for 5 earlier months too)
+    // -- real month-over-month data, no new backend. Real GST data has no
+    // day-level granularity (checked sty_gst_period_summary/sty_gst_summary),
+    // so the trend is monthly, not daily.
+    const wantTrend = sub === 'summary' && window.nlOn && window.nlOn();
     try {
-      [summary, checks, purchases, salesRegister] = await Promise.all([
+      [summary, checks, purchases, salesRegister, trend] = await Promise.all([
         api('sty_gst_period_summary', { p: period }),
         api('sty_gst_period_checks', { p: period }),
         sub === 'registers' && can('sty_purchase') ? api('sty_purchase_register', { p: { from, to } }) : null,
         sub === 'registers' ? api('sty_gst_sales_register', { p: period }).then(data => ({ data }), error => ({ error })) : null,
+        wantTrend ? Promise.all([0, 1, 2, 3, 4, 5].map((back) => { const d = new Date(period.year, period.month - 1 - back, 1); return api('sty_gst_period_summary', { p: { year: d.getFullYear(), month: d.getMonth() + 1 } }); })).then((xs) => xs.reverse()).catch(() => null) : null,
       ]);
     } catch (error) {
       if (version === request) clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), error.message,
         h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: load }, t('Try again'))));
       return;
     }
-    if (version === request) paint(summary, checks, purchases, salesRegister, { ...period, from });
+    if (version === request) paint(summary, checks, purchases, salesRegister, { ...period, from }, trend);
   }
-  function paint(p, c, purchases, salesRegister, period) {
+  function paint(p, c, purchases, salesRegister, period, trend) {
     const filed = p.status === 'filed';
     const monthSel = selectEl(MONTHS.map((m, i) => [i + 1, t(m)]), GU.month, { onchange: (e) => { GU.month = Number(e.target.value); load(); } });
     const yearSel = selectEl([GU.year - 1, GU.year, GU.year + 1].map((y) => [y, String(y)]), GU.year, { onchange: (e) => { GU.year = Number(e.target.value); load(); } });
@@ -115,10 +138,24 @@ function periodGstTab(host) {
       (window.nlOn && window.nlOn() && typeof gstrCard === 'function') ? gstrCard(p, period, filed) : null,
       (() => { const sg = pvSegOf([['summary', t('Summary')], ['registers', t('Registers')], ['checks', t('Checks')], ['filing', t('Filing lock')]], sub, (x) => { sub = x; load(); }); sg.classList.add('pv-subtabs'); if (window.nlOn && window.nlOn()) sg.classList.add('nl-pt'); return sg; })(),
       sub === 'summary' ? h('div', { class: 'grid pv-stack' },
-        h('div', { class: 'kpis pv-kpis' }, pvKpi('percent', t('Output tax'), inr(p.output.tax, 0), t('On sales of') + ' ' + inr(p.output.taxable, 0)),
-          pvKpi('receipt', t('Input tax credit'), inr(p.input.tax, 0), t('Eligible purchases') + ' ' + inr(p.input.taxable, 0)),
-          pvKpi('cash', t('Net payable'), inr(netPayable, 0), t('indicative')),
-          pvKpi('chart', t('Taxable sales'), inr(p.output.taxable, 0), t('Eligible purchases') + ' ' + inr(p.input.taxable, 0))),
+        (() => {
+          const tiles = [pvKpi('percent', t('Output tax'), inr(p.output.tax, 0), t('On sales of') + ' ' + inr(p.output.taxable, 0)),
+            pvKpi('receipt', t('Input tax credit'), inr(p.input.tax, 0), t('Eligible purchases') + ' ' + inr(p.input.taxable, 0)),
+            pvKpi('cash', t('Net payable'), inr(netPayable, 0), t('indicative')),
+            pvKpi('chart', t('Taxable sales'), inr(p.output.taxable, 0), t('Eligible purchases') + ' ' + inr(p.input.taxable, 0))];
+          // Real month-over-month trend (trend = the last 6 months' sty_gst_period_summary,
+          // oldest first) -- not day-level, since no RPC has that granularity.
+          if (trend) {
+            const series = [trend.map((m) => m.output.tax), trend.map((m) => m.input.tax), trend.map((m) => Math.max(r2(m.output.tax - m.input.tax), 0)), trend.map((m) => m.output.taxable)];
+            tiles.forEach((tile, i) => tile.append(gstSpark(series[i], 72, 26)));
+          }
+          return h('div', { class: 'kpis pv-kpis' }, ...tiles);
+        })(),
+        (trend && window.nlOn && window.nlOn()) ? h('div', { class: 'nl-gstrow pv-two pv-gstgrid' },
+          h('div', { class: 'card pv-card nl-ov-chartsec' }, h('h3', { class: 'pv-cardtitle pv-card-h' }, t('GST collected over time')),
+            h('div', { class: 'nl-ov-big num' }, inr(p.output.tax, 0)), gstSpark(trend.map((m) => m.output.tax), 400, 110, true)),
+          h('div', { class: 'card pv-card' }, h('h3', { class: 'pv-cardtitle pv-card-h' }, t('Taxable sales over time')),
+            h('div', { class: 'nl-ov-big num' }, inr(p.output.taxable, 0)), hbars(trend.map((m) => ({ l: MONTHS[m.month - 1].slice(0, 3), v: m.output.taxable, txt: inr(m.output.taxable, 0) })), { money: true }))) : null,
         (window.nlOn && window.nlOn()) ? h('div', { class: 'nl-gstrow pv-two pv-gstgrid' },
           h('div', { class: 'card nl-steps pv-card pv-stepscard' }, h('h3', { class: 'pv-cardtitle pv-card-h' }, t("This month's GST")),
             ...[[t('Check your books'), t('Missing GST numbers or HSN codes are listed in Checks.'), t('Open checks'), 'checks'],
