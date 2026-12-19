@@ -461,9 +461,12 @@ page('sell', {
         const more = h('button', { class: 'btn plain icon nv-headmore', type: 'button', 'aria-label': t('More actions'), title: t('More actions'), 'aria-haspopup': 'menu', onclick: (e) => menu(e.currentTarget, [
           { label: t('Held bills'), icon: 'clock', run: heldSheet },
           { label: t('Card size') + ': ' + viewLabel[sellView()], icon: 'eye', run: cycleCardSize },
+          can('sty_sell') ? { label: t('Shift'), icon: 'cash', run: () => shiftSheet() } : null,
           { label: t('Customer display'), icon: 'monitor', run: openCustomerDisplay },
           { label: t('Browse'), icon: 'tag', run: () => { const b = filterHost.querySelector('button'); if (b) b.click(); } },
           { label: t(UI.scanFirst ? 'Browse products' : 'Scan to bill'), icon: 'barcode', run: () => scanMode.click() },
+          can('sty_manage') ? { label: t('Barcode tags'), icon: 'tag', run: () => tagsSheet(S.cat) } : null,
+          { label: t('Printers'), icon: 'print', run: () => { location.href = '/hw.html?from=style'; } },
         ]) }, icon('more', 20));
         clear(r).append(bell, scan, more, primary);
       }
