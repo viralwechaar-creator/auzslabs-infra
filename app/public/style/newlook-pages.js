@@ -76,10 +76,20 @@
     };
     function paintMasters() {
       const G = [['category', 'Categories'], ['brand', 'Brands'], ['season', 'Seasons'], ['collection', 'Collections (free text)'], ['gender', 'For']];
-      clear(val).append(h('div', { class: 'hint' }, t('Names used on your styles. Tap one to rename it on every style that uses it.')), ...G.map(([f, title]) => {
+      const groups = G.map(([f, title]) => {
         const m = {}; S.cat.forEach((s) => { const x = (s[f] || '').trim(); if (x) (m[x] = m[x] || []).push(s.id); });
         const names = Object.keys(m).sort((a, b) => m[b].length - m[a].length);
-        return names.length ? section(t(title), h('div', { class: 'list' }, names.map((nm) => liRow({ icon: 'tag', tone: 'gray', title: nm, value: m[nm].length + ' ' + t('styles'), noChev: !can('sty_manage'), onclick: can('sty_manage') ? () => renameMaster(f, nm, m[nm]) : null })))) : null; }));
+        return names.length ? section(t(title), h('div', { class: 'list' }, names.map((nm) => liRow({ icon: 'tag', tone: 'gray', title: nm, value: m[nm].length + ' ' + t('styles'), noChev: !can('sty_manage'), onclick: can('sty_manage') ? () => renameMaster(f, nm, m[nm]) : null })))) : null; }).filter(Boolean);
+      // "Kinds of product" (measured off the reference): the optType field already
+      // used by the Full entry editor's own "Kind of product" selector -- a fixed
+      // set (Clothing/Footwear/Grocery & food/...), not free text, so shown
+      // read-only here (no rename, unlike Categories/Brands above).
+      const kindsMap = {};
+      S.cat.forEach((s) => { const o = (typeof optOf === 'function') ? optOf(s.id) : null; const k = (o && o.type) || 'clothing'; (kindsMap[k] = kindsMap[k] || []).push(s.id); });
+      const KIND_LABEL = Object.fromEntries((typeof OPT_TYPES !== 'undefined' ? OPT_TYPES : []).map((x) => [x[0], x[1]]));
+      const kindNames = Object.keys(kindsMap).sort((a, b) => kindsMap[b].length - kindsMap[a].length);
+      const kindsSec = kindNames.length ? section(t('Kinds of product'), h('div', { class: 'list' }, kindNames.map((k) => liRow({ icon: 'tag', tone: 'gray', title: KIND_LABEL[k] || k, value: kindsMap[k].length + ' ' + t('styles'), noChev: true })))) : null;
+      clear(val).append(h('div', { class: 'hint' }, t('Names used on your styles. Tap one to rename it on every style that uses it.')), h('div', { class: 'nl-val-grid' }, ...groups, kindsSec));
     }
     function renameMaster(field, name, ids) {
       const inp = input({ value: name });
