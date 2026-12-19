@@ -2508,3 +2508,46 @@ html.apple-ui.nl .btn.fill,html.apple-ui.nl .btn.primary,html.apple-ui.nl .btn.p
 html.apple-ui.nl .btn.fill:hover,html.apple-ui.nl .btn.primary:hover,html.apple-ui.nl .btn.primary-action:hover{filter:brightness(1.06)}
 html.apple-ui.nl .btn.nl-checkout,html.apple-ui.nl .btn.checkout,html.apple-ui.nl .btn.pay,html.apple-ui.nl .btn.green,html.apple-ui.nl .nl-checkout,html.apple-ui.nl .nv-checkoutbtn,html.apple-ui.nl .pv-checkout,html.apple-ui.nl .pv-complete,html.apple-ui.nl .cartbar,html.apple-ui.nl .pv-cartbar,html.apple-ui.nl .nv-cartbar{background:linear-gradient(90deg,#2fa84f,#248a3d 60%,#1c7a34)!important;color:#fff!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.apple-ui.nl .btn.nl-checkout:hover,html.apple-ui.nl .btn.checkout:hover,html.apple-ui.nl .btn.pay:hover,html.apple-ui.nl .btn.green:hover,html.apple-ui.nl .nv-checkoutbtn:hover{filter:brightness(1.06)}
+
+/* v75 exact mobile header (Ashish 2026-12-19, screenshot): black
+   header, white sheet curves over it (rounded top separation).
+   Overview/home ONLY: account icon left, store name middle, bell
+   right. Other pages, same header: page name + chevron (sub-tab
+   popup) left; bell / scan / ••• / solid blue primary right.
+   New look only; classic untouched. */
+@media(max-width:899px){
+  html.apple-ui.nl .topbar.apple-chrome{position:sticky;top:0;z-index:60;display:block;margin:0;padding:max(56px,calc(14px + env(safe-area-inset-top,0px))) 16px 48px;background:#000;color:#fff;overflow:visible;box-sizing:border-box}
+  html.apple-ui.nl .apple-chrome-top{height:48px;min-height:48px;overflow:visible}
+  /* Overview */
+  html.apple-ui.nl .apple-chrome-top.is-home{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px}
+  html.apple-ui.nl .apple-chrome-top.is-home .apple-chrome-pageleft,html.apple-ui.nl .apple-chrome-top.is-home .r{display:none!important}
+  html.apple-ui.nl .apple-chrome-top.is-home .apple-chrome-avatar{width:44px;height:44px;min-height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#fff;color:#000;font-size:17px;font-weight:800;padding:0;border:0;box-shadow:none}
+  html.apple-ui.nl .apple-chrome-top.is-home .apple-chrome-shop{min-width:0;text-align:center;color:#fff;font-size:17px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.apple-ui.nl .apple-chrome-top.is-home .apple-chrome-bell{display:grid;place-items:center;width:44px;height:44px}
+  /* Other pages */
+  html.apple-ui.nl .apple-chrome-top.is-page{display:flex;align-items:center;gap:8px}
+  html.apple-ui.nl .apple-chrome-top.is-page .apple-chrome-avatar,html.apple-ui.nl .apple-chrome-top.is-page .apple-chrome-shop,html.apple-ui.nl .apple-chrome-top.is-page .apple-chrome-bell{display:none!important}
+  html.apple-ui.nl .apple-chrome-pageleft{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0}
+  html.apple-ui.nl .apple-chrome-pageleft .l{display:flex;align-items:center;flex:none}
+  html.apple-ui.nl .apple-chrome-pageleft .l:empty{display:none}
+  html.apple-ui.nl .apple-chrome-pageleft .l .btn{width:38px;min-width:38px;height:38px;min-height:38px;padding:0;display:grid;place-items:center;background:transparent;border:0;box-shadow:none;color:#fff}
+  html.apple-ui.nl .apple-chrome-pageleft .tt{flex:0 1 auto;min-width:0;font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0}
+  html.apple-ui.nl .apple-chrome-pageleft .apple-title-chev{flex:none;width:27px;height:27px;min-height:27px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);color:#fff;cursor:pointer;padding:0;font-size:14px;line-height:1}
+  html.apple-ui.nl .apple-chrome-top.is-page .r{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:none;margin:0;overflow:visible}
+  html.apple-ui.nl .apple-chrome-top.is-page .r .btn.bell,html.apple-ui.nl .apple-chrome-top.is-page .r .btn.icon,html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headscan,html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headmore,html.apple-ui.nl .apple-chrome-top.is-page .r .apple-overflow-btn{width:42px;min-width:42px;height:42px;min-height:42px;flex:none;border-radius:50%;display:grid;place-items:center;padding:0;color:#fff;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;position:relative}
+  html.apple-ui.nl .apple-chrome-top.is-page .r .btn.bell svg,html.apple-ui.nl .apple-chrome-top.is-page .r .btn.icon svg{width:18px;height:18px}
+  html.apple-ui.nl .apple-chrome-top.is-page .r .btn.primary-action{height:42px;min-height:42px;flex:0 1 auto;min-width:0;padding:0 17px;border-radius:999px;border:0;color:#fff;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(90deg,#0a6fe0,#2f5cf6 55%,#4b3df5)!important;box-shadow:none!important}
+  html.apple-ui.nl .apple-chrome-top.is-page .r .btn-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* white sheet curve separation: the page itself curves over black */
+  html.apple-ui.nl .apple-pagerow{display:none!important}
+  html.apple-ui.nl .main{background:#000;top:0;margin-bottom:0;border-radius:0;overflow:visible}
+  html.apple-ui.nl .page{position:relative;z-index:1;margin-top:-32px;border-radius:32px 32px 0 0;background:var(--bg);color:var(--label);padding-top:24px;box-sizing:border-box}
+  html.apple-ui.nl .page>.large-title{display:none!important}
+}
+@media(max-width:380px){
+  html.apple-ui.nl .topbar.apple-chrome{padding-left:12px;padding-right:12px}
+  html.apple-ui.nl .apple-chrome-pageleft .tt{font-size:20px}
+  html.apple-ui.nl .apple-chrome-top.is-page .r{gap:5px}
+  html.apple-ui.nl .apple-chrome-top.is-page .r .btn.bell,html.apple-ui.nl .apple-chrome-top.is-page .r .btn.icon,html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headscan,html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headmore,html.apple-ui.nl .apple-chrome-top.is-page .r .apple-overflow-btn{width:38px;min-width:38px;height:38px;min-height:38px}
+  html.apple-ui.nl .apple-chrome-top.is-page .r .btn.primary-action{padding:0 12px;font-size:13px}
+}

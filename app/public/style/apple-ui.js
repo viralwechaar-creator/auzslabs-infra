@@ -593,12 +593,29 @@
       name.className = 'apple-chrome-shop';
       var slot = document.createElement('div');
       slot.className = 'apple-chrome-bell';
-      top.appendChild(av); top.appendChild(name); top.appendChild(slot);
+      var pageLeft = document.createElement('div');
+      pageLeft.className = 'apple-chrome-pageleft';
+      top.appendChild(av); top.appendChild(name); top.appendChild(slot); top.appendChild(pageLeft);
       bar.prepend(top);
     }
-    ['.apple-chrome-avatar', '.apple-chrome-shop', '.apple-chrome-bell'].forEach(function (sel) {
+    if (!top.querySelector('.apple-chrome-pageleft')) {
+      var pl = document.createElement('div');
+      pl.className = 'apple-chrome-pageleft';
+      top.appendChild(pl);
+    }
+    ['.apple-chrome-avatar', '.apple-chrome-shop', '.apple-chrome-bell', '.apple-chrome-pageleft'].forEach(function (sel) {
       top.querySelectorAll(sel).forEach(function (el, i) { if (i > 0) el.remove(); });
     });
+    /* v75 exact header: Overview/home ONLY gets account left, store
+       name centre, bell right. Every other page uses the same black
+       curvy header with page name + sub-tab chevron left and
+       bell / scan / overflow / solid blue primary right. */
+    var pageEl = document.querySelector('.page[data-p]');
+    var routeId = pageEl ? pageEl.getAttribute('data-p') : '';
+    var isHome = routeId === 'home';
+    top.classList.toggle('is-home', isHome);
+    top.classList.toggle('is-page', !isHome);
+    bar.dataset.appleRoute = routeId;
     /* avatar = shop logo when uploaded, else shop initial; name centre */
     var logo = document.querySelector('.side .brand-logo');
     var brandSpan = document.querySelector('.side .brand span');
@@ -627,19 +644,49 @@
       if (!scope) return;
       scope.querySelectorAll('.btn.bell').forEach(function (b) { if (b !== keep) b.remove(); });
     });
-    if (keep && keep.parentElement !== slotEl) slotEl.appendChild(keep);
+    if (keep) {
+      if (isHome) { if (keep.parentElement !== slotEl) slotEl.appendChild(keep); }
+      else if (r && keep.parentElement !== r) r.prepend(keep);
+    }
     /* sheet row: back + title + chevron left, actions right */
     if (!row && main) {
       row = document.createElement('div');
       row.className = 'apple-pagerow';
       bar.after(row);
     }
-    if (row) {
-      if (l && l.parentElement !== row) row.appendChild(l);
-      if (tt && tt.parentElement !== row) row.appendChild(tt);
-      var chev = document.querySelector('.apple-title-chev');
-      if (chev && tt && chev.previousElementSibling !== tt) tt.after(chev);
-      if (r && r.parentElement !== row) row.appendChild(r);
+    var chev = document.querySelector('.apple-title-chev');
+    if (isHome) {
+      /* Title/actions parked in the (hidden) sheet row; the visible
+         Overview header is account / store / bell only, and the page
+         sheet itself provides the white curve. */
+      if (row) {
+        if (l && l.parentElement !== row) row.appendChild(l);
+        if (tt && tt.parentElement !== row) row.appendChild(tt);
+        if (chev && tt && chev.previousElementSibling !== tt) tt.after(chev);
+        if (r && r.parentElement !== row) row.appendChild(r);
+      }
+    } else {
+      var leftEl = top.querySelector('.apple-chrome-pageleft');
+      if (leftEl) {
+        if (l && l.parentElement !== leftEl) leftEl.appendChild(l);
+        if (tt && tt.parentElement !== leftEl) leftEl.appendChild(tt);
+        if (chev && tt && chev.previousElementSibling !== tt) tt.after(chev);
+      }
+      if (r && r.parentElement !== top) top.appendChild(r);
+      /* Designed right-side order: bell, scan/icon actions,
+         overflow, solid blue primary last. Same nodes/handlers. */
+      if (r) {
+        var kids = Array.prototype.slice.call(r.children);
+        var rank = function (el) {
+          if (el.classList.contains('bell')) return 0;
+          if (el.classList.contains('primary-action')) return 3;
+          if (el.classList.contains('apple-overflow-pop')) return 4;
+          if (el.classList.contains('apple-overflow-btn') || el.classList.contains('nv-headmore')) return 2;
+          return 1;
+        };
+        kids.sort(function (a, b) { return rank(a) - rank(b); });
+        kids.forEach(function (el) { r.appendChild(el); });
+      }
     }
     if (tt) tt.style.display = '';
   }
