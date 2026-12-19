@@ -68,7 +68,6 @@
     sideSearch();
     sideLayout();
     slidingPills();
-    pinAdmin();
     reveal(); moreFoot(); cartTab();
     /* primary stays in fixed header */
     document.querySelectorAll(ACTION_BARS).forEach(dedupeBar);
@@ -369,12 +368,6 @@
     }).observe(host);
     apply(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
   }
-  function pinAdmin() {
-    var admin = document.querySelector('.side .nav-i[data-nav="admin"]');
-    var foot = document.querySelector('.side .foot');
-    if (admin && foot && admin.parentNode !== foot) foot.insertBefore(admin, foot.firstChild);
-  }
-
   var queued = false;
   function queue() {
     if (queued) return;
@@ -628,12 +621,7 @@
       else avEl.textContent = shop.charAt(0).toUpperCase();
     }
     var nameEl = top.querySelector('.apple-chrome-shop');
-    if (nameEl.dataset.shop !== shop) {
-      nameEl.dataset.shop = shop;
-      nameEl.textContent = '';
-      if (window.icon) nameEl.appendChild(window.icon('building', 15));
-      nameEl.appendChild(document.createTextNode(shop));
-    }
+    if (nameEl.textContent !== shop) nameEl.textContent = shop;
     /* Bell: exactly one, newest wins. The fresh bell from #tb-r
        replaces any older bells already in the slot (and any strays in
        the pagerow/topbar); with no fresh bell, keep the slot's last. */
