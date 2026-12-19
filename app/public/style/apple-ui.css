@@ -1926,3 +1926,48 @@ html.apple-ui.nl .nv-sellsearch .search>svg,html.apple-ui.nl .nv-sellsearch .sea
   html.apple-ui.nl .topbar .tt{line-height:1.25;padding:2px 0}
   html.apple-ui.nl .page[data-p=sell]{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 }
+
+/* v61 new Sell bill/checkout dark overflow: grid min-width + bare-button pill override */
+html.apple-ui.nl .sheet,html.apple-ui.nl .sheet *,html.apple-ui.nl .nv-cart,html.apple-ui.nl .nv-cart *,html.apple-ui.nl .nv-checkout,html.apple-ui.nl .nv-checkout *{box-sizing:border-box}
+html.apple-ui.nl .sheet{max-width:calc(100vw - 24px)}
+html.apple-ui.nl .sheet-b{overflow-x:hidden;grid-template-columns:minmax(0,1fr)}
+html.apple-ui.nl .sheet-b>*{min-width:0;max-width:100%}
+html.apple-ui.nl .nv-cart,html.apple-ui.nl .nv-checkout{width:100%;min-width:0;max-width:100%}
+html.apple-ui.nl .nv-cartcustwrap,html.apple-ui.nl .cartcustwrap,html.apple-ui.nl .nv-cartlines,html.apple-ui.nl .nv-cartfoot{width:100%;min-width:0;max-width:100%}
+html.apple-ui.nl .nv-custinputs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;width:100%}
+html.apple-ui.nl .nv-custinputs .cin{width:100%;min-width:0}
+html.apple-ui.nl .sheet .nv-cartline{display:flex;width:100%;min-width:0;gap:9px}
+html.apple-ui.nl .sheet .nv-linegrow{flex:1 1 auto;min-width:0}
+html.apple-ui.nl .sheet .nv-stepper{flex:none;width:auto;padding:3px;gap:0;background:var(--fill);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.apple-ui.nl .sheet .nv-stepper button{width:28px;height:28px;min-height:28px;padding:0;flex:none;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.apple-ui.nl .sheet .nv-stepper .q{flex:none;min-width:22px;text-align:center}
+html.apple-ui.nl .sheet .nv-cartline .lamt{flex:none;min-width:0;margin-left:0;text-align:right;white-space:nowrap}
+html.apple-ui.nl .sheet .nv-cartremove{flex:none;width:26px;height:26px;min-height:26px;padding:0}
+html.apple-ui.nl .sheet .nv-actionchips{display:flex;width:100%;min-width:0;gap:8px}
+html.apple-ui.nl .sheet .nv-actionchip{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:10px 6px;background:var(--fill);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.apple-ui.nl .sheet .nv-morechip{flex:0 0 52px}
+html.apple-ui.nl .sheet .nv-staffline{width:fit-content;max-width:100%;min-height:0;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
+html.apple-ui.nl .nv-carttotals{width:100%;min-width:0}
+html.apple-ui.nl .nv-carttotals .line,html.apple-ui.nl .nv-carttotals .grand{display:flex;width:100%;min-width:0;gap:12px}
+html.apple-ui.nl .nv-carttotals .line>span:first-child,html.apple-ui.nl .nv-carttotals .grand>span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.apple-ui.nl .nv-carttotals .amt{flex:none;margin-left:auto;text-align:right;white-space:nowrap}
+html.apple-ui.nl .sheet .nv-paypills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;gap:8px}
+html.apple-ui.nl .sheet .nv-paypill{min-width:0;width:100%;padding:11px 4px;overflow:hidden;white-space:nowrap;background:var(--fill);border:1px solid var(--hair);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.apple-ui.nl .sheet .nv-paypill[aria-pressed="true"]{background:var(--label);color:var(--bg);border-color:var(--label)}
+html.apple-ui.nl .sheet .nv-checkoutbtn{width:100%;min-width:0;background:linear-gradient(180deg,#2fa84f,#248a3d)!important;color:#fff!important;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;white-space:nowrap;overflow:hidden}
+html.apple-ui.nl .nv-paytiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;gap:8px}
+html.apple-ui.nl .sheet .nv-paytile{min-width:0;width:100%;border-radius:18px;padding:13px 4px;background:var(--fill);border:1px solid var(--hair);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden;white-space:nowrap}
+html.apple-ui.nl .sheet .nv-paytile[aria-pressed="true"]{background:var(--card);border-color:var(--label);color:var(--label)}
+html.apple-ui.nl .nv-billrows{width:100%;min-width:0;overflow:hidden;border-radius:16px}
+html.apple-ui.nl .sheet .nv-billrow{width:100%;min-width:0;border-radius:0;background:var(--card);border:0;border-bottom:1px solid var(--hair);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px}
+html.apple-ui.nl .nv-billrows>*:last-child{border-bottom:0}
+html.apple-ui.nl .nv-qrcard{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:start;width:100%;min-width:0;max-width:100%;height:auto;gap:13px;padding:14px}
+html.apple-ui.nl .nv-qrimgwrap{width:132px;height:132px;align-self:start;overflow:hidden;border-radius:10px}
+html.apple-ui.nl .nv-qrimg{width:132px;height:132px;display:block}
+html.apple-ui.nl .nv-qrmeta{min-width:0;max-width:100%}
+html.apple-ui.nl .sheet .nv-qrreceived-btn{width:100%;min-width:0;max-width:100%;padding:0 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:var(--fill);border:1px solid var(--hair);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--label)}
+html.apple-ui.nl .sheet .nv-qrseg{max-width:100%;overflow:hidden}
+html.apple-ui.nl .sheet .nv-qrseg button{min-width:0;padding:7px 12px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.apple-ui.nl .sheet .nv-complete{width:100%;min-width:0;background:linear-gradient(180deg,#2fa84f,#248a3d)!important;color:#fff!important;opacity:1;white-space:nowrap;overflow:hidden}
+html.apple-ui.nl .sheet .nv-complete:disabled{opacity:.82;color:#fff!important}
+@media(max-width:380px){html.apple-ui.nl .nv-qrcard{grid-template-columns:112px minmax(0,1fr);padding:12px;gap:11px}html.apple-ui.nl .nv-qrimgwrap,html.apple-ui.nl .nv-qrimg{width:112px;height:112px}}
