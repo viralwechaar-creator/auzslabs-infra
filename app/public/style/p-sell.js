@@ -69,7 +69,7 @@ page('sell', {
          paintNewHeader() below rebuilds the right cluster in that order;
          Held bills / Card size / Customer display / Browse / Scan to bill
          live behind the single •••, same handlers as classic. */
-      v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Quick add'), icon: 'plus', primary: true, run: () => styleForm(null, async () => { try { await loadCatalog(true); } catch (e) { /* offline */ } paintGrid(); }, '', true, true) }] });
+      v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Quick add'), icon: 'plus', primary: true, run: () => quickAddSheet(async () => { try { await loadCatalog(true); } catch (e) { /* offline */ } paintGrid(); }) }] });
     } else {
       v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Held bills'), icon: 'clock', primary: true, run: heldSheet }, { label: t('Card size') + ': ' + viewLabel[sellView()], icon: 'eye', run: cycleCardSize }, { label: t('Customer display'), icon: 'monitor', run: openCustomerDisplay }] });
     }
@@ -1004,6 +1004,41 @@ page('drawer', {
   },
 });
 
+// Quick add (new look, Sell header): a small standalone popup for adding a real
+// catalogue product fast -- not the full editor (styleForm/#product), and not
+// Custom sale (a one-off unlisted line item, see below). "More details" hands
+// off whatever was typed to the full editor as a pre-fill -- the reference
+// design's own behaviour, measured off the real preview. "Add product" saves directly
+// from here for the common case of just a name, optional variant, price and stock.
+function quickAddSheet(done) {
+  const name = input({ placeholder: t('e.g. Gift wrapping') });
+  const variant = input({ placeholder: t('e.g. M, 32 or Blue (leave empty if none)') });
+  const price = input({ type: 'number', mode: 'decimal' });
+  const qty = input({ type: 'number', mode: 'numeric' });
+  const body = h('div', { class: 'grid pv-sheet pv-form' },
+    field(t('Product name'), name),
+    field(t('Variant (optional)'), variant),
+    h('div', { class: 'two pv-two' }, field(t('Price'), price), field(t('Stock'), qty)));
+  const openFull = (close) => { close(); styleForm(null, done, '', { name: name.value, price: price.value, qty: qty.value, variant: variant.value.trim() }); };
+  sheet({ title: t('Quick add product'), body, actions: [
+    { label: t('More details'), onclick: openFull },
+    { label: t('Add product'), primary: true, onclick: async (close) => {
+      if (!name.value.trim()) { toast(t('Give the product a name'), { err: true }); return false; }
+      if (!N(price.value)) { toast(t('Enter the selling price'), { err: true }); return false; }
+      const colours = [], sizes = [variant.value.trim()];
+      let c2 = colours.map((x) => String(x).trim()), z2 = sizes.map((x) => String(x).trim());
+      if (!c2.length && z2.length) c2 = ['']; if (!z2.length && c2.length) z2 = [''];
+      const keys = []; c2.forEach((c) => z2.forEach((z) => keys.push(c + '|' + z)));
+      const p = { name: name.value, category: 'General', colours, sizes, price: N(price.value), mrp: N(price.value), taxPct: null, newId: uid(), variantIds: {} };
+      keys.forEach((k) => { p.variantIds[k] = uid(); });
+      if (N(qty.value) > 0) p.opening = { qty: Math.round(N(qty.value)), unitCost: 0, branchId: S.branch };
+      const codes = takeBarcodes(keys.length);
+      if (codes) { p.barcodes = {}; keys.forEach((k, i) => { p.barcodes[k] = codes[i]; }); }
+      try { await api('sty_save_style', { p }); } catch (e) { fail(e); return false; }
+      close(); toast(t('Product added')); done && done();
+    } },
+  ] });
+}
 // Custom sale: a one-off item that is not in the catalogue (made as a small style with one option and stock for it, then added to the bill)
 function customSaleSheet(done) {
   if (!can('sty_manage')) { toast(t('Only a manager can add a custom item'), { err: true }); return; }

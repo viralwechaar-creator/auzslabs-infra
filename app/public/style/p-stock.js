@@ -189,32 +189,33 @@ page('product', {
     const s = id ? S.cat.find((x) => x.id === id) : (saved ? saved[0] : null);
     if (id && !s) return clear(host).append(empty('shirt', t('Not found'), t('This style no longer exists.')));
     STYLE_PAGE.host = host; STYLE_PAGE.off = false;
-    styleForm(s, (saved && saved[1]) || (() => {}), (saved && saved[2]) || '', (saved && saved[3]) || false); // keep the caller's refresh callback
+    styleForm(s, (saved && saved[1]) || (() => {}), (saved && saved[2]) || '', (saved && saved[3]) || null); // keep the caller's refresh callback
   },
 });
-function styleForm(s, done, scannedBarcode = '', forceSimple = false, forcePopup = false) {
-  // new look: a style opens as its own page (#/product) instead of a popup --
-  // except Sell's Quick add (forcePopup), which the reference design keeps as a
-  // quick-entry popup, not a full-page takeover.
+function styleForm(s, done, scannedBarcode = '', draft = null) {
+  // new look: a style opens as its own page (#/product) instead of a popup.
+  // Sell's Quick add is a separate, smaller popup (quickAddSheet below) that
+  // never calls this directly except via "More details", which hands off
+  // whatever was typed as `draft` so the full page opens pre-filled.
   if (STYLE_PAGE.host && !STYLE_PAGE.host.isConnected) STYLE_PAGE.host = null;
-  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off && !forcePopup) { STYLE_PAGE.args = [s, done, scannedBarcode, forceSimple]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
+  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off) { STYLE_PAGE.args = [s, done, scannedBarcode, draft]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
   const isNew = !s;
   const f = {
-    name: input({ value: s ? s.name : '', placeholder: t('Product name') }), brand: input({ value: s ? s.brand || '' : '' }), gender: selectEl(['', 'Men', 'Women', 'Kids', 'Unisex'], s ? s.gender || '' : ''),
+    name: input({ value: s ? s.name : (draft && draft.name) || '', placeholder: t('Product name') }), brand: input({ value: s ? s.brand || '' : '' }), gender: selectEl(['', 'Men', 'Women', 'Kids', 'Unisex'], s ? s.gender || '' : ''),
     season: input({ value: s ? s.season || '' : '', placeholder: t('Optional') }), hsn: input({ value: s ? s.hsn || '' : '', placeholder: '6105' }),
-    price: input({ type: 'number', mode: 'decimal', value: s ? s.price : '' }), mrp: input({ type: 'number', mode: 'decimal', value: s ? s.mrp : '' }), cost: input({ type: 'number', mode: 'decimal', value: s && s.cost != null ? s.cost : '' }),
+    price: input({ type: 'number', mode: 'decimal', value: s ? s.price : (draft && draft.price) || '' }), mrp: input({ type: 'number', mode: 'decimal', value: s ? s.mrp : '' }), cost: input({ type: 'number', mode: 'decimal', value: s && s.cost != null ? s.cost : '' }),
     tax: input({ type: 'number', mode: 'decimal', value: s && s.taxPct != null ? s.taxPct : '', placeholder: t('auto') }),
     code: input({ value: s ? s.code || '' : '', placeholder: t('Your own code, e.g. TS-101') }),
     type: input({ value: s ? s.subcategory || '' : '', placeholder: t('e.g. Slim fit, Wireless, Organic') }), fabric: input({ value: s ? s.fabric || '' : '', placeholder: t('Material or specification') }), collection: input({ value: s ? s.collection || '' : '', placeholder: t('Optional') }), tags: input({ value: s ? (s.tags || []).join(', ') : '', placeholder: t('new, offer, bestseller') }),
     weight: input({ type: 'number', mode: 'decimal', value: s && s.weightG ? s.weightG : '', placeholder: 'g' }), wash: input({ value: s ? s.washcare || '' : '', placeholder: t('Care or usage instructions') }),
-    desc: h('textarea', { class: 'textarea', rows: 2, placeholder: t('Short description for the customer') }, s ? s.description || '' : ''), det: h('textarea', { class: 'textarea', rows: 3, placeholder: t('Specifications, features, warranty…') }, s ? s.details || '' : ''), qty: input({ type: 'number', mode: 'numeric', value: '', placeholder: '0' }), photo: input({ value: s ? s.photoUrl || '' : '', placeholder: 'https://…' }),
+    desc: h('textarea', { class: 'textarea', rows: 2, placeholder: t('Short description for the customer') }, s ? s.description || '' : ''), det: h('textarea', { class: 'textarea', rows: 3, placeholder: t('Specifications, features, warranty…') }, s ? s.details || '' : ''), qty: input({ type: 'number', mode: 'numeric', value: (draft && draft.qty) || '', placeholder: '0' }), photo: input({ value: s ? s.photoUrl || '' : '', placeholder: 'https://…' }),
   };
   const cat = input({ value: s ? s.category : '', placeholder: t('Pick one below or type a new category') });
   const mine = [...new Set(S.cat.map((x) => x.category).filter(Boolean))];
   const catList = h('div', { class: 'chips pv-chiprow' }, [...mine, ...COMMON_CATS.filter((c) => !mine.some((m) => m.toLowerCase() === c.toLowerCase()))].map((c) => h('button', { class: 'chip pv-chip', type: 'button', onclick: () => { cat.value = c; setSizes(); } }, c)));
   const cols = chipEditor(s ? [...new Set(s.variants.map((x) => x.colour).filter(Boolean))] : [], ['Black', 'White', 'Blue', 'Navy', 'Red', 'Grey', 'Green', 'Beige'], t('Colours'), isNew ? '' : t('Add new colours here. Existing ones keep their stock.'));
   const presetFor = (c) => /jean|trouser|pant/i.test(c) ? SIZE_SETS.Jeans : /foot|shoe|sandal|sneaker|slipper/i.test(c) ? SIZE_SETS.Footwear : /kid/i.test(c) ? SIZE_SETS.Kids : SIZE_SETS.Clothing;
-  const szs = chipEditor(s ? [...new Set(s.variants.map((x) => x.size).filter(Boolean))] : [], presetFor(s ? s.category : ''), t('Sizes'), '');
+  const szs = chipEditor(s ? [...new Set(s.variants.map((x) => x.size).filter(Boolean))] : (draft && draft.variant ? [draft.variant] : []), presetFor(s ? s.category : ''), t('Sizes'), '');
   const _o = (s && s.id && typeof optOf === 'function') ? optOf(s.id) : { type: 'clothing', opt1: 'Colour', opt2: 'Size' };
   const optType = h('select', { class: 'input' }, (typeof OPT_TYPES !== 'undefined' ? OPT_TYPES : [['clothing', 'Clothing', 'Colour', 'Size']]).map((x) => h('option', { value: x[0], selected: x[0] === _o.type }, x[1])));
   const optA = input({ value: _o.opt1 || 'Colour', maxlength: 24 }), optB = input({ value: _o.opt2 || 'Size', maxlength: 24 });
@@ -300,26 +301,14 @@ function styleForm(s, done, scannedBarcode = '', forceSimple = false, forcePopup
     card(t('Status'), field(t('Website status'), f.webStatus, t('Draft keeps this style off the website. The till is not affected.')), spanOf(badgeField)),
     card(t('Variants and stock'), field(t('Kind of product'), optType), field(t('First option is called'), optA), field(t('Second option is called'), optB), spanOf(cols), spanOf(szs), isNew ? field(t('Opening stock per variant'), f.qty) : null),
     card(t('In-store'), field(t('Product code'), f.code, t('Used to find the style and as the start of each size barcode label. Leave empty to skip.'))));
-  // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
-  let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
-  if (isNew && forceSimple) simple = true; // Sell's Quick add: a quick single-item entry, not the full editor
-  const sf = { name: input({ placeholder: t('Product name') }), variant: input({ placeholder: t('e.g. M, 32 or Blue (leave empty if none)') }), price: input({ type: 'number', mode: 'decimal' }), qty: input({ type: 'number', mode: 'numeric' }), mrp: input({ type: 'number', mode: 'decimal', placeholder: t('Same as selling price') }), cost: input({ type: 'number', mode: 'decimal' }) };
-  const simpleBody = h('div', { class: 'grid pv-simplegrid pv-form' }, field(t('Item name'), sf.name), field(t('Variant (optional)'), sf.variant), h('div', { class: 'two pv-two' }, field(t('Selling price'), sf.price), field(t('Stock quantity'), sf.qty)),
-    h('div', { class: 'two pv-two' }, field(t('Compare-at price (MRP)'), sf.mrp), seeCost ? field(t('Cost per item'), sf.cost) : null),
-    h('div', { class: 'hint pv-hint' }, t('Each variant gets its own barcode. You can add pictures, sizes and more later by editing the style.')));
-  const modeBtns = h('div', { class: 'seg pv-viewtabs pv-mode pv-seg pv-tabs', role: 'tablist' });
-  const paintMode = () => { simpleBody.style.display = simple ? '' : 'none'; body.style.display = simple ? 'none' : ''; clear(modeBtns).append(...[[false, t('Full entry')], [true, t('Simple entry')]].map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(simple === k), class: simple === k ? 'on' : '', onclick: () => { simple = k; try { localStorage.setItem('sty.simpleNew', k ? '1' : '0'); } catch (e) {} paintMode(); } }, l))); };
-  paintMode();
   setTimeout(paintKind, 0);
-  const wrapBody = isNew ? h('div', { class: 'grid pv-editorwrap pv-form' }, modeBtns, simpleBody, body) : body;
-  (STYLE_PAGE.host ? pageSheet : sheet)({ title: isNew ? t('New style') : t('Edit style'), full: true, wide: true, body: wrapBody, actions: [
+  (STYLE_PAGE.host ? pageSheet : sheet)({ title: isNew ? t('New style') : t('Edit style'), full: true, wide: true, body, actions: [
     s ? { label: t('Delete style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Delete this style?'), t('It is removed completely, with its sizes, colours and stock records. Old bills keep their details. This cannot be undone.'), t('Delete'), true)) return false; try { await api('sty_delete_styles', { p: { ids: [s.id] } }); } catch (e) { fail(e); return false; } close(); S.catAt = 0; toast(t('Style deleted')); try { await loadCatalog(true); } catch (e) { /* offline */ } done && done(); } } : null,
     s && s.active !== false ? { label: t('Hide style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Hide style'), t('It will not show on the till. Stock and old bills stay.'), t('Hide'), true)) return false; await api('sty_save_style', { p: { id: s.id, name: s.name, active: false } }); close(); S.catAt = 0; done && done(); } } : (s ? { label: t('Show style'), onclick: async (close) => { await api('sty_save_style', { p: { id: s.id, name: s.name, active: true } }); close(); S.catAt = 0; done && done(); } } : null),
     { label: t('Save'), primary: true, onclick: async (close) => {
-      if (isNew && simple) { f.name.value = sf.name.value; f.price.value = sf.price.value; f.qty.value = sf.qty.value; f.mrp.value = sf.mrp.value; f.cost.value = sf.cost.value; }
       if (!f.name.value.trim()) { toast(t('Give the style a name'), { err: true }); return false; }
       if (!N(f.price.value)) { toast(t('Enter the selling price'), { err: true }); return false; }
-      const colours = simple && isNew ? [] : cols.get(), sizes = simple && isNew ? [sf.variant.value.trim()] : szs.get();
+      const colours = cols.get(), sizes = szs.get();
       /* variants are optional: a product may be a single item with none */
       const p = { id: s && s.id, name: f.name.value, category: cat.value || 'General', brand: f.brand.value, gender: f.gender.value, code: f.code.value, photoUrl: pics.get().main || null, photos: pics.get().extra, subcategory: f.type.value, fabric: f.fabric.value, collection: f.collection.value, weightG: f.weight.value === '' ? null : N(f.weight.value), washcare: f.wash.value, description: f.desc.value, details: f.det.value, season: f.season.value, hsn: f.hsn.value, 
         price: N(f.price.value), mrp: N(f.mrp.value) || N(f.price.value), taxPct: f.tax.value === '' ? null : N(f.tax.value), colours, sizes };
