@@ -65,7 +65,7 @@
     searchTab();
     navPill();
     headerOrder();
-    shopRow();
+    mobileChrome();
     sideSearch();
     sideLayout();
     slidingPills();
@@ -543,35 +543,68 @@
     var pop = r.querySelector(':scope > .apple-overflow-pop');
     if (bell && pop && bell.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_PRECEDING) r.insertBefore(bell, pop);
   }
-  /* v48 mobile Overview shop row: avatar left, shop centre, bell right */
-  function shopRow() {
+  /* v65 mobile chrome exact to designed preview, every page:
+     row 1 hamburger glass circle left, shop avatar centre, ••• glass
+     right; row 2 page title left, bell/scan/•••/blue primary right.
+     Same handlers: hamburger opens the More drawer (tab bar More),
+     avatar opens Settings, top ••• proxies the header overflow. */
+  function mobileChrome() {
     var bar = document.querySelector('.topbar');
-    var page = document.querySelector('.page[data-p]');
-    if (!bar || !page) return;
-    var route = page.getAttribute('data-p');
+    if (!bar) return;
     var mobile = window.matchMedia('(max-width:899px)').matches;
-    var want = mobile && (route === 'home' || route === 'overview');
-    if (!want) {
-      bar.classList.remove('apple-shoprow');
-      bar.querySelectorAll('.apple-avatar,.apple-shopname').forEach(function (el) { el.remove(); });
-      var tt0 = bar.querySelector('.tt'); if (tt0) tt0.style.display = '';
+    var top = bar.querySelector(':scope > .apple-chrome-top');
+    var wrap = bar.querySelector(':scope > .apple-titlewrap');
+    var tt = bar.querySelector('.tt');
+    if (!mobile) {
+      if (top) top.remove();
+      if (wrap && tt) { bar.insertBefore(tt, wrap); wrap.remove(); }
+      bar.classList.remove('apple-chrome');
       return;
     }
-    if (bar.dataset.shopRoute === route && bar.querySelector('.apple-shopname')) return;
-    bar.dataset.shopRoute = route;
-    bar.classList.add('apple-shoprow');
+    bar.classList.add('apple-chrome');
+    if (!top) {
+      top = document.createElement('div');
+      top.className = 'apple-chrome-top';
+      var burger = document.createElement('button');
+      burger.type = 'button'; burger.className = 'apple-chrome-btn'; burger.setAttribute('aria-label', 'More');
+      burger.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      burger.addEventListener('click', function () { var m = document.querySelector('.tabbar [data-tab="more"]'); if (m) m.click(); });
+      var av = document.createElement('button');
+      av.type = 'button'; av.className = 'apple-chrome-avatar'; av.setAttribute('aria-label', 'Account');
+      av.addEventListener('click', function () { location.hash = '#/settings'; });
+      var dots = document.createElement('button');
+      dots.type = 'button'; dots.className = 'apple-chrome-btn'; dots.setAttribute('aria-label', 'More actions');
+      dots.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+      dots.addEventListener('click', function () {
+        var o = bar.querySelector('.r .nv-headmore, .r .apple-overflow-btn');
+        if (o) { o.click(); return; }
+        var m = document.querySelector('.tabbar [data-tab="more"]'); if (m) m.click();
+      });
+      top.appendChild(burger); top.appendChild(av); top.appendChild(dots);
+      bar.prepend(top);
+    }
+    /* avatar = shop logo when uploaded, else shop initial */
+    var avEl = top.querySelector('.apple-chrome-avatar');
+    var logo = document.querySelector('.side .brand-logo');
     var brandSpan = document.querySelector('.side .brand span');
     var shop = (brandSpan && brandSpan.textContent.trim()) || 'AUZsStyle';
-    var av = document.createElement('button');
-    av.type = 'button'; av.className = 'apple-avatar'; av.setAttribute('aria-label', 'Account');
-    av.textContent = shop.charAt(0).toUpperCase();
-    av.addEventListener('click', function () { location.hash = '#/settings'; });
-    var name = document.createElement('div');
-    name.className = 'apple-shopname';
-    var tile = document.createElement('span'); tile.className = 'tile2'; tile.textContent = shop.charAt(0).toUpperCase();
-    name.appendChild(tile); name.appendChild(document.createTextNode(shop));
-    var tt = bar.querySelector('.tt');
-    if (tt) { tt.style.display = 'none'; bar.insertBefore(av, tt); bar.insertBefore(name, tt); }
+    var key = logo ? logo.getAttribute('src') : 'initial:' + shop.charAt(0).toUpperCase();
+    if (avEl.dataset.key !== key) {
+      avEl.dataset.key = key;
+      avEl.textContent = '';
+      if (logo) { var img = document.createElement('img'); img.src = logo.getAttribute('src'); img.alt = ''; avEl.appendChild(img); }
+      else avEl.textContent = shop.charAt(0).toUpperCase();
+    }
+    /* title + its sub-tab chevron share the second-row left cell */
+    if (tt && !wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'apple-titlewrap';
+      bar.insertBefore(wrap, tt);
+      wrap.appendChild(tt);
+      var chev = bar.querySelector(':scope > .apple-title-chev');
+      if (chev) wrap.appendChild(chev);
+    }
+    if (tt) tt.style.display = '';
   }
   /* v48 sidebar search row (Ctrl K palette) */
   function sideSearch() {
