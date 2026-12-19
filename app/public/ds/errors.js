@@ -17,6 +17,12 @@
       // session replay or performance tracing, which would cost quota
       // on Sentry's free tier for little benefit on a small product.
       tracesSampleRate: 0,
+      // Non-actionable noise: iOS Safari's beep() sound (p-sell.js) can
+      // throw this from inside AudioContext when the audio hardware is
+      // busy -- cosmetic only, nothing to fix per-occurrence, and the
+      // app-side fix (stop retrying after the first failure) is already
+      // in place to limit how often it can even fire.
+      ignoreErrors: ['Failed to start the audio device'],
     });
   };
   document.head.appendChild(s);
