@@ -69,7 +69,7 @@
     sideSearch();
     slidingPills();
     pinAdmin();
-    reveal();
+    reveal(); moreFoot(); cartTab();
     /* primary stays in fixed header */
     document.querySelectorAll(ACTION_BARS).forEach(dedupeBar);
     /* tabs: exactly one selected tab per tablist, announced the same way */
@@ -234,11 +234,32 @@
     });
   }
 
+  function moreFoot(){
+    var sh=document.querySelector('.sheet.apple-more');
+    if(!sh||sh.querySelector('.apple-more-foot'))return;
+    var foot=document.createElement('div');foot.className='apple-more-foot';
+    var gear=document.createElement('button');gear.type='button';gear.className='mf-round';gear.setAttribute('aria-label','Settings');gear.textContent='\u2699';
+    gear.addEventListener('click',function(){location.hash='#/settings';});
+    var search=document.createElement('button');search.type='button';search.className='mf-search';search.textContent='Search';
+    search.addEventListener('click',function(){if(window.auzPalette&&window.auzPalette.open)window.auzPalette.open();else location.hash='#/stock';});
+    var edit=document.createElement('button');edit.type='button';edit.className='mf-round';edit.setAttribute('aria-label','Edit');edit.textContent='\u270e';
+    edit.addEventListener('click',function(){location.hash='#/settings';});
+    foot.appendChild(gear);foot.appendChild(search);foot.appendChild(edit);sh.appendChild(foot);
+  }
+  var lastCart='';
+  function cartTab(){
+    var bar=document.querySelector('.cartbar,.pv-cartbar');if(!bar)return;
+    var txt=bar.textContent.replace(/\s+/g,' ').trim();
+    var empty=/^0\b/.test(txt)||txt.indexOf('0 Units')===0;
+    bar.style.display=empty?'none':'';
+    if(!empty&&txt!==lastCart){bar.classList.remove('apple-cart-in');void bar.offsetWidth;bar.classList.add('apple-cart-in');}
+    lastCart=txt;
+  }
   /* Cart declutter: keep Discount + Hold inline, the rest behind More. */
   function declutterCart() {
     document.querySelectorAll('.nl-more:not([data-decluttered])').forEach(function (row) {
       var btns = Array.prototype.slice.call(row.querySelectorAll(':scope > button'));
-      if (btns.length <= 3) return;
+      var mobile=window.matchMedia('(max-width:899px)').matches; if (btns.length <= (mobile?2:3)) return;
       row.setAttribute('data-decluttered', '1');
       var extra = document.createElement('div');
       extra.className = 'cart-more-pop';
@@ -338,19 +359,19 @@
      the rest move (same buttons/handlers) behind one ••• overflow. */
   function headerOverflow() {
     var r = document.querySelector('.topbar .r');
-    if (!r) return; if (r.dataset.overflowDone && r.querySelector('.apple-overflow-pop')) return;
+    if (!r) return; if (r.querySelector('.apple-overflow-pop') && !r.querySelector(':scope > button:not(.primary-action):not(.bell):not(.icon):not(.apple-overflow-btn)')) return;
     var btns = Array.prototype.slice.call(r.querySelectorAll(':scope > button'));
-    if (btns.length <= 3) return;
+    var mobile=window.matchMedia('(max-width:899px)').matches; if (btns.length <= (mobile?2:3)) return;
     r.dataset.overflowDone = '1';
     var primary = btns.filter(function (b) { return b.classList.contains('primary-action'); });
     var rest = btns.filter(function (b) { return !b.classList.contains('primary-action'); });
-    var extra = rest.slice(2);
+    var extra = rest.slice(mobile?0:2).filter(function(b){return !b.classList.contains('bell')&&!b.classList.contains('icon');});
     if (!extra.length) return;
     var pop = document.createElement('div');
     pop.className = 'apple-overflow-pop'; pop.hidden = true;
     extra.forEach(function (b) { pop.appendChild(b); });
     var more = document.createElement('button');
-    more.type = 'button'; more.className = 'btn plain icon';
+    more.type = 'button'; more.className = 'btn plain icon apple-overflow-btn';
     more.textContent = '\u2022\u2022\u2022'; more.setAttribute('aria-label', 'More actions');
     more.setAttribute('aria-expanded', 'false');
     more.addEventListener('click', function (e) {
