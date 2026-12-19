@@ -1987,3 +1987,73 @@ html.apple-ui.nl .sheet .nv-complete:disabled{opacity:.82;color:#fff!important}
   html.apple-ui.nl .side .foot{flex:none}
   html.apple-ui.nl .side .foot>.btn{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* v63 sidebar basic complete: brand+search pinned top, nav scrolls middle,
+   footer pinned bottom; foldable groups/sub-tabs; 64px rail with toggle.
+   New look only (apple-ui loads only in ?ui=new), classic untouched. */
+@media(min-width:900px){
+  html.apple-ui.nl .shell{grid-template-columns:216px minmax(0,1fr);transition:grid-template-columns .28s var(--spring-soft)}
+  html.apple-ui.nl .shell.min{grid-template-columns:64px minmax(0,1fr)}
+  html.apple-ui.nl .side{padding:10px 8px;gap:0;overflow:hidden}
+  html.apple-ui.nl .side .brand{flex:none;min-height:40px;padding:2px 4px 8px;gap:9px;min-width:0}
+  html.apple-ui.nl .side .brand>.ic{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.10);color:#fff}
+  html.apple-ui.nl .side .brand>.ic svg{width:16px;height:16px}
+  html.apple-ui.nl .side .brand .lbl-t{min-width:0}
+  html.apple-ui.nl .side-tg{width:28px;height:28px}
+  html.apple-ui.nl .side-tg .ic,html.apple-ui.nl .side-tg svg{display:grid;place-items:center;width:16px;height:16px}
+  html.apple-ui.nl .side-search{flex:none;height:32px;margin:0 0 8px;padding:0 10px;gap:8px;box-sizing:border-box;min-width:0}
+  html.apple-ui.nl .side-search .lbl-t{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.apple-ui.nl .side-search kbd{flex:none;margin-left:0;padding:1px 5px;border:1px solid rgba(255,255,255,.14);border-radius:5px;font-size:10.5px;line-height:1.5}
+  html.apple-ui.nl .side-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:1px;padding-right:2px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  html.apple-ui.nl .side-nav::-webkit-scrollbar{width:5px}
+  html.apple-ui.nl .side-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
+  html.apple-ui.nl .side .nav-group-lbl{flex:none;display:flex;align-items:center;gap:6px;padding:13px 8px 4px;min-height:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.apple-ui.nl .side .nav-group-lbl::after{content:'\203a';margin-left:auto;flex:none;font-size:14px;line-height:1;transform:rotate(90deg);transition:transform .25s var(--spring-soft)}
+  html.apple-ui.nl .side .nav-group-lbl.folded::after{transform:rotate(0deg)}
+  html.apple-ui.nl .side .nav-i{flex:none;height:32px;min-height:32px;padding:0 8px;gap:9px;border-radius:10px;min-width:0;overflow:hidden}
+  html.apple-ui.nl .side .nav-i .ic{display:grid;place-items:center;width:20px;height:20px;padding:0;border-radius:6px}
+  html.apple-ui.nl .side .nav-i .ic svg{width:13px;height:13px}
+  html.apple-ui.nl .side .nav-i .lbl-t{line-height:1.2}
+  html.apple-ui.nl .side .nav-i:focus-visible,html.apple-ui.nl .side-search:focus-visible,html.apple-ui.nl .side-tg:focus-visible,html.apple-ui.nl .side .nav-group-lbl:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:-2px}
+  html.apple-ui.nl .side .subfold-toggle{flex:none;align-self:flex-end;height:24px;width:24px;margin:-28px 4px 2px auto;position:relative;z-index:1;display:grid;place-items:center;transform:rotate(90deg)}
+  html.apple-ui.nl .side .subfold-toggle.folded{transform:rotate(0deg)}
+  html.apple-ui.nl .side .seg.in-sidebar,html.apple-ui.nl .side .nl-stabs.in-sidebar,html.apple-ui.nl .side .nl-set.in-sidebar,html.apple-ui.nl .side .nl-pt.in-sidebar{flex:none;margin:1px 0 7px 27px;padding-left:10px;min-width:0}
+  html.apple-ui.nl .side .seg.in-sidebar>button,html.apple-ui.nl .side .nl-stabs.in-sidebar>button,html.apple-ui.nl .side .nl-set.in-sidebar>button,html.apple-ui.nl .side .nl-pt.in-sidebar>button{height:27px;min-height:27px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  html.apple-ui.nl .side .foot{flex:none;margin-top:0;padding:10px 2px 2px;gap:6px;min-width:0}
+  html.apple-ui.nl .side .foot>span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.apple-ui.nl .side .foot .seg{height:28px;padding:3px;box-sizing:border-box}
+  html.apple-ui.nl .side .foot .seg>button{flex:1 1 0;min-width:0;height:22px;min-height:22px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.apple-ui.nl .side .foot .btn{height:30px;min-height:30px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.apple-ui.nl .side .foot .row{display:flex;gap:6px;min-width:0}
+  html.apple-ui.nl .side .foot .row .btn{flex:1 1 0}
+  /* base desktop CSS auto-rails below 1200px; new look keeps full labelled
+     sidebar at 900-1199 unless the user folded it (.min) */
+  html.apple-ui.nl .shell:not(.min) .side .lbl-t{display:block}
+  html.apple-ui.nl .shell:not(.min) .side .foot{display:grid}
+  html.apple-ui.nl .shell:not(.min) .side .brand{flex-direction:row;padding:2px 4px 8px}
+  html.apple-ui.nl .shell:not(.min) .side .nav-i{justify-content:flex-start;min-height:32px;padding:0 8px}
+  html.apple-ui.nl .shell:not(.min) .side .nav-group-lbl{height:auto;margin:0;background:transparent}
+  /* folded 64px rail: toggle stays visible so it can unfold; labels fly
+     out via title/hover-info; footer becomes icon buttons */
+  html.apple-ui.nl .shell.min .side{align-items:center;padding:10px 8px}
+  html.apple-ui.nl .shell.min .side .brand{flex-direction:column;justify-content:flex-start;gap:6px;padding:2px 0 8px}
+  html.apple-ui.nl .shell.min .side .brand .lbl-t{display:none!important}
+  html.apple-ui.nl .shell.min .side-tg{display:grid!important}
+  html.apple-ui.nl .shell.min .side-search{display:flex!important;width:40px;height:40px;flex:none;justify-content:center;padding:0;border-radius:50%}
+  html.apple-ui.nl .shell.min .side-search .lbl-t,html.apple-ui.nl .shell.min .side-search kbd{display:none!important}
+  html.apple-ui.nl .shell.min .side-nav{align-items:center;width:100%}
+  html.apple-ui.nl .shell.min .side .nav-group-lbl{display:block;width:28px;height:1px;min-height:1px;padding:0;margin:10px 0;background:#262626;font-size:0}
+  html.apple-ui.nl .shell.min .side .nav-group-lbl::after{display:none}
+  html.apple-ui.nl .shell.min .side .nav-i{justify-content:center;width:40px;height:40px;min-height:40px;padding:0;margin-inline:auto;border-radius:12px}
+  html.apple-ui.nl .shell.min .side .nav-i .lbl-t,html.apple-ui.nl .shell.min .side .cnt{display:none!important}
+  html.apple-ui.nl .shell.min .side .foot{display:grid!important;justify-items:center;width:100%;gap:6px}
+  html.apple-ui.nl .shell.min .side .foot>span,html.apple-ui.nl .shell.min .side .foot .seg{display:none!important}
+  html.apple-ui.nl .shell.min .side .foot>.btn{width:40px!important;height:40px;min-height:40px;margin-top:0!important;padding:0;border-radius:50%;font-size:0;gap:0}
+  html.apple-ui.nl .shell.min .side .foot .row{flex-direction:column;gap:6px}
+  html.apple-ui.nl .shell.min .side .foot .row .btn{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:0;gap:0}
+}
+@media(min-width:900px) and (max-height:820px){
+  html.apple-ui.nl .side .nav-i{height:28px;min-height:28px}
+  html.apple-ui.nl .side .nav-group-lbl{padding-top:9px}
+  html.apple-ui.nl .shell.min .side .nav-i{height:36px;min-height:36px}
+}
