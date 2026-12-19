@@ -69,7 +69,7 @@ page('sell', {
          paintNewHeader() below rebuilds the right cluster in that order;
          Held bills / Card size / Customer display / Browse / Scan to bill
          live behind the single •••, same handlers as classic. */
-      v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Quick add'), icon: 'plus', primary: true, run: () => customSaleSheet(() => paintCart()) }] });
+      v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Quick add'), icon: 'plus', primary: true, run: () => styleForm(null, async () => { try { await loadCatalog(true); } catch (e) { /* offline */ } paintGrid(); }, '', true) }] });
     } else {
       v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Held bills'), icon: 'clock', primary: true, run: heldSheet }, { label: t('Card size') + ': ' + viewLabel[sellView()], icon: 'eye', run: cycleCardSize }, { label: t('Customer display'), icon: 'monitor', run: openCustomerDisplay }] });
     }

@@ -189,13 +189,13 @@ page('product', {
     const s = id ? S.cat.find((x) => x.id === id) : (saved ? saved[0] : null);
     if (id && !s) return clear(host).append(empty('shirt', t('Not found'), t('This style no longer exists.')));
     STYLE_PAGE.host = host; STYLE_PAGE.off = false;
-    styleForm(s, (saved && saved[1]) || (() => {}), (saved && saved[2]) || ''); // keep the caller's refresh callback
+    styleForm(s, (saved && saved[1]) || (() => {}), (saved && saved[2]) || '', (saved && saved[3]) || false); // keep the caller's refresh callback
   },
 });
-function styleForm(s, done, scannedBarcode = '') {
+function styleForm(s, done, scannedBarcode = '', forceSimple = false) {
   // new look: a style opens as its own page (#/product) instead of a popup
   if (STYLE_PAGE.host && !STYLE_PAGE.host.isConnected) STYLE_PAGE.host = null;
-  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off) { STYLE_PAGE.args = [s, done, scannedBarcode]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
+  if (!STYLE_PAGE.host && window.nlOn && window.nlOn() && !STYLE_PAGE.off) { STYLE_PAGE.args = [s, done, scannedBarcode, forceSimple]; location.hash = '#/product' + (s && s.id ? '?id=' + s.id : ''); return; }
   const isNew = !s;
   const f = {
     name: input({ value: s ? s.name : '', placeholder: t('Product name') }), brand: input({ value: s ? s.brand || '' : '' }), gender: selectEl(['', 'Men', 'Women', 'Kids', 'Unisex'], s ? s.gender || '' : ''),
@@ -300,6 +300,7 @@ function styleForm(s, done, scannedBarcode = '') {
     card(t('In-store'), field(t('Product code'), f.code, t('Used to find the style and as the start of each size barcode label. Leave empty to skip.'))));
   // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
   let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
+  if (isNew && forceSimple) simple = true; // Sell's Quick add: a quick single-item entry, not the full editor
   const sf = { name: input({ placeholder: t('Product name') }), variant: input({ placeholder: t('e.g. M, 32 or Blue (leave empty if none)') }), price: input({ type: 'number', mode: 'decimal' }), qty: input({ type: 'number', mode: 'numeric' }), mrp: input({ type: 'number', mode: 'decimal', placeholder: t('Same as selling price') }), cost: input({ type: 'number', mode: 'decimal' }) };
   const simpleBody = h('div', { class: 'grid pv-simplegrid pv-form' }, field(t('Item name'), sf.name), field(t('Variant (optional)'), sf.variant), h('div', { class: 'two pv-two' }, field(t('Selling price'), sf.price), field(t('Stock quantity'), sf.qty)),
     h('div', { class: 'two pv-two' }, field(t('Compare-at price (MRP)'), sf.mrp), seeCost ? field(t('Cost per item'), sf.cost) : null),
