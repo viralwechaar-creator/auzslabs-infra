@@ -50,8 +50,15 @@ page('home', {
     const pvRange = pvRangeOf(RU, load); pvRange.classList.add('pv-toolbar', 'pv-rangebar');
     v.root.append(pvRange, host);
     async function load() {
-      clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
-      let d, ins; try { [d, ins] = await Promise.all([api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } })]); } catch (e) { return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again')))); }
+      // Re-picking the date range used to clear the whole dashboard to a bare
+      // spinner, flashing blank white for a moment -- keep the existing cards
+      // visible (dimmed) while refetching, same as the first-load spinner only
+      // when there's nothing on screen yet to dim.
+      const first = !host.children.length;
+      if (first) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+      else host.classList.add('pv-loading');
+      let d, ins; try { [d, ins] = await Promise.all([api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } })]); } catch (e) { host.classList.remove('pv-loading'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again')))); }
+      host.classList.remove('pv-loading');
       const c = d.current, p = d.previous, inv = d.inventory;
       const showProfit = S.ctx.canSeeCost;
       if (window.nlOn && window.nlOn()) { overviewNl(host, d, ins, showProfit); if (window.nlSparks) window.nlSparks(d.daily || []); return; }
