@@ -137,7 +137,7 @@ page('sell', {
             return h('button', { class: 'sz' + (dis ? ' dis' : '') + (x.stock > 0 && x.stock <= (x.reorderAt || 2) ? ' lo' : ''), type: 'button', disabled: dis, onclick: () => { if (addLine(s, x)) { paintCart(); ps.close(); } } }, h('b', null, x.size || '—'), h('span', null, x.stock));
           }))));
       };
-      const ps = sheet({ title: s.name, closeLabel: t('Done'), body }); paint();
+      const ps = sheet({ title: s.name, closeLabel: t('Cancel'), body }); paint();
     }
     // ---- the bill pane ----
     function paintCart() {
@@ -208,7 +208,7 @@ page('sell', {
             (mode) => { BILL.paymentMode = mode; paintCart(); inSheet && inSheet(); }, { full: true })),
           h('div', { class: 'row pv-checkoutrow pv-actions', style: { gap: '8px' } }, h('button', { class: 'btn pv-actionchip', type: 'button', disabled: !BILL.lines.length, onclick: () => holdBill(() => { paintCart(); inSheet && inSheet(true); }) }, t('Hold')),
             h('button', { class: 'btn pv-actionchip', type: 'button', disabled: !BILL.lines.length, onclick: () => saveAsQuote(() => { paintCart(); inSheet && inSheet(true); }) }, t('Save as quote')),
-            h('button', { class: 'btn fill grow pv-checkout', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; inSheet && inSheet('close'); paySheet(billCalc(), () => { paintCart(); }); } }, t('Checkout') + ' ' + inr(c.total)))));
+            h('button', { class: 'btn fill green checkout grow pv-checkout', type: 'button', disabled: !BILL.lines.length, onclick: async () => { if (!await resolveTypedCustomer()) return; inSheet && inSheet('close'); paySheet(billCalc(), () => { paintCart(); }); } }, t('Checkout') + ' ' + inr(c.total)))));
     }
     // fills the free space under the lines with a few styles to add next
     function quickAdd() {
@@ -221,7 +221,7 @@ page('sell', {
       const rerender = (flag) => { if (flag === 'close' || flag === true) { sh.close(); return; } clear(body).append(billPanel(billCalc(), rerender)); };
       const rr = () => { if (body.isConnected) rerender(); };
       window.addEventListener('sty:cartchanged', rr);
-      sh = sheet({ title: t('Bill'), closeLabel: t('Done'), full: true, body, onClose: () => window.removeEventListener('sty:cartchanged', rr) }); rerender();
+      sh = sheet({ title: t('Bill'), closeLabel: t('Cancel'), full: true, body, onClose: () => window.removeEventListener('sty:cartchanged', rr) }); rerender();
     }
     function lineSheet(i) {
       const l = BILL.lines[i]; if (!l) return;
@@ -392,7 +392,7 @@ function paySheet(c, done) {
       img ? h('img', { src: img, alt: 'UPI QR', class: 'upiq-i pv-qrimg' }) : h('div', { class: 'muted small' }, t('QR could not be drawn')),
       h('div', { class: 'pv-qrmeta' }, h('div', { class: 'upiq-amt num pv-qramt' }, inr(amt)),
         h('div', { class: 'upiq-rows pv-qrrows' }, row(t('Store'), st.shopName || '-'), row(t('Shows to the customer as'), upiName || '-'), row(t('UPI id'), upiId))));
-    const q = sheet({ title: t('Scan to pay'), closeLabel: t('Change payment'), body: h('div', { class: 'grid pv-sheet pv-qrsheet pv-form' }, body, h('button', { class: 'btn fill pv-complete', type: 'button', onclick: () => { upiGot = true; custSend({ type: 'paid', amount: amt }); usbDisplaySendPaid(amt).catch(() => {}); q.close(); upd(); } }, t('Payment received'))),
+    const q = sheet({ title: t('Scan to pay'), closeLabel: t('Change payment'), body: h('div', { class: 'grid pv-sheet pv-qrsheet pv-form' }, body, h('button', { class: 'btn fill green checkout pv-complete', type: 'button', onclick: () => { upiGot = true; custSend({ type: 'paid', amount: amt }); usbDisplaySendPaid(amt).catch(() => {}); q.close(); upd(); } }, t('Payment received'))),
       onClose: () => { if (!upiGot) usbDisplaySendFailed().catch(() => {}); } });
   };
   const paintQr = () => {
@@ -408,7 +408,7 @@ function paySheet(c, done) {
   };
   const note = input({ placeholder: t('Note (optional)') });
   const dueDate = input({ type: 'date', value: '' });
-  const ok = h('button', { class: 'btn fill pv-complete', type: 'button' }, t('Complete sale') + ' · ' + inr(c.total));
+  const ok = h('button', { class: 'btn fill green checkout pv-complete', type: 'button' }, t('Complete sale') + ' · ' + inr(c.total));
   const sh = sheet({ title: t('Pay'), body: h('div', { class: 'grid pv-sheet pv-checkoutsheet pv-form' },
     h('div', { class: 'paytot pv-paytotal' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(c.total))), redeemVal > 0 ? h('div', { class: 'muted small' }, t('Points used') + ': -' + inr(redeemVal)) : null,
     cust ? h('div', { class: 'muted small' }, cust.name + (cust.phone ? ' · ' + cust.phone : '')) : h('div', { class: 'muted small' }, t('Walk-in') + ' — ' + t('add a customer to leave a balance due')),

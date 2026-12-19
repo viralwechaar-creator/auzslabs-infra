@@ -168,7 +168,7 @@ function alertBox(o) {
     const prev = document.activeElement;
     const scrim = h('div', { class: 'scrim', style: { zIndex: 68 } });
     const done = (v) => { off(); scrim.remove(); box.remove(); prev && prev.focus && prev.focus(); resolve(v); };
-    const acts = o.actions || [{ label: o.confirm || 'OK', value: true, role: 'def' }, ...(o.cancel === false ? [] : [{ label: o.cancel || t('cancel'), value: false }])];
+    const acts = o.actions || [{ label: o.confirm || 'OK', value: true, role: 'def' }, ...(o.cancel === false ? [] : [{ label: o.cancel || t('Cancel'), value: false }])];
     const box = h('div', { class: 'alert' + (o.wide ? ' wide' : ''), role: 'alertdialog', 'aria-modal': 'true', 'aria-label': o.title },
       h('div', { class: 'm' }, h('h3', null, o.title), o.message ? h('p', null, o.message) : null, o.body || null),
       h('div', { class: 'acts' }, acts.map((a) => h('button', { class: a.role || '', type: 'button', onclick: () => done(a.value) }, a.label))));
@@ -178,12 +178,12 @@ function alertBox(o) {
     (o.focus ? $(o.focus, box) : $('.def,button', box)).focus();
   });
 }
-const confirmBox = (title, message, confirm, danger = false) => alertBox({ title, message, actions: [{ label: confirm || t('save'), value: true, role: danger ? 'danger' : 'def' }, { label: t('cancel'), value: false }] });
+const confirmBox = (title, message, confirm, danger = false) => alertBox({ title, message, actions: [{ label: confirm || t('save'), value: true, role: danger ? 'danger' : 'def' }, { label: t('Cancel'), value: false }] });
 function sheet(o) {
   const prev = document.activeElement;
   const scrim = h('div', { class: 'scrim' });
   const close = (v) => { off(); scrim.remove(); el.remove(); prev && prev.focus && prev.focus(); o.onClose && o.onClose(v); };
-  const closeBtn = h('button', { class: 'btn plain', type: 'button', onclick: () => close() }, o.closeLabel || t('cancel'));
+  const closeBtn = h('button', { class: 'btn plain', type: 'button', onclick: () => close() }, o.closeLabel || t('Cancel'));
   const body = h('div', { class: 'sheet-b' }, o.body);
   const foot = o.actions && o.actions.length ? h('div', { class: 'sheet-f' }, o.actions.filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
     if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } }
