@@ -21,7 +21,7 @@
      them: they must never load alongside the one design system. */
   document.querySelectorAll('link[rel="stylesheet"][href*="newlook"],link[rel="stylesheet"][href*="style.fine"],link[rel="stylesheet"][href*="ds/ux.css"],link[rel="stylesheet"][href*="ds/rules.css"]').forEach(function (l) { l.remove(); });
 
-  var ACTION_BARS = '.topbar .r, .sheet-f, .pp-f, .dock, .selbar, .toolbar, .sheet-h, .alert .acts';
+  var ACTION_BARS = '#tb-r, .sheet-f, .pp-f, .dock, .selbar, .toolbar, .sheet-h, .alert .acts';
   var INJECTED_DUPES = '.nl-hero .hb, .nl-quick, .nl-hsave';
 
   function labelOf(el) {
@@ -397,7 +397,7 @@
   /* v38: header crowding — primary + at most two secondary stay visible,
      the rest move (same buttons/handlers) behind one ••• overflow. */
   function headerOverflow() {
-    var r = document.querySelector('.topbar .r');
+    var r = document.getElementById('tb-r');
     if (!r) return; if (r.querySelector('.apple-overflow-pop') && !r.querySelector(':scope > button:not(.primary-action):not(.bell):not(.icon):not(.apple-overflow-btn)')) return;
     var btns = Array.prototype.slice.call(r.querySelectorAll(':scope > button'));
     var mobile=window.matchMedia('(max-width:899px)').matches; if (btns.length <= (mobile?2:3)) return;
@@ -430,7 +430,7 @@
      route and rebuilt -- the old chevDone flag meant only the first
      page ever got a chevron and every later seg stayed in the page. */
   function titleChevron() {
-    var tt = document.querySelector('.topbar .tt');
+    var tt = document.getElementById('tb-t');
     var page = document.querySelector('.page[data-p]');
     var route = page ? page.getAttribute('data-p') : '';
     var old = document.querySelector('.apple-title-chev');
@@ -535,7 +535,7 @@
   }
   /* v48 header order: bell, overflow, primary rightmost */
   function headerOrder() {
-    var r = document.querySelector('.topbar .r');
+    var r = document.getElementById('tb-r');
     if (!r) return;
     var primary = r.querySelector(':scope > .primary-action');
     if (primary && r.lastElementChild !== primary && !(r.lastElementChild && r.lastElementChild.classList.contains('apple-overflow-pop'))) r.appendChild(primary);
@@ -543,21 +543,32 @@
     var pop = r.querySelector(':scope > .apple-overflow-pop');
     if (bell && pop && bell.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_PRECEDING) r.insertBefore(bell, pop);
   }
-  /* v65 mobile chrome exact to designed preview, every page:
-     row 1 hamburger glass circle left, shop avatar centre, ••• glass
-     right; row 2 page title left, bell/scan/•••/blue primary right.
-     Same handlers: hamburger opens the More drawer (tab bar More),
-     avatar opens Settings, top ••• proxies the header overflow. */
+  /* v70 clean curvy mobile header (Ashish 2026-12-19): ONE black row
+     -- avatar left, shop name centre, bell right -- then the white
+     sheet curves over the black (rounded top corners) and the page
+     title + actions (scan / overflow / blue primary) live INSIDE the
+     sheet. No hamburger/avatar/overflow top row, no duplicate title
+     row in the black. Title/actions nodes are the shell's own
+     (#tb-l/#tb-t/#tb-r, same handlers) moved into a persistent sheet
+     row inside .main, so they survive route changes; desktop moves
+     them back into the topbar untouched. */
   function mobileChrome() {
     var bar = document.querySelector('.topbar');
     if (!bar) return;
-    var mobile = window.matchMedia('(max-width:899px)').matches;
+    var main = bar.parentElement;
+    var l = document.getElementById('tb-l');
+    var tt = document.getElementById('tb-t');
+    var r = document.getElementById('tb-r');
     var top = bar.querySelector(':scope > .apple-chrome-top');
-    var wrap = bar.querySelector(':scope > .apple-titlewrap');
-    var tt = bar.querySelector('.tt');
-    if (!mobile) {
+    var row = main ? main.querySelector(':scope > .apple-pagerow') : null;
+    if (!window.matchMedia('(max-width:899px)').matches) {
+      var bellBack = top ? top.querySelector('.btn.bell') : null;
+      if (bellBack && r) r.appendChild(bellBack);
       if (top) top.remove();
-      if (wrap && tt) { bar.insertBefore(tt, wrap); wrap.remove(); }
+      if (l) bar.appendChild(l);
+      if (tt) bar.appendChild(tt);
+      if (r) bar.appendChild(r);
+      if (row) row.remove();
       bar.classList.remove('apple-chrome');
       return;
     }
@@ -565,29 +576,21 @@
     if (!top) {
       top = document.createElement('div');
       top.className = 'apple-chrome-top';
-      var burger = document.createElement('button');
-      burger.type = 'button'; burger.className = 'apple-chrome-btn'; burger.setAttribute('aria-label', 'More');
-      burger.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-      burger.addEventListener('click', function () { var m = document.querySelector('.tabbar [data-tab="more"]'); if (m) m.click(); });
       var av = document.createElement('button');
       av.type = 'button'; av.className = 'apple-chrome-avatar'; av.setAttribute('aria-label', 'Account');
       av.addEventListener('click', function () { location.hash = '#/settings'; });
-      var dots = document.createElement('button');
-      dots.type = 'button'; dots.className = 'apple-chrome-btn'; dots.setAttribute('aria-label', 'More actions');
-      dots.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
-      dots.addEventListener('click', function () {
-        var o = bar.querySelector('.r .nv-headmore, .r .apple-overflow-btn');
-        if (o) { o.click(); return; }
-        var m = document.querySelector('.tabbar [data-tab="more"]'); if (m) m.click();
-      });
-      top.appendChild(burger); top.appendChild(av); top.appendChild(dots);
+      var name = document.createElement('div');
+      name.className = 'apple-chrome-shop';
+      var slot = document.createElement('div');
+      slot.className = 'apple-chrome-bell';
+      top.appendChild(av); top.appendChild(name); top.appendChild(slot);
       bar.prepend(top);
     }
-    /* avatar = shop logo when uploaded, else shop initial */
-    var avEl = top.querySelector('.apple-chrome-avatar');
+    /* avatar = shop logo when uploaded, else shop initial; name centre */
     var logo = document.querySelector('.side .brand-logo');
     var brandSpan = document.querySelector('.side .brand span');
     var shop = (brandSpan && brandSpan.textContent.trim()) || 'AUZsStyle';
+    var avEl = top.querySelector('.apple-chrome-avatar');
     var key = logo ? logo.getAttribute('src') : 'initial:' + shop.charAt(0).toUpperCase();
     if (avEl.dataset.key !== key) {
       avEl.dataset.key = key;
@@ -595,14 +598,24 @@
       if (logo) { var img = document.createElement('img'); img.src = logo.getAttribute('src'); img.alt = ''; avEl.appendChild(img); }
       else avEl.textContent = shop.charAt(0).toUpperCase();
     }
-    /* title + its sub-tab chevron share the second-row left cell */
-    if (tt && !wrap) {
-      wrap = document.createElement('div');
-      wrap.className = 'apple-titlewrap';
-      bar.insertBefore(wrap, tt);
-      wrap.appendChild(tt);
-      var chev = bar.querySelector(':scope > .apple-title-chev');
-      if (chev) wrap.appendChild(chev);
+    var nameEl = top.querySelector('.apple-chrome-shop');
+    if (nameEl.textContent !== shop) nameEl.textContent = shop;
+    /* bell (shell's own button, badge + handler) sits right in black */
+    var slotEl = top.querySelector('.apple-chrome-bell');
+    var bell = r ? r.querySelector(':scope > .btn.bell') : null;
+    if (bell) slotEl.appendChild(bell);
+    /* sheet row: back + title + chevron left, actions right */
+    if (!row && main) {
+      row = document.createElement('div');
+      row.className = 'apple-pagerow';
+      bar.after(row);
+    }
+    if (row) {
+      if (l && l.parentElement !== row) row.appendChild(l);
+      if (tt && tt.parentElement !== row) row.appendChild(tt);
+      var chev = document.querySelector('.apple-title-chev');
+      if (chev && tt && chev.previousElementSibling !== tt) tt.after(chev);
+      if (r && r.parentElement !== row) row.appendChild(r);
     }
     if (tt) tt.style.display = '';
   }
