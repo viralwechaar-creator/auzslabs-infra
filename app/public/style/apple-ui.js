@@ -16,13 +16,25 @@
      so it stays permanently on in new look; nlSet switches back to classic. */
   window.nlOn = function () { return true; };
   /* Self-update (new look only): a stale service worker / cached
-     style.html kept serving the first Overview proof after merge.
-     Force an update check; reload once when a new worker takes over. */
+     style.html kept serving an old build after merge. Check for an
+     update, but never force a reload -- someone could be mid-sale or
+     mid-form entry. Show a small dismissable banner instead and let
+     them choose when to refresh. */
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update().catch(function () {}); }).catch(function () {});
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      try { if (sessionStorage.getItem('nl-sw-reloaded')) return; sessionStorage.setItem('nl-sw-reloaded', '1'); } catch (e) {}
-      location.reload();
+      try { if (sessionStorage.getItem('nl-sw-reloaded') || document.querySelector('.nl-sw-banner')) return; } catch (e) {}
+      var b = document.createElement('div');
+      b.className = 'nl-sw-banner';
+      b.innerHTML = '<span>' + 'A newer version is ready.' + '</span>' +
+        '<button type="button" data-a="refresh">Refresh</button>' +
+        '<button type="button" data-a="dismiss" aria-label="Dismiss">\u2715</button>';
+      b.querySelector('[data-a="refresh"]').addEventListener('click', function () {
+        try { sessionStorage.setItem('nl-sw-reloaded', '1'); } catch (e) {}
+        location.reload();
+      });
+      b.querySelector('[data-a="dismiss"]').addEventListener('click', function () { b.remove(); });
+      document.body.appendChild(b);
     });
   }
   window.nlSet = function (v) { try { localStorage.setItem('sty.ui', v ? 'new' : 'classic'); localStorage.setItem('sty.newlook', v ? '1' : '0'); } catch (e) {} location.reload(); };
@@ -78,6 +90,7 @@
     sideSearch();
     sideLayout();
     slidingPills();
+    pinAdmin();
     reveal(); moreFoot(); cartTab();
     /* primary stays in fixed header */
     document.querySelectorAll(ACTION_BARS).forEach(dedupeBar);
@@ -378,6 +391,12 @@
     }).observe(host);
     apply(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
   }
+  function pinAdmin() {
+    var admin = document.querySelector('.side .nav-i[data-nav="admin"]');
+    var foot = document.querySelector('.side .foot');
+    if (admin && foot && admin.parentNode !== foot) foot.insertBefore(admin, foot.firstChild);
+  }
+
   var queued = false;
   function queue() {
     if (queued) return;
