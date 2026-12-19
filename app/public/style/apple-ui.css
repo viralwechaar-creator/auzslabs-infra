@@ -2304,3 +2304,13 @@ html.apple-ui.nl .nv-products.sv-photos .nv-pprice .was{color:var(--ter)}
 @media(max-width:380px){
   html.apple-ui.nl .nv-products.sv-photos{gap:22px 12px}
 }
+
+/* v68 cart fit (shared with classic fix): lines scroll inside, footer +
+   checkout always visible, checkout/payment text contained. */
+html.apple-ui.nl .nv-cart{min-height:0}
+html.apple-ui.nl .nv-cartlines{flex:1;min-height:0}
+html.apple-ui.nl .nv-cartfoot{flex:none}
+html.apple-ui.nl .nv-checkoutbtn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.apple-ui.nl .nv-paypill{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.apple-ui.nl .nv-splitinputs .payl{grid-template-columns:76px minmax(0,1fr) auto;min-width:0}
+html.apple-ui.nl .nv-splitinputs .payl .input{width:100%;min-width:0}

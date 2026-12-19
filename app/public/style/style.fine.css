@@ -852,3 +852,34 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 @media(max-width:380px){
   .sgrid.sv-photos{gap:22px 12px}
 }
+
+/* classic cart fit + payment popup (Ashish 2026-12-19): name/phone/search
+   one line, lines scroll inside the bill card so Payment + Checkout stay
+   visible without scrolling the cart, checkout text contained, payment
+   popup rows one per line (pv-payrows auto-fit made crushed side tiles). */
+.bill-customer .custrow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 36px;gap:6px;align-items:center;flex-wrap:nowrap}
+.bill-customer .custrow .cin{width:100%;min-width:0;min-height:36px}
+.bill-customer .custrow .btn{width:36px;min-width:36px;padding:0}
+.bill-payment .pv-paytiles .seg{width:100%}
+.bill-payment .pv-paytiles .seg button{flex:1;min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bill-payment .pv-checkoutrow{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px;flex-wrap:nowrap}
+.bill-payment .pv-checkoutrow .btn{min-width:0;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bill-payment .pv-checkoutrow .pv-checkout{justify-content:center;font-size:13.5px}
+.pv-checkoutsheet .pv-payrows{grid-template-columns:minmax(0,1fr);gap:8px}
+.pv-checkoutsheet .payl{grid-template-columns:76px minmax(0,1fr) auto;gap:8px;min-width:0}
+.pv-checkoutsheet .payl .input{width:100%;min-width:0}
+.pv-checkoutsheet .pv-payactions{flex-wrap:nowrap}
+.pv-checkoutsheet .pv-payactions .btn{flex:none;min-width:0;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-checkoutsheet .pv-complete{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:900px){
+  .pv-sellwrap>.cartpane{overflow:hidden}
+  .cartpane>.bill{height:100%;min-height:0;gap:8px;grid-template-rows:auto minmax(0,1fr) auto}
+  .cartpane .bill-items{min-height:0;overflow:hidden}
+  .cartpane .bill-items .blines{flex:1;min-height:0;overflow-y:auto}
+  .cartpane .bill-items .bempty{min-height:0;padding:10px 0}
+  .cartpane .bill-card{padding:9px 11px;gap:7px}
+}
+@media(max-width:520px){
+  .pv-checkoutsheet .payl{grid-template-columns:64px minmax(0,1fr) auto}
+  .pv-checkoutsheet .pv-payactions .btn{padding:0 7px;font-size:12px}
+}
