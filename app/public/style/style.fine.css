@@ -771,8 +771,8 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .pv-sellwrap{display:grid;gap:14px;align-items:start}
 @media(min-width:900px){.pv-sellwrap{grid-template-columns:minmax(0,1fr) 340px}.pv-dashgrid,.pv-two,.pv-editorgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pv-sellmain{display:grid;gap:10px;align-content:start;min-width:0}
-.pv-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-@media(max-width:899px){.pv-products{grid-template-columns:repeat(3,minmax(0,1fr))}.pv-cart{display:none}}
+.pv-products:not(.sgrid){display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+@media(max-width:899px){.pv-products:not(.sgrid){grid-template-columns:repeat(3,minmax(0,1fr))}.pv-cart{display:none}}
 .pv-product{display:grid;gap:4px;min-width:0}.pv-product-meta{display:grid;gap:1px;min-width:0}
 .pv-product-head{display:flex;justify-content:space-between;gap:6px;align-items:flex-start;min-width:0}
 .pv-cartlines{display:grid}.pv-cartline{display:flex;gap:10px;align-items:center;padding:8px 0;min-width:0}
