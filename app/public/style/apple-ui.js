@@ -613,15 +613,15 @@
     var brandSpan = document.querySelector('.side .brand span');
     var shop = (brandSpan && brandSpan.textContent.trim()) || 'AUZsStyle';
     var avEl = top.querySelector('.apple-chrome-avatar');
-    var key = logo ? logo.getAttribute('src') : 'initial:' + shop.charAt(0).toUpperCase();
+    var acct=(window.S&&S.user&&S.user.email)?S.user.email:shop; var key = logo ? logo.getAttribute('src') : 'initial:' + acct.charAt(0).toUpperCase();
     if (avEl.dataset.key !== key) {
       avEl.dataset.key = key;
       avEl.textContent = '';
       if (logo) { var img = document.createElement('img'); img.src = logo.getAttribute('src'); img.alt = ''; avEl.appendChild(img); }
-      else avEl.textContent = shop.charAt(0).toUpperCase();
+      else avEl.textContent = acct.charAt(0).toUpperCase();
     }
     var nameEl = top.querySelector('.apple-chrome-shop');
-    if (nameEl.textContent !== shop) nameEl.textContent = shop;
+    if (nameEl.dataset.shop !== shop) { nameEl.dataset.shop = shop; nameEl.innerHTML = ''; if (window.icon) nameEl.appendChild(icon('building', 14)); var sp=document.createElement('span'); sp.textContent=shop; nameEl.appendChild(sp); }
     /* Bell: exactly one, newest wins. The fresh bell from #tb-r
        replaces any older bells already in the slot (and any strays in
        the pagerow/topbar); with no fresh bell, keep the slot's last. */
