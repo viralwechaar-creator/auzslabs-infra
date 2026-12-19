@@ -527,7 +527,7 @@
     var idx = btns.findIndex(function (b) { return b.getAttribute('aria-current') === 'page'; });
     var th = pill.querySelector('.tabthumb');
     if (th && btns.length) {
-      th.style.width = 'calc((100% - 10px)/' + btns.length + ')';
+      th.style.width = 'calc((100% - 12px)/' + btns.length + ')';
       th.style.opacity = idx < 0 ? '0' : '1';
       th.style.transform = 'translateX(' + Math.max(0, idx) * 100 + '%)';
     }
