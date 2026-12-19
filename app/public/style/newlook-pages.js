@@ -286,18 +286,24 @@
   const SET_TABS = [['shop', 'Shop & screens', 'store'], ['sell', 'Selling & billing', 'receipt'], ['books', 'Books & more', 'book']];
   const SET_MAP = { shop: ['Shop', 'Pay by UPI', 'Customer-facing screen', 'Pictures', 'Add photos from your phone', 'Bill template', 'Custom bill design', 'Install on this computer'],
     sell: ['Selling rules', 'Tax (GST)', 'Loyalty', 'Day close', 'WhatsApp messages', 'Overview PIN', 'Analytics tuning'] };
-  let setTab = 'shop';
+  let setTab = 'shop', setBar = null;
   function tabOfSection(title) { for (const k in SET_MAP) if (SET_MAP[k].includes(title)) return k; return 'books'; }
   function settingsTabs() {
     const pg = document.querySelector('.page[data-p=settings]'); if (!pg) return;
     const secs = [...pg.querySelectorAll('.sec')].filter((s) => s.querySelector(':scope > .sec-h h3')); if (!secs.length) return;
-    let bar = pg.querySelector(':scope > .nl-set');
-    if (!bar) {
-      bar = h('div', { class: 'seg nl-set', role: 'tablist' });
-      SET_TABS.forEach(([k, l, ic]) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, onclick: () => { setTab = k; settingsTabs(); } }, h('span', { class: 'nl-ti' }, icon(ic, 16)), t(l))));
-      const hero = pg.querySelector(':scope > .nl-hero'); hero ? hero.after(bar) : pg.prepend(bar);
+    // Keep one persistent reference to the real bar (closure, not a fresh DOM
+    // query): apple-ui.js's subNav() moves tab bars like this one into the
+    // sidebar on desktop and leaves an inert placeholder with the same
+    // classes behind in the page. Re-querying `pg` for ':scope > .nl-set'
+    // on every click found that placeholder instead of the moved bar, so
+    // clicking a tab changed the visible content but never updated the
+    // highlighted tab (the bug the second-pass audit reported).
+    if (!setBar || !setBar.isConnected) {
+      setBar = h('div', { class: 'seg nl-set', role: 'tablist' });
+      SET_TABS.forEach(([k, l, ic]) => setBar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, onclick: () => { setTab = k; settingsTabs(); } }, h('span', { class: 'nl-ti' }, icon(ic, 16)), t(l))));
+      const hero = pg.querySelector(':scope > .nl-hero'); hero ? hero.after(setBar) : pg.prepend(setBar);
     }
-    bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === setTab)));
+    setBar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === setTab)));
     secs.forEach((s) => { const k = tabOfSection(s.querySelector(':scope > .sec-h h3').textContent.trim()); s.hidden = k !== setTab; });
   }
   // Product editor tabs: Basics / Pricing & tax / Options & variants / Photos / Details / Barcodes
