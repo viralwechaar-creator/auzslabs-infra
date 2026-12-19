@@ -5,7 +5,7 @@
 // an extra -- without going near the data folder; licenceScreen() (shell.js) is the exact same screen first-run
 // activation uses, just reachable here too, with a Cancel link back to the app since nothing is actually locked.
 function licenceCard() {
-  const host = h('div', { class: 'card grid' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
+  const host = h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
   (async () => {
     let s;
     try { const r = await fetch('/licence/status'); if (!r.ok) throw 0; s = await r.json(); } catch (e) { const sec = host.closest('.sec'); if (sec) sec.remove(); return; }
@@ -13,7 +13,7 @@ function licenceCard() {
     const ADDON_LABEL = { cloud: t('Cloud storage'), whatsapp: t('WhatsApp'), store: t('Online store'), sync: t('Cloud sync') };
     const extras = s.addons ? Object.keys(s.addons).filter((k) => s.addons[k]).map((k) => ADDON_LABEL[k] || k).join(', ') : '';
     clear(host).append(
-      s.state === 'none' ? h('p', { class: 'muted small' }, t('Not activated yet.')) : h('div', { class: 'grid' },
+      s.state === 'none' ? h('p', { class: 'muted small' }, t('Not activated yet.')) : h('div', { class: 'grid pv-form' },
         h('p', null, t('Licensed to') + ' ' + (s.shop || '')),
         h('p', { class: 'muted small' }, t('Plan ends') + ' ' + s.end + (s.daysLeft != null ? ' (' + (s.daysLeft >= 0 ? s.daysLeft + ' ' + t('days left') : t('ended')) + ')' : '')),
         extras ? h('p', { class: 'muted small' }, t('Extras') + ': ' + extras) : null),
@@ -22,7 +22,7 @@ function licenceCard() {
   return host;
 }
 function installCard() {
-  const box = h('div', { class: 'card grid' });
+  const box = h('div', { class: 'card grid pv-card pv-form' });
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const draw = async () => {
     clear(box);
@@ -30,9 +30,9 @@ function installCard() {
     try { cached = !!(await caches.match('/style.html')); } catch {}
     box.append(h('p', { class: 'muted small' }, t('Install AUZsStyle on this computer. It opens in its own window like any program and keeps selling when the internet is off. Bills made offline are sent by themselves when the internet is back.')));
     box.append(banner(cached ? 'ok' : 'warn', cached ? 'check' : 'alert', cached ? t('Ready to work offline on this computer') : t('Open this page once with internet so it can get ready for offline use')));
-    if (standalone) box.append(h('div', { class: 'cap' }, t('You are using the installed app')));
+    if (standalone) box.append(h('div', { class: 'cap pv-cap pv-card-h' }, t('You are using the installed app')));
     else if (window.AUZ_INSTALL) box.append(h('button', { class: 'btn', type: 'button', onclick: async () => { const e = window.AUZ_INSTALL; e.prompt(); try { await e.userChoice; } catch {} window.AUZ_INSTALL = null; draw(); } }, t('Install on this computer')));
-    else box.append(h('div', { class: 'cap' }, t('In Chrome or Edge: open the menu (three dots) and choose Install AUZsStyle, or press the install icon at the right end of the address bar.')));
+    else box.append(h('div', { class: 'cap pv-cap pv-card-h' }, t('In Chrome or Edge: open the menu (three dots) and choose Install AUZsStyle, or press the install icon at the right end of the address bar.')));
   };
   document.addEventListener('auz:installable', draw);
   draw();
@@ -43,7 +43,7 @@ function installCard() {
 // applicable pattern as waCard() below). Lets a phone on the same WiFi reach this computer to add product photos
 // straight into the gallery -- no cloud, no app to install on the phone, same page the PC already runs.
 function phoneUploadCard() {
-  const host = h('div', { class: 'card grid' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
+  const host = h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
   (async () => {
     let info;
     try { const r = await fetch('/offline/lan-info'); if (!r.ok) throw 0; info = await r.json(); } catch (e) { const sec = host.closest('.sec'); if (sec) sec.remove(); return; }
@@ -67,7 +67,7 @@ function phoneUploadCard() {
 // Sets a new password for one remote login (needs this computer to be online). The person is signed out everywhere else.
 function changeRemotePassword(email) {
   const pass = input({ type: 'password', value: '' }), again = input({ type: 'password', value: '' });
-  sheet({ title: t('New password for') + ' ' + email, body: h('div', { class: 'grid' }, field(t('New password (8 or more characters)'), pass), field(t('Type it again'), again)),
+  sheet({ title: t('New password for') + ' ' + email, body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('New password (8 or more characters)'), pass), field(t('Type it again'), again)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
       if (pass.value.length < 8) { toast(t('Password must be at least 8 characters.'), { err: true }); return false; }
       if (pass.value !== again.value) { toast(t('The two passwords are not the same.'), { err: true }); return false; }
@@ -80,7 +80,7 @@ function changeRemotePassword(email) {
     } }] });
 }
 function remoteAccessCard() {
-  const host = h('div', { class: 'card grid' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
+  const host = h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
   const ago = (iso) => { if (!iso) return t('never'); const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? t('just now') : m < 60 ? m + ' ' + t('min ago') : Math.round(m / 60) + ' ' + t('hr ago'); };
   const roleLabel = { owner: t('Owner'), manager: t('Manager'), cashier: t('Cashier') };
   async function paint() {
@@ -92,15 +92,15 @@ function remoteAccessCard() {
       try { await fetch('/offline/sync-now', { method: 'POST' }); } catch (e) { /* status banner below shows the error after repaint */ }
       paint();
     } }, t('Sync now'));
-    const statusNode = ss && ss.available ? h('div', { class: 'grid', style: { gap: '6px' } },
+    const statusNode = ss && ss.available ? h('div', { class: 'grid pv-form', style: { gap: '6px' } },
       ss.lastError ? banner('warn', 'alert', t('Last sync tried') + ' ' + ago(ss.lastTriedAt) + ': ' + ss.lastError)
         : banner('ok', 'check', t('Last synced') + ' ' + ago(ss.lastOkAt) + (ss.pending ? ' · ' + ss.pending + ' ' + t('change(s) waiting to go up') : '')),
       syncNowBtn) : null;
     let logins = []; try { logins = (await (await fetch('/offline/cloud-sync-logins')).json()).logins || []; } catch (e) { /* treated as none yet */ }
-    const listHost = h('div', { class: 'list' });
+    const listHost = h('div', { class: 'list pv-list' });
     const paintList = () => clear(listHost).append(...logins.map((l) => liRow({
       icon: 'user', title: l.email, sub: roleLabel[l.role] || l.role,
-      right: h('div', { style: { display: 'flex', gap: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: () => changeRemotePassword(l.email) }, icon('lock', 16), t('Password')), h('button', { class: 'btn sm danger', type: 'button', onclick: async (ev) => {
+      right: h('div', { class: 'pv-actions', style: { display: 'flex', gap: '6px' } }, h('button', { class: 'btn sm', type: 'button', onclick: () => changeRemotePassword(l.email) }, icon('lock', 16), t('Password')), h('button', { class: 'btn sm danger', type: 'button', onclick: async (ev) => {
         if (!await confirmBox(t('Remove this login?'), l.email + ' ' + t('will no longer be able to sign in remotely.'), t('Remove'), true)) return;
         ev.currentTarget.disabled = true;
         try {
@@ -126,7 +126,7 @@ function remoteAccessCard() {
         } catch (e) { out.textContent = e.message || t('Failed'); }
         go.disabled = false;
       } }, t('Turn on remote access'));
-      formNode = h('div', { class: 'grid' },
+      formNode = h('div', { class: 'grid pv-form' },
         h('p', { class: 'muted small' }, t('Set an email and password for this shop\'s data in the cloud, so you (or anyone you trust) can check it from a phone or another computer anywhere, over the internet. This computer stays the one that actually runs the shop -- the cloud copy only follows along.')),
         field(t('Email'), email), field(t('Password'), pass), field(t('Your name (optional)'), name), out, go);
     } else {
@@ -141,11 +141,11 @@ function remoteAccessCard() {
         } catch (e) { out.textContent = e.message || t('Failed'); }
         go.disabled = false;
       } }, t('Add a login'));
-      formNode = h('div', { class: 'grid' },
+      formNode = h('div', { class: 'grid pv-form' },
         h('p', { class: 'muted small' }, t('Add another email and password -- for staff or anyone else who should also be able to check this shop remotely. Each gets their own login; remove one any time with no effect on the others.')),
         field(t('Email'), email), field(t('Password'), pass), field(t('Name (optional)'), name), field(t('Role'), role), out, go);
     }
-    clear(host).append(statusNode, listHost.children.length ? h('div', { class: 'cap' }, t('Who has remote access')) : null, listHost, formNode);
+    clear(host).append(statusNode, listHost.children.length ? h('div', { class: 'cap pv-cap pv-card-h' }, t('Who has remote access')) : null, listHost, formNode);
   }
   paint().catch(() => { const sec = host.closest('.sec'); if (sec) sec.remove(); });
   return host;
@@ -164,18 +164,18 @@ page('settings', {
     let upiAccounts = Array.isArray(feat.upiAccounts) && feat.upiAccounts.length ? feat.upiAccounts.map((a) => ({ ...a })) :
       (feat.upiId ? [{ id: uid(), label: t('Default'), upiId: feat.upiId, upiName: feat.upiName || '' }] : []);
     let activeUpiId = feat.activeUpiAccountId && upiAccounts.some((a) => a.id === feat.activeUpiAccountId) ? feat.activeUpiAccountId : (upiAccounts[0] && upiAccounts[0].id) || null;
-    const upiHost = h('div', { class: 'list' });
+    const upiHost = h('div', { class: 'list pv-list' });
     const paintUpi = () => clear(upiHost).append(upiAccounts.length ? null : h('p', { class: 'muted small' }, t('Add a UPI id to show a QR at billing.')),
       ...upiAccounts.map((a) => liRow({
         icon: 'wallet', title: a.label || a.upiId, sub: a.upiId + (a.id === activeUpiId ? ' · ' + t('Default') : ''),
         onclick: () => upiForm(a),
-        right: h('div', { class: 'row', style: { gap: '4px' } },
+        right: h('div', { class: 'row pv-actions', style: { gap: '4px' } },
           a.id !== activeUpiId ? h('button', { class: 'btn sm', type: 'button', onclick: (ev) => { ev.stopPropagation(); activeUpiId = a.id; paintUpi(); } }, t('Make default')) : null,
           h('button', { class: 'btn sm danger', type: 'button', onclick: (ev) => { ev.stopPropagation(); upiAccounts = upiAccounts.filter((x) => x.id !== a.id); if (activeUpiId === a.id) activeUpiId = (upiAccounts[0] && upiAccounts[0].id) || null; paintUpi(); } }, icon('trash', 16))),
       })));
     function upiForm(a) {
       const label = input({ value: a ? a.label || '' : '', placeholder: t('e.g. Main counter, Store 2') }), id = input({ value: a ? a.upiId || '' : '', placeholder: 'name@bank', mode: 'email' }), name = input({ value: a ? a.upiName || '' : '', placeholder: t('Name shown to the customer') });
-      sheet({ title: a ? t('Edit UPI account') : t('Add UPI account'), body: h('div', { class: 'grid' }, field(t('Label (for your own reference)'), label), field(t('UPI id'), id), field(t('Shown as'), name)),
+      sheet({ title: a ? t('Edit UPI account') : t('Add UPI account'), body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Label (for your own reference)'), label), field(t('UPI id'), id), field(t('Shown as'), name)),
         actions: [{ label: t('Save'), primary: true, onclick: (close) => {
           const v = id.value.trim(); if (!/^[\w.\-]{2,}@[\w.\-]{2,}$/.test(v)) { toast(t('That UPI id does not look right. It looks like name@bank.'), { err: true }); return false; }
           if (a) { a.label = label.value.trim(); a.upiId = v; a.upiName = name.value.trim(); }
@@ -190,10 +190,10 @@ page('settings', {
       defaultTaxPct: input({ type: 'number', mode: 'decimal', value: st.defaultTaxPct }), loyaltyEarnPct: input({ type: 'number', mode: 'decimal', value: st.loyaltyEarnPct }), loyaltyPointValue: input({ type: 'number', mode: 'decimal', value: st.loyaltyPointValue }),
       leadDays: input({ type: 'number', mode: 'numeric', value: st.leadDays }), coverDays: input({ type: 'number', mode: 'numeric', value: st.coverDays }), slowDays: input({ type: 'number', mode: 'numeric', value: st.slowDays }),
     };
-    const sw = (key, label, hint) => { const c = h('input', { type: 'checkbox', checked: !!st[key], onchange: () => { st[key] = c.checked; } }); return h('label', { class: 'swrow' }, h('div', { class: 'grow' }, h('div', null, label), hint ? h('div', { class: 'muted small' }, hint) : null), c); };
+    const sw = (key, label, hint) => { const c = h('input', { type: 'checkbox', checked: !!st[key], onchange: () => { st[key] = c.checked; } }); return h('label', { class: 'swrow pv-row' }, h('div', { class: 'grow' }, h('div', null, label), hint ? h('div', { class: 'muted small' }, hint) : null), c); };
     // shop logo: becomes the home-screen icon (the picture is centred on a tile) and is kept on the shop's own bills later
     let logoUrl = st.logoUrl || '';
-    const logoImg = h('div', { class: 'logo-prev' }), logoBtns = h('div', { class: 'row', style: { gap: '8px' } });
+    const logoImg = h('div', { class: 'logo-prev pv-card pv-preview' }), logoBtns = h('div', { class: 'row pv-actions', style: { gap: '8px' } });
     const paintLogo = () => {
       clear(logoImg).append(logoUrl ? h('img', { src: logoUrl, alt: '' }) : icon('shirt', 26));
       const file = h('input', { type: 'file', accept: 'image/*', class: 'hidden', onchange: async (e) => { const f = e.target.files[0]; if (!f) return; try { logoUrl = await uploadPhoto(f); paintLogo(); toast(t('Logo ready, press Save settings')); } catch (er) { fail(er); } } });
@@ -201,7 +201,7 @@ page('settings', {
     };
     // separate home-screen icon: used exactly as uploaded, edge to edge (a square picture, 512 x 512 is ideal)
     let appIcon = feat.appIcon || '';
-    const iconImg = h('div', { class: 'logo-prev' }), iconBtns = h('div', { class: 'row', style: { gap: '8px' } });
+    const iconImg = h('div', { class: 'logo-prev pv-card pv-preview' }), iconBtns = h('div', { class: 'row pv-actions', style: { gap: '8px' } });
     const paintIcon = () => {
       clear(iconImg).append(appIcon ? h('img', { src: appIcon, alt: '', style: { objectFit: 'cover' } }) : icon('shirt', 26));
       const file = h('input', { type: 'file', accept: 'image/*', class: 'hidden', onchange: async (e) => { const f = e.target.files[0]; if (!f) return; try { appIcon = await uploadPhoto(f); paintIcon(); toast(t('Icon ready, press Save settings')); } catch (er) { fail(er); } } });
@@ -209,36 +209,36 @@ page('settings', {
     };
     paintIcon();
     const waCard = () => {
-      const host = h('div', { class: 'card grid' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
+      const host = h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '12px auto' } }));
       const EV = [['invoice_link', t('Bill link after every bill')], ['birthday_greeting', t('Birthday wishes')], ['anniversary_greeting', t('Anniversary wishes')], ['style_winback', t('We miss you (not back in 60 days)')]];
       (async () => {
         let w; try { w = await api('wa_my_status'); } catch (e) { clear(host).append(h('p', { class: 'muted small' }, t('Only the owner or manager can change WhatsApp settings.'))); return; }
         const on = h('input', { type: 'checkbox', checked: !!w.enabled && w.automation_allowed, disabled: !w.automation_allowed }), ev = {};
-        const rows = EV.map(([k, l]) => { const c = h('input', { type: 'checkbox', checked: (w.events || {})[k] !== false, disabled: !w.automation_allowed }); ev[k] = c; return h('label', { class: 'swrow' }, h('div', { class: 'grow' }, l), c); });
+        const rows = EV.map(([k, l]) => { const c = h('input', { type: 'checkbox', checked: (w.events || {})[k] !== false, disabled: !w.automation_allowed }); ev[k] = c; return h('label', { class: 'swrow pv-row' }, h('div', { class: 'grow' }, l), c); });
         clear(host).append(
           w.automation_allowed ? null : banner('warn', 'alert', t('Ask AUZslab to approve WhatsApp automation for your business first. Until then this switch does nothing.')),
           w.allow_platform ? banner('ok', 'check', t('AUZslab has allowed this shop to send from the AUZslab WhatsApp number.')) : banner('warn', 'alert', t('Ask AUZslab to allow this shop first. Until then nothing is sent.')),
-          h('label', { class: 'swrow' }, h('div', { class: 'grow' }, h('b', null, t('Send messages automatically')), h('div', { class: 'muted small' }, t('Needs both: AUZslab allowing the shop, and this switch.'))), on), ...rows,
+          h('label', { class: 'swrow pv-row' }, h('div', { class: 'grow' }, h('b', null, t('Send messages automatically')), h('div', { class: 'muted small' }, t('Needs both: AUZslab allowing the shop, and this switch.'))), on), ...rows,
           h('p', { class: 'muted small' }, t('Messages go only to customers who have a phone number and have not turned messages off.')),
           h('button', { class: 'btn', type: 'button', disabled: !w.automation_allowed, onclick: async () => { try { const evs = {}; EV.forEach(([k]) => { evs[k] = ev[k].checked; }); await api('wa_save_settings', { p: { enabled: on.checked, events: evs } }); toast(t('Saved')); } catch (e) { fail(e); } } }, t('Save WhatsApp settings')));
       })();
       return host;
     };
     const billTplSel = selectEl(RECEIPT_TEMPLATES.map((d) => [d.id, d.name]), receiptTemplateId());
-    const billPrev = h('div', { class: 'tagprev' });
+    const billPrev = h('div', { class: 'tagprev pv-card pv-preview' });
     const paintBillPrev = () => { const sample = { number: 'AS-0001', at: Date.now(), lines: [{ name: 'Classic Shirt', colour: 'Blue', size: 'M', qty: 1, price: 999, net: 999, tax: 47.5 }], subtotal: 999, discount: 0, tax: 47.5, rounding: 0, total: 999, payments: [{ mode: 'cash', amount: 999 }], balance: 0 }; clear(billPrev).append(receiptNode(sample, billTplSel.value)); };
     billTplSel.onchange = paintBillPrev; paintBillPrev();
     const slabs = Array.isArray(st.taxSlabs) ? st.taxSlabs : [];
     const s1 = input({ type: 'number', mode: 'decimal', value: slabs[0] ? slabs[0].upto : '', placeholder: '2500' }), r1 = input({ type: 'number', mode: 'decimal', value: slabs[0] ? slabs[0].rate : '', placeholder: '5' }), r2_ = input({ type: 'number', mode: 'decimal', value: slabs[1] ? slabs[1].rate : '', placeholder: '18' });
-    const brHost = h('div', { class: 'list' });
+    const brHost = h('div', { class: 'list pv-list' });
     const paintBr = () => clear(brHost).append(...(S.ctx.branches || []).map((b) => liRow({ icon: 'building', title: b.name, sub: (b.kind === 'warehouse' ? t('Warehouse') : t('Shop')) + (b.isMain ? ' · ' + t('Main') : ''), chevron: true, onclick: () => branchForm(b) })));
     function branchForm(b) {
       const nm = input({ value: b ? b.name : '' }), kd = selectEl([['shop', t('Shop')], ['warehouse', t('Warehouse')]], b ? b.kind : 'shop'), ad = input({ value: b ? b.address || '' : '' });
-      sheet({ title: b ? t('Edit branch') : t('New branch'), body: h('div', { class: 'grid' }, field(t('Name'), nm), field(t('Type'), kd), field(t('Address'), ad)), actions: [{ label: t('Save'), primary: true, onclick: async (close) => { S.ctx = await api('sty_save_branch', { p: { id: b && b.id, newId: b ? undefined : uid(), name: nm.value, kind: kd.value, address: ad.value } }); close(); location.reload(); } }] });
+      sheet({ title: b ? t('Edit branch') : t('New branch'), body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Name'), nm), field(t('Type'), kd), field(t('Address'), ad)), actions: [{ label: t('Save'), primary: true, onclick: async (close) => { S.ctx = await api('sty_save_branch', { p: { id: b && b.id, newId: b ? undefined : uid(), name: nm.value, kind: kd.value, address: ad.value } }); close(); location.reload(); } }] });
     }
     paintBr();
     const fyMonth = selectEl([[1, t('January')], [4, t('April')], [7, t('July')], [10, t('October')]], st.fyStartMonth || 4);
-    const fyHost = h('div', { class: 'list' });
+    const fyHost = h('div', { class: 'list pv-list' });
     async function closeYear(f) {
       if (!await confirmBox(t('Close this financial year?'), t('Bills dated inside') + ' ' + f.label + ' ' + t('cannot be added after this.'), t('Close year'), true)) return;
       try { S.ctx = await api('sty_close_fy', { p_fy: f.id }); toast(t('Financial year closed')); paintFy(); } catch (e) { fail(e); }
@@ -247,7 +247,7 @@ page('settings', {
       const last = (S.ctx.fys || [])[0];
       const start = input({ type: 'date', value: last ? new Date(new Date(last.endDate).getTime() + 86400000).toISOString().slice(0, 10) : '' });
       const end = input({ type: 'date', value: '' });
-      sheet({ title: t('Add financial year'), body: h('div', { class: 'grid' }, field(t('Starts'), start), field(t('Ends'), end)),
+      sheet({ title: t('Add financial year'), body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Starts'), start), field(t('Ends'), end)),
         actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
           if (!start.value || !end.value) { toast(t('Enter both dates'), { err: true }); return false; }
           try { S.ctx = await api('sty_save_fy', { p: { startDate: start.value, endDate: end.value } }); } catch (e) { fail(e); return false; }
@@ -270,7 +270,7 @@ page('settings', {
     } }, t('Save settings'));
     function resetDataSheet(shopName) {
       const i = input({ placeholder: shopName });
-      sheet({ title: t('Reset all data?'), body: h('div', { class: 'grid' },
+      sheet({ title: t('Reset all data?'), body: h('div', { class: 'grid pv-sheet pv-form' },
         banner('warn', 'alert', t('This cannot be undone. Every product, bill, purchase, customer, supplier, payment, quotation, hold and expense is deleted for good.')),
         field(t('Type') + ' "' + shopName + '" ' + t('to confirm'), i)),
         actions: [{ label: t('Delete everything, permanently'), danger: true, onclick: async (close) => {
@@ -279,15 +279,15 @@ page('settings', {
           close(); toast(t('All data has been reset')); setTimeout(() => location.reload(), 500);
         } }] });
     }
-    v.root.append(h('div', { class: 'grid setg' },
-      section(t('Shop'), h('div', { class: 'card grid' }, h('div', { class: 'logo-row' }, logoImg, h('div', { class: 'grow' }, h('div', { class: 'cap' }, t('Shop logo') + ' · ' + t('used for the home-screen icon')), logoBtns)), h('div', { class: 'logo-row' }, iconImg, h('div', { class: 'grow' }, h('div', { class: 'cap' }, t('App icon (home screen)') + ' · ' + t('fills the whole icon')), iconBtns)), field(t('Shop name'), F.shopName), field(t('Address'), F.address), h('div', { class: 'two' }, field(t('Phone'), F.phone), field('GSTIN', F.gstin)), h('div', { class: 'two' }, field(t('Bill prefix'), F.billPrefix), field(t('Bill footer'), F.billFooter)))),
-      section(t('Bill template'), h('div', { class: 'card grid' }, h('div', { class: 'muted small' }, t('Switch the look of every printed/shared bill. Turn it on here -- nothing else to install.')), field(t('Design'), billTplSel), billPrev)),
+    v.root.append(h('div', { class: 'grid setg pv-page' },
+      section(t('Shop'), h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'logo-row pv-row' }, logoImg, h('div', { class: 'grow' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Shop logo') + ' · ' + t('used for the home-screen icon')), logoBtns)), h('div', { class: 'logo-row pv-row' }, iconImg, h('div', { class: 'grow' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('App icon (home screen)') + ' · ' + t('fills the whole icon')), iconBtns)), field(t('Shop name'), F.shopName), field(t('Address'), F.address), h('div', { class: 'two pv-two' }, field(t('Phone'), F.phone), field('GSTIN', F.gstin)), h('div', { class: 'two pv-two' }, field(t('Bill prefix'), F.billPrefix), field(t('Bill footer'), F.billFooter)))),
+      section(t('Bill template'), h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'muted small' }, t('Switch the look of every printed/shared bill. Turn it on here -- nothing else to install.')), field(t('Design'), billTplSel), billPrev)),
       section(t('Custom bill design'), hwBillCard()),
-      section(t('Pay by UPI'), h('div', { class: 'card grid' }, h('div', { class: 'muted small' }, t('Add one or more UPI ids. At billing, the cashier can switch between them before showing the QR.')), upiHost, h('button', { class: 'btn', type: 'button', onclick: () => upiForm() }, icon('plus', 16), t('Add UPI account')))),
-      section(t('Customer-facing screen'), h('div', { class: 'card grid' },
+      section(t('Pay by UPI'), h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'muted small' }, t('Add one or more UPI ids. At billing, the cashier can switch between them before showing the QR.')), upiHost, h('button', { class: 'btn', type: 'button', onclick: () => upiForm() }, icon('plus', 16), t('Add UPI account')))),
+      section(t('Customer-facing screen'), h('div', { class: 'card grid pv-card pv-form' },
         h('div', { class: 'muted small' }, t('If you have a second screen (USB or HDMI) pointed at the customer, this shows them the UPI QR automatically while you bill -- no turning your own screen around. Open it once, drag the window onto that screen, and leave it there; it updates on its own from now on.')),
         h('button', { class: 'btn fill', type: 'button', onclick: openCustomerDisplay }, icon('monitor', 16), t('Open customer display')),
-        usbDisplaySupported() ? h('div', { class: 'grid', style: { marginTop: '4px' } },
+        usbDisplaySupported() ? h('div', { class: 'grid pv-form', style: { marginTop: '4px' } },
           h('div', { class: 'muted small' }, t('Or, a small USB customer-display unit (plugged into this computer) -- connect it once below; it then shows the QR automatically from now on, with no further setup.')),
           h('button', { class: 'btn', type: 'button', onclick: async (ev) => {
             // ev.currentTarget is only valid for the synchronous part of event dispatch --
@@ -302,10 +302,10 @@ page('settings', {
           !usbDisplayConnected() ? null : (() => {
             const wSsid = input({ placeholder: t('WiFi name (SSID)') });
             const wPass = input({ type: 'password', placeholder: t('WiFi password') });
-            return h('div', { class: 'grid', style: { marginTop: '8px', borderTop: '1px solid var(--sep2, rgba(0,0,0,.1))', paddingTop: '8px' } },
+            return h('div', { class: 'grid pv-form', style: { marginTop: '8px', borderTop: '1px solid var(--sep2, rgba(0,0,0,.1))', paddingTop: '8px' } },
               h('div', { class: 'muted small' }, t('So the screen can fetch its own future updates by itself -- this never touches billing, which always stays on this USB cable.')),
-              h('div', { class: 'two' }, field(t('WiFi name'), wSsid), field(t('WiFi password'), wPass)),
-              h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+              h('div', { class: 'two pv-two' }, field(t('WiFi name'), wSsid), field(t('WiFi password'), wPass)),
+              h('div', { class: 'pv-actions', style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
                 h('button', { class: 'btn', type: 'button', onclick: async (ev) => {
                   const btn = ev.currentTarget; btn.disabled = true;
                   const ok = await usbDisplaySetWifi(wSsid.value.trim(), wPass.value);
@@ -320,28 +320,28 @@ page('settings', {
                 } }, t('Check status'))));
           })())
           : h('div', { class: 'muted small' }, t('A plug-in USB customer-display unit needs Chrome or Edge, on a computer or Android phone -- not available in this browser.')))),
-      section(t('Pictures'), h('div', { class: 'card grid' }, h('div', { class: 'mut small' }, t('New pictures are shrunk automatically. Press this once to shrink the old, heavy ones so they load fast on every phone.')), (() => { const out = h('div', { class: 'mut small' }); const b = h('button', { class: 'btn', type: 'button', onclick: async () => { b.disabled = true; try { const r = await lightenPictures((d, n) => { out.textContent = d + ' / ' + n; }); out.textContent = r.changed + ' ' + t('styles lightened') + ' · ' + r.savedKb + ' KB ' + t('saved') + (r.failed ? ' · ' + r.failed + ' ' + t('could not be read') : ''); } catch (e) { toast(e.message || t('Failed'), { err: true }); } b.disabled = false; } }, icon('camera', 16), t('Make old pictures lighter')); return h('div', { class: 'grid' }, b, out); })())),
+      section(t('Pictures'), h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'mut small' }, t('New pictures are shrunk automatically. Press this once to shrink the old, heavy ones so they load fast on every phone.')), (() => { const out = h('div', { class: 'mut small' }); const b = h('button', { class: 'btn', type: 'button', onclick: async () => { b.disabled = true; try { const r = await lightenPictures((d, n) => { out.textContent = d + ' / ' + n; }); out.textContent = r.changed + ' ' + t('styles lightened') + ' · ' + r.savedKb + ' KB ' + t('saved') + (r.failed ? ' · ' + r.failed + ' ' + t('could not be read') : ''); } catch (e) { toast(e.message || t('Failed'), { err: true }); } b.disabled = false; } }, icon('camera', 16), t('Make old pictures lighter')); return h('div', { class: 'grid pv-form' }, b, out); })())),
       section(t('Overview PIN'), overviewPinCard()),
       can('sty_manage') ? section(t('Approval PIN'), approvalCard(feat)) : null,
-      section(t('Selling rules'), h('div', { class: 'card grid' }, h('div', { class: 'two' }, field(t('Staff can give discount up to') + ' %', F.maxDiscountPct), field(t('Returns allowed for (days)'), F.returnDays)),
+      section(t('Selling rules'), h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'two pv-two' }, field(t('Staff can give discount up to') + ' %', F.maxDiscountPct), field(t('Returns allowed for (days)'), F.returnDays)),
         sw('allowNegativeStock', t('Allow selling with no stock'), t('Useful while stock is not entered yet')), sw('roundOff', t('Round bills to the nearest rupee')), sw('requireCustomerPhone', t('Ask for the customer phone on every bill')), sw('staffSeeCost', t('Let staff see purchase cost and profit')),
         sw('allowReturnRequests', t('Let customers request a return or exchange online'), t('A button appears on their bill link while it is inside the returns window above. You still verify it in the shop before anything is taken back.')))),
-      section(t('Tax (GST)'), h('div', { class: 'card grid' }, sw('priceIncludesTax', t('Prices already include tax')), field(t('Default tax %'), F.defaultTaxPct),
-        h('div', { class: 'cap' }, t('Clothing and footwear slabs. Ask your accountant, rates change.')), h('div', { class: 'three' }, field(t('Up to price ₹'), s1), field(t('Tax % up to there'), r1), field(t('Tax % above'), r2_)))),
-      section(t('Loyalty'), h('div', { class: 'card grid two' }, field(t('Points earned (% of bill)'), F.loyaltyEarnPct), field(t('1 point is worth ₹'), F.loyaltyPointValue))),
-      section(t('Analytics tuning'), h('div', { class: 'card grid' }, h('div', { class: 'three' }, field(t('Supplier delivery (days)'), F.leadDays), field(t('Reorder should cover (days)'), F.coverDays), field(t('Slow if unsold (days)'), F.slowDays)))),
+      section(t('Tax (GST)'), h('div', { class: 'card grid pv-card pv-form' }, sw('priceIncludesTax', t('Prices already include tax')), field(t('Default tax %'), F.defaultTaxPct),
+        h('div', { class: 'cap pv-cap pv-card-h' }, t('Clothing and footwear slabs. Ask your accountant, rates change.')), h('div', { class: 'three pv-grid' }, field(t('Up to price ₹'), s1), field(t('Tax % up to there'), r1), field(t('Tax % above'), r2_)))),
+      section(t('Loyalty'), h('div', { class: 'card grid two pv-card pv-form pv-two' }, field(t('Points earned (% of bill)'), F.loyaltyEarnPct), field(t('1 point is worth ₹'), F.loyaltyPointValue))),
+      section(t('Analytics tuning'), h('div', { class: 'card grid pv-card pv-form' }, h('div', { class: 'three pv-grid' }, field(t('Supplier delivery (days)'), F.leadDays), field(t('Reorder should cover (days)'), F.coverDays), field(t('Slow if unsold (days)'), F.slowDays)))),
       save,
-      section(t('Branches and warehouses'), brHost, h('button', { class: 'btn', type: 'button', onclick: () => branchForm(null) }, icon('plus', 18), t('New branch'))),
-      section(t('Day close'), h('div', { class: 'card grid' }, h('p', { class: 'muted small' }, t('Closing a day stops anyone adding or changing bills on or before that date.')), field(t('Closed up to'), dc),
+      section(t('Branches and warehouses'), h('div', { class: 'pv-card pv-form' }, brHost, h('button', { class: 'btn', type: 'button', onclick: () => branchForm(null) }, icon('plus', 18), t('New branch')))),
+      section(t('Day close'), h('div', { class: 'card grid pv-card pv-form' }, h('p', { class: 'muted small' }, t('Closing a day stops anyone adding or changing bills on or before that date.')), field(t('Closed up to'), dc),
         h('button', { class: 'btn', type: 'button', onclick: async () => { if (!dc.value) return; if (!await confirmBox(t('Close the books?'), t('Bills on or before') + ' ' + dc.value + ' ' + t('cannot be changed after this.'), t('Close day'), true)) return; S.ctx = await api('sty_day_close', { p_date: dc.value }); toast(t('Day closed')); } }, t('Close day')))),
-      section(t('Financial years'), h('div', { class: 'card grid' },
+      section(t('Financial years'), h('div', { class: 'card grid pv-card pv-form' },
         h('p', { class: 'muted small' }, t('Bill numbers restart each financial year, like') + ' PREFIX/2026-27/00001. ' + t('A new one is created automatically the first time you bill into it; close one here once it is fully done.')),
         field(t('Financial year starts in'), fyMonth)),
-        fyHost, h('button', { class: 'btn', type: 'button', onclick: fyForm }, icon('plus', 18), t('Add financial year'))),
-      section(t('Backup'), h('div', { class: 'card grid' },
+        h('div', { class: 'pv-card pv-form' }, fyHost, h('button', { class: 'btn', type: 'button', onclick: fyForm }, icon('plus', 18), t('Add financial year')))),
+      section(t('Backup'), h('div', { class: 'card grid pv-card pv-form' },
         h('p', { class: 'muted small' }, t('Download everything -- your inventory, customers and bills -- as one Excel file you can open directly in Excel or Google Sheets. It is a real spreadsheet, not a code file; keep a copy somewhere safe (a pendrive, email, cloud drive).')),
-        (() => { const out = h('div', { class: 'muted small' }); const b = h('button', { class: 'btn fill', type: 'button', onclick: async () => { b.disabled = true; out.textContent = t('Preparing…'); try { await backupExcel(); out.textContent = t('Downloaded'); } catch (e) { out.textContent = ''; fail(e); } b.disabled = false; } }, icon('download', 18), t('Download Excel backup')); return h('div', { class: 'grid' }, b, out); })())),
-      section(t('Danger zone'), h('div', { class: 'card grid' },
+        (() => { const out = h('div', { class: 'muted small' }); const b = h('button', { class: 'btn fill', type: 'button', onclick: async () => { b.disabled = true; out.textContent = t('Preparing…'); try { await backupExcel(); out.textContent = t('Downloaded'); } catch (e) { out.textContent = ''; fail(e); } b.disabled = false; } }, icon('download', 18), t('Download Excel backup')); return h('div', { class: 'grid pv-form' }, b, out); })())),
+      section(t('Danger zone'), h('div', { class: 'card grid pv-card pv-form' },
         h('p', { class: 'muted small' }, t('Permanently deletes every product, bill, purchase, customer, supplier, payment, quotation, hold and expense -- for good, with no undo. Your shop settings, branding, branches, staff logins and uploaded photos are kept, so the shop is ready to use again right after. Download a backup first if you might want this data later.')),
         h('button', { class: 'btn danger', type: 'button', onclick: () => resetDataSheet(st.shopName || '') }, icon('trash', 18), t('Reset all data')))),
       section(t('Add photos from your phone'), phoneUploadCard()),
@@ -349,7 +349,7 @@ page('settings', {
       section(t('Licence'), licenceCard()),
       section(t('Install on this computer'), installCard()),
       section(t('WhatsApp messages'), waCard()),
-      section(t('Health check'), h('div', { class: 'card grid' }, h('p', { class: 'muted small' }, t('Checks that bill totals, stock and returns all agree.')), h('div', { id: 'hc' }),
+      section(t('Health check'), h('div', { class: 'card grid pv-card pv-form' }, h('p', { class: 'muted small' }, t('Checks that bill totals, stock and returns all agree.')), h('div', { id: 'hc' }),
         h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await api('sty_integrity_check'); const el = $('#hc'); clear(el).append(r.ok ? banner('ok', 'check', t('Everything agrees')) : banner('warn', 'alert', r.problems.map((p) => p.check + ' (' + p.count + ')').join('; '))); } }, t('Run check')),
         h('button', { class: 'btn', type: 'button', onclick: async () => { await api('sty_load_sample'); S.catAt = 0; toast(t('Sample added')); } }, t('Add sample styles')))),
     ));

@@ -13,34 +13,34 @@ page('buy', {
     const requested = v.q.get('tab');
     const tab = tabs.some(([id]) => id === requested) ? requested : tabs[0][0];
     const root = v.root;
-    root.append(seg(tabs, tab, (id) => go('buy?tab=' + id), { full: true }));
+    root.append(h('div', { class: 'pv-tabs' }, seg(tabs, tab, (id) => go('buy?tab=' + id), { full: true })));
     root.classList.add('style-buy');
     v.header({ title: t('Buy'), actions: buying ? [
       { label: t('Receive stock'), icon: 'plus', primary: true, run: () => receiveForm({}, () => v.refresh()) },
       { label: t('Add supplier'), icon: 'truck', run: () => supplierForm(null, () => tab === 'suppliers' ? v.refresh() : go('buy?tab=suppliers')) },
     ] : [] });
     if (tab === 'parties') return PAGES.parties.render(v, { embedded: true });
-    const host = h('div'); root.append(host);
+    const host = h('div', { class: 'pv-page' }); root.append(host);
     host.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
     if (tab === 'suppliers') {
       const list = await api('sty_list_suppliers') || [];
       const owe = list.reduce((a, s) => a + Math.max(s.due, 0), 0);
-      clear(host).append(h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('You owe suppliers'), inr(owe, 0), list.filter((s) => s.due > 0).length + ' ' + t('suppliers'), null, owe > 0 ? 'neg' : ''), kpi(t('Suppliers'), list.length)),
-        h('div', { class: 'list' }, list.length ? list.map((s) => liRow({ icon: 'truck', title: s.name, sub: [s.phone, s.lastAt ? t('Last') + ' ' + fmtDay(s.lastAt) : ''].filter(Boolean).join(' · '), value: s.due > 0 ? inr(s.due) : t('Settled'), valueSub: s.due > 0 ? t('Due') : '', chevron: true, onclick: () => go('supplier/' + encodeURIComponent(s.id)) })) : [empty('truck', t('No suppliers yet'), t('Add the people you buy from to track what you owe.'))])));
+      clear(host).append(h('div', { class: 'grid pv-page' }, h('div', { class: 'kpis pv-summary' }, kpi(t('You owe suppliers'), inr(owe, 0), list.filter((s) => s.due > 0).length + ' ' + t('suppliers'), null, owe > 0 ? 'neg' : ''), kpi(t('Suppliers'), list.length)),
+        h('div', { class: 'list pv-list' }, list.length ? list.map((s) => liRow({ icon: 'truck', title: s.name, sub: [s.phone, s.lastAt ? t('Last') + ' ' + fmtDay(s.lastAt) : ''].filter(Boolean).join(' · '), value: s.due > 0 ? inr(s.due) : t('Settled'), valueSub: s.due > 0 ? t('Due') : '', chevron: true, onclick: () => go('supplier/' + encodeURIComponent(s.id)) })) : [empty('truck', t('No suppliers yet'), t('Add the people you buy from to track what you owe.'))])));
     } else if (tab === 'register') {
       if (!BR.from) Object.assign(BR, rangeFor('30'));
       const reg = await api('sty_purchase_register', { p: { from: BR.from, to: BR.to } }) || { bills: [], totals: {} };
-      const paintReg = () => clear(host).append(h('div', { class: 'grid' },
-        h('div', { class: 'kpis' }, kpi(t('Taxable value'), inr(reg.totals.taxable || 0, 0)), kpi('CGST', inr(reg.totals.cgst || 0, 0)), kpi('SGST', inr(reg.totals.sgst || 0, 0)), kpi('IGST', inr(reg.totals.igst || 0, 0)), kpi(t('Input tax credit'), inr(reg.totals.itc || 0, 0), (reg.totals.bills || 0) + ' ' + t('purchases'))),
+      const paintReg = () => clear(host).append(h('div', { class: 'grid pv-page' },
+        h('div', { class: 'kpis pv-summary' }, kpi(t('Taxable value'), inr(reg.totals.taxable || 0, 0)), kpi('CGST', inr(reg.totals.cgst || 0, 0)), kpi('SGST', inr(reg.totals.sgst || 0, 0)), kpi('IGST', inr(reg.totals.igst || 0, 0)), kpi(t('Input tax credit'), inr(reg.totals.itc || 0, 0), (reg.totals.bills || 0) + ' ' + t('purchases'))),
         h('button', { class: 'btn', type: 'button', onclick: () => csvDownload('purchase-register-' + BR.from + '-' + BR.to + '.csv', [['Date', 'Invoice', 'Supplier', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total', 'Status']].concat((reg.bills || []).map((x) => [fmtDT(x.at), x.invoiceNo || '', x.supplier || '', x.taxableValue, x.cgst, x.sgst, x.igst, x.total, x.status]))) }, icon('download', 18), t('Export CSV')),
-        h('div', { class: 'list' }, (reg.bills || []).length ? reg.bills.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + t('Taxable') + ' ' + inr(p.taxableValue, 0) + ' · ' + t('ITC') + ' ' + inr(p.cgst + p.sgst + p.igst, 0), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet({ id: p.id }, () => v.refresh()) })) : [empty('box', t('No purchases in this period'))])));
+        h('div', { class: 'list pv-list' }, (reg.bills || []).length ? reg.bills.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + t('Taxable') + ' ' + inr(p.taxableValue, 0) + ' · ' + t('ITC') + ' ' + inr(p.cgst + p.sgst + p.igst, 0), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet({ id: p.id }, () => v.refresh()) })) : [empty('box', t('No purchases in this period'))])));
       root.insertBefore(rangePicker(BR, async () => { Object.assign(reg, await api('sty_purchase_register', { p: { from: BR.from, to: BR.to } }) || { bills: [], totals: {} }); paintReg(); }, ['week', 'month', '30', '90', 'custom']), host);
       paintReg();
     } else {
       const list = await api('sty_list_purchases', { p_limit: 60 }) || [];
       const total = list.reduce((a, p) => a + p.total, 0), unpaid = list.reduce((a, p) => a + (p.total - p.paid), 0);
-      clear(host).append(h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('Bought'), inr(total, 0), list.length + ' ' + t('purchases')), kpi(t('Unpaid'), inr(unpaid, 0), '', null, unpaid > 0 ? 'neg' : '')),
-        h('div', { class: 'list' }, list.length ? list.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + p.units + ' ' + t('Units'), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet(p, () => v.refresh()) })) : [empty('box', t('No purchases yet'), t('Receive stock to see it here.'))])));
+      clear(host).append(h('div', { class: 'grid pv-page' }, h('div', { class: 'kpis pv-summary' }, kpi(t('Bought'), inr(total, 0), list.length + ' ' + t('purchases')), kpi(t('Unpaid'), inr(unpaid, 0), '', null, unpaid > 0 ? 'neg' : '')),
+        h('div', { class: 'list pv-list' }, list.length ? list.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + p.units + ' ' + t('Units'), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet(p, () => v.refresh()) })) : [empty('box', t('No purchases yet'), t('Receive stock to see it here.'))])));
     }
   },
 });
@@ -54,19 +54,19 @@ async function purchaseSheet(p0, done) {
   } catch (e) { return fail(e); }
   const gstSplit = (p.cgst > 0 || p.sgst > 0 || p.igst > 0);
   const cancelled = p.status === 'cancelled';
-  const s = sheet({ title: (p.supplier?.name || t('Purchase')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), closeLabel: t('Done'), body: h('div', { class: 'grid' },
+  const s = sheet({ title: (p.supplier?.name || t('Purchase')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet' },
     h('div', { class: 'muted small' }, [fmtDT(p.at), cancelled ? t('Cancelled') : t(p.status === 'paid' ? 'Paid' : p.status === 'part' ? 'Part paid' : 'Unpaid')].join(' · ')),
     cancelled ? h('div', { class: 'muted small' }, t('Cancelled') + (p.cancelledAt ? ' ' + fmtDT(p.cancelledAt) : '') + (p.cancelReason ? ' · ' + p.cancelReason : '')) : null,
     p.note ? h('p', { class: 'muted small' }, p.note) : null,
     p.supplier && p.supplier.gstin ? h('div', { class: 'muted small' }, t('Supplier GSTIN') + ' ' + p.supplier.gstin) : null,
     p.buyerGstin ? h('div', { class: 'muted small' }, t('Your GSTIN') + ' ' + p.buyerGstin) : null,
     p.placeOfSupply ? h('div', { class: 'muted small' }, t('Place of supply') + ' ' + p.placeOfSupply) : null,
-    h('div', { class: 'list' }, (p.lines || []).map((l) => liRow({ title: l.styleName, sub: [l.colour, l.size, l.hsn ? 'HSN ' + l.hsn : '', l.taxPct ? l.taxPct + '% GST' : ''].filter(Boolean).join(' · '), value: l.qty + ' × ' + inr(l.unitCost), valueSub: l.tax > 0 ? t('Tax') + ' ' + inr(l.tax) : '' }))),
-    p.taxableValue > 0 ? h('div', { class: 'kv' }, h('span', null, t('Taxable value')), h('b', { class: 'num' }, inr(p.taxableValue))) : null,
-    gstSplit && p.igst <= 0 ? h('div', { class: 'kv' }, h('span', null, 'CGST'), h('b', { class: 'num' }, inr(p.cgst))) : null,
-    gstSplit && p.igst <= 0 ? h('div', { class: 'kv' }, h('span', null, 'SGST'), h('b', { class: 'num' }, inr(p.sgst))) : null,
-    gstSplit && p.igst > 0 ? h('div', { class: 'kv' }, h('span', null, 'IGST'), h('b', { class: 'num' }, inr(p.igst))) : null,
-    h('div', { class: 'kv' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(p.total))), h('div', { class: 'kv' }, h('span', null, t('Paid')), h('b', { class: 'num' }, inr(p.paid))),
+    h('div', { class: 'list pv-list' }, (p.lines || []).map((l) => liRow({ title: l.styleName, sub: [l.colour, l.size, l.hsn ? 'HSN ' + l.hsn : '', l.taxPct ? l.taxPct + '% GST' : ''].filter(Boolean).join(' · '), value: l.qty + ' × ' + inr(l.unitCost), valueSub: l.tax > 0 ? t('Tax') + ' ' + inr(l.tax) : '' }))),
+    p.taxableValue > 0 ? h('div', { class: 'kv pv-row' }, h('span', null, t('Taxable value')), h('b', { class: 'num' }, inr(p.taxableValue))) : null,
+    gstSplit && p.igst <= 0 ? h('div', { class: 'kv pv-row' }, h('span', null, 'CGST'), h('b', { class: 'num' }, inr(p.cgst))) : null,
+    gstSplit && p.igst <= 0 ? h('div', { class: 'kv pv-row' }, h('span', null, 'SGST'), h('b', { class: 'num' }, inr(p.sgst))) : null,
+    gstSplit && p.igst > 0 ? h('div', { class: 'kv pv-row' }, h('span', null, 'IGST'), h('b', { class: 'num' }, inr(p.igst))) : null,
+    h('div', { class: 'kv pv-row' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(p.total))), h('div', { class: 'kv pv-row' }, h('span', null, t('Paid')), h('b', { class: 'num' }, inr(p.paid))),
     !cancelled && can('sty_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => {
       if (p.paid > 0) { toast(t('This purchase has payments recorded against it; record a refund or adjust the payment first'), { err: true }); return; }
       const r = await cancelPurchaseSheet(); if (!r) return;
@@ -79,8 +79,8 @@ async function purchaseSheet(p0, done) {
 function cancelPurchaseSheet() {
   return new Promise((res) => {
     const i = input({ placeholder: t('Reason') }); const back = h('input', { type: 'checkbox', checked: true });
-    sheet({ title: t('Cancel this purchase?'), onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid' }, field(t('Reason'), i),
-      h('label', { class: 'swrow' }, h('div', { class: 'grow' }, h('div', null, t('Take the stock it added back out')), h('div', { class: 'muted small' }, t('Untick if that stock has already been sold or moved on'))), back)),
+    sheet({ title: t('Cancel this purchase?'), onClose: (v) => { if (v === undefined) res(null); }, body: h('div', { class: 'grid pv-sheet' }, field(t('Reason'), i),
+      h('label', { class: 'swrow pv-row' }, h('div', { class: 'grow' }, h('div', null, t('Take the stock it added back out')), h('div', { class: 'muted small' }, t('Untick if that stock has already been sold or moved on'))), back)),
       actions: [{ label: t('Confirm'), danger: true, onclick: (close) => { res({ reason: i.value.trim(), restock: back.checked }); close('ok'); } }] });
   });
 }
@@ -89,7 +89,7 @@ function supplierForm(s, done) {
     address: input({ value: s ? s.address || '' : '', placeholder: t('Optional') }), email: input({ type: 'email', value: s ? s.email || '' : '', placeholder: t('Optional') }), pan: input({ value: s ? s.pan || '' : '', placeholder: t('Optional') }),
     creditLimit: input({ type: 'number', mode: 'decimal', value: s && s.creditLimit ? s.creditLimit : '', placeholder: '0 = ' + t('no limit') }), creditDays: input({ type: 'number', mode: 'numeric', value: s && s.creditDays ? s.creditDays : '', placeholder: '0' }),
     openingBalance: input({ type: 'number', mode: 'decimal', value: s && s.openingBalance ? s.openingBalance : '', placeholder: '0' }), openingBalanceAt: input({ type: 'date', value: s && s.openingBalanceAt ? String(s.openingBalanceAt).slice(0, 10) : rangeFor('today').to }) };
-  sheet({ title: s ? t('Edit supplier') : t('New supplier'), body: h('div', { class: 'grid' }, field(t('Name'), f.name), field(t('Phone'), f.phone), field(t('Email'), f.email), field(t('Contact person'), f.contact), field('GSTIN', f.gstin), gstFetchRow(f.gstin, (d) => { if (!f.name.value.trim()) f.name.value = d.trade_name || d.legal_name || ''; if (d.address) f.address.value = d.address; }),
+  sheet({ title: s ? t('Edit supplier') : t('New supplier'), body: h('div', { class: 'grid pv-sheet' }, field(t('Name'), f.name), field(t('Phone'), f.phone), field(t('Email'), f.email), field(t('Contact person'), f.contact), field('GSTIN', f.gstin), gstFetchRow(f.gstin, (d) => { if (!f.name.value.trim()) f.name.value = d.trade_name || d.legal_name || ''; if (d.address) f.address.value = d.address; }),
     field(t('Address'), f.address), field('PAN', f.pan), h('div', { class: 'two' }, field(t('Credit limit') + ' ₹', f.creditLimit), field(t('Payment due in (days)'), f.creditDays)),
     h('div', { class: 'two' }, field(t('Opening balance') + ' ₹ (' + t('what you already owed them') + ')', f.openingBalance), field(t('As of'), f.openingBalanceAt))),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { if (!f.name.value.trim()) { toast(t('Enter a name'), { err: true }); return false; }
@@ -98,8 +98,8 @@ function supplierForm(s, done) {
 }
 function supplierSheet(s, done) {
   const amt = input({ type: 'number', mode: 'decimal', value: s.due > 0 ? s.due : '', placeholder: '0' }), mode = selectEl([['cash', t('Cash')], ['upi', 'UPI'], ['bank', t('Bank')]], 'cash');
-  sheet({ title: s.name, closeLabel: t('Done'), body: h('div', { class: 'grid' }, h('div', { class: 'kpis' }, kpi(t('Bought'), inr(s.bought, 0)), kpi(t('Paid'), inr(s.paid, 0)), kpi(t('Due'), inr(Math.max(s.due, 0), 0), '', null, s.due > 0 ? 'neg' : '')),
-    s.due > 0 ? h('div', { class: 'grid' }, h('div', { class: 'two' }, field(t('Pay'), amt), field(t('Mode'), mode))) : null,
+  sheet({ title: s.name, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet' }, h('div', { class: 'kpis pv-summary' }, kpi(t('Bought'), inr(s.bought, 0)), kpi(t('Paid'), inr(s.paid, 0)), kpi(t('Due'), inr(Math.max(s.due, 0), 0), '', null, s.due > 0 ? 'neg' : '')),
+    s.due > 0 ? h('div', { class: 'grid pv-grid' }, h('div', { class: 'two' }, field(t('Pay'), amt), field(t('Mode'), mode))) : null,
     h('button', { class: 'btn', type: 'button', onclick: () => supplierForm(s, done) }, icon('edit', 18), t('Edit supplier'))),
     actions: s.due > 0 ? [{ label: t('Record payment'), primary: true, onclick: async (close) => { if (!N(amt.value)) { toast(t('Enter an amount'), { err: true }); return false; } await api('sty_pay_supplier', { p: { supplierId: s.id, amount: N(amt.value), mode: mode.value } }); close(); toast(t('Payment saved')); done && done(); } }] : [] });
 }
@@ -113,7 +113,7 @@ async function receiveForm(o, done) {
   const newSupBtn = can('sty_manage') || can('sty_purchase') ? h('button', { class: 'btn plain icon', type: 'button', 'aria-label': t('New supplier'), onclick: () => supplierForm(null, async (r) => { try { sups = await api('sty_list_suppliers') || []; } catch { sups.push(r); } fillSup(r.id); }) }, icon('plus', 18)) : null;
   const inv = input({ placeholder: t('Supplier invoice no.') }), paid = input({ type: 'number', mode: 'decimal', placeholder: '0' });
   sup.addEventListener('change', () => { sup.blur(); setTimeout(() => inv.focus(), 0); });
-  const lines = []; const host = h('div', { class: 'list' }), totEl = h('div', { class: 'paytot' });
+  const lines = []; const host = h('div', { class: 'list pv-list' }), totEl = h('div', { class: 'paytot pv-row' });
   const addVar = (x, qty = 0) => { if (lines.find((l) => l.variantId === x.id)) return; lines.push({ variantId: x.id, name: x.style.name, sub: [x.colour, x.size].filter(Boolean).join(' · '), qty, cost: S.ctx.canSeeCost ? (x.cost || x.style.cost || 0) : (x.style.cost || 0), stock: x.stock, hsn: x.style.hsn || '', taxPct: x.style.taxPct != null ? x.style.taxPct : (S.ctx.settings.defaultTaxPct || 0) }); };
   if (o.style) o.style.variants.filter((x) => x.active !== false).sort((a, b) => a.colour.localeCompare(b.colour) || byRank(a, b)).forEach((x) => addVar({ ...x, style: o.style }));
   const paintTot = () => {
@@ -128,11 +128,11 @@ async function receiveForm(o, done) {
       const hs = input({ value: l.hsn || '', placeholder: 'HSN' }), tp = input({ type: 'number', mode: 'decimal', value: l.taxPct || '', placeholder: t('GST') + ' %', oninput: () => { l.taxPct = N(tp.value); paintTot(); } });
       hs.oninput = () => { l.hsn = hs.value; };
       q.style.width = '70px'; c.style.width = '92px'; hs.style.width = '72px'; tp.style.width = '62px';
-      return h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, l.sub + ' · ' + t('have') + ' ' + l.stock)), q, c, hs, tp, h('button', { class: 'btn plain icon', type: 'button', onclick: () => { lines.splice(i, 1); paintHost(); } }, icon('x', 16)));
+      return h('div', { class: 'li pv-row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, l.sub + ' · ' + t('have') + ' ' + l.stock)), q, c, hs, tp, h('button', { class: 'btn plain icon', type: 'button', onclick: () => { lines.splice(i, 1); paintHost(); } }, icon('x', 16)));
     }) : [h('div', { class: 'muted small', style: { padding: '14px' } }, t('Search an item below to add it, or scan its tag.'))]));
     paintTot();
   };
-  const res = h('div', { class: 'list' });
+  const res = h('div', { class: 'list pv-list' });
   const q = searchField(t('Add item: name or barcode'), () => paintRes());
   const scanVariant = (code) => {
     const match = findBarcode(code);
@@ -171,7 +171,7 @@ async function receiveForm(o, done) {
     allVariants().filter((x) => x.barcode === k).forEach((x) => res.append(liRow({ title: x.style.name, sub: [x.colour, x.size].join(' · '), onclick: () => { addVar(x, 1); q.input.value = ''; clear(res); paintHost(); } })));
   }
   paintHost();
-  sheet({ title: t('Receive stock'), full: true, wide: true, body: h('div', { class: 'grid rcv' }, h('div', { class: 'two' }, h('div', { class: 'row', style: { gap: '6px', alignItems: 'flex-end' } }, h('div', { class: 'grow' }, field(t('Supplier'), sup)), newSupBtn), field(t('Invoice'), inv)), h('div', { class: 'row', style: { gap: '8px' } }, h('div', { class: 'grow' }, q), scanBtn, newBtn), res, host, totEl, field(t('Paid now'), paid)),
+  sheet({ title: t('Receive stock'), full: true, wide: true, body: h('div', { class: 'grid rcv pv-sheet' }, h('div', { class: 'two' }, h('div', { class: 'row pv-actions', style: { gap: '6px', alignItems: 'flex-end' } }, h('div', { class: 'grow' }, field(t('Supplier'), sup)), newSupBtn), field(t('Invoice'), inv)), h('div', { class: 'row pv-actions', style: { gap: '8px' } }, h('div', { class: 'grow' }, q), scanBtn, newBtn), res, host, totEl, field(t('Paid now'), paid)),
     actions: [{ label: t('Receive'), primary: true, onclick: async (close) => {
       const ls = lines.filter((l) => l.qty > 0); if (!ls.length) { toast(t('Enter a quantity for at least one item'), { err: true }); return false; }
       const total = ls.reduce((a, l) => a + l.qty * l.cost + r2(l.qty * l.cost * (l.taxPct || 0) / 100), 0);
@@ -205,8 +205,8 @@ page('supplier', {
       { label: t('Pay supplier'), icon: 'cash', run: () => supplierSheet(supplier, v.refresh) },
       { label: t('Edit supplier'), icon: 'edit', run: () => supplierForm(supplier, v.refresh) },
     ] });
-    v.root.append(h('div', { class: 'card grid', style: { gap: '10px' } },
-      h('div', { class: 'row sp wrap' },
+    v.root.append(h('div', { class: 'card grid pv-card', style: { gap: '10px' } },
+      h('div', { class: 'row sp wrap pv-card-h' },
         h('div', null,
           supplier.gstin ? h('div', { class: 'mono' }, supplier.gstin) : h('div', { class: 'muted' }, t('Unregistered')),
           h('div', { class: 'small muted' }, [supplier.contact, supplier.phone, supplier.email].filter(Boolean).join(' · '))),
@@ -214,11 +214,7 @@ page('supplier', {
       supplier.address ? h('div', { class: 'small' }, supplier.address) : null,
       h('div', { class: 'small muted' }, t('Payment terms') + ' · ' + (supplier.creditDays || 0) + ' ' + t('days') +
         (supplier.creditLimit > 0 ? ' · ' + t('Credit limit') + ' ' + inr(supplier.creditLimit) : ''))));
-    v.root.append(h('div', { class: 'kpis' },
-      kpi(t('Bought'), inr(supplier.bought || 0, 0)),
-      kpi(t('Paid'), inr(supplier.paid || 0, 0)),
-      kpi(t('Due'), inr(Math.max(supplier.due || 0, 0), 0), '', null, supplier.due > 0 ? 'neg' : '')));
-    const host = h('div', { class: 'grid style-party-detail' });
+    const host = h('div', { class: 'grid style-party-detail pv-page' });
     v.root.append(host);
     await renderSupplierAccount(host, supplier, () => active);
   },
@@ -238,7 +234,7 @@ async function renderSupplierAccount(host, supplier, active) {
     return;
   }
   if (!active()) return;
-  const records = h('div', { class: 'list' });
+  const records = h('div', { class: 'list pv-list' });
   const invoices = account.invoices;
   const invoiceRow = (invoice) => {
     const balance = Math.max(0, invoice.total - invoice.paid);
@@ -249,7 +245,7 @@ async function renderSupplierAccount(host, supplier, active) {
         ['Units', invoice.units], ['Total', inr(invoice.total)], ['Paid', inr(invoice.paid)]]) : purchaseSheet(invoice) });
   };
   const openRecord = (title, fields, purchaseId) => sheet({ title, closeLabel: t('Done'),
-    body: h('div', { class: 'grid' }, h('dl', { class: 'style-party-fields' }, fields
+    body: h('div', { class: 'grid pv-sheet' }, h('dl', { class: 'style-party-fields pv-grid' }, fields
       .filter(([, value]) => value != null && value !== '')
       .map(([label, value]) => h('div', null, h('dt', null, t(label)), h('dd', null, String(value)))))),
     actions: purchaseId && !sample ? [{ label: t('Open purchase'), onclick: (close) => { close(); purchaseSheet({ id: purchaseId }); } }] : [] });
@@ -270,8 +266,7 @@ async function renderSupplierAccount(host, supplier, active) {
         const days = Math.floor((Date.parse(today) - Date.parse(invoice.at.slice(0, 10))) / 86400000) - (supplier.creditDays || 0);
         groups[days <= 0 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : days <= 90 ? 3 : 4] += invoice.total - invoice.paid;
       }
-      rows = [h('p', { class: 'muted small' }, t('Ageing uses invoice dates and the supplier’s current payment terms.')),
-        ...['Not yet due', '1–30 days overdue', '31–60 days overdue', '61–90 days overdue', 'Over 90 days overdue']
+      rows = [...['Not yet due', '1–30 days overdue', '31–60 days overdue', '61–90 days overdue', 'Over 90 days overdue']
           .map((label, index) => liRow({ title: t(label), value: inr(groups[index]) }))];
     } else if (tab === 'statement') {
       const entries = [
@@ -300,17 +295,17 @@ async function renderSupplierAccount(host, supplier, active) {
     clear(records).append(...(rows.length ? rows : [empty('book', t('No records yet'))]));
   }
   const balance = r2(account.bought - account.paid);
-  clear(host).append(h('div', { class: 'kpis' },
+  clear(host).append(h('div', { class: 'kpis pv-summary' },
     kpi(t('Bought'), inr(account.bought)), kpi(t('Paid'), inr(account.paid)),
     kpi(t(balance < 0 ? 'Supplier advance' : 'Outstanding'), inr(Math.abs(balance))),
     kpi(t('Credit notes'), inr(account.creditNotes)), kpi(t('Debit notes'), inr(account.debitNotes))),
     sample ? h('p', { class: 'muted small' }, t('Sample supplier account · read-only')) : null,
-    h('div', { class: 'row wrap', style: { gap: '8px' } }, ['quotation', 'credit', 'debit'].map((kind) =>
+    h('div', { class: 'row wrap pv-actions', style: { gap: '8px' } }, ['quotation', 'credit', 'debit'].map((kind) =>
       h('button', { class: 'btn', type: 'button', disabled: sample, onclick: () => supplierNoteForm(supplier, invoices, kind,
         () => { if (active()) renderSupplierAccount(host, supplier, active); }) },
       icon('plus', 18), t('Record ' + supplierDocumentLabel(kind).toLowerCase())))),
     h('p', { class: 'muted small' }, t('Recorded notes are for reference. They do not change invoice balances, GST totals, or stock.')),
-    seg(tabs, 'invoices', show, { full: true }), records);
+    h('div', { class: 'pv-tabs' }, seg(tabs, 'invoices', show, { full: true })), records);
   show('invoices');
 }
 function supplierDocumentLabel(kind) {
@@ -325,7 +320,7 @@ function supplierNoteForm(supplier, invoices, kind, done) {
   const amount = input({ type: 'number', mode: 'decimal' });
   const reason = h('textarea', { class: 'textarea', maxlength: 2000 });
   sheet({ title: t('Record ' + supplierDocumentLabel(kind).toLowerCase()),
-    body: h('div', { class: 'grid' }, field(t('Reference'), reference), field(t('Date'), issuedOn),
+    body: h('div', { class: 'grid pv-sheet' }, field(t('Reference'), reference), field(t('Date'), issuedOn),
       field(t('Purchase'), purchase), field(t('Amount'), amount), field(t('Reason'), reason)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
       if (!reference.value.trim() || !issuedOn.value || r2(N(amount.value)) <= 0 || !reason.value.trim()) {

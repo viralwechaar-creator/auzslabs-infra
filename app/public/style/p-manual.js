@@ -72,16 +72,15 @@ const MANUAL = [
 ];
 function manualSheet() {
   let q = '';
-  const body = h('div', { class: 'grid manual' });
+  const body = h('div', { class: 'grid manual pv-list pv-form' });
   const paint = () => {
     const k = q.trim().toLowerCase();
     const list = !k ? MANUAL : MANUAL.map((sec) => ({ h: sec.h, body: sec.body.filter((p) => p.toLowerCase().includes(k) || sec.h.toLowerCase().includes(k)) })).filter((sec) => sec.body.length || sec.h.toLowerCase().includes(k));
     add(clear(body), [!list.length ? h('div', { class: 'muted small', style: { padding: '14px' } }, t('No match')) :
-      list.map((sec) => h('div', { class: 'man-sec' }, h('h3', null, sec.h), sec.body.length ? sec.body.map((p) => h('p', null, p)) : sec.body.map((p) => h('p', null, p))))]);
+      list.map((sec) => h('div', { class: 'man-sec pv-card' }, h('h3', { class: 'pv-card-h' }, sec.h), sec.body.length ? sec.body.map((p) => h('p', null, p)) : sec.body.map((p) => h('p', null, p))))]);
   };
   paint();
-  sheet({ title: t('User manual'), full: true, closeLabel: t('Close'), body: h('div', { class: 'grid' },
+  sheet({ title: t('User manual'), full: true, closeLabel: t('Close'), body: h('div', { class: 'grid pv-sheet pv-form' },
     searchField(t('Search the manual'), (v) => { q = v; paint(); }),
-    h('div', { class: 'muted small' }, t('Works fully offline -- no internet needed to read this.')),
     body) });
 }

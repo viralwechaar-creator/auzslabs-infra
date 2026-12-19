@@ -21,18 +21,18 @@ page('stock', {
     const units = vs.reduce((a, x) => a + Math.max(x.stock, 0), 0), cost = vs.reduce((a, x) => a + Math.max(x.stock, 0) * (x.cost || 0), 0), retail = vs.reduce((a, x) => a + Math.max(x.stock, 0) * x.price, 0);
     const lowN = vs.filter((x) => x.stock <= (x.reorderAt || 0)).length, outN = vs.filter((x) => x.stock <= 0).length;
     const cats = ['All', ...[...new Set(S.cat.map((s) => s.category))].sort()];
-    const list = h('div', { class: 'igrid pv-list pv-stocklist' }); const chips = h('div', { class: 'chips pv-chiprow' });
+    const list = h('div', { class: 'igrid pv-list pv-stocklist' }); const chips = h('div', { class: 'chips pv-chiprow pv-tabs' });
     const filtHost = h('span', { class: 'pv-toolhost' }); const paintF = () => clear(filtHost).append(filterButton(() => { paintF(); paint(); }));
     const xHost = h('span', { class: 'pv-toolhost' }); const dateRange = () => { const t0 = new Date(), d = (n) => { const x = new Date(t0); x.setDate(x.getDate() - n); return ymd(x); }; return SU.dk === 'today' ? [d(0), d(0)] : SU.dk === 'yesterday' ? [d(1), d(1)] : SU.dk === 'week' ? [d(6), d(0)] : SU.dk === 'month' ? [d(29), d(0)] : SU.dk === 'custom' ? [SU.dFrom || '', SU.dTo || ''] : ['', '']; };
     const xCount = () => (SU.dk !== 'any' ? 1 : 0) + (SU.dWhat !== 'any' ? 1 : 0) + (SU.pmin !== '' || SU.pmax !== '' ? 1 : 0) + (SU.brand ? 1 : 0) + (SU.sort !== 'recent' ? 1 : 0);
     const paintX = () => clear(xHost).append(h('button', { class: 'btn icon pv-iconbtn' + (xCount() ? ' fill' : ''), type: 'button', 'aria-label': t('Filters and sort'), onclick: () => stockFilters(SU, () => { paintX(); paint(); }, [...new Set(S.cat.map((x) => x.brand).filter(Boolean))].sort(), !!SDATES.map), }, icon('filter', 20), xCount() ? h('span', { class: 'fcount pv-count' }, xCount()) : null));
     const lastChange = (s) => { const d = SDATES.map && SDATES.map.get(s.id); if (!d) return ''; const a = d.editedAt ? String(d.editedAt) : '', b = d.stockAt ? String(d.stockAt) : ''; return SU.dWhat === 'edited' ? a : SU.dWhat === 'stock' ? b : (a > b ? a : b); };
     const paintChips = () => clear(chips).append(...cats.map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(SU.cat === c), onclick: () => { SU.cat = c; paintChips(); paint(); } }, c === 'All' ? t('All') : c)));
-    const flt = seg([['all', t('All')], ['low', t('Low stock')], ['out', t('Out of stock')]], SU.f, (x) => { SU.f = x; paint(); }, { full: true }); flt.classList.add('pv-viewtabs');
+    const flt = seg([['all', t('All')], ['low', t('Low stock')], ['out', t('Out of stock')]], SU.f, (x) => { SU.f = x; paint(); }, { full: true }); flt.classList.add('pv-viewtabs', 'pv-seg', 'pv-tabs');
     let CUR = []; const selH = h('div', { class: 'pv-bulkhost' });
     function paintSel() {
       clear(selH); if (!SEL.on) return;
-      selH.append(h('div', { class: 'selbar pv-bulkbar' }, h('b', { class: 'pv-bulkcount' }, SEL.ids.size + ' ' + t('selected')),
+      selH.append(h('div', { class: 'selbar pv-bulkbar pv-actions' }, h('b', { class: 'pv-bulkcount' }, SEL.ids.size + ' ' + t('selected')),
         h('button', { class: 'btn sm pv-bulkbtn', type: 'button', onclick: () => { CUR.forEach((x) => SEL.ids.add(x.id)); paint(); } }, t('Select all') + ' (' + CUR.length + ')'),
         h('button', { class: 'btn sm pv-bulkbtn', type: 'button', onclick: () => { SEL.ids.clear(); paint(); } }, t('Clear')),
         h('button', { class: 'btn sm pv-bulkbtn', type: 'button', disabled: !SEL.ids.size, onclick: () => tagsSheet(S.cat.filter((x) => SEL.ids.has(x.id))) }, icon('barcode', 16), t('Print tags')),
@@ -70,15 +70,15 @@ page('stock', {
             h('div', { class: 'ic-f pv-rowfoot' }, h('span', { class: 'ic-chip pv-status ' + (s.badge === 'soldout' ? 'z' : tone) }, st <= 0 || s.badge === 'soldout' ? t('Out of stock') : st + ' ' + t('in stock')), s.badge === 'limited' ? h('span', { class: 'ic-chip pv-status' }, t('Limited stock')) : null, s.active === false ? h('span', { class: 'ic-chip pv-status' }, t('Hidden')) : null,
               h('span', { class: 'ic-bar pv-stockbar' }, h('i', { class: tone, style: { width: Math.max(4, Math.min(100, st / mx * 100)) + '%' } })))));
       }) : [h('div', { class: 'pv-empty' }, empty('shirt', S.cat.length ? t('No match') : t('No styles yet'), S.cat.length ? '' : t('Add a style to start. You can also load a small sample to look around.'),
-        can('sty_manage') && !S.cat.length ? h('div', { class: 'row pv-emptyactions' }, h('button', { class: 'btn fill pv-primary', onclick: () => styleForm(null, () => v.refresh()) }, t('New style')), h('button', { class: 'btn pv-secondary', onclick: async () => { await api('sty_load_sample'); toast(t('Sample added')); v.refresh(); } }, t('Load sample'))) : null))]));
+        can('sty_manage') && !S.cat.length ? h('div', { class: 'row pv-emptyactions pv-actions' }, h('button', { class: 'btn fill pv-primary', onclick: () => styleForm(null, () => v.refresh()) }, t('New style')), h('button', { class: 'btn pv-secondary', onclick: async () => { await api('sty_load_sample'); toast(t('Sample added')); v.refresh(); } }, t('Load sample'))) : null))]));
     }
     const pvStat = (label, value) => h('div', { class: 'pv-summary-stat' }, h('div', { class: 'pv-summary-label' }, label), h('div', { class: 'pv-summary-value num' }, value));
     clear(root).append(h('div', { class: 'pv-page pv-stock' },
-      h('div', { class: 'pv-summary' }, h('div', { class: 'pv-summary-row' },
+      h('div', { class: 'pv-summary pv-card' }, h('div', { class: 'pv-summary-row' },
         h('div', { class: 'pv-summary-hero' }, h('div', { class: 'pv-summary-eyebrow' }, t('Retail value')), h('div', { class: 'pv-summary-big num' }, inr(retail, 0))),
         h('div', { class: 'pv-summary-stats' }, pvStat(t('Units'), nf0.format(units)), pvStat(t('Styles'), S.cat.length), pvStat(t('At cost'), inr(cost, 0)), pvStat(t('Margin in stock'), inr(retail - cost, 0))),
         lowN ? h('span', { class: 'pv-badge warn' }, icon('alert', 16), lowN + ' ' + t('Low stock') + (outN ? ' · ' + outN + ' ' + t('Out of stock') : '')) : h('span', { class: 'pv-badge ok' }, t('Stock healthy')))),
-      h('div', { class: 'toolbar pv-toolbar' }, h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, xHost, h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list));
+      h('div', { class: 'toolbar pv-toolbar pv-form' }, h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, xHost, h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list));
     list.before ? 0 : 0;
     paintChips(); paintF(); paintX(); paint();
   },
@@ -90,21 +90,21 @@ async function styleSheet(id, changed) {
   const s = S.cat.find((x) => x.id === id); if (!s) return;
   const cols = [...new Set(s.variants.map((x) => x.colour))], sizes = [...new Set(s.variants.map((x) => x.size))].sort((a, b) => sizeRank(a) - sizeRank(b));
   const cell = (c, z) => s.variants.find((x) => x.colour === c && x.size === z);
-  const grid = h('div', { class: 'mxw pv-matrixwrap' }, h('table', { class: 'mx pv-matrix' },
+  const grid = h('div', { class: 'mxw pv-matrixwrap pv-card' }, h('table', { class: 'mx pv-matrix' },
     h('thead', null, h('tr', null, h('th', null, ''), sizes.map((z) => h('th', null, z || '—')), h('th', null, t('Total')))),
     h('tbody', null, cols.map((c) => h('tr', null, h('th', { class: 'rl pv-matrixrowhead' }, colourDot(c, 12), ' ', c || '—'),
       sizes.map((z) => { const x = cell(c, z); return h('td', null, x ? h('button', { class: 'mxc pv-matrixcell' + (x.stock <= 0 ? ' z' : x.stock <= (x.reorderAt || 2) ? ' lo' : ''), type: 'button', disabled: !can('sty_stock'), onclick: () => adjustSheet(x, s, () => { sh.close(); styleSheet(id, changed); changed && changed(); }) }, x.stock) : '·'); }),
       h('td', { class: 'num tt pv-matrixtotal' }, s.variants.filter((x) => x.colour === c).reduce((a, x) => a + x.stock, 0)))))));
-  const sh = sheet({ title: s.name, closeLabel: t('Done'), full: true, wide: true, body: h('div', { class: 'grid stk pv-page pv-product' },
-    (s.photos || []).length || s.photoUrl ? h('div', { class: 'gal pv-gallery' }, [s.photoUrl, ...(s.photos || [])].filter(Boolean).map((u) => h('img', { src: u, alt: '', loading: 'lazy' }))) : null,
-    h('div', { class: 'vp-h pv-producthead' }, h('div', { class: 'ph pv-productphoto' }, s.photoUrl ? h('img', { src: s.photoUrl, alt: '' }) : icon('shirt', 30)), h('div', null, s.code ? h('div', { class: 'mono small' }, s.code) : null,
+  const sh = sheet({ title: s.name, closeLabel: t('Done'), full: true, wide: true, body: h('div', { class: 'grid stk pv-page pv-sheet pv-product' },
+    (s.photos || []).length || s.photoUrl ? h('div', { class: 'gal pv-gallery pv-grid' }, [s.photoUrl, ...(s.photos || [])].filter(Boolean).map((u) => h('img', { src: u, alt: '', loading: 'lazy' }))) : null,
+    h('div', { class: 'vp-h pv-producthead pv-card-h' }, h('div', { class: 'ph pv-productphoto' }, s.photoUrl ? h('img', { src: s.photoUrl, alt: '' }) : icon('shirt', 30)), h('div', null, s.code ? h('div', { class: 'mono small' }, s.code) : null,
       h('div', { class: 'muted small' }, [s.category, s.subcategory, s.brand, s.gender, s.season].filter(Boolean).join(' · ')),
       h('div', { class: 'num' }, h('b', null, inr(s.price)), s.mrp > s.price ? h('s', { class: 'muted small', style: { marginLeft: '6px' } }, inr(s.mrp)) : null, ' ', h('span', { class: 'muted small' }, t('Tax') + ' ' + (s.taxPct != null ? s.taxPct + '%' : t('auto')))),
       S.ctx.canSeeCost && s.cost != null ? h('div', { class: 'muted small' }, t('Cost') + ' ' + inr(s.cost)) : null)),
     (s.description || s.details || s.fabric || s.washcare || s.weightG || s.collection) ? h('div', { class: 'card kvs pv-card pv-kvs' }, s.description ? h('p', null, s.description) : null, s.details ? h('p', { class: 'muted small' }, s.details) : null,
-      [[t('Fabric'), s.fabric], [t('Wash care'), s.washcare], [t('Weight'), s.weightG ? s.weightG + ' g' : ''], [t('Collection'), s.collection], [t('Type'), s.subcategory]].filter((x) => x[1]).map(([a, b]) => h('div', { class: 'kv' }, h('span', { class: 'muted' }, a), h('b', null, b)))) : null,
-    h('div', { class: 'cap pv-cap' }, t('Stock by colour and size') + (can('sty_stock') ? ' · ' + t('tap a number to adjust') : '')), grid,
-    h('div', { class: 'row pv-actionrow' },
+      [[t('Fabric'), s.fabric], [t('Wash care'), s.washcare], [t('Weight'), s.weightG ? s.weightG + ' g' : ''], [t('Collection'), s.collection], [t('Type'), s.subcategory]].filter((x) => x[1]).map(([a, b]) => h('div', { class: 'kv pv-kv' }, h('span', { class: 'muted' }, a), h('b', null, b)))) : null,
+    h('div', { class: 'cap pv-cap pv-card-h' }, t('Stock by colour and size') + (can('sty_stock') ? ' · ' + t('tap a number to adjust') : '')), grid,
+    h('div', { class: 'row pv-actionrow pv-actions' },
       can('sty_manage') ? h('button', { class: 'btn pv-secondary', type: 'button', onclick: () => { sh.close(); styleForm(s, changed); } }, icon('edit', 18), t('Edit style')) : null,
       ...(can('sty_manage') ? [['limited', t('Limited stock')], ['soldout', t('Sold out')]].map(([k, l]) => h('button', { class: 'btn' + (s.badge === k ? ' fill' : ''), type: 'button', 'aria-pressed': String(s.badge === k), onclick: async () => { try { await api('sty_set_badge', { p_id: s.id, p_badge: s.badge === k ? null : k }); S.catAt = 0; sh.close(); toast(t('Saved')); changed && changed(); } catch (e) { toast(e.message || t('Failed'), { err: true }); } } }, l)) : []),
       can('sty_manage') ? h('button', { class: 'btn', type: 'button', onclick: () => { sh.close(); styleCollectionsSheet(s, () => { changed && changed(); styleSheet(id, changed); }); } }, icon('tag', 18), t('Add to collection')) : null,
@@ -117,9 +117,10 @@ function adjustSheet(x, s, done) {
   const q = input({ type: 'number', mode: 'numeric', placeholder: '0' }), nt = input({ placeholder: t('Note (optional)') });
   const bc = can('sty_manage') ? input({ value: x.barcode }) : null;
   const modes = seg([['add', t('Add')], ['remove', t('Remove')], ['damage', t('Damaged')], ['lost', t('Lost')], ['count', t('Count')]], mode, (m) => { mode = m; hint.textContent = m === 'count' ? t('Type what you counted on the shelf. Stock becomes this number.') : ''; });
+  modes.classList.add('pv-seg', 'pv-tabs');
   const hint = h('div', { class: 'muted small' }, '');
-  sheet({ title: `${s.name} · ${x.colour} ${x.size}`, body: h('div', { class: 'grid pv-sheetgrid' }, h('div', { class: 'kv pv-kv' }, h('span', null, t('In stock')), h('b', { class: 'num' }, x.stock)), modes, hint, field(t('Qty'), q), field(t('Note'), nt),
-    can('sty_manage') ? h('div', { class: 'grid pv-barcodegrid' }, h('div', { class: 'cap pv-cap' }, t('Barcode (any type: your own, supplier, EAN, QR text)')), h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, bc), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { bc.value = c; }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print'), onclick: () => tagsSheet([s], x.id) }, icon('print', 18)))) : h('div', { class: 'muted small' }, 'Barcode ' + x.barcode)),
+  sheet({ title: `${s.name} · ${x.colour} ${x.size}`, body: h('div', { class: 'grid pv-sheetgrid pv-sheet pv-form' }, h('div', { class: 'kv pv-kv' }, h('span', null, t('In stock')), h('b', { class: 'num' }, x.stock)), modes, hint, field(t('Qty'), q), field(t('Note'), nt),
+    can('sty_manage') ? h('div', { class: 'grid pv-barcodegrid pv-form' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Barcode (any type: your own, supplier, EAN, QR text)')), h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, bc), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { bc.value = c; }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print'), onclick: () => tagsSheet([s], x.id) }, icon('print', 18)))) : h('div', { class: 'muted small' }, 'Barcode ' + x.barcode)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await saveAdj(); close(); S.catAt = 0; toast(q.value === '' ? t('Saved') : t('Stock updated')); done(); } },
       { label: t('Save & print tags'), onclick: async (close) => { const n = await saveAdj(); close(); S.catAt = 0; toast(t('Stock updated')); done(); await loadCatalog(true).catch(() => {}); const s2 = S.cat.find((z) => z.id === s.id) || s; tagsSheet([s2], x.id, n > 0 ? { [x.id]: n } : null); } }] });
   async function saveAdj() {
@@ -153,9 +154,9 @@ const STYLE_PAGE = { host: null, args: null, off: false };
 function pageSheet(o) {
   const host = STYLE_PAGE.host; clear(host);
   const close = (v) => { STYLE_PAGE.host = null; o.onClose && o.onClose(v); history.length > 1 ? history.back() : go('stock'); };
-  const foot = h('div', { class: 'pp-f pv-editorfoot' }, (o.actions || []).filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
+  const foot = h('div', { class: 'pp-f pv-editorfoot pv-actions' }, (o.actions || []).filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
     if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } } } }, a.label)));
-  host.append(h('div', { class: 'pp-h pv-editorhead' }, h('button', { class: 'btn plain pv-backbtn', type: 'button', onclick: () => close() }, icon('chevL' in ICONS ? 'chevL' : 'chevR', 18), t('Back')), h('div', { class: 'pp-t pv-editortitle' }, o.title)), h('div', { class: 'pp-b pv-editorbody' }, o.body), foot);
+  host.append(h('div', { class: 'pp-h pv-editorhead pv-card-h' }, h('button', { class: 'btn plain pv-backbtn', type: 'button', onclick: () => close() }, icon('chevL' in ICONS ? 'chevL' : 'chevR', 18), t('Back')), h('div', { class: 'pp-t pv-editortitle' }, o.title)), h('div', { class: 'pp-b pv-editorbody pv-sheet pv-form' }, o.body), foot);
   return { close };
 }
 page('product', {
@@ -204,19 +205,19 @@ function styleForm(s, done, scannedBarcode = '') {
   const one = capOff('multi_pictures'); // plan allows one picture per style
   const pics = photoEditor(s ? s.photoUrl : '', s ? s.photos : [], one);
   // pictures per colour: the till switches to these when a colour is picked
-  const colPics = {}; const colHost = h('div', { class: 'grid pv-colourpics' }); const colInit = (s && s.colourPhotos) || {};
+  const colPics = {}; const colHost = h('div', { class: 'grid pv-colourpics pv-form' }); const colInit = (s && s.colourPhotos) || {};
   const paintColPics = () => {
     const cs = cols.peek(); cs.forEach((c) => { if (!colPics[c]) colPics[c] = photoEditor((colInit[c] || [])[0] || '', (colInit[c] || []).slice(1)); colPics[c].onChange = () => { typeof paintUse === 'function' && paintUse(); }; });
-    clear(colHost).append(...cs.map((c) => h('div', { class: 'card grid pv-card pv-colourpic' }, h('div', { class: 'cap pv-cap' }, c), colPics[c])));
+    clear(colHost).append(...cs.map((c) => h('div', { class: 'card grid pv-card pv-colourpic pv-form' }, h('div', { class: 'cap pv-cap pv-card-h' }, c), colPics[c])));
     colWrap.style.display = cs.length && !one ? '' : 'none';
   };
   const colWrap = h('div', { class: 'field pv-field' }, h('label', { class: 'pv-fieldlabel' }, t('Pictures per colour')), h('div', { class: 'hint pv-hint' }, t('Optional. When a colour is picked on the till, its pictures show instead.')), colHost);
   cols.onChange = paintColPics; paintColPics();
   // where each picture shows on the online store: product card, home hero, collection banner
   const use = { ...((s && s.photoUse) || {}) };
-  const cardPictures = h('div', { class: 'pe-grid', role: 'group', 'aria-label': t('Website card image') });
-  const heroPictures = h('div', { class: 'pe-grid', role: 'group', 'aria-label': t('Home hero') });
-  const bannerPictures = h('div', { class: 'pe-grid', role: 'group', 'aria-label': t('Collection banner') });
+  const cardPictures = h('div', { class: 'pe-grid pv-grid', role: 'group', 'aria-label': t('Website card image') });
+  const heroPictures = h('div', { class: 'pe-grid pv-grid', role: 'group', 'aria-label': t('Home hero') });
+  const bannerPictures = h('div', { class: 'pe-grid pv-grid', role: 'group', 'aria-label': t('Collection banner') });
   const allPics = () => {
     const general = pics.get();
     const urls = [general.main, ...general.extra];
@@ -242,16 +243,16 @@ function styleForm(s, done, scannedBarcode = '') {
           paintUse();
           host.children[index]?.focus();
         },
-      }, h('img', { src: url, alt: '' }))) : [h('div', { class: 'hint' }, t('Add pictures first'))]));
+      }, h('img', { src: url, alt: '' }))) : [h('div', { class: 'hint pv-hint' }, t('Add pictures first'))]));
     }
   };
-  const useWrap = h('div', { class: 'field' },
+  const useWrap = h('div', { class: 'field pv-field' },
     h('label', null, t('Website card image')),
-    h('div', { class: 'hint' }, t('Choose the first image customers see on this product’s card. You can also choose a picture from a colour variant.')),
+    h('div', { class: 'hint pv-hint' }, t('Choose the first image customers see on this product’s card. You can also choose a picture from a colour variant.')),
     cardPictures,
     h('details', { class: 'more' }, h('summary', null, t('Other website images')),
-      h('div', { class: 'grid' }, h('div', { class: 'cap' }, t('Home hero')), heroPictures,
-        h('div', { class: 'cap' }, t('Collection banner')), bannerPictures)));
+      h('div', { class: 'grid pv-form' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Home hero')), heroPictures,
+        h('div', { class: 'cap pv-cap pv-card-h' }, t('Collection banner')), bannerPictures)));
   pics.onChange = paintUse; paintUse();
   // show on the till as: normal / limited stock (exclusivity, display only) / sold out (cannot be added to a bill)
   let badge = (s && s.badge) || '';
@@ -267,13 +268,13 @@ function styleForm(s, done, scannedBarcode = '') {
   f.seoDesc = h('textarea', { class: 'textarea', rows: 2, placeholder: t('Shown in search results') }, w0.seoDescription || '');
   f.origin = input({ value: w0.origin || '', placeholder: 'India' });
   f.webStatus = selectEl([['active', t('Active')], ['draft', t('Draft, hidden on the website')]], w0.webStatus === 'draft' ? 'draft' : 'active');
-  const card = (title, ...kids) => h('section', { class: 'card grid edgrid ed-card pv-card pv-editorcard' }, h('div', { class: 'ed-h span pv-editorcardhead' }, title), ...kids);
-  const body = h('div', { class: 'grid ed-cards pv-editorgrid' },
-    card(t('Product information'), spanOf(field(t('Title'), f.name)), spanOf(field(t('Description'), f.desc)), spanOf(field(t('Details'), f.det)), spanOf(Object.assign(field(t('Care instructions'), f.wash), { className: 'field span cloth-only' }))),
+  const card = (title, ...kids) => h('section', { class: 'card grid edgrid ed-card pv-card pv-editorcard pv-form' }, h('div', { class: 'ed-h span pv-editorcardhead pv-card-h' }, title), ...kids);
+  const body = h('div', { class: 'grid ed-cards pv-editorgrid pv-form' },
+    card(t('Product information'), spanOf(field(t('Title'), f.name)), spanOf(field(t('Description'), f.desc)), spanOf(field(t('Details'), f.det)), spanOf(Object.assign(field(t('Care instructions'), f.wash), { className: 'field span cloth-only pv-field' }))),
     card(t('Media'), spanOf(pics), spanOf(colWrap), spanOf(useWrap)),
     card(t('Pricing'), field(t('Selling price'), f.price), field(t('Compare-at price (MRP)'), f.mrp), seeCost ? field(t('Cost per item'), f.cost) : null, field(t('Tax %'), f.tax), field(t('HSN code'), f.hsn)),
     card(t('Organization'), field(t('Category'), cat, t('Type any name to add your own category. It appears everywhere once the style is saved.')), spanOf(catList), field(t('Product type'), f.type), field(t('Vendor or brand'), f.brand),
-      Object.assign(field(t('Gender'), f.gender), { className: 'field cloth-only' }), field(t('Collection'), f.collection), Object.assign(field(t('Season'), f.season), { className: 'field cloth-only' }), field(t('Material / specification'), f.fabric), field(t('Weight') + ' (g)', f.weight), field(t('Country of origin'), f.origin), spanOf(field(t('Tags'), f.tags))),
+      Object.assign(field(t('Gender'), f.gender), { className: 'field cloth-only pv-field' }), field(t('Collection'), f.collection), Object.assign(field(t('Season'), f.season), { className: 'field cloth-only pv-field' }), field(t('Material / specification'), f.fabric), field(t('Weight') + ' (g)', f.weight), field(t('Country of origin'), f.origin), spanOf(field(t('Tags'), f.tags))),
     card(t('Search listing'), field(t('Page title'), f.seoTitle), field(t('URL handle'), f.handle), spanOf(field(t('Search description'), f.seoDesc))),
     card(t('Status'), field(t('Website status'), f.webStatus, t('Draft keeps this style off the website. The till is not affected.')), spanOf(badgeField)),
     card(t('Variants and stock'), field(t('Kind of product'), optType), field(t('First option is called'), optA), field(t('Second option is called'), optB), spanOf(cols), spanOf(szs), isNew ? field(t('Opening stock per variant'), f.qty) : null),
@@ -281,14 +282,14 @@ function styleForm(s, done, scannedBarcode = '') {
   // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
   let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
   const sf = { name: input({ placeholder: t('Product name') }), variant: input({ placeholder: t('e.g. M, 32 or Blue (leave empty if none)') }), price: input({ type: 'number', mode: 'decimal' }), qty: input({ type: 'number', mode: 'numeric' }), mrp: input({ type: 'number', mode: 'decimal', placeholder: t('Same as selling price') }), cost: input({ type: 'number', mode: 'decimal' }) };
-  const simpleBody = h('div', { class: 'grid pv-simplegrid' }, field(t('Item name'), sf.name), field(t('Variant (optional)'), sf.variant), h('div', { class: 'two' }, field(t('Selling price'), sf.price), field(t('Stock quantity'), sf.qty)),
-    h('div', { class: 'two' }, field(t('Compare-at price (MRP)'), sf.mrp), seeCost ? field(t('Cost per item'), sf.cost) : null),
-    h('div', { class: 'hint' }, t('Each variant gets its own barcode. You can add pictures, sizes and more later by editing the style.')));
-  const modeBtns = h('div', { class: 'seg pv-viewtabs pv-mode', role: 'tablist' });
+  const simpleBody = h('div', { class: 'grid pv-simplegrid pv-form' }, field(t('Item name'), sf.name), field(t('Variant (optional)'), sf.variant), h('div', { class: 'two pv-two' }, field(t('Selling price'), sf.price), field(t('Stock quantity'), sf.qty)),
+    h('div', { class: 'two pv-two' }, field(t('Compare-at price (MRP)'), sf.mrp), seeCost ? field(t('Cost per item'), sf.cost) : null),
+    h('div', { class: 'hint pv-hint' }, t('Each variant gets its own barcode. You can add pictures, sizes and more later by editing the style.')));
+  const modeBtns = h('div', { class: 'seg pv-viewtabs pv-mode pv-seg pv-tabs', role: 'tablist' });
   const paintMode = () => { simpleBody.style.display = simple ? '' : 'none'; body.style.display = simple ? 'none' : ''; clear(modeBtns).append(...[[false, t('Full entry')], [true, t('Simple entry')]].map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(simple === k), class: simple === k ? 'on' : '', onclick: () => { simple = k; try { localStorage.setItem('sty.simpleNew', k ? '1' : '0'); } catch (e) {} paintMode(); } }, l))); };
   paintMode();
   setTimeout(paintKind, 0);
-  const wrapBody = isNew ? h('div', { class: 'grid pv-editorwrap' }, modeBtns, simpleBody, body) : body;
+  const wrapBody = isNew ? h('div', { class: 'grid pv-editorwrap pv-form' }, modeBtns, simpleBody, body) : body;
   (STYLE_PAGE.host ? pageSheet : sheet)({ title: isNew ? t('New style') : t('Edit style'), full: true, wide: true, body: wrapBody, actions: [
     s ? { label: t('Delete style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Delete this style?'), t('It is removed completely, with its sizes, colours and stock records. Old bills keep their details. This cannot be undone.'), t('Delete'), true)) return false; try { await api('sty_delete_styles', { p: { ids: [s.id] } }); } catch (e) { fail(e); return false; } close(); S.catAt = 0; toast(t('Style deleted')); try { await loadCatalog(true); } catch (e) { /* offline */ } done && done(); } } : null,
     s && s.active !== false ? { label: t('Hide style'), danger: true, onclick: async (close) => { if (!await confirmBox(t('Hide style'), t('It will not show on the till. Stock and old bills stay.'), t('Hide'), true)) return false; await api('sty_save_style', { p: { id: s.id, name: s.name, active: false } }); close(); S.catAt = 0; done && done(); } } : (s ? { label: t('Show style'), onclick: async (close) => { await api('sty_save_style', { p: { id: s.id, name: s.name, active: true } }); close(); S.catAt = 0; done && done(); } } : null),
@@ -339,23 +340,23 @@ async function transfersSheet(done) {
   let list = [];
   try { list = await api('sty_list_transfers') || []; } catch (e) { return fail(e); }
   const brs = S.ctx.branches || []; const nm = (id) => (brs.find((b) => b.id === id) || {}).name || '—';
-  const body = h('div', { class: 'grid pv-sheetgrid' },
+  const body = h('div', { class: 'grid pv-sheetgrid pv-sheet pv-form' },
     brs.length > 1 ? h('button', { class: 'btn fill pv-primary', type: 'button', onclick: () => { sh.close(); transferForm(done); } }, icon('plus', 18), t('New transfer')) : h('div', { class: 'muted' }, t('Add a second branch or warehouse in Settings to move stock between them.')),
     h('div', { class: 'list pv-list' }, list.length ? list.map((x) => h('div', { class: 'li pv-row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.number + ' · ' + nm(x.fromBranch) + ' → ' + nm(x.toBranch)), h('div', { class: 's' }, x.units + ' ' + t('Units') + ' · ' + fmtDT(x.at))),
-      x.status === 'in_transit' ? h('div', { class: 'row', style: { gap: '6px' } }, h('button', { class: 'btn sm fill', type: 'button', onclick: async () => { await api('sty_receive_transfer', { p_id: x.id }); toast(t('Received')); sh.close(); transfersSheet(done); S.catAt = 0; done && done(); } }, t('Receive')), h('button', { class: 'btn sm', type: 'button', onclick: async () => { await api('sty_cancel_transfer', { p_id: x.id }); sh.close(); transfersSheet(done); S.catAt = 0; done && done(); } }, t('Cancel'))) : badge(x.status === 'received' ? t('Received') : t('Cancelled'), x.status === 'received' ? 'green' : ''))) : [empty('swap', t('No transfers yet'))]));
+      x.status === 'in_transit' ? h('div', { class: 'row pv-actions', style: { gap: '6px' } }, h('button', { class: 'btn sm fill', type: 'button', onclick: async () => { await api('sty_receive_transfer', { p_id: x.id }); toast(t('Received')); sh.close(); transfersSheet(done); S.catAt = 0; done && done(); } }, t('Receive')), h('button', { class: 'btn sm', type: 'button', onclick: async () => { await api('sty_cancel_transfer', { p_id: x.id }); sh.close(); transfersSheet(done); S.catAt = 0; done && done(); } }, t('Cancel'))) : badge(x.status === 'received' ? t('Received') : t('Cancelled'), x.status === 'received' ? 'green' : ''))) : [empty('swap', t('No transfers yet'))]));
   const sh = sheet({ title: t('Transfers'), closeLabel: t('Done'), body });
 }
 function transferForm(done) {
   const brs = S.ctx.branches; const from = selectEl(brs.map((b) => [b.id, b.name]), S.branch), to = selectEl(brs.map((b) => [b.id, b.name]), (brs.find((b) => b.id !== S.branch) || {}).id);
   const lines = []; const host = h('div', { class: 'list pv-list' });
   const q = searchField(t('Add item: name or barcode'), () => paintRes()); const res = h('div', { class: 'list pv-list' });
-  const paintHost = () => clear(host).append(...lines.map((l, i) => h('div', { class: 'li pv-row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, l.sub)), h('div', { class: 'stp' }, h('button', { type: 'button', onclick: () => { l.qty = Math.max(1, l.qty - 1); paintHost(); } }, icon('minus', 16)), h('b', null, l.qty), h('button', { type: 'button', onclick: () => { l.qty++; paintHost(); } }, icon('plus', 16))), h('button', { class: 'btn plain icon', type: 'button', onclick: () => { lines.splice(i, 1); paintHost(); } }, icon('x', 16)))));
+  const paintHost = () => clear(host).append(...lines.map((l, i) => h('div', { class: 'li pv-row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, l.sub)), h('div', { class: 'stp pv-stepper' }, h('button', { type: 'button', onclick: () => { l.qty = Math.max(1, l.qty - 1); paintHost(); } }, icon('minus', 16)), h('b', null, l.qty), h('button', { type: 'button', onclick: () => { l.qty++; paintHost(); } }, icon('plus', 16))), h('button', { class: 'btn plain icon', type: 'button', onclick: () => { lines.splice(i, 1); paintHost(); } }, icon('x', 16)))));
   const paintRes = () => {
     const k = q.input.value.trim().toLowerCase(); clear(res); if (k.length < 2) return;
     allVariants().filter((x) => x.barcode === k || (x.style.name + ' ' + x.colour + ' ' + x.size).toLowerCase().includes(k)).slice(0, 8).forEach((x) => res.append(liRow({ title: x.style.name, sub: [x.colour, x.size].filter(Boolean).join(' · ') + ' · ' + x.stock + ' ' + t('in stock'), icon: 'plus', onclick: () => { const e = lines.find((l) => l.variantId === x.id); if (e) e.qty++; else lines.push({ variantId: x.id, qty: 1, name: x.style.name, sub: [x.colour, x.size].filter(Boolean).join(' · ') }); paintHost(); q.input.value = ''; clear(res); } })));
   };
   loadCatalog().then(() => {});
-  sheet({ title: t('New transfer'), full: true, body: h('div', { class: 'grid pv-sheetgrid' }, h('div', { class: 'two pv-two' }, field(t('From'), from), field(t('To'), to)), q, res, host),
+  sheet({ title: t('New transfer'), full: true, body: h('div', { class: 'grid pv-sheetgrid pv-sheet pv-form' }, h('div', { class: 'two pv-two' }, field(t('From'), from), field(t('To'), to)), q, res, host),
     actions: [{ label: t('Send stock'), primary: true, onclick: async (close) => { if (!lines.length) { toast(t('Add at least one item'), { err: true }); return false; } await api('sty_transfer', { p: { id: uid(), fromBranch: from.value, toBranch: to.value, lines: lines.map((l) => ({ variantId: l.variantId, qty: l.qty })) } }); close(); S.catAt = 0; toast(t('Transfer sent')); done && done(); } }] });
 }
 
@@ -372,10 +373,10 @@ function bulkEditSheet(ids, done) {
   const vis = selectEl([['', t('Keep as is')], ['true', t('Show on the till')], ['false', t('Hide')]], '');
   const mode = selectEl([['', t('No price change')], ['pct', t('Change by percent (+ or -)')], ['amt', t('Change by rupees (+ or -)')]], '');
   const val = input({ type: 'number', mode: 'decimal', placeholder: '10  or  -5' });
-  const body = h('div', { class: 'grid pv-sheetgrid' }, h('p', { class: 'muted small pv-note' }, ids.length + ' ' + t('styles will change. Only the boxes you fill in are changed.')), dl,
-    field(t('Category'), cat), h('div', { class: 'edgrid pv-editorgrid' }, field(t('Brand'), brand), field(t('For'), gender), field(t('Season'), season), field(t('Collection'), coll), field(t('HSN'), hsn), field(t('GST %'), tax)),
-    h('div', { class: 'edgrid pv-editorgrid' }, field(t('Price'), mode), field(t('By how much'), val)),
-    h('div', { class: 'edgrid pv-editorgrid' }, field(t('Label on the till'), badge), field(t('Visibility'), vis)));
+  const body = h('div', { class: 'grid pv-sheetgrid pv-sheet pv-form' }, h('p', { class: 'muted small pv-note' }, ids.length + ' ' + t('styles will change. Only the boxes you fill in are changed.')), dl,
+    field(t('Category'), cat), h('div', { class: 'edgrid pv-editorgrid pv-form' }, field(t('Brand'), brand), field(t('For'), gender), field(t('Season'), season), field(t('Collection'), coll), field(t('HSN'), hsn), field(t('GST %'), tax)),
+    h('div', { class: 'edgrid pv-editorgrid pv-form' }, field(t('Price'), mode), field(t('By how much'), val)),
+    h('div', { class: 'edgrid pv-editorgrid pv-form' }, field(t('Label on the till'), badge), field(t('Visibility'), vis)));
   sheet({ title: t('Edit selected styles'), body, actions: [{ label: t('Apply to') + ' ' + ids.length, primary: true, onclick: async (close) => {
     const set = {}; [['category', cat], ['brand', brand], ['season', season], ['collection', coll], ['hsn', hsn], ['taxPct', tax], ['gender', gender], ['badge', badge], ['active', vis]].forEach(([k, el]) => { if (el.value !== '') set[k] = el.value; });
     const adj = mode.value && val.value !== '' ? { mode: mode.value, value: N(val.value) } : null;
@@ -435,7 +436,7 @@ function stockFilters(st, onApply, brands, hasDates) {
   const custom = h('div', { class: 'two pv-two' }, field(t('From'), from), field(t('To'), to)); custom.style.display = st.dk === 'custom' ? '' : 'none';
   const pmin = input({ type: 'number', value: st.pmin, placeholder: t('Min') }), pmax = input({ type: 'number', value: st.pmax, placeholder: t('Max') });
   const brand = selectEl([['', t('All brands')], ...brands.map((b) => [b, b])], st.brand);
-  sheet({ title: t('Filters and sort'), closeLabel: t('Cancel'), body: h('div', { class: 'grid pv-sheetgrid' },
+  sheet({ title: t('Filters and sort'), closeLabel: t('Cancel'), body: h('div', { class: 'grid pv-sheetgrid pv-sheet pv-form' },
     hasDates ? [field(t('Updated on'), mk('dk', [['any', 'Any date'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'Last 7 days'], ['month', 'Last 30 days'], ['custom', 'Pick dates']])), custom,
       field(t('What was updated'), mk('dWhat', [['any', 'Anything'], ['edited', 'Product edited'], ['stock', 'Stock changed']]))] : h('div', { class: 'muted small' }, t('Date filters need a connection.')),
     h('div', { class: 'two pv-two' }, field(t('Price from') + ' ₹', pmin), field(t('Price to') + ' ₹', pmax)), field(t('Brand'), brand),

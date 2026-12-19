@@ -10,25 +10,28 @@ const acctTypeLabel = (ty) => t(ACCT_TYPE_LABEL[ty] || ty);
 const moneyCols = (amountLabel) => [{ label: t('Code'), render: (r) => r.code }, { label: t('Account'), title: true, render: (r) => r.name }, { label: t(amountLabel), r: true, value: true, render: (r) => inr(r.amount, 2) }];
 
 function chartOfAccountsView(accounts, go1) {
-  return dataView([
+  const byType = (ty) => accounts.filter((a) => a.type === ty).length;
+  return h('div', { class: 'grid pv-stack' },
+    h('div', { class: 'kpis pv-kpis' }, pvKpi('book', t('Accounts'), accounts.length), pvKpi('wallet', t('Asset'), byType('asset')), pvKpi('receipt', t('Liability'), byType('liability')), pvKpi('cash', t('Income'), byType('income'))),
+    pvDataOf([
     { label: t('Code'), render: (r) => r.code }, { label: t('Name'), title: true, render: (r) => r.name },
     { label: t('Type'), render: (r) => acctTypeLabel(r.type) }, { label: t('Group'), sub: true, render: (r) => r.grp },
-  ], accounts, { onRow: (r) => { ACU.ledgerAccount = r.id; go1('ledger'); } });
+  ], accounts, { onRow: (r) => { ACU.ledgerAccount = r.id; go1('ledger'); } }));
 }
 
 function ledgerView(v, accounts) {
   if (!ACU.ledgerAccount) ACU.ledgerAccount = accounts[0].id;
   const sel = selectEl(accounts.map((a) => [a.id, a.code + ' · ' + a.name]), ACU.ledgerAccount, { onchange: (e) => { ACU.ledgerAccount = e.target.value; load(); } });
   const from = input({ type: 'date', value: ACU.ledgerFrom }), to = input({ type: 'date', value: ACU.ledgerTo });
-  const host = h('div', { class: 'grid' });
-  const wrap = h('div', { class: 'grid' },
-    h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, sel, from, to,
-      h('button', { class: 'btn', type: 'button', onclick: () => { ACU.ledgerFrom = from.value; ACU.ledgerTo = to.value; load(); } }, t('Go'))),
+  const host = h('div', { class: 'grid pv-stack' });
+  const wrap = h('div', { class: 'grid pv-stack pv-ledger' },
+    h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px', flexWrap: 'wrap' } }, sel, from, to,
+      h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.ledgerFrom = from.value; ACU.ledgerTo = to.value; load(); } }, t('Go'))),
     host);
   async function load() {
-    clear(host).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     let data; try { data = await api('sty_account_ledger', { p_account_id: ACU.ledgerAccount, p_from: ACU.ledgerFrom || null, p_to: ACU.ledgerTo || null }); }
-    catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message)); }
+    catch (e) { return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
     paint(data);
   }
   function paint(data) {
@@ -36,18 +39,18 @@ function ledgerView(v, accounts) {
     let running = Number(data.opening) || 0;
     const rows = data.lines.map((l) => { running += debitNormal ? (Number(l.debit) - Number(l.credit)) : (Number(l.credit) - Number(l.debit)); return { ...l, running }; });
     clear(host).append(
-      h('div', { class: 'kpis' }, kpi(t('Opening balance'), inr(data.opening, 2)), kpi(t('Closing balance'), inr(running, 2))),
-      rows.length ? h('div', { class: 'grid' },
-        dataView([
+      h('div', { class: 'kpis pv-kpis' }, pvKpi('book', t('Opening balance'), inr(data.opening, 2)), pvKpi('cash', t('Closing balance'), inr(running, 2)), pvKpi('swap', t('Movement'), inr(running - (Number(data.opening) || 0), 2)), pvKpi('receipt', t('Entries'), rows.length)),
+      rows.length ? h('div', { class: 'grid pv-stack' },
+        pvDataOf([
           { label: t('Date'), render: (r) => fmtFull(r.jdate) }, { label: t('Voucher'), render: (r) => r.number },
           { label: t('Narration'), sub: true, render: (r) => r.narration || '' },
           { label: t('Debit'), r: true, render: (r) => r.debit ? inr(r.debit, 2) : '' },
           { label: t('Credit'), r: true, render: (r) => r.credit ? inr(r.credit, 2) : '' },
           { label: t('Balance'), r: true, value: true, render: (r) => inr(r.running, 2) },
         ], rows),
-        h('button', { class: 'btn', type: 'button', onclick: () => exportCSV('ledger-' + data.account.code, ['Date', 'Voucher', 'Narration', 'Debit', 'Credit', 'Balance'],
-          rows.map((r) => [r.jdate, r.number, r.narration || '', r.debit, r.credit, r.running])) }, t('Export CSV')))
-        : empty('book', t('No entries in this period')));
+        h('div', { class: 'pv-actions' }, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => exportCSV('ledger-' + data.account.code, ['Date', 'Voucher', 'Narration', 'Debit', 'Credit', 'Balance'],
+          rows.map((r) => [r.jdate, r.number, r.narration || '', r.debit, r.credit, r.running])) }, t('Export CSV'))))
+        : pvEmptyOf('book', t('No entries in this period')));
   }
   load();
   return wrap;
@@ -56,24 +59,24 @@ function ledgerView(v, accounts) {
 function trialBalanceView() {
   if (!ACU.asOf) ACU.asOf = rangeFor('today').to;
   const asOf = input({ type: 'date', value: ACU.asOf });
-  const host = h('div', { class: 'grid' });
-  const wrap = h('div', { class: 'grid' }, h('div', { class: 'row', style: { gap: '8px' } }, asOf, h('button', { class: 'btn', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), host);
+  const host = h('div', { class: 'grid pv-stack' });
+  const wrap = h('div', { class: 'grid pv-stack pv-trialbalance' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), host);
   async function load() {
-    clear(host).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     let rows, integ; try { [rows, integ] = await Promise.all([api('sty_trial_balance', { p_to: ACU.asOf }), api('sty_ledger_integrity_check', {})]); }
-    catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message)); }
+    catch (e) { return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
     paint(rows, integ);
   }
   function paint(rows, integ) {
     const totD = rows.reduce((s, r) => s + Number(r.debit), 0), totC = rows.reduce((s, r) => s + Number(r.credit), 0);
     clear(host).append(
-      integ.ok ? banner('ok', 'check', t('Books are in balance')) : banner('warn', 'alert', t('Something needs attention') + ': ' + integ.problems.map((p) => p.check).join(', ')),
-      rows.length ? h('div', { class: 'grid' },
-        dataView([{ label: t('Code'), render: (r) => r.code }, { label: t('Account'), title: true, render: (r) => r.name }, { label: t('Type'), sub: true, render: (r) => acctTypeLabel(r.type) },
+      integ.ok ? pvBannerOf('ok', 'check', t('Books are in balance')) : pvBannerOf('warn', 'alert', t('Something needs attention') + ': ' + integ.problems.map((p) => p.check).join(', ')),
+      rows.length ? h('div', { class: 'grid pv-stack' },
+        h('div', { class: 'kpis pv-kpis' }, pvKpi('receipt', t('Total debit'), inr(totD, 2)), pvKpi('receipt', t('Total credit'), inr(totC, 2)), pvKpi('swap', t('Difference'), inr(totD - totC, 2)), pvKpi('book', t('Accounts'), rows.length)),
+        pvDataOf([{ label: t('Code'), render: (r) => r.code }, { label: t('Account'), title: true, render: (r) => r.name }, { label: t('Type'), sub: true, render: (r) => acctTypeLabel(r.type) },
           { label: t('Debit'), r: true, render: (r) => r.debit ? inr(r.debit, 2) : '' }, { label: t('Credit'), r: true, value: true, render: (r) => r.credit ? inr(r.credit, 2) : '' }], rows),
-        h('div', { class: 'kpis' }, kpi(t('Total debit'), inr(totD, 2)), kpi(t('Total credit'), inr(totC, 2))),
-        h('button', { class: 'btn', type: 'button', onclick: () => exportCSV('trial-balance-' + ACU.asOf, ['Code', 'Account', 'Type', 'Debit', 'Credit'], rows.map((r) => [r.code, r.name, r.type, r.debit, r.credit])) }, t('Export CSV')))
-        : empty('book', t('Nothing posted yet'), t('Accounts are posted to automatically the first time something is sold or bought.')));
+        h('div', { class: 'pv-actions' }, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => exportCSV('trial-balance-' + ACU.asOf, ['Code', 'Account', 'Type', 'Debit', 'Credit'], rows.map((r) => [r.code, r.name, r.type, r.debit, r.credit])) }, t('Export CSV'))))
+        : pvEmptyOf('book', t('Nothing posted yet'), t('Accounts are posted to automatically the first time something is sold or bought.')));
   }
   load();
   return wrap;
@@ -81,19 +84,19 @@ function trialBalanceView() {
 
 function plView() {
   if (!ACU.pnl.from) Object.assign(ACU.pnl, rangeFor('month'));
-  const host = h('div', { class: 'grid' });
-  const wrap = h('div', { class: 'grid' }, rangePicker(ACU.pnl, load, ['month', '30', '90', 'custom']), host);
+  const host = h('div', { class: 'grid pv-stack' });
+  const wrap = h('div', { class: 'grid pv-stack pv-pnl' }, pvRangeOf(ACU.pnl, load, ['month', '30', '90', 'custom']), host);
   async function load() {
-    clear(host).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     let d; try { d = await api('sty_profit_and_loss', { p_from: ACU.pnl.from, p_to: ACU.pnl.to }); }
-    catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message)); }
+    catch (e) { return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
     paint(d);
   }
   function paint(d) {
     clear(host).append(
-      h('div', { class: 'kpis' }, kpi(t('Income'), inr(d.totalIncome, 2)), kpi(t('Expense'), inr(d.totalExpense, 2)), kpi(t('Net profit'), inr(d.netProfit, 2), null, null, d.netProfit >= 0 ? '' : 'red')),
-      section(t('Income'), d.income.length ? dataView(moneyCols('Amount'), d.income) : empty('book', t('No income in this period'))),
-      section(t('Expense'), d.expense.length ? dataView(moneyCols('Amount'), d.expense) : empty('book', t('No expense in this period'))));
+      h('div', { class: 'kpis pv-kpis' }, pvKpi('cash', t('Income'), inr(d.totalIncome, 2)), pvKpi('wallet', t('Expense'), inr(d.totalExpense, 2)), pvKpi('chart', t('Net profit'), inr(d.netProfit, 2), null, d.netProfit >= 0 ? '' : 'red'), pvKpi('percent', t('Margin'), Number(d.totalIncome) ? Math.round(Number(d.netProfit) / Number(d.totalIncome) * 100) + '%' : '—')),
+      pvSec(t('Income'), d.income.length ? pvDataOf(moneyCols('Amount'), d.income) : pvEmptyOf('book', t('No income in this period'))),
+      pvSec(t('Expense'), d.expense.length ? pvDataOf(moneyCols('Amount'), d.expense) : pvEmptyOf('book', t('No expense in this period'))));
   }
   load();
   return wrap;
@@ -102,21 +105,21 @@ function plView() {
 function bsView() {
   if (!ACU.asOf) ACU.asOf = rangeFor('today').to;
   const asOf = input({ type: 'date', value: ACU.asOf });
-  const host = h('div', { class: 'grid' });
-  const wrap = h('div', { class: 'grid' }, h('div', { class: 'row', style: { gap: '8px' } }, asOf, h('button', { class: 'btn', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), host);
+  const host = h('div', { class: 'grid pv-stack' });
+  const wrap = h('div', { class: 'grid pv-stack pv-balancesheet' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), host);
   async function load() {
-    clear(host).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     let d; try { d = await api('sty_balance_sheet', { p_to: ACU.asOf }); }
-    catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message)); }
+    catch (e) { return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
     paint(d);
   }
   function paint(d) {
     clear(host).append(
-      d.balanced ? banner('ok', 'check', t('Balanced')) : banner('warn', 'alert', t('Does not balance -- check Trial balance for what needs attention')),
-      h('div', { class: 'kpis' }, kpi(t('Assets'), inr(d.totalAssets, 2)), kpi(t('Liabilities'), inr(d.totalLiabilities, 2)), kpi(t('Equity'), inr(d.totalEquity, 2))),
-      section(t('Assets'), d.assets.length ? dataView(moneyCols('Amount'), d.assets) : empty('book', t('Nothing yet'))),
-      section(t('Liabilities'), d.liabilities.length ? dataView(moneyCols('Amount'), d.liabilities) : empty('book', t('None'))),
-      section(t('Equity'), d.equity.length ? dataView(moneyCols('Amount'), d.equity) : empty('book', t('None'))));
+      d.balanced ? pvBannerOf('ok', 'check', t('Balanced')) : pvBannerOf('warn', 'alert', t('Does not balance -- check Trial balance for what needs attention')),
+      h('div', { class: 'kpis pv-kpis' }, pvKpi('wallet', t('Assets'), inr(d.totalAssets, 2)), pvKpi('receipt', t('Liabilities'), inr(d.totalLiabilities, 2)), pvKpi('book', t('Equity'), inr(d.totalEquity, 2)), pvKpi('swap', t('Liabilities + equity'), inr((Number(d.totalLiabilities) || 0) + (Number(d.totalEquity) || 0), 2))),
+      pvSec(t('Assets'), d.assets.length ? pvDataOf(moneyCols('Amount'), d.assets) : pvEmptyOf('book', t('Nothing yet'))),
+      pvSec(t('Liabilities'), d.liabilities.length ? pvDataOf(moneyCols('Amount'), d.liabilities) : pvEmptyOf('book', t('None'))),
+      pvSec(t('Equity'), d.equity.length ? pvDataOf(moneyCols('Amount'), d.equity) : pvEmptyOf('book', t('None'))));
   }
   load();
   return wrap;
@@ -129,14 +132,14 @@ page('accounts', {
     v.header({ title: t('Accounts') });
     ACU.tab = v.q.get('tab') || ACU.tab;
     const go1 = (tab, rtab) => go('accounts?tab=' + tab + (rtab ? '&rtab=' + rtab : ''));
-    v.root.append(seg([['chart', t('Chart of accounts')], ['ledger', t('Account ledger')], ['reports', t('Reports')], ...(window.nlOn && window.nlOn() ? [['journals', t('Journals')], ['assets', t('Assets')], ['bank', t('Bank')], ['budgets', t('Budgets')], ['recurring', t('Repeating')], ['exreq', t('Requests')]] : [])], ACU.tab, (x) => go1(x)));
-    const host = h('div', { class: 'grid' });
+    const pvTabs = pvSegOf([['chart', t('Chart of accounts')], ['ledger', t('Account ledger')], ['reports', t('Reports')], ...(window.nlOn && window.nlOn() ? [['journals', t('Journals')], ['assets', t('Assets')], ['bank', t('Bank')], ['budgets', t('Budgets')], ['recurring', t('Repeating')], ['exreq', t('Requests')]] : [])], ACU.tab, (x) => go1(x)); pvTabs.classList.add('pv-viewtabs', 'pv-subtabs'); v.root.append(pvTabs);
+    const host = h('div', { class: 'grid pv-page pv-accounts' });
     v.root.append(host);
-    host.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    host.append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     if (ACU.tab === 'reports') {
       const rsub = v.q.get('rtab') || 'trial';
-      clear(host).append(
-        seg([['trial', t('Trial balance')], ['pl', t('Profit & loss')], ['bs', t('Balance sheet')]], rsub, (x) => go1('reports', x)),
+      const pvRtabs = pvSegOf([['trial', t('Trial balance')], ['pl', t('Profit & loss')], ['bs', t('Balance sheet')]], rsub, (x) => go1('reports', x)); pvRtabs.classList.add('pv-subtabs');
+      clear(host).append(pvRtabs,
         rsub === 'pl' ? plView() : rsub === 'bs' ? bsView() : trialBalanceView());
       return;
     }
@@ -146,8 +149,8 @@ page('accounts', {
     if (ACU.tab === 'budgets') return budgetsView(host, v);
     if (ACU.tab === 'recurring') return recurringView(host, v);
     if (ACU.tab === 'exreq') return exreqView(host, v);
-    let accounts; try { accounts = await api('sty_list_accounts', {}); } catch (e) { return clear(host).append(empty('cloudOff', t('Could not load'), e.message)); }
-    if (!accounts.length) return clear(host).append(empty('book', t('Nothing yet'), t('Accounts are created automatically the first time something is sold or bought.')));
+    let accounts; try { accounts = await api('sty_list_accounts', {}); } catch (e) { return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
+    if (!accounts.length) return clear(host).append(pvEmptyOf('book', t('Nothing yet'), t('Accounts are created automatically the first time something is sold or bought.')));
     clear(host).append(ACU.tab === 'ledger' ? ledgerView(v, accounts) : chartOfAccountsView(accounts, go1));
   },
 });

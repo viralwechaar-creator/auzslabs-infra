@@ -4,10 +4,10 @@ page('tools', {
   title: 'Tools', icon: 'gear',
   async render(v) {
     v.header({ title: t('Tools') });
-    const row = (ic, title, sub, run, tone) => liRow({ icon: ic, tone: tone || 'gray', title: t(title), sub: sub ? t(sub) : '', onclick: run });
+    const row = (ic, title, sub, run, tone) => liRow({ icon: ic, tone: tone || 'gray', title: t(title), onclick: run });
     const keys = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
-    const grp = (title, rows) => rows.filter(Boolean).length ? section(t(title), h('div', { class: 'list' }, rows.filter(Boolean))) : null;
-    v.root.append(
+    const grp = (title, rows) => rows.filter(Boolean).length ? section(t(title), h('div', { class: 'list pv-list' }, rows.filter(Boolean))) : null;
+    v.root.append(h('div', { class: 'grid pv-page' },
       grp('Excel and your data', [
         can('sty_manage') ? row('download', 'Export stock to Excel', 'Every style, size and price', () => exportInventoryExcel(), 'blue') : null,
         can('sty_stock') ? row('upload', 'Import stock from Excel', 'Add or update styles from a sheet', () => importInventorySheet(() => {}), 'blue') : null,
@@ -30,6 +30,6 @@ page('tools', {
         row('refresh', 'Waiting changes', 'Changes saved here, not sent yet', () => waitingSheet()),
         row('barcode', 'Tag printing', 'Design, size, what shows on a tag, printer checklist', () => tagSettingsSheet(), 'blue'),
         row('print', 'Printers and label designs', '', () => { location.href = '/hw.html?from=style'; }),
-        liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (x) => { setLang(x); buildShell(); route_(); }) })]));
+        liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: h('div', { class: 'pv-seg' }, seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (x) => { setLang(x); buildShell(); route_(); })) })])));
   },
 });

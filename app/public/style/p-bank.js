@@ -18,17 +18,17 @@ async function bankView(host, v) {
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv', hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (!f) return; const rows = bankParse(await f.text()); if (!rows.length) return toast(t('No lines found. The file needs a date and an amount (or debit and credit) column.'), { err: true }); try { const r = await api('sty_bank_import', { p: { account_id: BK.acc, rows } }); toast(r.added + ' ' + t('added') + ', ' + r.skipped + ' ' + t('skipped')); v.refresh(); } catch (er) { fail(er); } } });
   const diff = +d.statement - +d.book; const un = d.rows.filter((r) => !r.matched && !r.ignored).length;
   clear(host).append(field(t('Bank account'), pick),
-    h('div', { class: 'kpis' }, kpi(t('In the books'), inr(d.book, 2)), kpi(t('Statement total'), inr(d.statement, 2), un + ' ' + t('not matched'))),
-    can('sty_manage') ? h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn', type: 'button', onclick: () => file.click() }, icon('upload', 16), t('Import statement (CSV)')), file) : null,
-    d.rows.length ? h('div', { class: 'list' }, d.rows.map((b) => liRow({ icon: b.matched ? 'check' : 'bank' in ICONS ? 'bank' : 'wallet', tone: b.matched ? 'green' : b.ignored ? 'gray' : 'orange', title: (b.narration || b.ref || t('Bank line')), sub: b.day + (b.matched ? ' · ' + t('matched') + ' ' + b.matched_to : b.ignored ? ' · ' + t('ignored') : b.suggest.length ? ' · ' + b.suggest.length + ' ' + t('possible match') : ''),
+    h('div', { class: 'kpis pv-summary' }, kpi(t('In the books'), inr(d.book, 2)), kpi(t('Statement total'), inr(d.statement, 2), un + ' ' + t('not matched'))),
+    can('sty_manage') ? h('div', { class: 'row pv-actions', style: { gap: '8px' } }, h('button', { class: 'btn', type: 'button', onclick: () => file.click() }, icon('upload', 16), t('Import statement (CSV)')), file) : null,
+    d.rows.length ? h('div', { class: 'list pv-list' }, d.rows.map((b) => liRow({ icon: b.matched ? 'check' : 'bank' in ICONS ? 'bank' : 'wallet', tone: b.matched ? 'green' : b.ignored ? 'gray' : 'orange', title: (b.narration || b.ref || t('Bank line')), sub: b.day + (b.matched ? ' · ' + t('matched') + ' ' + b.matched_to : b.ignored ? ' · ' + t('ignored') : b.suggest.length ? ' · ' + b.suggest.length + ' ' + t('possible match') : ''),
       value: inr(Math.abs(b.amount), 2), valueSub: b.amount >= 0 ? t('in') : t('out'), onclick: can('sty_manage') ? () => bankLineSheet(b, () => v.refresh()) : null }))) : empty('bank' in ICONS ? 'bank' : 'wallet', t('No statement lines yet'), t('Import your bank statement as a CSV to match it with your books.')),
-    h('div', { class: 'hint' }, t('Matching only ties a statement line to an entry in your books. Nothing is posted or changed.')));
+    h('div', { class: 'hint pv-hint' }, t('Matching only ties a statement line to an entry in your books. Nothing is posted or changed.')));
 }
 function bankLineSheet(b, done) {
   const run = async (p, close) => { try { await api('sty_bank_match', { p: { id: b.id, ...p } }); close(); done(); } catch (e) { fail(e); } };
-  const s = sheet({ title: inr(Math.abs(b.amount), 2) + ' · ' + b.day, closeLabel: t('Done'), body: h('div', { class: 'grid' }, h('div', { class: 'hint' }, b.narration || ''),
+  const s = sheet({ title: inr(Math.abs(b.amount), 2) + ' · ' + b.day, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-form' }, h('div', { class: 'hint pv-hint' }, b.narration || ''),
     b.matched ? h('button', { class: 'btn', type: 'button', onclick: () => run({ unmatch: true }, s.close) }, t('Undo match')) : null,
     ...(b.suggest || []).map((x) => h('button', { class: 'btn fill', type: 'button', onclick: () => run({ line_id: x.line_id }, s.close) }, t('Match with') + ' ' + x.number + ' · ' + x.date)),
-    !b.matched && !(b.suggest || []).length ? h('div', { class: 'hint' }, t('No entry in your books has this amount near this date.')) : null,
+    !b.matched && !(b.suggest || []).length ? h('div', { class: 'hint pv-hint' }, t('No entry in your books has this amount near this date.')) : null,
     h('button', { class: 'btn', type: 'button', onclick: () => run({ ignore: !b.ignored }, s.close) }, b.ignored ? t('Stop ignoring') : t('Ignore this line'))) });
 }

@@ -8,7 +8,7 @@ page('parties', {
   async render(v, { embedded = false } = {}) {
     if (!embedded) v.header({ title: t('Parties') });
     let q = '', type = '', request = 0, gstOnly = false;
-    const list = h('div', { class: 'people-cards' }), kp = h('div', { class: 'kpis' });
+    const list = h('div', { class: 'people-cards pv-grid' }), kp = h('div', { class: 'kpis pv-summary' });
     const count = h('div', { class: 'muted small', 'aria-live': 'polite' });
     const refresh = () => load(++request);
     const filters = seg([['', t('All')], ['customer', t('Customers')], ['supplier', t('Suppliers')]], type,
@@ -48,7 +48,7 @@ page('parties', {
       }) : [empty('wallet', t(q || type || gstOnly ? 'No matching parties' : 'No parties yet'),
         t(q || type || gstOnly ? 'Try another search or filter.' : 'Customers and suppliers show here once added.'))]));
     }, 200);
-    v.root.append(h('div', { class: 'grid' }, kp, searchField(t('Name, phone or GSTIN'), (value) => { q = value; refresh(); }), h('div', { class: 'row wrap', style: { gap: '8px' } }, filters, gstFilter), count, list));
+    v.root.append(h('div', { class: 'grid pv-page' }, kp, searchField(t('Name, phone or GSTIN'), (value) => { q = value; refresh(); }), h('div', { class: 'row wrap pv-actions', style: { gap: '8px' } }, h('div', { class: 'pv-seg' }, filters), gstFilter), count, list));
     refresh();
 
   },
@@ -56,13 +56,13 @@ page('parties', {
 
 function partySheet(party, done) {
   const customer = party.type === 'customer';
-  const panel = h('div', { class: 'grid' });
-  const actions = h('div', { class: 'row wrap', style: { gap: '8px' } });
+  const panel = h('div', { class: 'grid pv-grid' });
+  const actions = h('div', { class: 'row wrap pv-actions', style: { gap: '8px' } });
   const view = sheet({ title: party.name, closeLabel: t('Done'), wide: true,
-    body: h('div', { class: 'grid style-party-detail' },
-      h('div', { class: 'kpis' }, customer ? kpi(t('Owed to you'), inr(party.theyOweYou || 0)) : null,
+    body: h('div', { class: 'grid style-party-detail pv-sheet' },
+      h('div', { class: 'kpis pv-summary' }, customer ? kpi(t('Owed to you'), inr(party.theyOweYou || 0)) : null,
         kpi(t(customer ? 'Store credit' : 'You owe'), inr(Math.max(0, party.youOweThem || 0)))),
-      actions, seg([['details', t('Details')], ['statement', t('Statement')]], 'details', select, { full: true }), panel) });
+      actions, h('div', { class: 'pv-tabs' }, seg([['details', t('Details')], ['statement', t('Statement')]], 'details', select, { full: true })), panel) });
   let profile = party, tab = 'details', statement, request = 0;
   function details() {
     const fields = [
@@ -72,7 +72,7 @@ function partySheet(party, done) {
       ['Credit limit', profile.creditLimit == null ? null : inr(profile.creditLimit)],
       ['Payment due in (days)', profile.creditDays], ['Notes', profile.notes],
     ];
-    clear(panel).append(h('dl', { class: 'style-party-fields' }, fields
+    clear(panel).append(h('dl', { class: 'style-party-fields pv-grid' }, fields
       .filter(([, value]) => value != null && value !== '')
       .map(([label, value]) => h('div', null, h('dt', null, t(label)), h('dd', null, String(value))))));
   }
@@ -86,7 +86,7 @@ function partySheet(party, done) {
       if (current !== request) return;
       const kinds = { bill: 'Bill', payment: 'Payment', return: 'Return', purchase: 'Purchase' };
       const entries = (statement.entries || []).slice().reverse();
-      clear(panel).append(h('div', { class: 'list' }, entries.length ? entries.map((entry) => liRow({
+      clear(panel).append(h('div', { class: 'list pv-list' }, entries.length ? entries.map((entry) => liRow({
         icon: entry.debit > 0 ? 'tag' : 'cash',
         title: [t(kinds[entry.kind] || entry.kind), entry.ref].filter(Boolean).join(' · '),
         sub: fmtDT(entry.at) + ' · ' + t(entry.debit > 0 ? 'Debit' : 'Credit') + ' ' + inr(entry.debit || entry.credit),
