@@ -1,17 +1,16 @@
-/* AUZsStyle — consistency guard.
-   One task, one button, one behaviour:
-   - the page header owns the primary action (hero / quick-add / header-save
-     duplicates injected by the old new-look layer are removed);
-   - page tabs live in the page on phone and desktop (no second sidebar copy);
-   - if the same labelled action is rendered twice inside one action bar,
-     the first (canonical) one stays and the copy is hidden, so the same
-     button can never react in two different ways.
-   Per-row buttons (Edit / Delete on each row) are never touched: dedupe only
-   looks at direct children of a single action container. */
+/* AUZsStyle new look — ONE clean chrome system (frontend only).
+   Idempotent by design: every pass purges duplicates and keeps exactly
+   one bell / one chrome row, so re-renders can never stack elements.
+   Owns: mobile header (Overview account/store/bell; other pages name +
+   chevron sub-tab popup, actions right), sidebar sub-tabs/groups/search,
+   header overflow + order, glass nav pill, cart tab, sliding segmented
+   pills, More drawer, dedupe (one task, one button). API, handlers,
+   routes and data are the app's own — never touched here. Classic
+   untouched: this file loads only in the opt-in new look (?ui=new). */
 (function () {
   'use strict';
   document.documentElement.classList.add('apple-ui', 'nl');
-  /* v47 ONE system: newlook.js is no longer loaded (it runtime-injected
+  /* ONE system: newlook.js is no longer loaded (it runtime-injected
      newlook-art.css after this system). Features across p-*.js gate on
      window.nlOn() (accounts tabs, price lists, credit check, tools nav),
      so it stays permanently on in new look; nlSet switches back to classic. */
@@ -90,7 +89,7 @@
      own tab bar MOVES into the sidebar (same buttons/handlers, no copy);
      on phone it moves back into the page. */
   var movedSeg = null, segHome = null;
-  /* v42 sidebar-duplicate fix. Root cause: subNav MOVED the page tab bar
+  /* sidebar-duplicate fix. Root cause: subNav MOVED the page tab bar
      into the sidebar; newlook-pages stockTabs()/settingsTabs() then saw no
      bar in the page and created a fresh one on every mutation, which subNav
      moved again -- Stock/Tags/Movement stacked up in the sidebar, and stale
@@ -342,7 +341,7 @@
   }
 
 
-  /* v37 preview parity: light default, container layout, Admin pinned.
+  /* preview parity: light default, container layout, Admin pinned.
      UI layer only -- no API, login or data flow touched. */
   try {
     if (!localStorage.getItem('apple.themeDefaulted')) {
@@ -495,7 +494,7 @@
   }
 
 
-  /* v48 nav: More circle left, centre pill with sliding thumb, search right */
+  /* nav: More circle left, centre pill with sliding thumb, search right */
   function navPill() {
     var bar = document.querySelector('.tabbar');
     if (!bar) return;
@@ -533,7 +532,7 @@
       th.style.transform = 'translateX(' + Math.max(0, idx) * 100 + '%)';
     }
   }
-  /* v48 header order: bell, overflow, primary rightmost */
+  /* header order: bell, overflow, primary rightmost */
   function headerOrder() {
     var r = document.getElementById('tb-r');
     if (!r) return;
@@ -543,7 +542,7 @@
     var pop = r.querySelector(':scope > .apple-overflow-pop');
     if (bell && pop && bell.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_PRECEDING) r.insertBefore(bell, pop);
   }
-  /* v70 clean curvy mobile header (Ashish 2026-12-19): ONE black row
+  /* clean curvy mobile header (Ashish 2026-12-19): ONE black row
      -- avatar left, shop name centre, bell right -- then the white
      sheet curves over the black (rounded top corners) and the page
      title + actions (scan / overflow / blue primary) live INSIDE the
@@ -606,7 +605,7 @@
     ['.apple-chrome-avatar', '.apple-chrome-shop', '.apple-chrome-bell', '.apple-chrome-pageleft'].forEach(function (sel) {
       top.querySelectorAll(sel).forEach(function (el, i) { if (i > 0) el.remove(); });
     });
-    /* v75 exact header: Overview/home ONLY gets account left, store
+    /* exact header: Overview/home ONLY gets account left, store
        name centre, bell right. Every other page uses the same black
        curvy header with page name + sub-tab chevron left and
        bell / scan / overflow / solid blue primary right. */
@@ -690,7 +689,7 @@
     }
     if (tt) tt.style.display = '';
   }
-  /* v48 sidebar search row (Ctrl K palette) */
+  /* sidebar search row (Ctrl K palette) */
   function sideSearch() {
     var side = document.querySelector('.side');
     if (!side || side.querySelector('.side-search')) return;
@@ -704,7 +703,7 @@
     });
     if (brand) brand.after(btn); else side.prepend(btn);
   }
-  /* v46 sliding pill for seg/sub-tabs */
+  /* sliding pill for seg/sub-tabs */
   function slidingPills(){
     document.querySelectorAll('.seg,.nl-stabs').forEach(function(seg){
       if(seg.closest('.side')||seg.dataset.applePlaceholder) return;
