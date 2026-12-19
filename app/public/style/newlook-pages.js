@@ -101,9 +101,21 @@
       api('sty_stock_moves_list', { p: { branch_id: S.branch || null } }).then((r) => {
         const rows = ((r && r.rows) || []).slice(0, 120), KL = { purchase: 'Received', sale: 'Sold', return: 'Returned', adjust: 'Adjusted', opening: 'Opening stock', transfer_in: 'Transfer in', transfer_out: 'Transfer out', count: 'Counted', damage: 'Damaged', lost: 'Lost', void: 'Bill cancelled', exchange_in: 'Exchange in' };
         const fd = (d) => { try { return new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
-        clear(val).append(rows.length ? h('div', { class: 'list' }, rows.map((m) => liRow({ icon: +m.qty_change < 0 ? 'upload' : 'download', tone: 'gray', noChev: true,
-          title: [m.style_name, m.colour, m.size].filter(Boolean).join(' · '), sub: [t(KL[m.kind] || m.kind), m.reference, fd(m.at)].filter(Boolean).join(' · '), value: (+m.qty_change > 0 ? '+' : '') + m.qty_change, valueSub: m.qty_after + ' ' + t('left') })))
-          : empty('box', t('No movement yet'), t('Every receive, sale, return and adjustment shows here.')));
+        // Timeline + colour-coded amounts (measured off the reference's own Movement
+        // page); the remaining-stock figure (valueSub) is real existing detail the
+        // reference's static demo didn't happen to show, kept per the owner's own
+        // "retain real movement details" instruction rather than dropped to match.
+        clear(val).append(rows.length ? h('div', { class: 'list nl-mv-timeline' }, rows.map((m) => {
+          const qty = +m.qty_change;
+          return h('div', { class: 'li nl-mv-row' },
+            h('span', { class: 'nl-mv-dot', 'aria-hidden': 'true' }),
+            h('div', { class: 'grow' },
+              h('div', { class: 't' }, [m.style_name, m.colour, m.size].filter(Boolean).join(' · ')),
+              h('div', { class: 's' }, [fd(m.at), t(KL[m.kind] || m.kind), m.reference].filter(Boolean).join(' · '))),
+            h('div', { class: 'v' },
+              h('div', { class: 't num nl-mv-amt' + (qty < 0 ? ' neg' : ' pos') }, (qty > 0 ? '+' : '') + qty),
+              h('div', { class: 's' }, m.qty_after + ' ' + t('left'))));
+        })) : empty('box', t('No movement yet'), t('Every receive, sale, return and adjustment shows here.')));
       }).catch((e) => clear(val).append(empty('cloudOff', t('Could not load'), e.message || '')));
     }
     function paintVal() {
