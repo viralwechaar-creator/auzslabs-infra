@@ -21,7 +21,7 @@ page('stock', {
     const units = vs.reduce((a, x) => a + Math.max(x.stock, 0), 0), cost = vs.reduce((a, x) => a + Math.max(x.stock, 0) * (x.cost || 0), 0), retail = vs.reduce((a, x) => a + Math.max(x.stock, 0) * x.price, 0);
     const lowN = vs.filter((x) => x.stock <= (x.reorderAt || 0)).length, outN = vs.filter((x) => x.stock <= 0).length;
     const cats = ['All', ...[...new Set(S.cat.map((s) => s.category))].sort()];
-    const list = h('div', { class: 'igrid pv-list pv-stocklist' }); const chips = h('div', { class: 'chips pv-chiprow pv-tabs' });
+    const list = h('div', { class: 'igrid pv-list pv-stocklist' }); const table = h('div', { class: 'nv-stocktable' }); const chips = h('div', { class: 'chips pv-chiprow pv-tabs' });
     const filtHost = h('span', { class: 'pv-toolhost' }); const paintF = () => clear(filtHost).append(filterButton(() => { paintF(); paint(); }));
     const xHost = h('span', { class: 'pv-toolhost' }); const dateRange = () => { const t0 = new Date(), d = (n) => { const x = new Date(t0); x.setDate(x.getDate() - n); return ymd(x); }; return SU.dk === 'today' ? [d(0), d(0)] : SU.dk === 'yesterday' ? [d(1), d(1)] : SU.dk === 'week' ? [d(6), d(0)] : SU.dk === 'month' ? [d(29), d(0)] : SU.dk === 'custom' ? [SU.dFrom || '', SU.dTo || ''] : ['', '']; };
     const xCount = () => (SU.dk !== 'any' ? 1 : 0) + (SU.dWhat !== 'any' ? 1 : 0) + (SU.pmin !== '' || SU.pmax !== '' ? 1 : 0) + (SU.brand ? 1 : 0) + (SU.sort !== 'recent' ? 1 : 0);
@@ -71,6 +71,25 @@ page('stock', {
               h('span', { class: 'ic-bar pv-stockbar' }, h('i', { class: tone, style: { width: Math.max(4, Math.min(100, st / mx * 100)) + '%' } })))));
       }) : [h('div', { class: 'pv-empty' }, empty('shirt', S.cat.length ? t('No match') : t('No styles yet'), S.cat.length ? '' : t('Add a style to start. You can also load a small sample to look around.'),
         can('sty_manage') && !S.cat.length ? h('div', { class: 'row pv-emptyactions pv-actions' }, h('button', { class: 'btn fill pv-primary', onclick: () => styleForm(null, () => v.refresh()) }, t('New style')), h('button', { class: 'btn pv-secondary', onclick: async () => { await api('sty_load_sample'); toast(t('Sample added')); v.refresh(); } }, t('Load sample'))) : null))]));
+      if (window.nlOn && window.nlOn()) {
+        clear(table).append(
+          h('div', { class: 'nv-stable-head' }, h('span', null, t('Product')), h('span', null, t('SKU')), h('span', null, t('Category')), h('span', null, t('Status')), h('span', null, t('Price'))),
+          ...(rows.length ? rows.map((s) => {
+            const st = styleStock(s);
+            const sku = (s.variants.find((x) => x.sku) || {}).sku || '—';
+            const out = st <= 0 || s.badge === 'soldout';
+            const statusLabel = out ? t('Out of stock') : s.active === false ? t('Hidden') : t('Active');
+            const statusTone = out ? 'z' : s.active === false ? '' : 'ok';
+            return h('button', { class: 'nv-strow' + (s.active === false ? ' off' : ''), type: 'button', onclick: () => styleSheet(s.id, () => v.refresh()) },
+              h('span', { class: 'nv-stname' },
+                h('span', { class: 'ic-p pv-thumb nv-sthumb' }, s.photoUrl ? h('img', { src: thumbOf(s.photoUrl), alt: '', loading: 'lazy' }) : icon('shirt', 18)),
+                h('span', { class: 'nv-stnamewrap' }, h('b', null, s.name), h('small', null, [s.brand, s.fabric].filter(Boolean).join(' · '))) ),
+              h('span', { class: 'nv-stsku num' }, sku),
+              h('span', { class: 'nv-stcat' }, s.category || ''),
+              h('span', { class: 'ic-chip pv-status nv-ststatus ' + statusTone }, statusLabel),
+              h('span', { class: 'num nv-stprice' }, inr(s.price)));
+          }) : [h('div', { class: 'pv-empty nv-stempty' }, empty('shirt', S.cat.length ? t('No match') : t('No styles yet'), ''))]));
+      }
     }
     const pvStat = (label, value) => h('div', { class: 'pv-summary-stat' }, h('div', { class: 'pv-summary-label' }, label), h('div', { class: 'pv-summary-value num' }, value));
     clear(root).append(h('div', { class: 'pv-page pv-stock' },
@@ -78,7 +97,7 @@ page('stock', {
         h('div', { class: 'pv-summary-hero' }, h('div', { class: 'pv-summary-eyebrow' }, t('Retail value')), h('div', { class: 'pv-summary-big num' }, inr(retail, 0))),
         h('div', { class: 'pv-summary-stats' }, pvStat(t('Units'), nf0.format(units)), pvStat(t('Styles'), S.cat.length), pvStat(t('At cost'), inr(cost, 0)), pvStat(t('Margin in stock'), inr(retail - cost, 0))),
         lowN ? h('span', { class: 'pv-badge warn' }, icon('alert', 16), lowN + ' ' + t('Low stock') + (outN ? ' · ' + outN + ' ' + t('Out of stock') : '')) : h('span', { class: 'pv-badge ok' }, t('Stock healthy')))),
-      h('div', { class: 'toolbar pv-toolbar pv-form' }, h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, xHost, h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list));
+      h('div', { class: 'toolbar pv-toolbar pv-form' }, h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, xHost, h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list, table));
     list.before ? 0 : 0;
     paintChips(); paintF(); paintX(); paint();
   },
