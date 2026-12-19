@@ -829,3 +829,26 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
   .pv-sellwrap>.cartpane{position:sticky;top:66px;height:calc(100dvh - 82px)}
   .pv-sellwrap>.sell-l{min-width:0}
 }
+
+/* classic product cards like designed screenshot (Ashish 2026-12-19, both
+   looks): large tall portrait cards, light grey rounded-20 image area
+   (3/4), bold name below, grey price below, generous gaps. Photos view
+   only; small/list card-size views unchanged. Card rules only. */
+.sgrid.sv-photos{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 18px}
+.sgrid.sv-photos .scard .pic{aspect-ratio:3/4;border-radius:20px;background:var(--fill)}
+.sgrid.sv-photos .scard .nopic{background:var(--fill)}
+.sgrid.sv-photos .scard .pdots,.sgrid.sv-photos .scard .plus{display:none}
+.sgrid.sv-photos .scard .meta{padding:10px 2px 0}
+.sgrid.sv-photos .scard .nm{font-size:15.5px;font-weight:700;line-height:1.3}
+.sgrid.sv-photos .scard .pr{margin-top:3px;font-size:14.5px;font-weight:500;color:var(--label2)}
+@media(max-width:899px){
+  .sgrid.sv-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}
+  .sgrid.sv-photos .scard .nm{font-size:15px}
+  .sgrid.sv-photos .scard .pr{font-size:14px}
+}
+@media(min-width:600px) and (max-width:899px){
+  .sgrid.sv-photos{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:380px){
+  .sgrid.sv-photos{gap:22px 12px}
+}

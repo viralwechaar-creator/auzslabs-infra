@@ -2285,3 +2285,22 @@ html.apple-ui.nl .sheet .nv-complete:disabled{opacity:.82;color:#fff!important}
   html.apple-ui.nl .apple-chrome-top{height:58px;min-height:58px;align-items:center;overflow:visible;margin:0;padding:0}
   html.apple-ui.nl .apple-chrome-btn,html.apple-ui.nl .apple-chrome-avatar{flex:none;align-self:center;margin:0}
 }
+
+/* v67 product cards like designed screenshot (Ashish 2026-12-19): large
+   tall portrait cards, light grey rounded-20 image area (3/4), bold name
+   below, grey price below, generous gaps. Photos view only; small/list
+   card-size views unchanged. New look only. */
+html.apple-ui.nl .nv-products.sv-photos{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 18px}
+html.apple-ui.nl .nv-products.sv-photos .nv-product{gap:5px}
+html.apple-ui.nl .nv-products.sv-photos .nv-ptile{aspect-ratio:3/4;border-radius:20px;background:var(--fill)}
+html.apple-ui.nl .nv-products.sv-photos .nv-pname{margin-top:6px;font-size:15.5px;font-weight:700;line-height:1.3}
+html.apple-ui.nl .nv-products.sv-photos .nv-pprice{font-size:14.5px;font-weight:500;color:var(--sec)}
+html.apple-ui.nl .nv-products.sv-photos .nv-pprice .was{color:var(--ter)}
+@media(max-width:899px){
+  html.apple-ui.nl .nv-products.sv-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}
+  html.apple-ui.nl .nv-products.sv-photos .nv-pname{font-size:15px}
+  html.apple-ui.nl .nv-products.sv-photos .nv-pprice{font-size:14px}
+}
+@media(max-width:380px){
+  html.apple-ui.nl .nv-products.sv-photos{gap:22px 12px}
+}
