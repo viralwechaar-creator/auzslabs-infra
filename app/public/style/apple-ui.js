@@ -67,6 +67,7 @@
     headerOrder();
     shopRow();
     sideSearch();
+    sideLayout();
     slidingPills();
     pinAdmin();
     reveal(); moreFoot(); cartTab();
@@ -108,7 +109,7 @@
       if (seen[id]) el.remove(); else seen[id] = el;
     });
     var toggles = side.querySelectorAll('.subfold-toggle');
-    toggles.forEach(function (el, i) { if (i > 0) el.remove(); });
+    toggles.forEach(function (el, i) { if (i > 0 || !keep) el.remove(); });
   }
   function subNav(shell) {
     if (!shell) return;
@@ -152,16 +153,52 @@
       btn.type = 'button';
       btn.className = 'subfold-toggle';
       btn.setAttribute('aria-label', 'Fold sub-tabs');
+      btn.setAttribute('aria-expanded', 'true');
       btn.textContent = '\u203a';
       btn.addEventListener('click', function () {
         var f = seg.classList.toggle('sub-folded');
         btn.classList.toggle('folded', f);
+        btn.setAttribute('aria-expanded', String(!f));
         try { localStorage.setItem('apple.subfold', f ? '1' : '0'); } catch (e) {}
       });
       current.after(btn);
       try {
-        if (localStorage.getItem('apple.subfold') === '1') { seg.classList.add('sub-folded'); btn.classList.add('folded'); }
+        if (localStorage.getItem('apple.subfold') === '1') { seg.classList.add('sub-folded'); btn.classList.add('folded'); btn.setAttribute('aria-expanded', 'false'); }
       } catch (e) {}
+    }
+  }
+
+  /* Sidebar basic structure: brand + search stay pinned at the top, the
+     nav (sections, items, nested sub-tabs) scrolls in the middle, and the
+     footer (sync, email, language, Auto/Light/Dark, Switch classic,
+     Help/Sign out) stays pinned at the bottom -- never below the fold.
+     Same nodes/handlers, only wrapped. Fold choice persists. */
+  function sideLayout() {
+    var side = document.querySelector('.side');
+    if (!side) return;
+    var foot = side.querySelector(':scope > .foot');
+    var nav = side.querySelector(':scope > .side-nav');
+    if (!nav) {
+      nav = document.createElement('nav');
+      nav.className = 'side-nav';
+      nav.setAttribute('aria-label', 'Sections');
+      var anchor = side.querySelector(':scope > .side-search') || side.querySelector(':scope > .brand');
+      if (anchor) anchor.after(nav); else side.prepend(nav);
+    }
+    Array.prototype.slice.call(side.children).forEach(function (el) {
+      if (el === nav || el === foot) return;
+      if (el.classList.contains('brand') || el.classList.contains('side-search')) return;
+      nav.appendChild(el);
+    });
+    var tg = side.querySelector('.side-tg');
+    if (tg && !tg.dataset.appleFold) {
+      tg.dataset.appleFold = '1';
+      tg.setAttribute('aria-expanded', String(!document.getElementById('shell').classList.contains('min')));
+      tg.addEventListener('click', function () {
+        var min = document.getElementById('shell').classList.contains('min');
+        tg.setAttribute('aria-expanded', String(!min));
+        try { localStorage.setItem('sty.side', JSON.stringify(min ? 'min' : '')); } catch (e) {}
+      });
     }
   }
 
@@ -171,8 +208,10 @@
       lbl.setAttribute('data-fold', '1');
       lbl.setAttribute('role', 'button');
       lbl.setAttribute('tabindex', '0');
+      lbl.setAttribute('aria-expanded', 'true');
       var toggle = function () {
         var folded = lbl.classList.toggle('folded');
+        lbl.setAttribute('aria-expanded', String(!folded));
         var el = lbl.nextElementSibling;
         while (el && !el.classList.contains('nav-group-lbl') && !el.classList.contains('foot')) {
           el.classList.toggle('fold-hide', folded);
@@ -541,7 +580,7 @@
     var brand = side.querySelector('.brand');
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'side-search';
-    btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search<kbd>Ctrl K</kbd>';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="lbl-t">Search</span><kbd>Ctrl K</kbd>';
     btn.addEventListener('click', function () {
       if (window.auzPalette && window.auzPalette.open) window.auzPalette.open();
       else location.hash = '#/stock';
