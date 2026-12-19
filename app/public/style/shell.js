@@ -388,7 +388,7 @@ async function route_() {
   try { header({ title: t(nm), noLarge: def.pos }, root); await def.render(view); } catch (e) {
     console.error(e); clear(root).append(empty('alert', t('Something went wrong'), e.message, h('button', { class: 'btn fill', onclick: route_ }, t('Try again'))));
   }
-  main.focus({ preventScroll: true }); window.scrollTo(0, 0);
+  main.focus({ preventScroll: true }); window.scrollTo(0, 0); main.scrollTop = 0;
 }
 const NOTE_TYPES = /^(store_|style_)/, WEB_NOTES = /^store_/; // online-order notices belong to the storefront when it is on
 let NOTES = [];

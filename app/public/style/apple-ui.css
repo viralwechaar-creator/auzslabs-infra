@@ -2349,10 +2349,19 @@ html.apple-ui.nl .nv-checkoutbtn:hover{filter:brightness(1.06)}
   html.apple-ui.nl .apple-chrome-pageleft .apple-title-chev svg{display:block;height:14px;width:14px}
   html.apple-ui.nl .apple-chrome-top.is-page .r .btn.primary-action{align-items:center;background:linear-gradient(90deg,#0a6fe0,#2f5cf6 55%,#4b3df5)!important;border:1px solid rgba(255,255,255,.34);border-radius:999px;box-shadow:none!important;color:#fff;display:inline-flex;flex:0 1 auto;font-size:13.5px;font-weight:550;gap:5px;height:38px;justify-content:center;min-height:38px;min-width:0;overflow:hidden;padding:0 13px;text-overflow:ellipsis;white-space:nowrap}
   html.apple-ui.nl .apple-chrome-top.is-page .r .btn-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  html.apple-ui.nl .apple-pagerow{box-shadow:0 -1px 0 var(--hair);align-items:center;background:var(--bg);border-radius:28px 28px 0 0;color:var(--label);gap:8px;margin-top:-28px;padding:14px 16px 6px;position:sticky;top:max(104px,calc(62px + env(safe-area-inset-top,0px)));z-index:59;display:none}
+  html.apple-ui.nl .apple-pagerow{box-shadow:0 -1px 0 var(--hair);align-items:center;background:var(--bg);border-radius:28px 28px 0 0;color:var(--label);gap:8px;margin-top:-28px;padding:14px 16px 6px;position:relative;z-index:59;display:none;flex:none}
   html.apple-ui.nl .topbar.apple-chrome[data-apple-route="home"]+.apple-pagerow{display:flex}
-  html.apple-ui.nl .main{min-height:calc(100dvh - 150px);position:relative;z-index:41;color:var(--label);background:#000;border-radius:0;margin-bottom:0;overflow:visible;top:0}
-  html.apple-ui.nl .page{gap:14px;min-height:calc(100dvh - 92px);padding:12px 14px calc(96px + env(safe-area-inset-bottom,0px));background:var(--bg);border-radius:28px 28px 0 0;box-sizing:border-box;color:var(--label);margin-top:-28px;padding-top:16px;position:relative;z-index:1}
+  /* Matches the preview's own scroll architecture: the black/white chrome (topbar,
+     apple-pagerow) is fixed, never scrolls; #main (<main id="main">, holding .page)
+     is the one scrolling region, sized to exactly fill what's left of the viewport.
+     Without this, .page just grows with its content inside a normal document
+     scroll, so the rounded white sheet is a one-time decoration that scrolls out
+     of view after a few hundred px, leaving the header looking "pasted over" a
+     flat list -- confirmed against the preview's own #content (position, height,
+     border-radius, background all measured directly off it, not guessed). */
+  html.apple-ui.nl .main{height:100dvh;max-height:100dvh;display:flex;flex-direction:column;position:relative;z-index:41;color:var(--label);background:#000;border-radius:0;margin-bottom:0;overflow:hidden;top:0}
+  html.apple-ui.nl #main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:28px 28px 0 0;box-sizing:border-box;color:var(--label);margin-top:-28px;padding:12px 14px calc(96px + env(safe-area-inset-bottom,0px));padding-top:16px;position:relative;z-index:1}
+  html.apple-ui.nl .page{gap:14px}
   html.apple-ui.nl .page>.large-title{display:none!important}
 }
 @media(max-width:380px){
