@@ -1649,3 +1649,98 @@ body:has(.page[data-p=sell]) .tabbar>button.tabround{flex:none}
 html.apple-ui.nl .pv-sell .empty{min-width:0}
 html.apple-ui.nl .pv-sell .empty .btn{max-width:100%;padding:0 14px}
 html.apple-ui.nl .pv-sell .pv-unknown .btn{max-width:100%}
+
+/* v58 Sell only (new look): match designed Sell screenshots; classic untouched.
+   This file loads only in new look (?ui=new), so classic cannot be affected.
+   Every Sell control: text stays inside its button/tab/card (nowrap +
+   min-width:0 + ellipsis, or wrap to next line), icons never shrink. */
+html.apple-ui.nl .pv-sell,html.apple-ui.nl .pv-sell *,
+body:has(.page[data-p=sell]) .sheet,body:has(.page[data-p=sell]) .sheet *{box-sizing:border-box}
+html.apple-ui.nl .pv-sell .btn,html.apple-ui.nl .pv-sell .chip,
+body:has(.page[data-p=sell]) .sheet .btn,body:has(.page[data-p=sell]) .sheet .chip{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+html.apple-ui.nl .pv-sell .btn svg,html.apple-ui.nl .pv-sell .chip svg,
+body:has(.page[data-p=sell]) .sheet .btn svg,body:has(.page[data-p=sell]) .sheet .chip svg{flex:none}
+/* header: Sell left, icon circles, blue labelled primary right, all contained */
+@media(max-width:899px){
+  body:has(.page[data-p=sell]) .topbar{gap:6px;padding-left:12px;padding-right:12px}
+  body:has(.page[data-p=sell]) .topbar .tt{font-size:21px;font-weight:750;line-height:40px;flex:1 1 auto;min-width:0}
+  body:has(.page[data-p=sell]) .topbar .r{flex:none;gap:6px;max-width:72%}
+  body:has(.page[data-p=sell]) .topbar .btn.icon,body:has(.page[data-p=sell]) .topbar .btn.bell,
+  body:has(.page[data-p=sell]) .topbar .apple-overflow-btn{width:38px;min-width:38px;height:38px;min-height:38px;border-radius:50%;padding:0;flex:none}
+  body:has(.page[data-p=sell]) .topbar .btn.primary-action{height:40px;min-height:40px;border-radius:999px;padding:0 16px;font-size:13.5px;font-weight:700;flex:0 1 auto;min-width:0}
+}
+@media(max-width:380px){
+  body:has(.page[data-p=sell]) .topbar .btn.primary-action{padding:0 11px;font-size:12.5px}
+  body:has(.page[data-p=sell]) .topbar .tt{font-size:19px}
+}
+/* search pill + scan, designed: one pill row, label never spills */
+html.apple-ui.nl .pv-sell .pv-searchrow{display:flex;align-items:center;min-width:0}
+html.apple-ui.nl .pv-sell .search{height:46px;min-height:46px;border-radius:999px;padding-left:38px}
+html.apple-ui.nl .pv-sell .search input{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.apple-ui.nl .pv-sell .pv-searchrow .btn.icon{width:42px;height:42px;min-width:42px;border-radius:50%;padding:0}
+html.apple-ui.nl .pv-sell .pv-scanmode{height:42px;min-height:42px;border-radius:999px;font-weight:650}
+@media(max-width:430px){
+  html.apple-ui.nl .pv-sell .search{height:44px;min-height:44px}
+  html.apple-ui.nl .pv-sell .pv-scanmode{padding:0 11px;font-size:12.5px}
+  html.apple-ui.nl .pv-sell .pv-searchrow .btn.icon{width:38px;height:38px;min-width:38px}
+}
+/* category tabs: plain text, selected soft-grey pill, no tag icons */
+html.apple-ui.nl .pv-sell .pv-chiprow{display:flex;overflow-x:auto;scrollbar-width:none;min-width:0}
+html.apple-ui.nl .pv-sell .pv-chiprow::-webkit-scrollbar{display:none}
+html.apple-ui.nl .pv-sell .pv-chip{height:36px;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px}
+html.apple-ui.nl .pv-sell .pv-chip svg{display:none}
+html.apple-ui.nl .pv-sell .pv-chip[aria-pressed=true]{background:rgba(120,120,128,.18);font-weight:700}
+/* product cards: 3-col, grey rounded image, one-line name, price inside card.
+   Card tap and plus were the same task twice: plus hidden in grid view. */
+html.apple-ui.nl .pv-sell .pv-product{min-width:0;overflow:hidden}
+html.apple-ui.nl .pv-sell .pv-product-pic{border-radius:16px;overflow:hidden;aspect-ratio:1/1}
+html.apple-ui.nl .pv-sell .pv-product-pic img{width:100%;height:100%;object-fit:cover;display:block}
+html.apple-ui.nl .pv-sell .pv-product-pic .pdots{display:none}
+html.apple-ui.nl .pv-sell .pv-product .nm{font-size:13px;font-weight:600;line-height:1.3;min-height:0;
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.apple-ui.nl .pv-sell .pv-product .plus{display:none}
+html.apple-ui.nl .pv-sell .pv-product .pr{font-size:13px;min-width:0}
+html.apple-ui.nl .pv-sell .pv-product .pr .num{font-weight:650}
+html.apple-ui.nl .pv-sell .sv-list .pv-product .plus{display:grid}
+html.apple-ui.nl .pv-sell .sv-list .pv-product-pic{aspect-ratio:1/1;border-radius:12px}
+@media(min-width:900px){html.apple-ui.nl .pv-sell .pv-product-pic{aspect-ratio:4/3}}
+/* green cart bar after add: Units left, total + Bill right, text contained */
+html.apple-ui.nl .pv-cartbar{background:linear-gradient(180deg,#35c759,#28a745);color:#fff;
+  box-shadow:0 10px 28px rgba(40,167,69,.38);display:flex;align-items:center;min-width:0}
+html.apple-ui.nl .pv-cartbar[hidden]{display:none!important}
+html.apple-ui.nl .pv-cartbar .bc{color:#fff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.apple-ui.nl .pv-cartbar .num,html.apple-ui.nl .pv-cartbar .go{color:#fff;flex:none;white-space:nowrap}
+/* glass bottom nav on Sell: contained, badge never clipped */
+body:has(.page[data-p=sell]) .tabbar{min-width:0;overflow:visible}
+body:has(.page[data-p=sell]) .tabpill{min-width:0;overflow:visible}
+body:has(.page[data-p=sell]) .tabpill>button{min-width:0;overflow:visible}
+/* Sell sheets: inset 32px, centred title, contained header/footer buttons */
+body:has(.page[data-p=sell]) .sheet{border-radius:32px;overflow:hidden}
+body:has(.page[data-p=sell]) .sheet-h{display:flex;align-items:center;gap:8px;min-width:0}
+body:has(.page[data-p=sell]) .sheet-h h2{text-align:center;font-size:16px;font-weight:750}
+body:has(.page[data-p=sell]) .sheet-h .btn{border-radius:999px;height:38px;min-height:38px}
+body:has(.page[data-p=sell]) .sheet .input{height:46px;min-height:46px;border-radius:14px;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(.page[data-p=sell]) .sheet .seg{display:flex;width:100%;min-width:0;border-radius:999px;padding:4px}
+body:has(.page[data-p=sell]) .sheet .seg>button{flex:1 1 0;min-width:0;height:42px;min-height:42px;
+  border-radius:999px;padding:0 6px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(.page[data-p=sell]) .sheet .pv-checkout,body:has(.page[data-p=sell]) .sheet .pv-complete{
+  min-height:54px;border-radius:999px;font-size:15.5px;font-weight:750;padding:0 16px}
+/* variant sheet: size buttons + colour chips contain text, no overlap */
+html.apple-ui.nl .pv-variant .sizes{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+html.apple-ui.nl .pv-variant .sizes>button{flex:1 1 56px;min-width:0;max-width:100%;overflow:hidden}
+html.apple-ui.nl .pv-variant .pv-colours{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+html.apple-ui.nl .pv-variant .pv-colours .chip{max-width:100%;min-width:0}
+/* checkout / current bill: rows, tiles, QR text contained */
+html.apple-ui.nl .pv-checkoutsheet .pv-payrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.apple-ui.nl .pv-checkoutsheet .pv-paytile{min-width:0;overflow:hidden}
+html.apple-ui.nl .pv-qrcard{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:14px;min-width:0}
+@media(max-width:430px){html.apple-ui.nl .pv-qrcard{grid-template-columns:minmax(0,128px) minmax(0,1fr);gap:10px}}
+html.apple-ui.nl .pv-qrmeta,html.apple-ui.nl .pv-qrrow{min-width:0}
+html.apple-ui.nl .pv-qrrow b{overflow-wrap:anywhere;text-align:right}
+html.apple-ui.nl .pv-cartline,html.apple-ui.nl .pv-actionchips,html.apple-ui.nl .pv-checkoutrow{min-width:0}
+html.apple-ui.nl .pv-actionchips .btn{flex:0 1 auto;min-width:0}
+html.apple-ui.nl .pv-checkoutrow{flex-wrap:wrap}
+html.apple-ui.nl .pv-checkoutrow .pv-actionchip{flex:1 1 0;min-width:0}
