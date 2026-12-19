@@ -2531,6 +2531,13 @@ html.apple-ui.nl .nl-val-barlbl{color:var(--sec);flex:0 0 100px;font-size:13px;o
 html.apple-ui.nl .nl-val-bar{flex:1;height:7px}
 html.apple-ui.nl .nl-val-bar i{background:#0a84ff}
 html.apple-ui.nl .nl-val-barval{color:var(--sec);flex:0 0 auto;font-size:12.5px;white-space:nowrap}
+/* Stock > Movement (measured off the reference): a connected timeline, not a plain
+   list, with the quantity colour-coded red/green instead of plain text. */
+html.apple-ui.nl .nl-mv-timeline{position:relative}
+html.apple-ui.nl .nl-mv-timeline::before{background:var(--hair);bottom:8px;content:"";left:19px;position:absolute;top:8px;width:1px}
+html.apple-ui.nl .nl-mv-dot{background:var(--card);border:2px solid var(--blue);border-radius:50%;flex:none;height:11px;position:relative;width:11px;z-index:1}
+html.apple-ui.nl .nl-mv-amt.neg{color:var(--red)}
+html.apple-ui.nl .nl-mv-amt.pos{color:var(--green)}
 /* sub-tab glass popup + appearance popup exact */
 html.apple-ui.nl .apple-subpop{background:rgba(255,255,255,.72)!important;border-radius:28px!important;padding:14px!important;width:min(350px,calc(100vw - 24px))!important}
 html.apple-ui.nl[data-theme=dark] .apple-subpop{background:rgba(38,38,44,.72)!important}
