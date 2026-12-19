@@ -2324,3 +2324,83 @@ html.apple-ui.nl .nv-splitinputs .payl .input{width:100%;min-width:0}
 @media(max-width:899px){
   html.apple-ui.nl .nv-products.sv-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* v70 clean curvy mobile header (Ashish 2026-12-19): one black row
+   (avatar left, shop name centre, bell right), white sheet curves over
+   the black with rounded top corners, page title + actions inside the
+   sheet. Simple. New look only; dark = same geometry, dark sheet. */
+@media(max-width:899px){
+  html.apple-ui.nl .topbar.apple-chrome{display:block;min-height:0;margin:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 46px;background:#000;color:#fff;overflow:visible}
+  html.apple-ui.nl .apple-chrome-top{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;height:48px;min-height:48px;margin:0;padding:0;overflow:visible}
+  html.apple-ui.nl .apple-chrome-avatar{width:44px;height:44px;min-height:44px;flex:none;align-self:center;margin:0;border-radius:50%;display:grid;place-items:center;padding:0;overflow:hidden;cursor:pointer;background:#fff;color:#000;font-size:17px;font-weight:800;border:0;box-shadow:none}
+  html.apple-ui.nl .apple-chrome-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  html.apple-ui.nl .apple-chrome-shop{min-width:0;text-align:center;color:#fff;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.apple-ui.nl .apple-chrome-bell{display:grid;place-items:center;width:44px;height:44px}
+  html.apple-ui.nl .apple-chrome-bell .btn.bell{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:#fff;display:grid;place-items:center;position:relative;flex:none}
+  /* the sheet: curves over the black, rounded top corners */
+  html.apple-ui.nl .apple-pagerow{position:sticky;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:59;display:flex;align-items:center;gap:6px;margin-top:-32px;padding:22px 14px 6px;background:var(--bg);color:var(--label);border-radius:32px 32px 0 0;box-shadow:0 -1px 0 var(--hair)}
+  html.apple-ui.nl .apple-pagerow .l{display:flex;align-items:center;flex:none}
+  html.apple-ui.nl .apple-pagerow .l:empty{display:none}
+  html.apple-ui.nl .apple-pagerow .l .btn{color:var(--label);background:transparent;border:0;box-shadow:none;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;display:grid;place-items:center}
+  html.apple-ui.nl .apple-pagerow .tt{flex:1 1 auto;min-width:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0}
+  html.apple-ui.nl .apple-pagerow .apple-title-chev{flex:none;width:28px;height:28px;min-height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);border:1px solid var(--hair);color:var(--label);cursor:pointer;padding:0}
+  html.apple-ui.nl .apple-pagerow .r{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:none;max-width:none;margin:0;overflow:visible}
+  html.apple-ui.nl .apple-pagerow .r .btn.icon,html.apple-ui.nl .apple-pagerow .r .nv-headscan,html.apple-ui.nl .apple-pagerow .r .nv-headmore,html.apple-ui.nl .apple-pagerow .r .apple-overflow-btn{width:42px;min-width:42px;height:42px;min-height:42px;flex:none;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--label);background:var(--card);border:1px solid var(--hair);box-shadow:0 2px 10px rgba(0,0,0,.05);-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.apple-ui.nl .apple-pagerow .r .btn.primary-action{height:42px;min-height:42px;flex:0 1 auto;min-width:0;padding:0 17px;border-radius:999px;border:0;color:#fff;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;background:linear-gradient(180deg,#2f9bff,#0071e3 55%,#0062c4);box-shadow:0 8px 22px rgba(0,113,227,.35)}
+  html.apple-ui.nl .apple-pagerow .btn-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.apple-ui.nl .page{padding-top:12px}
+  html.apple-ui.nl .page>.large-title{display:none!important}
+}
+@media(max-width:380px){
+  html.apple-ui.nl .topbar.apple-chrome{padding-left:12px;padding-right:12px}
+  html.apple-ui.nl .apple-pagerow{padding-left:10px;padding-right:10px;gap:5px}
+  html.apple-ui.nl .apple-pagerow .tt{font-size:21px}
+  html.apple-ui.nl .apple-pagerow .r{gap:5px}
+  html.apple-ui.nl .apple-pagerow .r .btn.icon,html.apple-ui.nl .apple-pagerow .r .nv-headscan,html.apple-ui.nl .apple-pagerow .r .nv-headmore,html.apple-ui.nl .apple-pagerow .r .apple-overflow-btn{width:38px;min-width:38px;height:38px;min-height:38px}
+  html.apple-ui.nl .apple-pagerow .r .btn.primary-action{padding:0 12px;font-size:13px}
+}
+
+/* v71 icons smaller + refined (Ashish 2026-12-19): one B/W icon system,
+   consistent 1.7 stroke, round caps/joins, optical sizes per context.
+   Outline glyphs and solid glyphs (.f) sized to match visually; solid
+   glyphs render slightly smaller so they don't look heavier. New look
+   only; classic untouched. */
+html.apple-ui.nl .ic{display:inline-grid;place-items:center;line-height:0;flex:none}
+html.apple-ui.nl .ic svg,html.apple-ui.nl .btn svg,html.apple-ui.nl .chip svg{display:block;flex:none}
+html.apple-ui.nl .ic svg:not(.f),html.apple-ui.nl .btn svg:not(.f),html.apple-ui.nl .tabpill>button svg:not(.f),html.apple-ui.nl .tabbar>button svg:not(.f){fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.apple-ui.nl .ic svg.f{fill:currentColor;stroke:none}
+/* buttons / chips / segmented */
+html.apple-ui.nl .btn svg{width:15px;height:15px}
+html.apple-ui.nl .btn.icon svg,html.apple-ui.nl .pv-iconbtn svg,html.apple-ui.nl .pv-backbtn svg{width:17px;height:17px}
+html.apple-ui.nl .btn.sm svg,html.apple-ui.nl .chip svg,html.apple-ui.nl .seg>button svg{width:14px;height:14px}
+html.apple-ui.nl .search .ic,html.apple-ui.nl .search>svg{width:15px;height:15px}
+html.apple-ui.nl .search .ic svg{width:15px;height:15px}
+/* header: bell, page actions, chevron, primary */
+html.apple-ui.nl .apple-chrome-bell .btn.bell svg{width:19px;height:19px}
+html.apple-ui.nl .apple-pagerow .r .btn.icon svg,html.apple-ui.nl .apple-pagerow .r .nv-headscan svg,html.apple-ui.nl .apple-pagerow .r .nv-headmore svg,html.apple-ui.nl .apple-pagerow .r .apple-overflow-btn svg{width:18px;height:18px}
+html.apple-ui.nl .apple-pagerow .r .btn.primary-action svg{width:15px;height:15px}
+html.apple-ui.nl .apple-pagerow .apple-title-chev svg{width:13px;height:13px}
+html.apple-ui.nl .topbar .btn.icon svg,html.apple-ui.nl .topbar .btn.bell svg{width:17px;height:17px}
+/* bottom nav: smaller, no selected blow-up */
+@media(max-width:899px){
+  html.apple-ui.nl .tabpill>button svg,html.apple-ui.nl .tabbar>button.tabround svg{width:20px;height:20px;stroke-width:1.7}
+  html.apple-ui.nl .tabpill>button[aria-current=page] svg{width:20px;height:20px;stroke-width:2;transform:none}
+}
+/* sidebar */
+@media(min-width:900px){
+  html.apple-ui.nl .side .nav-i .ic svg{width:14px;height:14px}
+  html.apple-ui.nl .side .brand>.ic svg{width:16px;height:16px}
+  html.apple-ui.nl .side .side-search svg,html.apple-ui.nl .side .side-search .ic svg{width:15px;height:15px}
+  html.apple-ui.nl .side .foot .btn svg{width:15px;height:15px}
+  html.apple-ui.nl .side-tg .ic svg,html.apple-ui.nl .side-tg svg{width:15px;height:15px}
+}
+/* rows, menus, drawer, tiles */
+html.apple-ui.nl .menu button svg,html.apple-ui.nl .menu a svg,html.apple-ui.nl .nlopt svg{width:18px;height:18px}
+html.apple-ui.nl .tile svg,html.apple-ui.nl .at-ico svg{width:15px;height:15px}
+html.apple-ui.nl .li .tile svg{width:15px;height:15px}
+html.apple-ui.nl .pv-kpi-icon svg{width:14px;height:14px}
+html.apple-ui.nl .stp>button svg{width:14px;height:14px}
+html.apple-ui.nl .empty .ic{width:44px;height:44px}
+html.apple-ui.nl .empty .ic svg{width:20px;height:20px}
+/* product placeholder glyph: quiet, not oversized */
+html.apple-ui.nl .nv-ptile .ic svg,html.apple-ui.nl .nopic svg,html.apple-ui.nl .scard .pic svg,html.apple-ui.nl .scard .ph svg{width:28px;height:28px;color:var(--ter)}
