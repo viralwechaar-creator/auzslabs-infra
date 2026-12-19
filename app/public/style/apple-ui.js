@@ -10,22 +10,16 @@
    looks at direct children of a single action container. */
 (function () {
   'use strict';
-  document.documentElement.classList.add('apple-ui');
-  try { localStorage.setItem('sty.newlook', '1'); } catch (e) {}
-
-  /* v43 ROOT CAUSE: newlook.js appends newlook-art.css to <head> at
-     runtime, AFTER apple-ui.css, so the art skin won by order and
-     every patch left gaps. Keep this design system LAST in <head>
-     permanently; idempotent, no loop (only moves when not last). */
-  function ensureAppleLast() {
-    var links = document.querySelectorAll('link[rel="stylesheet"][href*="apple-ui.css"]');
-    if (!links.length) return;
-    var mine = links[links.length - 1];
-    for (var i = 0; i < links.length - 1; i++) links[i].remove();
-    if (document.head.lastElementChild !== mine) document.head.appendChild(mine);
-  }
-  ensureAppleLast();
-  new MutationObserver(ensureAppleLast).observe(document.head, { childList: true });
+  document.documentElement.classList.add('apple-ui', 'nl');
+  /* v47 ONE system: newlook.js is no longer loaded (it runtime-injected
+     newlook-art.css after this system). Features across p-*.js gate on
+     window.nlOn() (accounts tabs, price lists, credit check, tools nav),
+     so it stays permanently on; there is no classic-look switch anymore. */
+  window.nlOn = function () { return true; };
+  window.nlSet = function () {};
+  /* Neutralise competing skins if a stale cached style.html still links
+     them: they must never load alongside the one design system. */
+  document.querySelectorAll('link[rel="stylesheet"][href*="newlook"],link[rel="stylesheet"][href*="style.fine"],link[rel="stylesheet"][href*="ds/ux.css"],link[rel="stylesheet"][href*="ds/rules.css"]').forEach(function (l) { l.remove(); });
 
   var ACTION_BARS = '.topbar .r, .sheet-f, .pp-f, .dock, .selbar, .toolbar, .sheet-h, .alert .acts';
   var INJECTED_DUPES = '.nl-hero .hb, .nl-quick, .nl-hsave';
@@ -68,6 +62,8 @@
     declutterCart();
     headerOverflow();
     titleChevron();
+    searchTab();
+    slidingPills();
     pinAdmin();
     reveal();
     /* primary stays in fixed header */
@@ -362,22 +358,74 @@
     if (primary[0]) r.appendChild(primary[0]);
   }
 
-  /* v38: mobile title chevron switches sub-tabs (same seg buttons). */
+  /* Mobile title chevron: sub-tabs are NOT a row in the page. The page
+     seg stays in DOM (same buttons/handlers, hidden by CSS on phone);
+     the chevron beside the header title opens a small glass popup that
+     proxies the real buttons, check on the current one. The header
+     title element is reused across routes, so ownership is tracked by
+     route and rebuilt -- the old chevDone flag meant only the first
+     page ever got a chevron and every later seg stayed in the page. */
   function titleChevron() {
-    if (window.matchMedia('(min-width:900px)').matches) return;
     var tt = document.querySelector('.topbar .tt');
-    var seg = document.querySelector('.page > .seg:not([data-apple-placeholder]), .page > .nl-stabs:not([data-apple-placeholder]), .page > .nl-set:not([data-apple-placeholder])');
-    if (!tt || !seg || tt.dataset.chevDone) return;
-    if (seg.querySelectorAll(':scope > button').length < 2) return;
-    tt.dataset.chevDone = '1';
+    var page = document.querySelector('.page[data-p]');
+    var route = page ? page.getAttribute('data-p') : '';
+    var old = document.querySelector('.apple-title-chev');
+    if (window.matchMedia('(min-width:900px)').matches || !tt || !page) { if (old) old.remove(); return; }
+    var seg = page.querySelector(':scope > .seg:not([data-apple-placeholder]), :scope > .nl-stabs:not([data-apple-placeholder]), :scope > .nl-set:not([data-apple-placeholder]), :scope > .nl-pt:not([data-apple-placeholder])');
+    if (!seg || seg.querySelectorAll(':scope > button').length < 2) { if (old) old.remove(); return; }
+    if (old && old.dataset.route === route && old.previousElementSibling === tt) return;
+    if (old) old.remove();
     var chev = document.createElement('button');
-    chev.type = 'button'; chev.className = 'apple-title-chev';
+    chev.type = 'button'; chev.className = 'apple-title-chev'; chev.dataset.route = route;
     chev.textContent = '\u2304'; chev.setAttribute('aria-label', 'Switch section');
-    chev.addEventListener('click', function () {
-      seg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      seg.classList.toggle('apple-seg-open');
+    chev.setAttribute('aria-haspopup', 'menu'); chev.setAttribute('aria-expanded', 'false');
+    chev.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var existing = document.querySelector('.apple-subpop');
+      if (existing) { existing.remove(); chev.setAttribute('aria-expanded', 'false'); return; }
+      var pop = document.createElement('div');
+      pop.className = 'apple-subpop'; pop.setAttribute('role', 'menu');
+      seg.querySelectorAll(':scope > button').forEach(function (b) {
+        var item = document.createElement('button');
+        item.type = 'button'; item.setAttribute('role', 'menuitemradio');
+        var on = b.getAttribute('aria-selected') === 'true' || b.classList.contains('on');
+        item.setAttribute('aria-checked', String(on));
+        item.textContent = (on ? '\u2713 ' : '') + b.textContent.replace(/\s+/g, ' ').trim();
+        item.addEventListener('click', function () { pop.remove(); chev.setAttribute('aria-expanded', 'false'); b.click(); });
+        pop.appendChild(item);
+      });
+      document.body.appendChild(pop);
+      var r = chev.getBoundingClientRect();
+      pop.style.left = Math.max(10, r.left - 6) + 'px';
+      pop.style.top = (r.bottom + 8) + 'px';
+      chev.setAttribute('aria-expanded', 'true');
+      setTimeout(function () {
+        document.addEventListener('click', function once(ev) {
+          if (!pop.contains(ev.target)) { pop.remove(); chev.setAttribute('aria-expanded', 'false'); }
+          document.removeEventListener('click', once);
+        });
+      }, 0);
     });
     tt.after(chev);
+  }
+
+  /* Bottom nav: More circle left, tabs centre, search circle right.
+     Search focuses the page search if there is one, else opens the
+     command palette (ds/palette.js), else goes to Stock search. */
+  function searchTab() {
+    var bar = document.querySelector('.tabbar');
+    if (!bar || bar.querySelector('[data-apple-search]')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.setAttribute('data-apple-search', '1');
+    btn.setAttribute('aria-label', 'Search'); btn.title = 'Search';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+    btn.addEventListener('click', function () {
+      var inp = document.querySelector('.page .search input, .page input[type="search"]');
+      if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      if (window.auzPalette && window.auzPalette.open) { window.auzPalette.open(); return; }
+      location.hash = '#/stock';
+    });
+    bar.appendChild(btn);
   }
 
   /* v46 sliding pill for seg/sub-tabs */
@@ -393,5 +441,5 @@
       btns.forEach(function(b){ if(!b.dataset.pillBound){b.dataset.pillBound='1';b.addEventListener('click',function(){setTimeout(slidingPills,30);});}});
     });
   }
-  setInterval(slidingPills,800); document.addEventListener('click',function(){setTimeout(slidingPills,60);});
+  document.addEventListener('click',function(){setTimeout(slidingPills,60);});
 })();
