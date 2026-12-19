@@ -628,7 +628,12 @@
       else avEl.textContent = shop.charAt(0).toUpperCase();
     }
     var nameEl = top.querySelector('.apple-chrome-shop');
-    if (nameEl.textContent !== shop) nameEl.textContent = shop;
+    if (nameEl.dataset.shop !== shop) {
+      nameEl.dataset.shop = shop;
+      nameEl.textContent = '';
+      if (window.icon) nameEl.appendChild(window.icon('building', 15));
+      nameEl.appendChild(document.createTextNode(shop));
+    }
     /* Bell: exactly one, newest wins. The fresh bell from #tb-r
        replaces any older bells already in the slot (and any strays in
        the pagerow/topbar); with no fresh bell, keep the slot's last. */
