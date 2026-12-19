@@ -2404,3 +2404,15 @@ html.apple-ui.nl .empty .ic{width:44px;height:44px}
 html.apple-ui.nl .empty .ic svg{width:20px;height:20px}
 /* product placeholder glyph: quiet, not oversized */
 html.apple-ui.nl .nv-ptile .ic svg,html.apple-ui.nl .nopic svg,html.apple-ui.nl .scard .pic svg,html.apple-ui.nl .scard .ph svg{width:28px;height:28px;color:var(--ter)}
+/* v72 mobile header idempotent + safe area: avatar/shop never clipped
+   under the status bar (env() can report 0 in the in-app browser, so
+   reserve a real minimum), clean curvy sheet, single bell only. */
+@media(max-width:899px){
+  html.apple-ui.nl .topbar.apple-chrome{padding-top:max(56px,calc(14px + env(safe-area-inset-top,0px)));padding-bottom:46px}
+  html.apple-ui.nl .apple-chrome-top{height:48px;min-height:48px;overflow:visible}
+  html.apple-ui.nl .apple-chrome-avatar,html.apple-ui.nl .apple-chrome-shop,html.apple-ui.nl .apple-chrome-bell{align-self:center}
+  html.apple-ui.nl .apple-pagerow{top:max(104px,calc(62px + env(safe-area-inset-top,0px)))}
+  /* belt and braces: even if a stale bell slips through, never show two */
+  html.apple-ui.nl .apple-chrome-bell .btn.bell~.btn.bell{display:none!important}
+  html.apple-ui.nl .apple-pagerow .r .btn.bell{display:none!important}
+}

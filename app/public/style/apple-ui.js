@@ -559,11 +559,21 @@
     var l = document.getElementById('tb-l');
     var tt = document.getElementById('tb-t');
     var r = document.getElementById('tb-r');
-    var top = bar.querySelector(':scope > .apple-chrome-top');
-    var row = main ? main.querySelector(':scope > .apple-pagerow') : null;
+    /* Idempotent chrome (v72): header() clears #tb-r and appends a
+       FRESH bell on every render, while the previous bell sits in the
+       chrome slot outside #tb-r -- appending each new one stacked
+       bells down the right edge. Purge duplicate chrome rows and keep
+       exactly one bell (the newest) on every pass. */
+    var tops = bar.querySelectorAll(':scope > .apple-chrome-top');
+    tops.forEach(function (el, i) { if (i > 0) el.remove(); });
+    var top = tops[0] || null;
+    var rows = main ? main.querySelectorAll(':scope > .apple-pagerow') : [];
+    rows.forEach(function (el, i) { if (i > 0) el.remove(); });
+    var row = rows[0] || null;
     if (!window.matchMedia('(max-width:899px)').matches) {
-      var bellBack = top ? top.querySelector('.btn.bell') : null;
-      if (bellBack && r) r.appendChild(bellBack);
+      var bellsBack = top ? top.querySelectorAll('.btn.bell') : [];
+      if (bellsBack.length && r) r.appendChild(bellsBack[bellsBack.length - 1]);
+      bellsBack.forEach(function (b) { if (b.parentElement !== r) b.remove(); });
       if (top) top.remove();
       if (l) bar.appendChild(l);
       if (tt) bar.appendChild(tt);
@@ -586,6 +596,9 @@
       top.appendChild(av); top.appendChild(name); top.appendChild(slot);
       bar.prepend(top);
     }
+    ['.apple-chrome-avatar', '.apple-chrome-shop', '.apple-chrome-bell'].forEach(function (sel) {
+      top.querySelectorAll(sel).forEach(function (el, i) { if (i > 0) el.remove(); });
+    });
     /* avatar = shop logo when uploaded, else shop initial; name centre */
     var logo = document.querySelector('.side .brand-logo');
     var brandSpan = document.querySelector('.side .brand span');
@@ -600,10 +613,21 @@
     }
     var nameEl = top.querySelector('.apple-chrome-shop');
     if (nameEl.textContent !== shop) nameEl.textContent = shop;
-    /* bell (shell's own button, badge + handler) sits right in black */
+    /* Bell: exactly one, newest wins. The fresh bell from #tb-r
+       replaces any older bells already in the slot (and any strays in
+       the pagerow/topbar); with no fresh bell, keep the slot's last. */
     var slotEl = top.querySelector('.apple-chrome-bell');
-    var bell = r ? r.querySelector(':scope > .btn.bell') : null;
-    if (bell) slotEl.appendChild(bell);
+    var fresh = r ? r.querySelectorAll(':scope > .btn.bell') : [];
+    var keep = fresh.length ? fresh[fresh.length - 1] : null;
+    if (!keep) {
+      var inSlot = slotEl.querySelectorAll('.btn.bell');
+      keep = inSlot.length ? inSlot[inSlot.length - 1] : null;
+    }
+    [bar, row].forEach(function (scope) {
+      if (!scope) return;
+      scope.querySelectorAll('.btn.bell').forEach(function (b) { if (b !== keep) b.remove(); });
+    });
+    if (keep && keep.parentElement !== slotEl) slotEl.appendChild(keep);
     /* sheet row: back + title + chevron left, actions right */
     if (!row && main) {
       row = document.createElement('div');
