@@ -219,12 +219,16 @@
       stockTrend = out; stockTrendAt = Date.now(); draw();
     }).catch(() => {}).finally(() => { pieceTrend.busy = false; });
   }
-  // wide screens: a search box above the menu that filters the sections
+  // wide screens: a Search button above the menu that opens the real search popup
   function sideSearch() {
-    if (!matchMedia('(min-width:900px)').matches) return; const side = document.querySelector('.side'); if (!side || side.querySelector('.nl-ss')) return;
-    const inp = h('input', { class: 'nl-ss', type: 'text', placeholder: t('Search'), 'aria-label': t('Search the menu') });
-    inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); let lbl = null, any = false; side.querySelectorAll('.nav-group-lbl, .nav-i').forEach((e) => { if (e.classList.contains('nav-group-lbl')) { if (lbl) lbl.hidden = !any; lbl = e; any = false; e.hidden = false; } else { const m = !q || e.textContent.toLowerCase().includes(q); e.hidden = !m; if (m) any = true; } }); if (lbl) lbl.hidden = !any && !!q; });
-    const brand = side.querySelector('.brand'); brand ? brand.after(inp) : side.prepend(inp);
+    if (!matchMedia('(min-width:900px)').matches) return; const side = document.querySelector('.side'); if (!side || side.querySelector('.side-search')) return;
+    // Real search (products/customers/bills, a popup card), not a sidebar nav filter --
+    // measured off the reference's own "Search / Ctrl K" row. See shell.js: globalSearchSheet().
+    // Class names (.side-search, .lbl-t) match apple-ui.css's already-built, already-measured
+    // pill/blur/kbd-badge/collapsed-rail styling for this exact control -- reused, not new CSS.
+    const btn = h('button', { class: 'side-search', type: 'button', 'aria-label': t('Search the shop'), onclick: () => globalSearchSheet() },
+      icon('search', 15), h('span', { class: 'lbl-t' }, t('Search')), h('kbd', null, 'Ctrl K'));
+    const brand = side.querySelector('.brand'); brand ? brand.after(btn) : side.prepend(btn);
   }
   // Settings sub-tabs: Shop & screens / Selling & billing / Books and more (the sections are grouped, nothing is removed)
   const SET_TABS = [['shop', 'Shop & screens', 'store'], ['sell', 'Selling & billing', 'receipt'], ['books', 'Books & more', 'book']];

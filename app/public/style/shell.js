@@ -435,4 +435,43 @@ function header(o, root) {
   if (root) { const old = root.querySelector(':scope > .large-title'); if (old) old.remove(); }
   if (!desk && root && !o.noLarge) root.prepend(h('h1', { class: 'large-title' }, o.title));
 }
+// Global search (Ctrl K / sidebar "Search" button): a popup card, not a
+// separate page (owner's direction) -- searches products (the catalogue
+// already loaded client-side for Sell/Stock), customers and bills. Customers
+// and bills reuse the exact same RPCs + `q` param their own pages already
+// search with (sty_crm_list, sty_list_sales) -- no new backend added.
+let globalSearchDebounce;
+function globalSearchSheet() {
+  if (document.querySelector('.sheet .nl-gsearch')) return;
+  const q = input({ placeholder: t('Search the shop'), type: 'search' });
+  q.classList.add('nl-gsearch');
+  const results = h('div', { class: 'list pv-list' }, h('div', { class: 'hint pv-hint' }, t('Type to search products, customers and bills.')));
+  const body = h('div', { class: 'grid pv-form' }, q, results);
+  const s = sheet({ title: t('Search'), closeLabel: t('Done'), body });
+  const run = async () => {
+    const query = q.value.trim();
+    if (!query) { clear(results).append(h('div', { class: 'hint pv-hint' }, t('Type to search products, customers and bills.'))); return; }
+    const ql = query.toLowerCase();
+    const products = (S.cat || []).filter((st) => (st.name || '').toLowerCase().includes(ql)).slice(0, 8);
+    let customers = [], bills = [];
+    try { customers = (await api('sty_crm_list', { p: { q: query, limit: 8 } })) || []; } catch (e) { /* show what did resolve */ }
+    try { bills = (await api('sty_list_sales', { p: { q: query, limit: 8 } })) || []; } catch (e) { /* show what did resolve */ }
+    if (q.value.trim() !== query) return; // a newer query landed first
+    const rows = [];
+    if (products.length) rows.push(section(t('Products'), h('div', { class: 'list pv-list' }, products.map((st) => liRow({
+      icon: 'shirt', title: st.name,
+      sub: [st.category, (st.variants || []).reduce((a, v) => a + (v.stock || 0), 0) + ' ' + t('in stock')].filter(Boolean).join(' · '),
+      value: inr(st.price), chevron: true, onclick: () => { s.close(); styleForm(st, () => {}); } })))));
+    if (customers.length) rows.push(section(t('Customers'), h('div', { class: 'list pv-list' }, customers.map((c) => liRow({
+      icon: 'user', title: c.name || c.phone, sub: c.phone, chevron: true, onclick: () => { s.close(); customerSheet(c, () => {}); } })))));
+    if (bills.length) rows.push(section(t('Bills'), h('div', { class: 'list pv-list' }, bills.map((b) => liRow({
+      icon: 'receipt', title: b.number, sub: [b.customer, fmtDT(b.at)].filter(Boolean).join(' · '), value: inr(b.total), chevron: true, onclick: () => { s.close(); billSheet(b.id, () => {}); } })))));
+    clear(results).append(...(rows.length ? rows : [h('div', { class: 'hint pv-hint' }, t('No matches'))]));
+  };
+  q.addEventListener('input', () => { clearTimeout(globalSearchDebounce); globalSearchDebounce = setTimeout(run, 220); });
+}
+document.addEventListener('keydown', (e) => {
+  if (!(window.nlOn && window.nlOn())) return; // new look only: classic stays exactly as it was
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); globalSearchSheet(); }
+});
 document.addEventListener('DOMContentLoaded', () => { boot(); });
