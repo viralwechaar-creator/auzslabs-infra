@@ -97,11 +97,41 @@
       }).catch((e) => clear(val).append(empty('cloudOff', t('Could not load'), e.message || '')));
     }
     function paintVal() {
+      // Matches the reference's own Valuation page (measured): a retail-value-by-
+      // category donut + legend, units-held-by-category bars, and a Products-by-
+      // value ranked list -- all from the catalogue already loaded (S.cat), no new
+      // backend. Reuses Overview's already-built donut/legend CSS (nl-ov-*).
       const vs = allVariants().filter((x) => x.active !== false && x.style.active !== false), rows = {};
       vs.forEach((x) => { const c = x.style.category || '—'; const r = rows[c] || (rows[c] = { u: 0, cost: 0, retail: 0 }); const q = Math.max(x.stock, 0); r.u += q; r.cost += q * (x.cost || 0); r.retail += q * x.price; });
       const tot = Object.values(rows).reduce((a, r) => ({ u: a.u + r.u, cost: a.cost + r.cost, retail: a.retail + r.retail }), { u: 0, cost: 0, retail: 0 });
-      clear(val).append(h('div', { class: 'kpis' }, kpi(t('Pieces'), nf0.format(tot.u)), kpi(t('Stock value'), inr(tot.cost, 0), t('at cost')), kpi(t('Retail value'), inr(tot.retail, 0)), kpi(t('Margin'), tot.retail ? Math.round((tot.retail - tot.cost) / tot.retail * 100) + '%' : '—')),
-        h('div', { class: 'list' }, Object.entries(rows).sort((a, b) => b[1].cost - a[1].cost).map(([c, r]) => liRow({ icon: 'shirt', title: c, sub: nf0.format(r.u) + ' ' + t('pieces'), value: inr(r.cost, 0), valueSub: t('at cost') }))));
+      const byRetail = Object.entries(rows).sort((a, b) => b[1].retail - a[1].retail);
+      const cols = ['#0a84ff', '#248a3d', '#8e8e93', '#ff9f0a', '#ff3b30', '#5ac8fa', '#bf5af2', '#34c759', '#ffd60a'];
+      const donutTotal = Math.max(tot.retail, 1); let acc = 0;
+      const segs = byRetail.map(([c, r], i) => { const frac = r.retail / donutTotal; const s = { c, col: cols[i % cols.length], pct: Math.round(frac * 100), dash: (frac * 339.3).toFixed(1) + ' 339.3', off: (-acc * 339.3).toFixed(1) }; acc += frac; return s; });
+      const donut = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      donut.setAttribute('viewBox', '0 0 120 120'); donut.setAttribute('class', 'nl-ov-donut'); donut.setAttribute('aria-hidden', 'true');
+      donut.innerHTML = '<circle cx="60" cy="60" r="54" fill="none" stroke="var(--fill)" stroke-width="13"/>' +
+        segs.map((s) => '<circle cx="60" cy="60" r="54" fill="none" stroke="' + s.col + '" stroke-width="13" stroke-dasharray="' + s.dash + '" stroke-dashoffset="' + s.off + '" transform="rotate(-90 60 60)"/>').join('');
+      const byUnits = Object.entries(rows).sort((a, b) => b[1].u - a[1].u); const maxU = Math.max(1, ...byUnits.map(([, r]) => r.u));
+      const byValue = S.cat.map((s) => { const svs = s.variants.filter((x) => x.active !== false); const u = svs.reduce((a, x) => a + Math.max(x.stock, 0), 0); const cost = u ? svs.reduce((a, x) => a + (x.cost || 0), 0) / svs.length : 0; return { s, u, cost, value: u * cost, margin: u * (s.price - cost) }; })
+        .filter((x) => x.u > 0).sort((a, b) => b.value - a.value).slice(0, 10);
+      clear(val).append(
+        h('div', { class: 'nl-val-grid' },
+          h('section', { class: 'nl-ov-chartsec' },
+            h('div', { class: 'nl-ov-sechead' }, h('b', null, t('Retail value by category'))), h('b', { class: 'nl-ov-big num' }, inr(tot.retail, 0)),
+            h('div', { class: 'nl-ov-donutwrap' }, donut, h('div', { class: 'nl-ov-donutcentre' }, h('b', { class: 'num' }, inr(tot.retail, 0)), h('small', null, t('retail value')))),
+            h('div', { class: 'nl-ov-legend' }, segs.map((s) => h('span', null, h('i', { style: { background: s.col } }), s.c + ' · ' + s.pct + '%')))),
+          h('section', { class: 'nl-ov-chartsec' },
+            h('div', { class: 'nl-ov-sechead' }, h('b', null, t('Units held by category'))), h('b', { class: 'nl-ov-big num' }, nf0.format(tot.u)),
+            h('div', { class: 'list nl-val-bars' }, byUnits.map(([c, r]) => h('div', { class: 'nl-val-barrow' },
+              h('span', { class: 'nl-val-barlbl' }, c),
+              h('span', { class: 'ic-bar nl-val-bar' }, h('i', { style: { width: Math.max(4, r.u / maxU * 100) + '%' } })),
+              h('span', { class: 'nl-val-barval num' }, nf0.format(r.u) + ' ' + t('units')))))),
+        ),
+        section(t('Products by value'), h('div', { class: 'list' }, byValue.length ? byValue.map((x) => liRow({
+          icon: 'shirt', title: x.s.name,
+          sub: x.u + ' ' + t('piece') + ' · ' + t('cost') + ' ' + inr(x.cost, 0) + ' · ' + t('sells') + ' ' + inr(x.s.price, 0),
+          value: inr(x.value, 0), valueSub: t('margin') + ' ' + inr(x.margin, 0) })) : [empty('shirt', t('No stock yet'), '')])));
       if (window.nlSparks) window.nlSparks([]);
     }
     [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_stock') && typeof batchesSheet === 'function' ? [['batches', 'Batches & expiry', () => batchesSheet()]] : []), ...(can('sty_manage') && typeof priceListsSheet === 'function' ? [['pricelists', 'Price lists', () => priceListsSheet()]] : []), ['masters', 'Units & masters', () => show('masters')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []),   ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]] // Collections / Transfers live in the header, Requests in the nav: not repeated as tabs
