@@ -63,6 +63,10 @@
     headerOverflow();
     titleChevron();
     searchTab();
+    navPill();
+    headerOrder();
+    shopRow();
+    sideSearch();
     slidingPills();
     pinAdmin();
     reveal();
@@ -373,6 +377,8 @@
     if (window.matchMedia('(min-width:900px)').matches || !tt || !page) { if (old) old.remove(); return; }
     var seg = page.querySelector(':scope > .seg:not([data-apple-placeholder]), :scope > .nl-stabs:not([data-apple-placeholder]), :scope > .nl-set:not([data-apple-placeholder]), :scope > .nl-pt:not([data-apple-placeholder])');
     if (!seg || seg.querySelectorAll(':scope > button').length < 2) { if (old) old.remove(); return; }
+    var selBtn = seg.querySelector(':scope > button[aria-selected="true"], :scope > button.on');
+    if (selBtn) tt.textContent = selBtn.textContent.replace(/\s+/g, ' ').trim();
     if (old && old.dataset.route === route && old.previousElementSibling === tt) return;
     if (old) old.remove();
     var chev = document.createElement('button');
@@ -428,6 +434,85 @@
     bar.appendChild(btn);
   }
 
+
+  /* v48 nav: More circle left, centre pill with sliding thumb, search right */
+  function navPill() {
+    var bar = document.querySelector('.tabbar');
+    if (!bar) return;
+    var more = bar.querySelector('[data-tab="more"]');
+    var search = bar.querySelector('[data-apple-search]');
+    if (more) { more.classList.add('tabround'); if (bar.firstElementChild !== more) bar.prepend(more); }
+    if (search) { search.classList.add('tabround'); bar.appendChild(search); }
+    var pill = bar.querySelector(':scope > .tabpill');
+    if (!pill) {
+      pill = document.createElement('div'); pill.className = 'tabpill';
+      var thumb = document.createElement('span'); thumb.className = 'tabthumb'; pill.appendChild(thumb);
+      Array.prototype.slice.call(bar.querySelectorAll(':scope > button:not(.tabround)')).forEach(function (b) { pill.appendChild(b); });
+      if (search) bar.insertBefore(pill, search); else bar.appendChild(pill);
+    }
+    var btns = Array.prototype.slice.call(pill.querySelectorAll(':scope > button'));
+    var idx = btns.findIndex(function (b) { return b.getAttribute('aria-current') === 'page'; });
+    var th = pill.querySelector('.tabthumb');
+    if (th && btns.length) {
+      th.style.width = 'calc((100% - 10px)/' + btns.length + ')';
+      th.style.opacity = idx < 0 ? '0' : '1';
+      th.style.transform = 'translateX(' + Math.max(0, idx) * 100 + '%)';
+    }
+  }
+  /* v48 header order: bell, overflow, primary rightmost */
+  function headerOrder() {
+    var r = document.querySelector('.topbar .r');
+    if (!r) return;
+    var primary = r.querySelector(':scope > .primary-action');
+    if (primary && r.lastElementChild !== primary && !(r.lastElementChild && r.lastElementChild.classList.contains('apple-overflow-pop'))) r.appendChild(primary);
+    var bell = r.querySelector(':scope > .bell');
+    var pop = r.querySelector(':scope > .apple-overflow-pop');
+    if (bell && pop && bell.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_PRECEDING) r.insertBefore(bell, pop);
+  }
+  /* v48 mobile Overview shop row: avatar left, shop centre, bell right */
+  function shopRow() {
+    var bar = document.querySelector('.topbar');
+    var page = document.querySelector('.page[data-p]');
+    if (!bar || !page) return;
+    var route = page.getAttribute('data-p');
+    var mobile = window.matchMedia('(max-width:899px)').matches;
+    var want = mobile && (route === 'home' || route === 'overview');
+    if (!want) {
+      bar.classList.remove('apple-shoprow');
+      bar.querySelectorAll('.apple-avatar,.apple-shopname').forEach(function (el) { el.remove(); });
+      var tt0 = bar.querySelector('.tt'); if (tt0) tt0.style.display = '';
+      return;
+    }
+    if (bar.dataset.shopRoute === route && bar.querySelector('.apple-shopname')) return;
+    bar.dataset.shopRoute = route;
+    bar.classList.add('apple-shoprow');
+    var brandSpan = document.querySelector('.side .brand span');
+    var shop = (brandSpan && brandSpan.textContent.trim()) || 'AUZsStyle';
+    var av = document.createElement('button');
+    av.type = 'button'; av.className = 'apple-avatar'; av.setAttribute('aria-label', 'Account');
+    av.textContent = shop.charAt(0).toUpperCase();
+    av.addEventListener('click', function () { location.hash = '#/settings'; });
+    var name = document.createElement('div');
+    name.className = 'apple-shopname';
+    var tile = document.createElement('span'); tile.className = 'tile2'; tile.textContent = shop.charAt(0).toUpperCase();
+    name.appendChild(tile); name.appendChild(document.createTextNode(shop));
+    var tt = bar.querySelector('.tt');
+    if (tt) { tt.style.display = 'none'; bar.insertBefore(av, tt); bar.insertBefore(name, tt); }
+  }
+  /* v48 sidebar search row (Ctrl K palette) */
+  function sideSearch() {
+    var side = document.querySelector('.side');
+    if (!side || side.querySelector('.side-search')) return;
+    var brand = side.querySelector('.brand');
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'side-search';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search<kbd>Ctrl K</kbd>';
+    btn.addEventListener('click', function () {
+      if (window.auzPalette && window.auzPalette.open) window.auzPalette.open();
+      else location.hash = '#/stock';
+    });
+    if (brand) brand.after(btn); else side.prepend(btn);
+  }
   /* v46 sliding pill for seg/sub-tabs */
   function slidingPills(){
     document.querySelectorAll('.seg,.nl-stabs').forEach(function(seg){
