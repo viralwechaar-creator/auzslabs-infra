@@ -29,11 +29,13 @@ page('sell', {
   title: 'Sell', perm: 'sty_sell', pos: true,
   async render(v) {
     const viewLabel = { photos: t('Big pictures'), small: t('Small cards'), list: t('List, no pictures') };
-    v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Card size') + ': ' + viewLabel[sellView()], icon: 'eye', run: () => {
+    // Primary first: the phone header keeps only the first action labelled
+    // (blue, rightmost after header ordering) and puts the rest behind •••.
+    v.header({ title: t('Sell'), noLarge: true, actions: [{ label: t('Held bills'), icon: 'clock', primary: true, run: heldSheet }, { label: t('Card size') + ': ' + viewLabel[sellView()], icon: 'eye', run: () => {
       const next = SELL_VIEWS[(SELL_VIEWS.indexOf(sellView()) + 1) % SELL_VIEWS.length];
       try { localStorage.setItem('sty.sellView', next); } catch { /* not saved */ }
       v.refresh();
-    } }, { label: t('Held bills'), icon: 'clock', primary: true, run: heldSheet }, { label: t('Customer display'), icon: 'monitor', run: openCustomerDisplay }] });
+    } }, { label: t('Customer display'), icon: 'monitor', run: openCustomerDisplay }] });
     const root = v.root; root.classList.add('sellpage', 'pv-page', 'pv-sell');
     clear(root).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '40px auto' } }));
     try { await loadCatalog(); } catch (e) { return clear(root).append(empty('cloudOff', t('Could not load the catalogue'), e.message, h('button', { class: 'btn fill', onclick: () => v.refresh() }, t('Try again')))); }
@@ -81,7 +83,7 @@ page('sell', {
       chips.style.display = grid.style.display = UI.scanFirst ? 'none' : '';
     }
     const paintFilter = () => { clear(filterHost).append(filterButton(() => { paintFilter(); paintGrid(); })); };
-    function paintChips() { clear(chips).append(...COL.list.filter((c) => (c.styleIds || []).length).map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(UI.col === c.id), onclick: () => { UI.col = UI.col === c.id ? null : c.id; paintChips(); paintGrid(); } }, icon('tag', 14), c.name)), ...cats.map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(UI.cat === c), onclick: () => { UI.cat = c; paintChips(); paintGrid(); } }, c === 'All' ? t('All') : c))); }
+    function paintChips() { clear(chips).append(...COL.list.filter((c) => (c.styleIds || []).length).map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(UI.col === c.id), onclick: () => { UI.col = UI.col === c.id ? null : c.id; paintChips(); paintGrid(); } }, icon('tag', 14), h('span', { class: 'pv-chip-label' }, c.name))), ...cats.map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(UI.cat === c), onclick: () => { UI.cat = c; paintChips(); paintGrid(); } }, h('span', { class: 'pv-chip-label' }, c === 'All' ? t('All') : c)))); }
     // camera scan: say what happened on the scanner itself, so every scan has a visible answer
     function scanCode(code) {
       unknownItem.hidden = true;
@@ -131,7 +133,7 @@ page('sell', {
         clear(body).append(
           colourPics(s, col).length > 1 ? h('div', { class: 'gal pv-grid' }, colourPics(s, col).map((u) => h('img', { src: u, alt: '', loading: 'lazy', decoding: 'async' }))) : null,
           h('div', { class: 'vp-h pv-variant-head pv-card-h' }, h('div', { class: 'ph sm' }, colourPics(s, col)[0] ? h('img', { src: colourPics(s, col)[0], alt: '' }) : icon('shirt', 24)), h('div', null, h('div', { class: 'muted small' }, [s.brand, s.category, s.fabric].filter(Boolean).join(' · ')), h('div', { class: 'num' }, inr(s.price), s.mrp > s.price ? h('s', { class: 'muted small', style: { marginLeft: '6px' } }, inr(s.mrp)) : null))),
-          cols.length > 1 || (cols[0] || '') ? h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, t('Colour')), h('div', { class: 'chips wrap pv-chiprow pv-colours' }, cols.map((c) => { const n = s.variants.filter((x) => x.colour === c).reduce((a, x) => a + x.stock, 0); return h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(c === col), onclick: () => { col = c; paint(); } }, colourDot(c, 14), c || '—', h('span', { class: 'muted small' }, n)); }))) : null,
+          cols.length > 1 || (cols[0] || '') ? h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, t('Colour')), h('div', { class: 'chips wrap pv-chiprow pv-colours' }, cols.map((c) => { const n = s.variants.filter((x) => x.colour === c).reduce((a, x) => a + x.stock, 0); return h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(c === col), onclick: () => { col = c; paint(); } }, colourDot(c, 14), h('span', { class: 'pv-chip-label' }, c || '—'), h('span', { class: 'muted small' }, n)); }))) : null,
           h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, t('Size')), h('div', { class: 'sizes pv-sizes pv-chiprow' }, vs.map((x) => {
             const dis = x.stock <= 0 && !S.ctx.settings.allowNegativeStock;
             return h('button', { class: 'sz' + (dis ? ' dis' : '') + (x.stock > 0 && x.stock <= (x.reorderAt || 2) ? ' lo' : ''), type: 'button', disabled: dis, onclick: () => { if (addLine(s, x)) { paintCart(); ps.close(); } } }, h('b', null, x.size || '—'), h('span', null, x.stock));
@@ -215,7 +217,7 @@ page('sell', {
     function quickAdd() {
       const picks = (S.cat || []).filter((x) => x.active !== false && styleStock(x) > 0).slice(0, 8);
       if (!picks.length) return null;
-      return h('div', { class: 'quick pv-quickadd' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Add more')), h('div', { class: 'chips wrap pv-chiprow' }, picks.map((x) => h('button', { class: 'chip pv-chip', type: 'button', onclick: () => pickVariant(x) }, x.name))));
+      return h('div', { class: 'quick pv-quickadd' }, h('div', { class: 'cap pv-cap pv-card-h' }, t('Add more')), h('div', { class: 'chips wrap pv-chiprow' }, picks.map((x) => h('button', { class: 'chip pv-chip', type: 'button', onclick: () => pickVariant(x) }, h('span', { class: 'pv-chip-label' }, x.name)))));
     }
     function cartSheet() {
       let sh; const body = h('div', { class: 'pv-cartsheet pv-sheet pv-form' });
