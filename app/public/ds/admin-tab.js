@@ -431,7 +431,10 @@
       function pick(i) {
         btns.forEach(function (b, k) { b.setAttribute('aria-selected', i === k ? 'true' : 'false'); });
         head.replaceChildren(el('h2', { text: i === 0 ? 'Admin' : panes[i][0] }), el('p', { text: panes[i][2] }));
-        body.replaceChildren(); panes[i][1](body, o, function (name) { var k = panes.findIndex(function (x) { return x[0] === name; }); if (k >= 0) pick(k); });
+        var target = body;
+        if (o.isolatePane) { target = el('div', { class: 'at-pane' }); body.replaceChildren(target); }
+        else body.replaceChildren();
+        panes[i][1](target, o, function (name) { if (o.isolatePane && !target.isConnected) return; var k = panes.findIndex(function (x) { return x[0] === name; }); if (k >= 0) pick(k); });
       }
       panes.forEach(function (p, i) {
         if (p[4] && p[4] !== last) { nav.append(el('div', { class: 'at-grp', text: p[4] })); last = p[4]; }
