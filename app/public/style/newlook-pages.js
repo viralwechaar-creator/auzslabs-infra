@@ -141,8 +141,13 @@
         h('div', { class: 'nl-val-grid' },
           h('section', { class: 'nl-ov-chartsec' },
             h('div', { class: 'nl-ov-sechead' }, h('b', null, t('Retail value by category'))), h('b', { class: 'nl-ov-big num' }, inr(tot.retail, 0)),
-            h('div', { class: 'nl-ov-donutwrap' }, donut, h('div', { class: 'nl-ov-donutcentre' }, h('b', { class: 'num' }, inr(tot.retail, 0)), h('small', null, t('retail value')))),
-            h('div', { class: 'nl-ov-legend' }, segs.map((s) => h('span', null, h('i', { style: { background: s.col } }), s.c + ' · ' + s.pct + '%')))),
+            // REF's own Valuation donut sits beside a vertically-stacked legend (measured: a
+            // narrow legend column to the right of the donut), unlike Overview's own payment-mode
+            // donut, which has a centred, wrapping legend below it (left untouched -- not flagged).
+            // New wrapper/legend classes here, Overview's shared .nl-ov-legend/.nl-ov-donutwrap are unchanged.
+            h('div', { class: 'nl-val-donutrow' },
+              h('div', { class: 'nl-ov-donutwrap' }, donut, h('div', { class: 'nl-ov-donutcentre' }, h('b', { class: 'num' }, inr(tot.retail, 0)), h('small', null, t('retail value')))),
+              h('div', { class: 'nl-val-legend' }, segs.map((s) => h('span', null, h('i', { style: { background: s.col } }), s.c + ' · ' + s.pct + '%'))))),
           h('section', { class: 'nl-ov-chartsec' },
             h('div', { class: 'nl-ov-sechead' }, h('b', null, t('Units held by category'))), h('b', { class: 'nl-ov-big num' }, nf0.format(tot.u)),
             h('div', { class: 'list nl-val-bars' }, byUnits.map(([c, r]) => h('div', { class: 'nl-val-barrow' },
