@@ -2376,8 +2376,14 @@ html.apple-ui.nl .nv-checkoutbtn:hover{filter:brightness(1.06)}
   html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headscan{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.3);border-radius:50%;box-shadow:none;color:#fff;display:grid;flex:none;height:34px;min-height:34px;min-width:34px;padding:0;place-items:center;position:relative;width:34px}
   html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headmore{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.3);border-radius:50%;box-shadow:none;color:#fff;display:grid;flex:none;height:34px;min-height:34px;min-width:34px;padding:0;place-items:center;position:relative;width:34px}
   html.apple-ui.nl .apple-chrome-top.is-page .r .apple-overflow-btn{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.3);border-radius:50%;box-shadow:none;color:#fff;display:grid;flex:none;height:34px;min-height:34px;min-width:34px;padding:0;place-items:center;position:relative;width:34px}
-  html.apple-ui.nl .apple-chrome-top.is-page .r .btn.bell svg{display:block;height:17px;width:17px}
   html.apple-ui.nl .apple-chrome-top.is-page .r .btn.icon svg{display:block;height:17px;width:17px}
+  /* Measured off REF's own header bell icon: 21x21, bigger than the other
+     header icons (scan/more, 17x17) -- an existing rule already had this
+     exact value (.apple-chrome-bell .btn.bell svg) but targets a container
+     that's empty in the real DOM; the bell button actually renders here,
+     and also carries the .icon class, so this must come AFTER the .icon
+     rule above (equal specificity -- later wins) to actually apply. */
+  html.apple-ui.nl .apple-chrome-top.is-page .r .btn.bell svg{display:block;height:21px;width:21px}
   html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headscan svg{display:block;height:17px;width:17px}
   html.apple-ui.nl .apple-chrome-top.is-page .r .nv-headmore svg{display:block;height:17px;width:17px}
   html.apple-ui.nl .apple-chrome-top.is-page .r .apple-overflow-btn svg{display:block;height:17px;width:17px}
