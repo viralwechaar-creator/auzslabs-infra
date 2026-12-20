@@ -48,10 +48,10 @@
   }
   // little trend lines inside the Revenue / Bills / Units / Profit cards, from the daily numbers already loaded
   function line(vals) {
-    if (vals.length < 2) return null; const W = 90, H = 26, mx = Math.max(...vals), mn = Math.min(...vals), r = (mx - mn) || 1;
-    const pts = vals.map((v, i) => (i / (vals.length - 1) * W).toFixed(1) + ',' + (H - 3 - (v - mn) / r * (H - 6)).toFixed(1)).join(' ');
-    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 ' + W + ' ' + H); s.setAttribute('class', 'nl-spark'); s.setAttribute('aria-hidden', 'true');
-    const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); pl.setAttribute('points', pts); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', '#3aa3d6'); pl.setAttribute('stroke-width', '1.6'); pl.setAttribute('stroke-linejoin', 'round'); s.append(pl); return s;
+    if (vals.length < 2) return null;
+    const s = NLG.sparkline({ values: vals, width: 90, height: 26 });
+    s.classList.add('nl-spark');
+    return s;
   }
   window.nlSparks = function (daily) {
     setTimeout(() => {
@@ -155,12 +155,10 @@
       const tot = Object.values(rows).reduce((a, r) => ({ u: a.u + r.u, cost: a.cost + r.cost, retail: a.retail + r.retail }), { u: 0, cost: 0, retail: 0 });
       const byRetail = Object.entries(rows).sort((a, b) => b[1].retail - a[1].retail);
       const cols = ['#0a84ff', '#248a3d', '#8e8e93', '#ff9f0a', '#ff3b30', '#5ac8fa', '#bf5af2', '#34c759', '#ffd60a'];
-      const donutTotal = Math.max(tot.retail, 1); let acc = 0;
-      const segs = byRetail.map(([c, r], i) => { const frac = r.retail / donutTotal; const s = { c, col: cols[i % cols.length], pct: Math.round(frac * 100), dash: (frac * 339.3).toFixed(1) + ' 339.3', off: (-acc * 339.3).toFixed(1) }; acc += frac; return s; });
-      const donut = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      donut.setAttribute('viewBox', '0 0 120 120'); donut.setAttribute('class', 'nl-ov-donut'); donut.setAttribute('aria-hidden', 'true');
-      donut.innerHTML = '<circle cx="60" cy="60" r="54" fill="none" stroke="var(--fill)" stroke-width="13"/>' +
-        segs.map((s) => '<circle cx="60" cy="60" r="54" fill="none" stroke="' + s.col + '" stroke-width="13" stroke-dasharray="' + s.dash + '" stroke-dashoffset="' + s.off + '" transform="rotate(-90 60 60)"/>').join('');
+      const donutTotal = Math.max(tot.retail, 1);
+      const segs = byRetail.map(([c, r], i) => ({ c, col: cols[i % cols.length], pct: Math.round(r.retail / donutTotal * 100), value: r.retail }));
+      const donut = NLG.donut({ size: 120, segments: segs.map((s) => ({ value: s.value, color: s.col })) });
+      donut.classList.add('nl-ov-donut');
       const byUnits = Object.entries(rows).sort((a, b) => b[1].u - a[1].u); const maxU = Math.max(1, ...byUnits.map(([, r]) => r.u));
       const byValue = S.cat.map((s) => { const svs = s.variants.filter((x) => x.active !== false); const u = svs.reduce((a, x) => a + Math.max(x.stock, 0), 0); const cost = u ? svs.reduce((a, x) => a + (x.cost || 0), 0) / svs.length : 0; return { s, u, cost, value: u * cost, margin: u * (s.price - cost) }; })
         .filter((x) => x.u > 0).sort((a, b) => b.value - a.value).slice(0, 10);

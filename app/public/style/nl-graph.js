@@ -197,17 +197,22 @@
     var width = opts.width || GEOM.width, height = opts.height || GEOM.height;
     var wrap = document.createElement('div');
     wrap.className = 'nlg-linewrap';
-    var head = document.createElement('div'); head.className = 'nlg-head';
-    var label = document.createElement('b'); label.className = 'nlg-label'; label.textContent = opts.label || '';
-    var total = document.createElement('strong'); total.className = 'nlg-total num'; total.textContent = opts.total != null ? opts.total : '';
-    head.appendChild(label);
-    if (opts.onEdit) {
-      var editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'nlg-edit'; editBtn.setAttribute('aria-label', 'Edit range');
-      editBtn.innerHTML = window.icon ? window.icon('wrench', 15).innerHTML : '';
-      editBtn.onclick = opts.onEdit; head.appendChild(editBtn);
+    var total = null;
+    // noHead: the caller already renders its own title/value header around
+    // this chart (e.g. nlReportCard) -- skip ours so it isn't duplicated.
+    if (!opts.noHead) {
+      var head = document.createElement('div'); head.className = 'nlg-head';
+      var label = document.createElement('b'); label.className = 'nlg-label'; label.textContent = opts.label || '';
+      total = document.createElement('strong'); total.className = 'nlg-total num'; total.textContent = opts.total != null ? opts.total : '';
+      head.appendChild(label);
+      if (opts.onEdit) {
+        var editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'nlg-edit'; editBtn.setAttribute('aria-label', 'Edit range');
+        editBtn.innerHTML = window.icon ? window.icon('wrench', 15).innerHTML : '';
+        editBtn.onclick = opts.onEdit; head.appendChild(editBtn);
+      }
+      head.appendChild(total);
+      wrap.appendChild(head);
     }
-    head.appendChild(total);
-    wrap.appendChild(head);
 
     var svg = el('svg');
     svg.setAttribute('class', 'nlg-svg');
@@ -221,15 +226,21 @@
 
     function paint(data) {
       buildLineSvg(svg, { current: data.current, previous: data.previous, signed: data.signed }, width, height);
-      total.textContent = data.total != null ? data.total : '';
+      if (total) total.textContent = data.total != null ? data.total : '';
       axis.innerHTML = '';
       (data.axisLabels || []).forEach(function (txt) {
         var s = document.createElement('span'); s.textContent = txt; axis.appendChild(s);
       });
       legend.innerHTML = '';
-      var curDot = document.createElement('span'); curDot.className = 'nlg-legend-item';
-      curDot.innerHTML = '<i class="nlg-dot nlg-dot-cur"></i>' + (data.curLabel || 'Current period');
-      legend.appendChild(curDot);
+      // noLegend: a single metric plotted over time/categories (e.g. a
+      // Reports trend with no period-vs-period comparison) -- a "Current
+      // period" dot would be misleading when there is no "previous" to
+      // contrast it with.
+      if (!opts.noLegend || (data.previous && data.previous.length)) {
+        var curDot = document.createElement('span'); curDot.className = 'nlg-legend-item';
+        curDot.innerHTML = '<i class="nlg-dot nlg-dot-cur"></i>' + (data.curLabel || 'Current period');
+        legend.appendChild(curDot);
+      }
       if (data.previous && data.previous.length) {
         var prevDot = document.createElement('span'); prevDot.className = 'nlg-legend-item';
         prevDot.innerHTML = '<i class="nlg-dot nlg-dot-prev"></i>' + (data.prevLabel || 'Previous period');
