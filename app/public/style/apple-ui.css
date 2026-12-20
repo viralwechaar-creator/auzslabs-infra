@@ -2889,3 +2889,21 @@ html.apple-ui.nl .pp .ed-cards>.ed-card[hidden] {display:none!important}
     flex-basis:32px;width:32px;height:32px;min-width:32px;min-height:32px
   }
 }
+
+/* The unread indicator is an independent overlay, not part of the bell
+   icon's grid or clipped by Sell's generic overflow:hidden button rule. */
+html.apple-ui.nl #shell .topbar .btn.bell {
+  position:relative;overflow:visible!important
+}
+html.apple-ui.nl #shell .topbar .btn.bell>.fcount {
+  position:absolute!important;top:-4px!important;right:-4px!important;
+  left:auto;bottom:auto;z-index:5;box-sizing:border-box;
+  min-width:17px;height:17px;padding:0 3px;line-height:1;
+  display:grid!important;place-items:center;white-space:nowrap;
+  background:#ff3b30!important;color:#fff!important;
+  border:1px solid var(--bg);border-radius:999px;font-size:10px;
+  font-weight:700;pointer-events:none
+}
+@media(max-width:899px) {
+  html.apple-ui.nl #shell .topbar .btn.bell>.fcount {border-color:#000}
+}
