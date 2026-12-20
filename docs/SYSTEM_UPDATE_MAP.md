@@ -11,7 +11,10 @@ Planned changes, in the owner's words, with what is still undecided. Nothing her
 ### Marketing-spend setting (plan B only, in the client dashboard)
 A new tab in the client's dashboard where the business sets:
 - a **duration in days**, never more than **60**;
-- a **percentage of total revenue (not profit)**, between **0.75% and 7%**.
+- a **percentage of total revenue (not profit)**, between **0.25% and 7%** (raised from an
+  earlier 0.75% floor — superseded in a later owner conversation, 2026-12-17, recorded in
+  `docs/muse-memory/`; the 0.25% figure is the current one, not the 0.75% one still quoted
+  elsewhere in this file's older prose below).
 Once saved it is **locked until the next payment**.
 
 ### Payment and access rule
