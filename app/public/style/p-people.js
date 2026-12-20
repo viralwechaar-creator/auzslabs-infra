@@ -12,7 +12,8 @@ page('people', {
     const requested = v.q.get('tab');
     const tab = tabs.some(([id]) => id === requested) ? requested : tabs[0][0];
     const root = v.root;
-    root.append(h('div', { class: 'pv-tabs' }, seg(tabs, tab, (id) => go('people?tab=' + id), { full: true })));
+    const pageTabs = seg(tabs, tab, (id) => go('people?tab=' + id), { full: true });
+    if (window.nlOn && window.nlOn()) root.append(pageTabs); else root.append(h('div', { class: 'pv-tabs' }, pageTabs));
     if (tab === 'requests') return PAGES.requests.render(v);
     v.header({ title: t(tab === 'customers' ? 'Customers' : 'People'), actions: [
       { label: t('New customer'), icon: 'plus', primary: true, run: () => customerForm(null, () => v.refresh()) },
@@ -63,7 +64,8 @@ async function customersTab(host, v) {
   }), { due: 0, overdue: 0 });
   const modes = [['all', 'All'], ['owing', 'Owing'], ['overdue', 'Overdue'], ['lapsed', 'Lapsed'], ['new', 'New'], ['regular', 'Regular'], ['gold', 'Gold'], ['silver', 'Silver'], ['credit', 'Store credit'], ['points', 'Points']];
   const selected = new Set();
-  const cards = h('div', { class: 'people-cards pv-grid' });
+  const isNl = !!(window.nlOn && window.nlOn());
+  const cards = h('div', { class: isNl ? 'nl-cust-table' + (can('sty_manage') ? ' has-pick' : '') : 'people-cards pv-grid' });
   const tools = h('div', { class: 'row people-actions pv-actions' });
   const more = h('div');
   let filter = 'all', search = '', visible = 12;
@@ -94,6 +96,20 @@ async function customersTab(host, v) {
           else selected.delete(customer.id);
           paintActions();
         } }) : null;
+      if (isNl) {
+        const initial = (customer.name || '?').trim().split(/\s+/).slice(0,2).map(x=>x[0] || '').join('').toUpperCase();
+        const detail = customer.phone || customer.gstin || customer.email || '';
+        const owed = balance && balance.due > 0;
+        return h('div', { class: 'nl-cust-row' }, pick,
+          h('button', { class: 'nl-cust-open', type: 'button', onclick: () => customerSheet(customer, () => v.refresh()) },
+            h('span', { class: 'nl-cust-main' }, h('span', { class: 'nl-cust-avatar', 'aria-hidden': 'true' }, initial),
+              h('span', { class: 'nl-cust-name' }, h('b', null, customer.name), h('small', null, detail), h('small', { class: 'nl-cust-mobilemeta' }, [customer.visits != null ? customer.visits + ' ' + t('visits') : '', customer.points != null ? customer.points + ' ' + t('Points') : ''].filter(Boolean).join(' · ')))),
+            h('span', { class: 'nl-cust-loyalty' }, customer.tier || '—', h('small', null, customer.points != null ? customer.points + ' ' + t('Points') : '')),
+            h('span', { class: 'nl-cust-location' }, customer.city || '—'),
+            h('span', { class: 'nl-cust-visits num' }, customer.visits != null ? customer.visits : '—'),
+            h('span', { class: 'nl-cust-spent num' }, customer.spent != null ? inr(customer.spent) : '—'),
+            h('span', { class: 'nl-cust-owed' }, h('span', { class: 'nl-record-badge ' + (owed ? (balance.overdue > 0 ? 'bad' : 'warn') : 'ok') }, h('i', {'aria-hidden':'true'}), t(owed ? (balance.overdue > 0 ? 'Overdue' : 'To collect') : 'Settled')), owed ? h('small', { class: 'num' }, inr(balance.due)) : null)));
+      }
       return peopleRecordCard({
         name: customer.name, detail: customer.phone || customer.gstin || customer.email || customer.tier || '',
         amount: balance ? inr(balance.due) : inr(0),
@@ -102,6 +118,8 @@ async function customersTab(host, v) {
         pick, open: () => customerSheet(customer, () => v.refresh()),
       });
     }));
+    if (isNl && rows.length) cards.prepend(h('div', { class: 'nl-cust-head' }, can('sty_manage') ? h('span', {'aria-hidden':'true'}) : null,
+      h('div', { class: 'nl-cust-headcols' }, ...['Customer name','Loyalty','Location','Visits','Amount spent','Outstanding'].map(x=>h('span',null,t(x))))));
     if (!rows.length) cards.append(empty('users', t('No customers here'), t('Try another search or filter.')));
     clear(more).append(rows.length > visible ? h('button', { class: 'btn sm wide', type: 'button', onclick: () => {
       visible += 12;
@@ -115,7 +133,8 @@ async function customersTab(host, v) {
       kpi(t('Overdue'), inr(totals.overdue, 0), t('Past due date')),
       kpi(t('Customers'), overview.total || customers.length, (overview.lapsed || 0) + ' ' + t('lapsed'))),
     searchField(t('Search customers'), (value) => { search = value.trim().toLowerCase(); change(); }),
-    h('div', { class: 'pv-seg' }, seg(modes.map(([key, label]) => [key, t(label)]), filter, (value) => { filter = value; change(); })),
+    isNl ? h('div', { class: 'nl-cust-filter' }, h('label', null, t('Customer segment')), selectEl(modes.map(([key,label]) => [key,t(label)]), filter, { label: t('Customer segment'), onchange: e => { filter=e.target.value; change(); } }))
+      : h('div', { class: 'pv-seg' }, seg(modes.map(([key, label]) => [key, t(label)]), filter, (value) => { filter = value; change(); })),
     tools, cards, more,
     customers.length >= limit ? h('p', { class: 'muted small' }, t('This view shows the first 1,000 customers.')) : null));
   paint();
