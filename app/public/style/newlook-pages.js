@@ -148,11 +148,31 @@
       }).catch((e) => { if (view === 'movement' && ticket === request && val.isConnected) clear(val).append(empty('cloudOff', t('Could not load'), e.message || '')); });
     }
     function paintVal() {
+      const content=h('div',{class:'grid pv-stack'});
+      const branch=S.branch;
+      const refresh=NLG.refreshController(content,load);
+      clear(val).append(refresh.node,content);
+      async function load(){
+        const ticket=++request, token=refresh.begin(t('Stock valuation'));
+        try {
+          // Read exactly the same catalogue RPC as loadCatalog, but keep the
+          // result scoped to this view: a late branch response must not
+          // overwrite the shared catalogue or paint another stock tab.
+          const catalog=await api('sty_catalog',{p_branch:branch||null});
+          if(ticket!==request||view!=='valuation'||S.branch!==branch||!refresh.current(token))return;
+          if(!Array.isArray(catalog))throw new Error(t('Could not load'));
+          renderVal(catalog,content);
+          refresh.success(token);
+        }catch(e){if(ticket===request&&view==='valuation')refresh.fail(token,e);}
+      }
+      load();
+    }
+    function renderVal(catalog, content) {
       // Matches the reference's own Valuation page (measured): a retail-value-by-
       // category donut + legend, units-held-by-category bars, and a Products-by-
-      // value ranked list -- all from the catalogue already loaded (S.cat), no new
+      // value ranked list -- all from the scoped catalogue response, no new
       // backend. Reuses Overview's already-built donut/legend CSS (nl-ov-*).
-      const vs = allVariants().filter((x) => x.active !== false && x.style.active !== false), rows = {};
+      const vs = catalog.flatMap(s=>s.variants.map(v=>({...v,style:s}))).filter((x) => x.active !== false && x.style.active !== false), rows = {};
       vs.forEach((x) => { const c = x.style.category || '—'; const r = rows[c] || (rows[c] = { u: 0, cost: 0, retail: 0 }); const q = Math.max(x.stock, 0); r.u += q; r.cost += q * (x.cost || 0); r.retail += q * x.price; });
       const tot = Object.values(rows).reduce((a, r) => ({ u: a.u + r.u, cost: a.cost + r.cost, retail: a.retail + r.retail }), { u: 0, cost: 0, retail: 0 });
       const byRetail = Object.entries(rows).sort((a, b) => b[1].retail - a[1].retail);
@@ -161,10 +181,10 @@
       const segs = byRetail.map(([c, r], i) => ({ c, col: cols[i % cols.length], pct: Math.round(r.retail / donutTotal * 100), value: r.retail }));
       const donut = NLG.donut({ size: 120, segments: segs.map((s) => ({ value: s.value, color: s.col })) });
       donut.classList.add('nl-ov-donut');
-      const byUnits = Object.entries(rows).sort((a, b) => b[1].u - a[1].u); const maxU = Math.max(1, ...byUnits.map(([, r]) => r.u));
-      const byValue = S.cat.map((s) => { const svs = s.variants.filter((x) => x.active !== false); const u = svs.reduce((a, x) => a + Math.max(x.stock, 0), 0); const cost = u ? svs.reduce((a, x) => a + (x.cost || 0), 0) / svs.length : 0; return { s, u, cost, value: u * cost, margin: u * (s.price - cost) }; })
+      const byUnits = Object.entries(rows).sort((a, b) => b[1].u - a[1].u);
+      const byValue = catalog.map((s) => { const svs = s.variants.filter((x) => x.active !== false); const u = svs.reduce((a, x) => a + Math.max(x.stock, 0), 0); const cost = u ? svs.reduce((a, x) => a + (x.cost || 0), 0) / svs.length : 0; return { s, u, cost, value: u * cost, margin: u * (s.price - cost) }; })
         .filter((x) => x.u > 0).sort((a, b) => b.value - a.value).slice(0, 10);
-      clear(val).append(
+      clear(content).append(
         h('div', { class: 'nl-val-grid' },
           h('section', { class: 'nl-ov-chartsec' },
             h('div', { class: 'nl-ov-sechead' }, h('b', null, t('Retail value by category'))), h('b', { class: 'nl-ov-big num' }, inr(tot.retail, 0)),
@@ -177,10 +197,7 @@
               h('div', { class: 'nl-val-legend' }, segs.map((s) => h('span', null, h('i', { style: { background: s.col } }), s.c + ' · ' + s.pct + '%'))))),
           h('section', { class: 'nl-ov-chartsec' },
             h('div', { class: 'nl-ov-sechead' }, h('b', null, t('Units held by category'))), h('b', { class: 'nl-ov-big num' }, nf0.format(tot.u)),
-            h('div', { class: 'list nl-val-bars' }, byUnits.map(([c, r]) => h('div', { class: 'nl-val-barrow' },
-              h('span', { class: 'nl-val-barlbl' }, c),
-              h('span', { class: 'ic-bar nl-val-bar' }, h('i', { style: { width: Math.max(4, r.u / maxU * 100) + '%' } })),
-              h('span', { class: 'nl-val-barval num' }, nf0.format(r.u) + ' ' + t('units')))))),
+            NLG.barChart({horizontal:true,items:byUnits.map(([c,r])=>({label:c,value:r.u,formatted:nf0.format(r.u)+' '+t('units')}))})),
         ),
         section(t('Products by value'), h('div', { class: 'list' }, byValue.length ? byValue.map((x) => liRow({
           icon: 'shirt', title: x.s.name,
