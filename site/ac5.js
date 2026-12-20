@@ -149,12 +149,13 @@
       '<div class="b-main2"><div class="b-lab"><span></span> YOUR AUZSLAB ACCOUNT</div><h2>You have an account,<br><em>no business yet.</em></h2><p>Fill in your profile, add what you need to the cart and send a request. We reply with a quote.</p>' +
       '<div class="b-acts"><button class="btn pri" data-go="profile">Complete profile</button><button class="btn" data-go="cart">My cart</button></div></div>' +
       '<div class="b-side"><div class="b-symbol">' + ic('user') + '</div><span>SIGNED IN AS</span><strong style="font-size:10px">' + esc(ME.email) + '</strong></div>';
+    var svcPct = Math.round(100 * on / Math.max(1, apps.length));
     var stats = biz ?
-      scard('violet', 'grid', 'Active services', String(on), 'of ' + apps.length + ' available products') +
+      scard('violet', 'grid', 'Active services', String(on), 'of ' + apps.length + ' available products', false, true, svcPct) +
       scard('amber', 'calendar', 'Renewal date', BIZ.renewal === 'Not set' ? '&mdash;' : BIZ.renewal, esc(BIZ.plan) || 'No plan set') +
       scard('green', 'bag', 'People signed in', String(STAFF.length), STAFF.length === 1 ? 'just you' : 'across your team') +
       scard('blue', 'shield', 'Account status', esc(cap1(BIZ.status)), 'No outstanding balance', true) :
-      scard('violet', 'user', 'Profile complete', profPct() + '%', 'Finish it for a faster quote') +
+      scard('violet', 'user', 'Profile complete', profPct() + '%', 'Finish it for a faster quote', false, true, profPct()) +
       scard('amber', 'bag', 'In your cart', String(CART.length), CART.length === 1 ? 'item ready to request' : 'items ready to request') +
       scard('green', 'grid', 'What you need', String(PROFILE.products.length), 'products picked so far') +
       scard('blue', 'shield', 'Account status', 'No business yet', 'Send a request to get started', true);
@@ -169,7 +170,14 @@
     return html;
   }
   function cap1(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  function scard(tone, icn, lab, val, meta, compact) { return '<div class="scard"><div class="si ' + tone + '">' + ic(icn) + '</div><div class="lab">' + esc(lab) + '</div><div class="val' + (compact ? ' compact' : '') + '">' + val + '</div><div class="meta">' + esc(meta) + '</div></div>'; }
+  // hero: this card gets the wider, bolder treatment for the one number that matters most, same shape
+  // as POS's own dashboard KPI hero card -- see .scard.hero in ac5.css. ringPct (0-100), when given,
+  // draws that number as a progress ring instead of bare text -- a fraction/percentage reads as its own
+  // shape at a glance instead of needing the meta line below it to explain what the number means.
+  function scard(tone, icn, lab, val, meta, compact, hero, ringPct) {
+    var valInner = ringPct == null ? val : (ringSVG(ringPct, hero ? 64 : 40) + '<b>' + val + '</b>');
+    return '<div class="scard' + (hero ? ' hero' : '') + (ringPct == null ? '' : ' has-ring') + '"><div class="si ' + tone + '">' + ic(icn) + '</div><div class="lab">' + esc(lab) + '</div><div class="val' + (compact ? ' compact' : '') + '">' + valInner + '</div><div class="meta">' + esc(meta) + '</div></div>';
+  }
   function bannerArt(on, total, staffCount) {
     return '<div class="orb" aria-hidden="true"></div><div class="orb"><u></u></div>' +
       '<div class="barts" aria-hidden="true">' +
@@ -258,7 +266,7 @@
     root = host.attachShadow({ mode: 'open' });
     // ac5.css now reads the system font via --ac5-font/--ac5-mono (account.html's design-system bridge --
     // same font every other staff app uses), so this shell no longer needs its own separate Google Fonts.
-    var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = 'ac5.css?v=14'; root.appendChild(link);
+    var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = 'ac5.css?v=22'; root.appendChild(link);
     var box = document.createElement('div'); box.innerHTML = '<main class="sheet m-home" id="app"><aside class="rail" id="rail"></aside><div class="mainc"><header class="top" id="topbar"></header><slot name="banner"></slot><div class="home" id="home"></div><div class="pagewrap" id="pagewrap"></div></div></main><nav class="tabbar" id="tabbar" aria-label="Main"></nav><div id="sheetwrap"></div><div class="toast" id="toast" role="status"></div>';
     while (box.firstChild) root.appendChild(box.firstChild);
     var sync_theme = function () { host.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || ''); };

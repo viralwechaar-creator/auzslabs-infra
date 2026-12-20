@@ -32,11 +32,13 @@
    prefixed so there is no self-reference cycle) instead of its own hardcoded palette -- same "each app
    maps its own names to the shared tokens" pattern ds/legacy.css already uses for Back Office/Builder. */
 :root{
-  --ac5-bg:var(--bg);--ac5-paper:var(--card);--ac5-ink:var(--label);--ac5-muted:var(--label2);
-  --ac5-line:var(--sep);--ac5-line2:var(--fill3);--ac5-field:var(--fill3);
+  --ac5-bg:var(--bg);--ac5-paper:var(--card);--ac5-card2:var(--card2);--ac5-ink:var(--label);--ac5-muted:var(--label2);
+  --ac5-line:var(--sep);--ac5-line2:var(--fill3);--ac5-field:var(--fill3);--ac5-fill2:var(--fill2);
   --ac5-accent:var(--accent);--ac5-accent-ink:var(--accent-text);
   --ac5-ok:var(--green);--ac5-warn:var(--orange);--ac5-bad:var(--red);
   --ac5-font:var(--font);--ac5-mono:var(--mono);
+  --ac5-r4:var(--r4);--ac5-r3:var(--r3);--ac5-r2:var(--r2);--ac5-r1:var(--r1);
+  --ac5-sh1:var(--sh1);--ac5-sh2:var(--sh2);--ac5-ease:var(--ease);
 }
 .acct-apps{padding:10px 8px 4px}
 .acct-apps-lbl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--label2,var(--ink-dim));padding:10px 10px 6px}
@@ -207,7 +209,7 @@ input:disabled+.slider{opacity:.4;cursor:default}
 <script src="vendor/qrcode.js"></script>
 <script src="tool/lock.js?v=301"></script><script src="tool/mydata.js?v=401"></script><script src="tool/help.js?v=303"></script><script src="tool/twofa.js?v=301"></script>
 <script src="site.js?v=320"></script>
-<script src="ac5.js?v=221"></script><script src="ac5-views.js?v=205"></script><script src="ac4.js?v=204"></script>
+<script src="ac5.js?v=229"></script><script src="ac5-views.js?v=205"></script><script src="ac4.js?v=204"></script>
 <script>document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#helpLink")) { try { auzHelp.open(typeof sb !== "undefined" ? sb : null); } catch (x) {} } });</script>
 <script>window.CFG = { url: 'https://api.auzslab.in', key: '' };</script>
 <script>
