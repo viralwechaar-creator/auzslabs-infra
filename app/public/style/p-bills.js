@@ -9,7 +9,7 @@ page('bills', {
     const custId = v.q.get('customer') || '';
     const isNl = !!(window.nlOn && window.nlOn());
     const list = h('div', { class: 'list pv-list' }), kp = h('div', { class: 'kpis pv-summary' + (isNl ? ' nl-bills-summary' : '') });
-    let request = 0, lastRows = [], filter = 'all', newest = true;
+    let request = 0, lastRows = [], hasRows = false, filter = 'all', newest = true;
     const active = (ticket) => !isNl || (ticket === request && list.isConnected);
     const shopStatus = (r) => r.waiting ? ['Waiting to sync', 'neutral'] : r.status === 'void' ? ['Cancelled', 'bad'] : r.status === 'due' ? ['Due', 'warn'] : r.returned ? [r.exchanged ? 'Exchanged' : 'Returned', 'neutral'] : r.status === 'paid' ? ['Paid', 'ok'] : [r.status || 'Unknown', 'neutral'];
     const dueValue = (r) => r.status === 'void' ? 0 : Math.max(Number(r.total || 0) - Number(r.paid || 0), 0);
@@ -24,7 +24,7 @@ page('bills', {
         const [status, tone] = shopStatus(r), due = dueValue(r);
         const meta = [r.customer || t('Walk-in customer'), r.units + ' ' + t('Units'), fmtDT(r.at), r.staff, payLabel(r)].filter(Boolean).join(' · ');
         const returned = r.returned ? t(r.exchanged ? 'Exchanged' : 'Returned') + ' ' + inr(r.refunded || 0, 0) : '';
-        group.push(h('button', { class: 'nl-bill-row', type: 'button', onclick: () => r.waiting ? toast(t('This bill is saved on this device and will be sent when the connection is back.')) : billSheet(r.id, load) },
+        group.push(h('button', { class: 'nl-bill-row', type: 'button', onclick: () => r.waiting ? toast(t('This bill is saved on this device and will be sent when the connection is back.')) : billSheet(r.id, () => { load(); loadTrend(); }) },
           h('span', { class: 'nl-bill-main' }, h('b', null, r.number), h('small', { class: 'nl-bill-units' }, r.units + ' ' + t('Units')), h('small', { class: 'nl-bill-meta' }, meta), returned ? h('small', null, returned) : null),
           h('span', { class: 'nl-bill-date' }, fmtDT(r.at)),
           h('span', { class: 'nl-bill-person' }, r.customer || t('Walk-in customer'), r.staff ? h('small', null, r.staff) : null),
@@ -35,7 +35,11 @@ page('bills', {
       clear(list).append(sorted.length ? h('div', { class: 'nl-bill-table' }, h('div', { class: 'nl-bill-head' }, ...['Bill','Date','Customer','Payment status','Total','Due'].map(x => h('span', null, t(x)))), ...group) : empty('tag', t('No bills match'), t('Try another search or filter.')));
     }
     const trend = isNl && BU.src === 'shop' && !custId && can('sty_reports') ? h('section', { class: 'nl-bills-trend' }) : null;
-    let trendChart = null;
+    let trendChart = null, trendTicket = 0;
+    const trendStatus = trend ? h('div', {class:'nlg-refresh-status',role:'status'}) : null;
+    const trendBody = trend ? h('div', {class:'nlg-trend-body'}) : null;
+    const refreshButton = trend ? h('button',{type:'button',class:'nlg-refresh-btn','aria-label':t('Refresh'),title:t('Refresh'),onclick:()=>{if (!refreshButton.disabled) {load();loadTrend();}}},icon('refresh',18)) : null;
+    if(trend) trend.append(h('div',{class:'nlg-refresh-row'},trendStatus,refreshButton),trendBody);
     // "6 days ago | 4 days ago | 2 days ago | Today" (spec section 5) only
     // reads correctly for a real trailing-7-day window; any other span falls
     // back to real calendar-day labels rather than mislabeling the axis.
@@ -52,31 +56,31 @@ page('bills', {
     }
     async function loadTrend() {
       if (!trend) return;
-      if (!trendChart) clear(trend).append(NLG.skeleton({ kind: 'line', height: 130 }));
+      const ticket = ++trendTicket, branchId = S.branch;
+      const valid = () => trend.isConnected && ticket === trendTicket && S.branch === branchId;
+      refreshButton.disabled=true; refreshButton.setAttribute('aria-busy','true');
+      trendStatus.textContent=t(trendChart ? 'Refreshing…' : 'Loading…');
+      if (!trendChart) clear(trendBody).append(NLG.skeleton({kind:'line',height:174}));
       try {
-        const { from, to } = rangeFor('week');
-        const d = await api('sty_dashboard', { p: { from, to, branchId: S.branch } });
-        if (!trend.isConnected || !d || !Array.isArray(d.daily) || !d.daily.length) return;
-        const days = d.daily.map(x => x.day || x.date).filter(Boolean);
-        const current = d.daily.map(x => Number(x.revenue) || 0);
-        const total = d.current?.revenue ?? current.reduce((a, x) => a + x, 0);
-        // sty_dashboard (db/573) now returns previousDaily, a real day-by-day
-        // breakdown for the prior period aligned index-for-index with daily
-        // (same span, same relative position) -- only used when its length
-        // actually matches current's, so a mismatched/older server response
-        // never misaligns the two lines.
-        const previous = Array.isArray(d.previousDaily) && d.previousDaily.length === current.length
-          ? d.previousDaily.map(x => Number(x.revenue) || 0) : null;
-        const chartData = {
-          label: t('Sales · last 7 days'),
-          total: inr(total, 0),
-          current,
-          previous,
-          axisLabels: relativeAxis(days),
-        };
-        if (trendChart) trendChart.nlgUpdate(chartData);
-        else { trendChart = NLG.lineChart(chartData); clear(trend).append(trendChart); }
-      } catch (_) { /* reports unavailable: no invented chart */ }
+        const {from,to}=rangeFor('week');
+        const d=await api('sty_dashboard',{p:{from,to,branchId}});
+        if(!valid())return;
+        const current=NLG.dailySeries(d && d.daily,from,to,'revenue');
+        if(!current || (!d.daily.length && Number(d.current?.revenue)))throw new Error(t('Daily totals are unavailable'));
+        const count=current.days.length;
+        const prev=Array.isArray(d.previousDaily)&&(!d.previousDaily.length&&Number(d.previous?.revenue)) ? null : NLG.dailySeries(d.previousDaily,NLG.shiftDay(from,-count),NLG.shiftDay(to,-count),'revenue');
+        const chartData={label:t('Billed · last 7 days'),total:inr(d.current?.revenue ?? current.values.reduce((a,b)=>a+b,0),0),current:current.values,previous:prev?.values || null,axisLabels:relativeAxis(current.days)};
+        if(trendChart)trendChart.nlgUpdate(chartData);
+        else {trendChart=NLG.lineChart(chartData);clear(trendBody).append(trendChart);}
+        trendStatus.textContent=prev ? '' : t('Previous period unavailable');
+      }catch(err){
+        if(!valid())return;
+        trendStatus.textContent=t(trendChart?'Refresh failed · showing last data':'Could not load graph');
+        // Remove shimmer if the first fetch failed; the refresh control is retry.
+        if(!trendChart)clear(trendBody).append(h('div',{class:'nlg-graph-error'},t('Graph unavailable. Tap refresh to retry.')));
+      }finally{
+        if(valid()){refreshButton.disabled=false;refreshButton.removeAttribute('aria-busy');}
+      }
     }
     const shopTools = isNl && BU.src === 'shop' ? h('div', { class: 'nl-bill-tools' },
       h('div', { class: 'nl-bill-filters', role: 'group', 'aria-label': t('Bill status') }, ...[['all','All'],['paid','Paid'],['due','Due'],['returns','Returns']].map(([k,label]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(filter === k), onclick: (e) => { filter = k; [...e.currentTarget.parentElement.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); paintShop(); } }, t(label)))),
@@ -84,16 +88,16 @@ page('bills', {
     async function load() {
       const ticket = ++request;
       if (isNl) list.setAttribute('aria-busy', 'true');
-      if (!isNl || !lastRows.length || BU.src !== 'shop') clear(list).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+      if (!isNl || !hasRows || BU.src !== 'shop') clear(list).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
       if (BU.src === 'web') return loadWeb(ticket);
       if (BU.src === 'requests') return loadRequests(ticket);
       if (BU.src === 'returns') return loadReturns(ticket);
       if (BU.src === 'quotes') return loadQuotes(ticket);
-      let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, customerId: custId, limit: 200 } }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
+      let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, customerId: custId, limit: 200 } }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); if(isNl && hasRows){toast(t('Refresh failed · showing last data'));}else clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
       if (!active(ticket)) return; list.removeAttribute('aria-busy');
       const live = rows.filter((r) => r.status !== 'void'), tot = live.reduce((a, r) => a + r.total, 0);
       clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''), ...(window.nlOn && window.nlOn() ? [kpi(t('Average bill'), inr(live.length ? tot / live.length : 0, 0), t('per bill'))] : []));
-      if (isNl) { lastRows = rows; paintShop(); return; }
+      if (isNl) { lastRows = rows; hasRows=true; paintShop(); return; }
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: r.status === 'void' ? 'x' : 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''),
         sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
         value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? h('span', { class: 'duehl' }, t('Short') + ' ' + inr(r.total - r.paid) + ' · ' + t('paid') + ' ' + inr(r.paid)) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : payLabel(r)),
@@ -163,7 +167,7 @@ page('bills', {
           } }] });
     }
     const srcSeg = seg([['shop', t('Shop bills')], ['quotes', t('Quotations')], ['returns', t('Returns & exchanges')]].concat(storefrontOn() ? [] : [['web', t('Website orders')], ['requests', t('Return requests')]]), BU.src, (x) => { BU.src = x; v.refresh(); }, { full: true }); srcSeg.classList.add('pv-seg', 'pv-tabs');
-    const rangeNode = custId ? banner('', 'user', t('Bills of one customer'), ' ', h('button', { class: 'btn plain sm', onclick: () => go('bills') }, t('Show all'))) : (BU.src === 'web' || BU.src === 'requests' || BU.src === 'quotes' ? null : rangePicker(BU, load));
+    const rangeNode = custId ? banner('', 'user', t('Bills of one customer'), ' ', h('button', { class: 'btn plain sm', onclick: () => go('bills') }, t('Show all'))) : (BU.src === 'web' || BU.src === 'requests' || BU.src === 'quotes' ? null : rangePicker(BU, isNl && trend ? () => {load();loadTrend();} : load));
     const searchNode = BU.src === 'requests' || BU.src === 'returns' || BU.src === 'quotes' ? null : searchField(t('Bill number, customer, phone'), debounce((x) => { BU.q = x; load(); }, 250), BU.q);
     if (isNl) { srcSeg.classList.add('nl-pt'); v.root.append(srcSeg); list.classList.add('nl-bill-list'); }
     v.root.append(h('div', { class: 'grid pv-page pv-bills' }, isNl ? null : h('div', { class: 'pv-toolbar pv-chiprow pv-tabs' }, srcSeg), kp, trend,
