@@ -372,6 +372,7 @@ async function warmScreens() {
 }
 
 async function route_() {
+  if(nlNotesClose)nlNotesClose(false);
   closeMenus();
   cleanup.forEach((f) => { try { f(); } catch { /* ignore */ } }); cleanup = [];
   route = parseHash();
@@ -398,22 +399,61 @@ const NOTE_TYPES = /^(store_|style_)/, WEB_NOTES = /^store_/; // online-order no
 let NOTES = [];
 function bellCount() { return NOTES.filter((n) => !n.read).length; }
 function bellBtn() {
-  const n = bellCount();
-  return h('button', { class: 'btn plain icon bell', type: 'button', 'aria-label': t('Notifications'), title: t('Notifications'), onclick: notesSheet }, icon('bell', 20), n ? h('span', { class: 'fcount' }, n > 9 ? '9+' : String(n)) : null);
+  const n = bellCount(),isNl=!!(window.nlOn&&window.nlOn());
+  return h('button', { class: 'btn plain icon bell', type: 'button', 'aria-label': t('Notifications')+(isNl&&n?' · '+n+' '+t('unread'):''), 'aria-haspopup':isNl?'dialog':null, 'aria-expanded':isNl?'false':null, title: t('Notifications'), onclick: notesSheet }, icon('bell', 20), n ? h('span', { class: 'fcount' }, n > 9 ? '9+' : String(n)) : null);
 }
 async function refreshNotes() {
   if (!S.user) return;
   if (!refreshNotes.ran && window.nlOn && window.nlOn() && can('sty_manage')) { refreshNotes.ran = true; try { await api('sty_alerts_run'); } catch (e) { /* offline or not allowed: just show what is there */ } } // nothing to ask before sign-in (or while the licence screen shows)
   try { const { data } = await sb.from('notifications').select('id,type,title,body,read,created_at').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString()).order('created_at').limit(500); NOTES = (data || []).filter((x) => !(storefrontOn() && WEB_NOTES.test(x.type)) && NOTE_TYPES.test(x.type)).reverse(); } catch { return; }
+  if(nlNotesClose)nlNotesClose(false);
   document.querySelectorAll('.btn.bell').forEach((b) => b.replaceWith(bellBtn()));
 }
 function noteTarget(n) { return n.type === 'style_alert_stock' ? 'stock' : n.type === 'style_alert_overdue' ? 'bills' : n.type === 'style_alert_credit' ? 'people' : n.type === 'style_alert_budget' ? 'accounts' : n.type === 'style_alert_expiry' ? 'tools' : n.type === 'style_request' ? 'requests' : n.type === 'style_soldout' ? 'stock' : n.type === 'style_return_request' ? 'bills' : 'store'; }
-function notesSheet() {
+function notesSheet(ev) {
+  if(window.nlOn&&window.nlOn())return nlNotesSheet(ev);
   // Every notice, kept short: title and time only. Unread ones have a dot.
   const unread = NOTES.filter((n) => !n.read);
   const open = async (n, s) => { s.close(); if (!n.read) { n.read = true; try { await sb.from('notifications').update({ read: true }).eq('id', n.id); } catch {} } const tgt = noteTarget(n); if (tgt === 'store') OST.tab = 'orders'; else if (tgt === 'bills' && n.type === 'style_return_request') BU.src = 'requests'; go(tgt); refreshNotes(); };
   const rows = NOTES.length ? NOTES.slice(0, 40).map((n) => liRow({ icon: n.type === 'store_order' ? 'globe' : n.type === 'store_return' || n.type === 'style_return_request' ? 'swap' : n.type === 'store_paid' ? 'cash' : 'bell', title: n.title, sub: fmtDT(n.created_at), chevron: true, badge: n.read ? null : h('span', { class: 'dot', style: { background: 'var(--tint)', width: '8px', height: '8px', borderRadius: '50%', display: 'inline-block' } }), onclick: () => open(n, s) })) : [empty('bell', t('No notifications'), t('Website orders, returns and requests show here.'))];
   const s = sheet({ title: t('Notifications'), closeLabel: t('Done'), body: h('div', { class: 'grid' }, unread.length ? h('button', { class: 'btn sm', type: 'button', onclick: async () => { for (const n of unread) { n.read = true; try { await sb.from('notifications').update({ read: true }).eq('id', n.id); } catch {} } s.close(); refreshNotes(); } }, t('Mark all as read')) : null, h('div', { class: 'list' }, rows)) });
+}
+// New Look notification UI: desktop anchored panel, mobile sheet, same existing read actions.
+let nlNotesClose=null;
+function nlNotesSheet(ev){
+  const anchor=ev&&ev.currentTarget&&ev.currentTarget.classList.contains('bell')?ev.currentTarget:null;
+  if(nlNotesClose){nlNotesClose(true);return;}
+  const notes=NOTES.slice(),unread=notes.filter(n=>!n.read);let close=()=>{},busy=false;
+  const list=h('div',{class:'nl-notes-list',role:'list'}), count=h('span',{class:'nl-notes-count'},unread.length+' '+t('unread'));
+  function paint(filter){
+    const rows=(filter==='unread'?notes.filter(n=>!n.read):notes).slice(0,40);
+    clear(list).append(...(rows.length?rows.map(n=>{
+      const ic=n.type==='store_order'?'globe':n.type==='store_return'||n.type==='style_return_request'?'swap':n.type==='store_paid'?'cash':n.type==='style_alert_stock'?'box':'bell';
+      const type=n.type==='style_alert_stock'||n.type==='style_soldout'?t('Stock'):n.type==='style_alert_overdue'||n.type==='style_alert_credit'?t('Dues'):n.type.startsWith('store_')?t('Online store'):t('Shop');
+      return h('button',{class:'btn nl-note-row'+(n.read?'':' is-unread'),type:'button',onclick:async()=>{
+        close(false);if(!n.read){n.read=true;try{await sb.from('notifications').update({read:true}).eq('id',n.id);}catch{}}
+        const tgt=noteTarget(n);if(tgt==='store')OST.tab='orders';else if(tgt==='bills'&&n.type==='style_return_request')BU.src='requests';go(tgt);refreshNotes();
+      }},h('span',{class:'nl-note-icon'},icon(ic,19)),h('span',{class:'nl-note-copy'},h('small',null,type+' · '+fmtDT(n.created_at)),h('b',null,n.title)),!n.read?h('span',{class:'nl-note-dot','aria-label':t('Unread')}):null);
+    }):[empty('bell',filter==='unread'?t('You’re all caught up'):t('No notifications'))]));
+  }
+  const mark=h('button',{class:'btn sm nl-note-mark',type:'button',disabled:!unread.length,onclick:async()=>{
+    if(busy)return;busy=true;mark.disabled=true;
+    for(const n of unread){n.read=true;try{await sb.from('notifications').update({read:true}).eq('id',n.id);}catch{}}
+    close(true);refreshNotes();
+  }},t('Mark all as read'));
+  const filters=seg([['all',t('All')],['unread',t('Unread')]],'all',paint,{full:true,label:t('Notifications')});
+  const content=h('div',{class:'nl-notes-content'},h('div',{class:'nl-notes-toolbar'},count,mark),filters,list);paint('all');
+  if(anchor&&matchMedia('(min-width:900px)').matches){
+    const pop=h('div',{class:'nl-notes-pop',role:'dialog','aria-label':t('Notifications')},h('div',{class:'nl-notes-head'},h('h2',null,t('Notifications')),h('button',{class:'btn plain icon',type:'button','aria-label':t('Close'),onclick:()=>close(true)},icon('x',18))),content);
+    document.body.append(pop);anchor.setAttribute('aria-expanded','true');
+    const r=anchor.getBoundingClientRect();pop.style.left=Math.max(12,Math.min(innerWidth-pop.offsetWidth-12,r.right-pop.offsetWidth))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-pop.offsetHeight-8,r.bottom+10))+'px';
+    function outside(e){if(!pop.contains(e.target)&&!anchor.contains(e.target))close(false);}
+    function key(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}}
+    close=(restore)=>{if(nlNotesClose!==close)return;nlNotesClose=null;document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);pop.remove();anchor.setAttribute('aria-expanded','false');if(restore&&anchor.isConnected)anchor.focus({preventScroll:true});};
+    nlNotesClose=close;document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',key,true);pop.querySelector('button')?.focus({preventScroll:true});return;
+  }
+  const sh=sheet({title:t('Notifications'),closeLabel:t('Done'),body:content,onClose:()=>{if(anchor)anchor.setAttribute('aria-expanded','false');}});
+  if(anchor)anchor.setAttribute('aria-expanded','true');close=()=>sh.close();
 }
 setTimeout(refreshNotes, 1500); setInterval(refreshNotes, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNotes(); });
