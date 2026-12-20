@@ -37,6 +37,6 @@ page('tools', {
         row('print', 'Printers and label designs', '', () => { location.href = '/hw.html?from=style'; }),
         !isNl ? liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: h('div', { class: 'pv-seg' }, seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (x) => { setLang(x); buildShell(); route_(); })) }) : null]),
       isNl ? h('div',{class:'nl-tool-preferences'},section(t('Appearance'),h('div',{class:'card pv-card'},seg([['system',t('Auto')],['light',t('Light')],['dark',t('Dark')]],auzThemeGet(),(x,el)=>auzTheme(x,el),{full:true}))),section(t('Language'),h('div',{class:'card pv-card'},seg([['en','English'],['hi','हिंदी']],S_LANG,x=>{setLang(x);buildShell();route_();},{full:true})))) : null,
-      isNl&&can('sty_sell') ? section(t('Cash drawer'),h('div',{class:'list pv-list'},liRow({icon:'drawer',title:t('Open cash drawer'),chevron:true,onclick:()=>go('drawer')}))) : null));
+      isNl&&can('sty_view') ? section(t('Cash drawer'),h('div',{class:'list pv-list'},liRow({icon:'drawer',title:t('Open cash drawer'),chevron:true,onclick:()=>go('drawer')}))) : null));
   },
 });
