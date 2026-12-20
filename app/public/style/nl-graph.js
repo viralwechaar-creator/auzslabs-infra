@@ -20,6 +20,7 @@
    changes so the rest of the page never remounts). */
 'use strict';
 (function (global) {
+  if (global.__auzUiMode !== 'new') return;
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
   function reducedMotion() {
@@ -47,13 +48,38 @@
   // real zero baseline rather than clipping negatives to zero -- spec 6/7).
   function sharedScale(seriesList, opts) {
     opts = opts || {};
-    var all = [].concat.apply([], seriesList.filter(Boolean));
+    var all = [].concat.apply([], seriesList.filter(Boolean)).map(Number).filter(Number.isFinite);
     var hasNeg = opts.signed && all.some(function (v) { return v < 0; });
-    var max = Math.max.apply(null, all.concat([hasNeg ? 0 : 0]));
+    var max = Math.max.apply(null, all.concat([0]));
     var min = hasNeg ? Math.min.apply(null, all.concat([0])) : 0;
     if (!hasNeg) max = Math.max(max, 1); // scaleMax: avoid divide-by-zero on all-zero data
     if (hasNeg && max === min) max = min + 1;
     return { min: min, max: max, span: (max - min) || 1 };
+  }
+
+  // Build complete calendar windows without treating an unavailable response
+  // as zero. ISO dates are already resolved in the shop's calendar.
+  function dailySeries(rows, from, to, key) {
+    if (!Array.isArray(rows) || !from || !to) return null;
+    var cursor = new Date(from + 'T12:00:00Z'), end = new Date(to + 'T12:00:00Z');
+    if (!isFinite(cursor) || !isFinite(end) || cursor > end) return null;
+    if (rows.some(row => !row || !(row.day || row.date) || row[key] == null || !Number.isFinite(Number(row[key])))) return null;
+    var days = [], values = [], byDay = new Map();
+    rows.forEach(function (row) {
+      var day = String(row.day || row.date || '').slice(0, 10);
+      if (row[key] != null && Number.isFinite(Number(row[key]))) byDay.set(day, (byDay.get(day) || 0) + Number(row[key]));
+    });
+    while (cursor <= end && days.length < 367) {
+      var day = cursor.toISOString().slice(0, 10);
+      days.push(day); values.push(byDay.get(day) || 0);
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return cursor <= end || (rows.length && !days.some(d=>byDay.has(d))) ? null : { days: days, values: values };
+  }
+  function shiftDay(day, offset) {
+    var date = new Date(day + 'T12:00:00Z');
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0,10);
   }
 
   function makeXY(n, width, height, scale) {
@@ -97,7 +123,7 @@
   /* ---- Animation (spec section 8) ---- */
 
   function drawLine(path, duration) {
-    if (reducedMotion()) { path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; return; }
+    if (reducedMotion() || !path.animate) { path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; return; }
     var length = 0;
     try { length = path.getTotalLength(); } catch (e) { return; }
     if (!length) return;
@@ -109,14 +135,14 @@
   }
 
   function fadeIn(node, duration, delay) {
-    if (reducedMotion()) { node.style.opacity = node.dataset.finalOpacity || '1'; return; }
+    if (reducedMotion() || !node.animate) { node.style.opacity = node.dataset.finalOpacity || '1'; return; }
     node.style.opacity = '0';
     var target = node.dataset.finalOpacity || '1';
     node.animate([{ opacity: 0 }, { opacity: Number(target) }], { duration: duration || 600, delay: delay || 0, easing: 'ease-out', fill: 'forwards' });
   }
 
   function reveal(node, delay) {
-    if (reducedMotion()) { node.style.opacity = '1'; return; }
+    if (reducedMotion() || !node.animate) { node.style.opacity = '1'; return; }
     node.style.opacity = '0';
     node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: delay || 0, easing: 'ease-out', fill: 'forwards' });
   }
@@ -131,19 +157,20 @@
     svg.setAttribute('aria-hidden', 'true');
     var existingClass = svg.getAttribute('class') || '';
     if (!/\bnlg-line-svg\b/.test(existingClass)) svg.setAttribute('class', (existingClass + ' nlg-line-svg').trim());
-    var cur = (data.current || []).map(Number);
-    var prev = (data.previous || null);
+    var cur = (data.current || []).map(function(v){return Number.isFinite(Number(v)) ? Number(v) : 0;});
+    var prev = Array.isArray(data.previous) && data.previous.length === cur.length && data.previous.every(v=>v!=null && Number.isFinite(Number(v))) ? data.previous.map(Number) : null;
     var scale = sharedScale([cur, prev || []], { signed: data.signed });
     var xy = makeXY(cur.length, width, height, scale);
     var p = xy.plot;
 
     // 4 faint dashed gridlines
     var grid = el('g', { class: 'nlg-grid' });
-    for (var g = 1; g <= 4; g++) {
-      var gy = p.padT + (g / 5) * p.h;
+    for (var g = 0; g < 4; g++) {
+      var gy = p.padT + (g / 3) * p.h;
       grid.appendChild(el('line', { x1: p.padL, x2: width - p.padR, y1: gy.toFixed(1), y2: gy.toFixed(1), class: 'nlg-gridline' }));
     }
     svg.appendChild(grid);
+    if (scale.min < 0 && scale.max > 0) svg.appendChild(el('line',{x1:p.padL,x2:width-p.padR,y1:xy.y(0),y2:xy.y(0),class:'nlg-zero-line'}));
 
     var curPts = cur.map(function (v, i) { return [xy.x(i), xy.y(v)]; });
     var baselineY = xy.y(Math.max(scale.min, 0));
@@ -168,13 +195,14 @@
       var prevPt = curPts[curPts.length - 2] || last;
       var slope = last[1] - prevPt[1];
       var dotX = last[0], dotY = last[1];
-      var extX = Math.min(width - p.padR + 18, dotX + 18), extY = dotY - Math.abs(slope) * 0.4 - 2;
+      var extX = Math.min(width - p.padR + 18, dotX + 18), extY = Math.max(2, dotY - Math.min(4, Math.abs(slope) * 0.1 + 2));
       endG.appendChild(el('line', { x1: dotX, y1: dotY, x2: extX, y2: extY, class: 'nlg-endpoint-ext' }));
       endG.appendChild(el('circle', { cx: dotX, cy: dotY, r: 4, class: 'nlg-endpoint-dot' }));
       svg.appendChild(endG);
     }
 
     svg.__nlgAnimate = function () {
+      if (prevPath && prevPath.animate && !reducedMotion()) { prevPath.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}], {duration:1100,easing:'ease-out',fill:'forwards'}); }
       areaPath.style.opacity = '0';
       if (reducedMotion()) {
         linePath.style.strokeDasharray = ''; linePath.style.strokeDashoffset = '';
@@ -207,7 +235,7 @@
       head.appendChild(label);
       if (opts.onEdit) {
         var editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'nlg-edit'; editBtn.setAttribute('aria-label', 'Edit range');
-        editBtn.innerHTML = window.icon ? window.icon('wrench', 15).innerHTML : '';
+        editBtn.innerHTML = typeof icon === 'function' ? icon('edit', 15).outerHTML : '✎';
         editBtn.onclick = opts.onEdit; head.appendChild(editBtn);
       }
       head.appendChild(total);
@@ -225,7 +253,9 @@
     wrap.appendChild(legend);
 
     function paint(data) {
-      buildLineSvg(svg, { current: data.current, previous: data.previous, signed: data.signed }, width, height);
+      var previous = Array.isArray(data.previous) && data.previous.length === (data.current || []).length && data.previous.every(v=>v!=null && Number.isFinite(Number(v))) ? data.previous : null;
+      buildLineSvg(svg, { current: data.current, previous: previous, signed: data.signed }, width, height);
+      if (data.label && !opts.noHead) label.textContent = data.label;
       if (total) total.textContent = data.total != null ? data.total : '';
       axis.innerHTML = '';
       (data.axisLabels || []).forEach(function (txt) {
@@ -236,14 +266,14 @@
       // Reports trend with no period-vs-period comparison) -- a "Current
       // period" dot would be misleading when there is no "previous" to
       // contrast it with.
-      if (!opts.noLegend || (data.previous && data.previous.length)) {
+      if (!opts.noLegend || (previous && previous.length)) {
         var curDot = document.createElement('span'); curDot.className = 'nlg-legend-item';
-        curDot.innerHTML = '<i class="nlg-dot nlg-dot-cur"></i>' + (data.curLabel || 'Current period');
+        var ci=document.createElement('i');ci.className='nlg-dot nlg-dot-cur';curDot.append(ci,document.createTextNode(data.curLabel || 'Current period'));
         legend.appendChild(curDot);
       }
-      if (data.previous && data.previous.length) {
+      if (previous && previous.length) {
         var prevDot = document.createElement('span'); prevDot.className = 'nlg-legend-item';
-        prevDot.innerHTML = '<i class="nlg-dot nlg-dot-prev"></i>' + (data.prevLabel || 'Previous period');
+        var pi=document.createElement('i');pi.className='nlg-dot nlg-dot-prev';prevDot.append(pi,document.createTextNode(data.prevLabel || 'Previous period'));
         legend.appendChild(prevDot);
       }
       svg.__nlgAnimate();
@@ -260,10 +290,21 @@
     var svg = el('svg');
     svg.setAttribute('class', 'nlg-spark');
     function paint(vals) {
-      vals = (vals || []).map(Number).filter(isFinite);
-      if (vals.length < 2) vals = [vals[0] || 0, vals[0] || 0];
-      buildLineSvg(svg, { current: vals }, width, height);
-      svg.__nlgAnimate();
+      svg.innerHTML = '';
+      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('aria-hidden', 'true');
+      if (!Array.isArray(vals) || vals.length < 2 || vals.some(v=>v==null || !Number.isFinite(Number(v)))) return;
+      vals = vals.map(Number);
+      var scale = sharedScale([vals], {signed:true});
+      // Full chart's 32px padding inverted a 26px sparkline's Y-axis.
+      // Use separate compact bounds; no endpoint, area, grid or fake points.
+      var points = vals.map(function(v,i) {
+        return [2 + i * (width - 4) / (vals.length - 1), 2 + (1 - (v-scale.min)/scale.span) * (height-4)];
+      });
+      var path = el('path', {d:smoothPath(points),'class':'nlg-cur-line',fill:'none'});
+      svg.appendChild(path);
+      drawLine(path,1100);
     }
     paint(opts.values);
     svg.nlgUpdate = paint;
@@ -278,25 +319,27 @@
     var wrap = document.createElement('div'); wrap.className = 'nlg-bars' + (horizontal ? ' nlg-bars-h' : ' nlg-bars-v');
     function paint(items) {
       wrap.innerHTML = '';
-      var max = Math.max.apply(null, items.map(function (x) { return Math.abs(x.value); }).concat([1]));
+      var scale = sharedScale([items.map(x=>Number(x.value))],{signed:true});
+      var zero = (0-scale.min)/scale.span*100;
       items.forEach(function (it) {
         var row = document.createElement('div'); row.className = 'nlg-bar-row';
-        var lbl = document.createElement('span'); lbl.className = 'nlg-bar-label'; lbl.textContent = it.label || '';
+        var lbl = document.createElement('span'); lbl.className = 'nlg-bar-label'; lbl.textContent = it.label || ''; lbl.title=lbl.textContent;
         var track = document.createElement('span'); track.className = 'nlg-bar-track';
         var fill = document.createElement('span'); fill.className = 'nlg-bar-fill' + (it.value < 0 ? ' neg' : '');
-        var pct = Math.min(100, Math.abs(it.value) / max * 100);
-        fill.dataset.pct = pct;
+        var pct = Math.abs(Number(it.value))/scale.span*100;
+        var start = it.value < 0 ? zero-pct : zero;
+        var pos = horizontal?'left':'bottom', prop = horizontal?'width':'height';
+        fill.style[pos]=start+'%'; fill.style[prop]=pct+'%';
+        if(scale.min<0){var base=document.createElement('i');base.className='nlg-bar-zero';base.style[pos]=zero+'%';track.appendChild(base);}
         track.appendChild(fill);
         var val = document.createElement('b'); val.className = 'nlg-bar-value num'; val.textContent = it.formatted != null ? it.formatted : it.value;
         row.appendChild(lbl); row.appendChild(track); row.appendChild(val);
         wrap.appendChild(row);
-        var prop = horizontal ? 'width' : 'height';
-        requestAnimationFrame(function () {
-          if (reducedMotion()) { fill.style[prop] = pct + '%'; return; }
-          var from = {}, to = {}; from[prop] = '0%'; to[prop] = pct + '%';
-          fill.animate([from, to], { duration: 750, easing: 'cubic-bezier(.22,.9,.3,1)', fill: 'forwards' })
-            .onfinish = function () { fill.style[prop] = pct + '%'; };
-        });
+        if (fill.animate && !reducedMotion()) {
+          fill.style.transformOrigin = horizontal ? (it.value<0?'right center':'left center') : (it.value<0?'center top':'center bottom');
+          var initial=horizontal?'scaleX(0)':'scaleY(0)';
+          fill.animate([{transform:initial},{transform:'none'}],{duration:750,easing:'cubic-bezier(.22,.9,.3,1)',fill:'backwards'});
+        }
       });
     }
     paint(opts.items);
@@ -324,7 +367,7 @@
         svg.appendChild(c);
         return c;
       });
-      if (!reducedMotion()) {
+      if (!reducedMotion() && svg.animate) {
         arcs.forEach(function (c) {
           var dash = c.getAttribute('stroke-dasharray');
           c.style.strokeDasharray = '0 ' + circumference.toFixed(1);
@@ -355,6 +398,8 @@
     donut: donut,
     skeleton: skeleton,
     sharedScale: sharedScale,
+    dailySeries: dailySeries,
+    shiftDay: shiftDay,
     smoothPath: smoothPath,
     reducedMotion: reducedMotion,
   };
