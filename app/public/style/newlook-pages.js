@@ -10,6 +10,10 @@
   HERO.gst = ['percent', 'GST', 'Tax collected, credit claimed and what is left to pay.'];
   HERO.drawer = ['drawer', 'Cash drawer', 'Count the notes, record cash in and out.'];
   HERO.store = ['storefront', 'Online store', 'Your website orders and settings.'];
+  HERO['store:orders']=['storefront','Online store','Orders and fulfilment.'];
+  HERO['store:extras']=['tag','Offers & reviews','Coupons, buyer reviews and return requests.'];
+  HERO['store:stats']=['chart','Visitors','Store traffic and shopping behaviour.'];
+  HERO['store:edit']=['gear','Store','Content, shipping and payment settings.'];
   HERO.ai = ['chip', 'AI connector', 'Let an AI app read your business.'];
   HERO.admin = ['shieldUser', 'Admin', 'Your account, team access and plan.'];
   HERO.receipts = ['wallet', 'Money received', 'What customers owe you and what they paid.'];
@@ -29,10 +33,11 @@
     if(key==='settings'&&pg.querySelector('.nl-settings-layout')){pg.querySelector(':scope > .nl-hero')?.remove();return;}
     if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
     if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])') || document.querySelector('.side .seg[data-apple-owner=bills]'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
+    if(key==='store'){const bar=pg.querySelector(':scope > .seg:not([data-apple-placeholder])')||document.querySelector('.side .seg[data-apple-owner=store]');const sel=bar&&bar.querySelector('button[aria-selected=true]');const x=sel&&sel.dataset.v;if(x)key='store:'+x;}
     let auto = null;
     if (!HERO[key] && /^(accounts|reports|gst|tools|admin|store|analytics)$/.test(key)) { const sb = pg.querySelector(':scope > .seg [aria-selected=true], :scope > .seg [aria-pressed=true], :scope > .seg .on'); const lab = sb ? sb.textContent.trim() : ''; if (lab) { auto = [{ accounts: 'book', reports: 'chart', gst: 'percent', tools: 'gear', admin: 'shieldUser', store: 'storefront', analytics: 'chart' }[key] || 'home', lab, AUTO_SUB[lab] || '']; key = key + ':' + lab; } }
     const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) { old.remove(); const q0 = pg.querySelector(':scope > .nl-quick'); q0 && q0.remove(); }
-    const spec = HERO[key] || auto; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel|bills)/.test(key)) return;
+    const spec = HERO[key] || auto; if (!spec || typeof can === 'function' && !can('sty_manage') && key !== 'settings' && !/^(home|people|buy|intel|bills|store)/.test(key)) return;
     // Hero is a title block only. The header button is the one canonical primary
     // action for the page; a second hero button for the same task behaved
     // differently (e.g. Bills: hero went to Sell, header opens New invoice).
