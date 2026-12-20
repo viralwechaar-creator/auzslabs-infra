@@ -34,23 +34,46 @@ page('bills', {
       });
       clear(list).append(sorted.length ? h('div', { class: 'nl-bill-table' }, h('div', { class: 'nl-bill-head' }, ...['Bill','Date','Customer','Payment status','Total','Due'].map(x => h('span', null, t(x)))), ...group) : empty('tag', t('No bills match'), t('Try another search or filter.')));
     }
-    const trend = isNl && BU.src === 'shop' && !custId && can('sty_reports') ? h('section', { class: 'nl-bills-trend', hidden: true }) : null;
+    const trend = isNl && BU.src === 'shop' && !custId && can('sty_reports') ? h('section', { class: 'nl-bills-trend' }) : null;
+    let trendChart = null;
+    // "6 days ago | 4 days ago | 2 days ago | Today" (spec section 5) only
+    // reads correctly for a real trailing-7-day window; any other span falls
+    // back to real calendar-day labels rather than mislabeling the axis.
+    function relativeAxis(days) {
+      const today = ymd(new Date());
+      const full = days.length === 7 && days[days.length - 1] === today
+        ? days.map((d, i) => { const ago = days.length - 1 - i; return ago === 0 ? t('Today') : ago === 1 ? t('Yesterday') : ago + ' ' + t('days ago'); })
+        : days.map(fmtDay);
+      // "6 days ago | 4 days ago | 2 days ago | Today" -- 4 evenly-spaced
+      // labels, not one per data point (spec section 5).
+      const n = Math.min(4, full.length);
+      if (n <= 1) return full;
+      return Array.from({ length: n }, (_, i) => full[Math.round(i * (full.length - 1) / (n - 1))]);
+    }
     async function loadTrend() {
       if (!trend) return;
+      if (!trendChart) clear(trend).append(NLG.skeleton({ kind: 'line', height: 130 }));
       try {
         const { from, to } = rangeFor('week');
         const d = await api('sty_dashboard', { p: { from, to, branchId: S.branch } });
         if (!trend.isConnected || !d || !Array.isArray(d.daily) || !d.daily.length) return;
-        const series = d.daily.map(x => ({ day: x.day || x.date, value: Number(x.revenue) || 0 })).filter(x => x.day);
-        if (!series.length) return;
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox','0 0 320 100'); svg.setAttribute('preserveAspectRatio','none'); svg.setAttribute('aria-hidden','true');
-        const max = Math.max(1, ...series.map(x => x.value)), min = Math.min(0, ...series.map(x => x.value)), span = max-min;
-        const pts = series.map((x,i) => [series.length === 1 ? 160 : 8+304*i/(series.length-1), 90-80*(x.value-min)/span].map(n=>n.toFixed(1)).join(','));
-        const poly = document.createElementNS(svg.namespaceURI,'polyline'); poly.setAttribute('points',pts.join(' ')); poly.setAttribute('fill','none'); poly.setAttribute('stroke','var(--accent)'); poly.setAttribute('stroke-width','2.5'); poly.setAttribute('vector-effect','non-scaling-stroke'); poly.setAttribute('stroke-linecap','round'); poly.setAttribute('class','nl-bill-line'); svg.append(poly);
-        clear(trend).append(h('div', { class: 'nl-bills-trend-head' }, h('b', null, t('Sales · last 7 days')), h('strong', { class: 'num' }, inr(d.current?.revenue ?? series.reduce((n,x)=>n+x.value,0),0))), svg,
-          h('div',{class:'nl-bills-trend-axis'}, ...series.map(x => h('span', { title: inr(x.value) }, fmtDay(x.day)))));
-        trend.hidden=false;
+        const days = d.daily.map(x => x.day || x.date).filter(Boolean);
+        const current = d.daily.map(x => Number(x.revenue) || 0);
+        const total = d.current?.revenue ?? current.reduce((a, x) => a + x, 0);
+        const chartData = {
+          label: t('Sales · last 7 days'),
+          total: inr(total, 0),
+          current,
+          // d.previous is an aggregate (one number for the whole prior week),
+          // not a day-by-day series -- sty_dashboard (db/316) has no daily
+          // breakdown for the previous period, so the comparison line is
+          // left out rather than faked by reusing/duplicating current data
+          // (explicit backend gap, documented in the PR, not invented here).
+          previous: null,
+          axisLabels: relativeAxis(days),
+        };
+        if (trendChart) trendChart.nlgUpdate(chartData);
+        else { trendChart = NLG.lineChart(chartData); clear(trend).append(trendChart); }
       } catch (_) { /* reports unavailable: no invented chart */ }
     }
     const shopTools = isNl && BU.src === 'shop' ? h('div', { class: 'nl-bill-tools' },

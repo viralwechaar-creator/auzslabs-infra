@@ -10,25 +10,9 @@
   if (!(window.nlOn && window.nlOn()) || typeof PAGES === 'undefined' || !PAGES.home) return;
   window.__nlOverview = 'exact-3'; document.documentElement.dataset.nlOverview = 'exact-3';
   var original = PAGES.home.render;
-  function spark(vals, w, hh, fill) {
-    vals = (vals || []).map(Number).filter(isFinite);
-    if (vals.length < 2) vals = [0, vals[0] || 0];
-    var max = Math.max.apply(null, vals.concat([1])), min = Math.min.apply(null, vals.concat([0]));
-    var pts = vals.map(function (v, i) {
-      return [(i / (vals.length - 1) * w), (hh - 2 - (v - min) / Math.max(max - min, 1) * (hh - 5))];
-    });
-    var line = pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('viewBox', '0 0 ' + w + ' ' + hh); s.setAttribute('class', 'nl-ov-spark'); s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = (fill ? '<polygon points="0,' + hh + ' ' + line + ' ' + w + ',' + hh + '" fill="rgba(10,132,255,.10)"/>' : '') +
-      '<polyline points="' + line + '" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="' + pts[0][0] + '" cy="' + pts[0][1] + '" r="3" fill="#0a84ff"/>' +
-      '<circle cx="' + pts[pts.length - 1][0] + '" cy="' + pts[pts.length - 1][1] + '" r="3" fill="#0a84ff"/>';
-    return s;
-  }
   function flatKpi(label, value, sub, vals) {
     return h('div', { class: 'nl-ov-flat' }, h('span', { class: 'nl-ov-flat-label' }, label),
-      h('div', { class: 'nl-ov-flat-main' }, h('b', { class: 'num' }, value), sub, spark(vals, 72, 26)));
+      h('div', { class: 'nl-ov-flat-main' }, h('b', { class: 'num' }, value), sub, NLG.sparkline({ values: vals, width: 72, height: 26 })));
   }
   function row(ic, tone, title, sub, val, fn) {
     return h('button', { class: 'nl-ov-row', type: 'button', onclick: fn || null },
@@ -132,18 +116,20 @@
       var axisLabels = n <= 1 ? axis : Array.from({ length: n }, function (_, i) {
         return axis[Math.round(i * (axis.length - 1) / (n - 1))];
       });
-      var donutTotal = Math.max(collected, 1), acc = 0;
       var cols = ['#0a84ff', '#248a3d', '#8e8e93', '#ff9f0a', '#bf5af2'];
       var donutSegs = (d.byPayment || []).map(function (x, i) {
-        var frac = Number(x.amount || 0) / donutTotal;
-        var segm = { mode: x.mode, amount: x.amount, col: cols[i % cols.length],
-          dash: (frac * 339.3).toFixed(1) + ' 339.3', off: (-acc * 339.3).toFixed(1) }; acc += frac; return segm;
+        return { mode: x.mode, amount: x.amount, value: Number(x.amount) || 0, color: cols[i % cols.length] };
       });
-      var donut = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      donut.setAttribute('viewBox', '0 0 120 120'); donut.setAttribute('class', 'nl-ov-donut'); donut.setAttribute('aria-hidden', 'true');
-      donut.innerHTML = '<circle cx="60" cy="60" r="54" fill="none" stroke="var(--fill)" stroke-width="13"/>' +
-        donutSegs.map(function (s) { return '<circle cx="60" cy="60" r="54" fill="none" stroke="' + s.col +
-          '" stroke-width="13" stroke-dasharray="' + s.dash + '" stroke-dashoffset="' + s.off + '" transform="rotate(-90 60 60)"/>'; }).join('');
+      var donut = NLG.donut({ size: 120, segments: donutSegs });
+      donut.classList.add('nl-ov-donut');
+      // "Conversion rate over time" is a cumulative running percentage, not a
+      // revenue figure, so there is no real previous-period line for it
+      // (sty_dashboard's `previous` is a single aggregate, not a daily
+      // series -- same backend gap as Bills' trend chart) -- left out
+      // rather than invented.
+      var convChart = NLG.lineChart({
+        label: t('Conversion rate over time'), total: paidPct + '%', current: conv, axisLabels: axisLabels,
+      });
       host.removeAttribute('aria-busy');
       clear(host).append(
         rangeSeg,
@@ -152,17 +138,14 @@
           flatKpi(t('Orders'), c.bills, delta(c.bills, p.bills), dailyUnits.length ? dailyUnits : hourRev),
           flatKpi(t('Collected'), inr(collected, 0), delta(collected, p.revenue), dailyRev.length ? dailyRev : hourRev),
           flatKpi(t('Paid in full'), paidPct + '%', delta(paidPct, 100), conv)),
-        h('section', { class: 'nl-ov-chartsec nl-ov-conversion' },
-          secHead(t('Conversion rate over time'), h('span', { class: 'nl-ov-edit', 'aria-hidden': 'true' }, icon('wrench', 15))),
-          h('b', { class: 'nl-ov-big num' }, paidPct + '%'), spark(conv, 340, 110, true),
-          h('div', { class: 'nl-ov-axis' }, axisLabels.map(function (x) { return h('span', null, x); }))),
+        h('section', { class: 'nl-ov-chartsec nl-ov-conversion' }, convChart),
         h('section', { class: 'nl-ov-chartsec nl-ov-payment' },
           secHead(t('Sales by payment mode'), h('span', { class: 'nl-ov-edit', 'aria-hidden': 'true' }, icon('wrench', 15))),
           h('b', { class: 'nl-ov-big num' }, inr(collected, 0)),
           h('div', { class: 'nl-ov-donutwrap' }, donut,
             h('div', { class: 'nl-ov-donutcentre' }, h('b', { class: 'num' }, inr(collected, 0)), h('small', null, t('collected')))),
           h('div', { class: 'nl-ov-legend' }, donutSegs.map(function (s) {
-            return h('span', null, h('i', { style: { background: s.col } }), String(s.mode).toUpperCase() + ' ' + inr(s.amount, 0));
+            return h('span', null, h('i', { style: { background: s.color } }), String(s.mode).toUpperCase() + ' ' + inr(s.amount, 0));
           }))),
         h('section', { class: 'nl-ov-setup' }, setup.map(function (s) {
           return h('button', { type: 'button', class: 'nl-ov-setup-row', onclick: function () { go(s[2]); } },
