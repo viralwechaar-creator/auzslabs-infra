@@ -23,7 +23,7 @@ function nvSheetChrome(sh, right) {
   sh.el.classList.add('nv-sheet');
   const head = sh.el.querySelector('.sheet-h'); if (!head) return sh;
   const closeBtn = head.querySelector('.btn');
-  if (closeBtn) { closeBtn.className = 'nv-close'; closeBtn.setAttribute('aria-label', t('Close')); closeBtn.replaceChildren(icon('x', 17)); }
+  if (closeBtn) { closeBtn.classList.add('nv-close'); closeBtn.setAttribute('aria-label', t('Close')); closeBtn.replaceChildren(icon('x', 17)); }
   const spacer = head.querySelector(':scope > span');
   if (right && spacer) spacer.replaceWith(right); else if (spacer) spacer.className = 'nv-sheetspacer';
   return sh;
@@ -486,7 +486,8 @@ page('sell', {
 });
 function cleanupHook(v, f) { v.onLeave(f); }
 
-function discountSheet(done) {
+function discountSheet(done, onDismiss) {
+  let applied=false;
   const st = S.ctx.settings;
   const dp = input({ type: 'number', value: BILL.billDiscPct || '', mode: 'decimal', placeholder: '%' }), da = input({ type: 'number', value: BILL.billDiscAmt || '', mode: 'decimal', placeholder: '₹' });
   const pts = BILL.customer && BILL.customer.points > 0 ? input({ type: 'number', value: BILL.redeem || '', mode: 'numeric', placeholder: '0' }) : null;
@@ -506,7 +507,7 @@ function discountSheet(done) {
     can('sty_manage') ? null : h('div', { class: 'muted small' }, t('Above') + ' ' + st.maxDiscountPct + '% ' + t('needs a manager')),
     h('div', { class: 'row pv-couponrow pv-actions', style: { gap: '8px' } }, h('div', { class: 'grow' }, field(t('Coupon code'), cp)), cpBtn), cpMsg,
     pts ? field(t('Use points') + ' (' + BILL.customer.points + ' ' + t('available') + ', ₹' + st.loyaltyPointValue + ' ' + t('each') + ')', pts) : null),
-    actions: [{ label: t('Apply'), primary: true, onclick: (close) => { BILL.billDiscPct = N(dp.value); BILL.billDiscAmt = BILL.billDiscPct ? 0 : N(da.value); BILL.redeem = pts ? Math.min(Math.floor(N(pts.value)), BILL.customer.points) : 0; close(); done(); } }] });
+    actions: [{ label: t('Apply'), primary: true, onclick: (close) => { BILL.billDiscPct = N(dp.value); BILL.billDiscAmt = BILL.billDiscPct ? 0 : N(da.value); BILL.redeem = pts ? Math.min(Math.floor(N(pts.value)), BILL.customer.points) : 0; applied=true; close(); done(); } }], ...(isNewUi()&&onDismiss?{onClose:()=>{if(!applied)onDismiss();}}:{}) });
 }
 
 async function saveAsQuote(done) {
@@ -594,7 +595,7 @@ function paySheet(c, done) {
   };
   const cashNote = h('div', { class: 'muted small pv-cashnote' });
   MODES.forEach(([m, l]) => {
-    const i = input({ type: 'number', value: pay[m] || '', mode: 'decimal', placeholder: '0', oninput: () => { pay[m] = N(i.value); if (m === 'cash') { cashDenoms = null; cashTendered = null; cashChangeDenoms = null; cashNote.textContent = ''; } upd(); } }); inputs[m] = i;
+    const i = input({ type: 'number', value: pay[m] || '', mode: 'decimal', placeholder: '0', ...(isNewUi()?{label:l+' '+t('Amount')}:{ }), oninput: () => { pay[m] = N(i.value); if (m === 'cash') { cashDenoms = null; cashTendered = null; cashChangeDenoms = null; cashNote.textContent = ''; } upd(); } }); inputs[m] = i;
     // Both buttons for the Cash row (Count cash + Exact) sit in one wrapper cell -- .payl is a fixed 3-column
     // grid (label, input, actions), and a 4th top-level child used to wrap onto its own row, under the label,
     // instead of sitting beside Count cash.
@@ -715,16 +716,19 @@ function paySheet(c, done) {
         tile('cash', t('Cash'), 'cash'), tile('upi', t('UPI'), 'phone'), tile('card', t('Card'), 'wallet')),
       h('div', { class: 'billrows nv-billrows' },
         splitToggle, splitExpand,
-        expandRow('tag', t('Coupon'), BILL.coupon ? BILL.coupon + ' · −' + inr(BILL.couponDiscount) : t('Add'), () => { sh.close(); discountSheet(() => paySheet(billCalc(), done)); }),
+        expandRow('tag', t('Coupon'), BILL.coupon ? BILL.coupon + ' · −' + inr(BILL.couponDiscount) : t('Add'), () => {
+          const before=[BILL.coupon,BILL.couponDiscount,BILL.billDiscPct,BILL.billDiscAmt,BILL.redeem].join('|');
+          const reopen=()=>{sh.close();paySheet(billCalc(),done);};
+          discountSheet(reopen,()=>{if(before!==[BILL.coupon,BILL.couponDiscount,BILL.billDiscPct,BILL.billDiscAmt,BILL.redeem].join('|'))reopen();});
+        }),
         expandRow('receipt', t('GSTIN invoice'), BILL.custGstin || t('Add'), () => {
-          sh.close();
           const gsh = sheet({ title: t('GSTIN invoice'), body: h('div', { class: 'grid pv-sheet pv-form' },
             canGstLookup() ? gstBillRow(() => {}, () => {}) : h('div', { class: 'muted small' }, t('GST lookup is not available')),
-            h('button', { class: 'btn fill wide', type: 'button', onclick: async () => { BILL.showGstin = true; if (!await resolveTypedCustomer()) return; gsh.close(); paySheet(billCalc(), done); } }, t('Save on bill'))) });
+            h('button', { class: 'btn fill wide', type: 'button', onclick: async () => { BILL.showGstin = true; if (!await resolveTypedCustomer()) return; gsh.close(); sh.close(); paySheet(billCalc(), done); } }, t('Save on bill'))) });
           nvSheetChrome(gsh);
         })),
       qrBox), actions: [], onClose: () => { custSendIdle(); usbDisplaySendIdle().catch(() => {}); } });
-    nvSheetChrome(sh);
+    nvSheetChrome(sh);sh.el.classList.add('nl-checkout-dialog');
   } else {
     sh = sheet({ title: t('Pay'), body: h('div', { class: 'grid pv-sheet pv-checkoutsheet pv-form' },
       h('div', { class: 'paytot pv-paytotal' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(c.total))), redeemVal > 0 ? h('div', { class: 'muted small' }, t('Points used') + ': -' + inr(redeemVal)) : null,
