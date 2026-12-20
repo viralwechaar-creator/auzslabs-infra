@@ -39,7 +39,8 @@ page('bills', {
     const trendStatus = trend ? h('div', {class:'nlg-refresh-status',role:'status'}) : null;
     const trendBody = trend ? h('div', {class:'nlg-trend-body'}) : null;
     const refreshButton = trend ? h('button',{type:'button',class:'nlg-refresh-btn','aria-label':t('Refresh'),title:t('Refresh'),onclick:()=>{if (!refreshButton.disabled) {load();loadTrend();}}},icon('refresh',18)) : null;
-    if(trend) trend.append(h('div',{class:'nlg-refresh-row'},trendStatus,refreshButton),trendBody);
+    const trendTotal=trend?h('strong',{class:'nlg-total num'},'—'):null;
+    if(trend) trend.append(h('div',{class:'nlg-head'},h('b',{class:'nlg-label'},t('Billed · last 7 days')),refreshButton,trendTotal),trendBody,trendStatus);
     // "6 days ago | 4 days ago | 2 days ago | Today" (spec section 5) only
     // reads correctly for a real trailing-7-day window; any other span falls
     // back to real calendar-day labels rather than mislabeling the axis.
@@ -69,7 +70,8 @@ page('bills', {
         if(!current || (!d.daily.length && Number(d.current?.revenue)))throw new Error(t('Daily totals are unavailable'));
         const count=current.days.length;
         const prev=Array.isArray(d.previousDaily)&&(!d.previousDaily.length&&Number(d.previous?.revenue)) ? null : NLG.dailySeries(d.previousDaily,NLG.shiftDay(from,-count),NLG.shiftDay(to,-count),'revenue');
-        const chartData={label:t('Billed · last 7 days'),total:inr(d.current?.revenue ?? current.values.reduce((a,b)=>a+b,0),0),current:current.values,previous:prev?.values || null,axisLabels:relativeAxis(current.days)};
+        const chartData={noHead:true,label:t('Billed · last 7 days'),total:inr(d.current?.revenue ?? current.values.reduce((a,b)=>a+b,0),0),current:current.values,previous:prev?.values || null,axisLabels:relativeAxis(current.days)};
+        trendTotal.textContent=chartData.total;
         if(trendChart)trendChart.nlgUpdate(chartData);
         else {trendChart=NLG.lineChart(chartData);clear(trendBody).append(trendChart);}
         trendStatus.textContent=prev ? '' : t('Previous period unavailable');
