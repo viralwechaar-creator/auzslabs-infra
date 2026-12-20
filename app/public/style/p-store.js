@@ -286,7 +286,7 @@ async function extras(host) {
 OST.days = 30;
 const PAGEN = { home: 'Home', shop: 'Shop', p: 'Product page', bag: 'Bag', checkout: 'Checkout', order: 'Order page', stores: 'Stores', about: 'About', faq: 'FAQ', contact: 'Contact', collections: 'Collections', orders: 'My orders', saved: 'Saved' };
 const pageName = (p) => { const k = String(p || '').split('/')[0]; return PAGEN[k] || k || '-'; };
-const hbar = (label, n, max, sub) => h('div', { class: 'hbar pv-row' }, h('div', { class: 'hb-l' }, label), h('div', { class: 'hb-t' }, h('div', { class: 'hb-f', style: { width: Math.max(2, n / Math.max(1, max) * 100) + '%' } })), h('div', { class: 'hb-n num' }, String(n), sub ? h('span', { class: 'mut' }, ' ' + sub) : null));
+const hbar = (label, n, max, sub) => window.nlOn&&window.nlOn()? NLG.barChart({horizontal:true,max:Number(max),items:[{label,value:n,formatted:String(n)+(sub?' '+sub:'')}]}) : h('div', { class: 'hbar pv-row' }, h('div', { class: 'hb-l' }, label), h('div', { class: 'hb-t' }, h('div', { class: 'hb-f', style: { width: Math.max(2, n / Math.max(1, max) * 100) + '%' } })), h('div', { class: 'hb-n num' }, String(n), sub ? h('span', { class: 'mut' }, ' ' + sub) : null));
 async function storeStats(host) {
   const isNl=!!(window.nlOn&&window.nlOn());let request=0;
   const box = h('div', { class: 'grid pv-page' });
