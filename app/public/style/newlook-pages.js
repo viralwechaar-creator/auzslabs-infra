@@ -53,14 +53,16 @@
     s.classList.add('nl-spark');
     return s;
   }
-  window.nlSparks = function (daily) {
-    setTimeout(() => {
-      const rev = daily.map((x) => +x.revenue || 0), units = daily.map((x) => +x.units || 0);
-      document.querySelectorAll('.page .kpis .kpi, .page .hero-k').forEach((el) => {
-        if (el.querySelector('.nl-spark')) return; const lab = (el.querySelector('.k, .cap') || {}).textContent || '';
-        const v = /revenue|profit/i.test(lab) ? rev : /units|bills/i.test(lab) ? units : null; const s = v && line(v); if (s) el.append(s);
-      });
-    }, 0);
+  window.nlSparks = function (daily, host) {
+    if (!host || !host.isConnected || !Array.isArray(daily)) return;
+    const series = key => daily.length > 1 && daily.every(x => x[key] != null && Number.isFinite(Number(x[key]))) ? daily.map(x=>Number(x[key])) : null;
+    host.querySelectorAll('.kpis .kpi, .hero-k').forEach(el => {
+      const lab = (el.querySelector('.k, .cap') || {}).textContent || '';
+      const key = /profit/i.test(lab) ? 'profit' : /revenue/i.test(lab) ? 'revenue' : /units/i.test(lab) ? 'units' : /bills|orders/i.test(lab) ? 'bills' : null;
+      const vals = key && series(key), old = el.querySelector('.nl-spark');
+      if (old) old.remove();
+      const spark = vals && line(vals); if (spark) el.append(spark);
+    });
   };
   // icons in the page tab buttons
   const TI = { team: 'users', 'website orders': 'storefront', 'return requests': 'swap', customers: 'users', dues: 'wallet', 'follow-ups': 'clock', requests: 'bolt', purchases: 'truck', suppliers: 'users', 'purchase register': 'book', designs: 'shirt', 'what to buy': 'bolt', 'fabric & collection': 'tag', 'fast & slow': 'clock', staff: 'users', overview: 'home', payments: 'wallet', analytics: 'chart', 'shop bills': 'receipt', quotations: 'book', 'returns & exchanges': 'swap', 'what sells': 'chart', 'sizes & colours': 'shirt', gst: 'book', stock: 'shirt', valuation: 'wallet', transfers: 'swap', masters: 'gear', requests: 'bolt', movement: 'refresh', tags: 'tag', collections: 'tag', 'batches & expiry': 'clock', 'price lists': 'tag', 'units & masters': 'gear', parties: 'users', 'all expenses': 'wallet', 'audit log': 'clock', summary: 'chart', registers: 'book', checks: 'check', 'filing lock': 'lock' };
