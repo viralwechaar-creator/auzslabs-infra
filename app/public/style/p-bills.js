@@ -60,16 +60,18 @@ page('bills', {
         const days = d.daily.map(x => x.day || x.date).filter(Boolean);
         const current = d.daily.map(x => Number(x.revenue) || 0);
         const total = d.current?.revenue ?? current.reduce((a, x) => a + x, 0);
+        // sty_dashboard (db/573) now returns previousDaily, a real day-by-day
+        // breakdown for the prior period aligned index-for-index with daily
+        // (same span, same relative position) -- only used when its length
+        // actually matches current's, so a mismatched/older server response
+        // never misaligns the two lines.
+        const previous = Array.isArray(d.previousDaily) && d.previousDaily.length === current.length
+          ? d.previousDaily.map(x => Number(x.revenue) || 0) : null;
         const chartData = {
           label: t('Sales · last 7 days'),
           total: inr(total, 0),
           current,
-          // d.previous is an aggregate (one number for the whole prior week),
-          // not a day-by-day series -- sty_dashboard (db/316) has no daily
-          // breakdown for the previous period, so the comparison line is
-          // left out rather than faked by reusing/duplicating current data
-          // (explicit backend gap, documented in the PR, not invented here).
-          previous: null,
+          previous,
           axisLabels: relativeAxis(days),
         };
         if (trendChart) trendChart.nlgUpdate(chartData);

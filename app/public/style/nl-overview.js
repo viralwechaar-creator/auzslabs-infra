@@ -106,6 +106,15 @@
       var usingDaily = period !== 'today';
       var convSeries = usingDaily ? dailyRev : hourRev;
       var cum = 0, conv = convSeries.map(function (x) { cum += x; return c.revenue ? cum / c.revenue * 100 : 0; });
+      // sty_dashboard (db/573) now returns previousDaily, a real day-by-day
+      // breakdown for the prior period -- only meaningful here when this
+      // chart itself is on the daily series (hourly has no previousDaily
+      // equivalent) and the lengths actually line up.
+      var prevDaily = (d.previousDaily || []).map(function (x) { return Number(x.revenue) || 0; });
+      var convPrev = null;
+      if (usingDaily && prevDaily.length === dailyRev.length && prevDaily.length) {
+        var cum2 = 0; convPrev = prevDaily.map(function (x) { cum2 += x; return p.revenue ? cum2 / p.revenue * 100 : 0; });
+      }
       function dayLabel(iso) { return fmtDay(iso); }
       function hourLabel(hour) { return (hour % 12 || 12) + (hour < 12 ? ' am' : ' pm'); }
       var axis = usingDaily
@@ -122,13 +131,8 @@
       });
       var donut = NLG.donut({ size: 120, segments: donutSegs });
       donut.classList.add('nl-ov-donut');
-      // "Conversion rate over time" is a cumulative running percentage, not a
-      // revenue figure, so there is no real previous-period line for it
-      // (sty_dashboard's `previous` is a single aggregate, not a daily
-      // series -- same backend gap as Bills' trend chart) -- left out
-      // rather than invented.
       var convChart = NLG.lineChart({
-        label: t('Conversion rate over time'), total: paidPct + '%', current: conv, axisLabels: axisLabels,
+        label: t('Conversion rate over time'), total: paidPct + '%', current: conv, previous: convPrev, axisLabels: axisLabels,
       });
       host.removeAttribute('aria-busy');
       clear(host).append(

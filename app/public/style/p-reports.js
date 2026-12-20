@@ -88,21 +88,13 @@ page('home', {
 const AU = { tab: 'sells', k: '30', from: null, to: null };
 const GU = { sub: 'period', year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-// Small sparkline/line-chart SVG, same stroke-dasharray-free technique nl-overview.js
-// already uses for Overview's own sparklines -- kept local here since that file's
-// version is private to its own closure.
-function gstSpark(vals, w, hh, fill) {
-  vals = (vals || []).map(Number).filter(Number.isFinite);
-  if (vals.length < 2) vals = [0, vals[0] || 0];
-  const max = Math.max(...vals, 1), min = Math.min(...vals, 0);
-  const pts = vals.map((v, i) => [(i / (vals.length - 1) * w), (hh - 2 - (v - min) / Math.max(max - min, 1) * (hh - 5))]);
-  const line = pts.map((pt) => pt[0].toFixed(1) + ',' + pt[1].toFixed(1)).join(' ');
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('viewBox', '0 0 ' + w + ' ' + hh); s.setAttribute('class', 'nl-ov-spark'); s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = (fill ? '<polygon points="0,' + hh + ' ' + line + ' ' + w + ',' + hh + '" fill="rgba(10,132,255,.10)"/>' : '') +
-    '<polyline points="' + line + '" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-    '<circle cx="' + pts[pts.length - 1][0] + '" cy="' + pts[pts.length - 1][1] + '" r="3" fill="#0a84ff"/>';
-  return s;
+// Phase 8: was its own bare-polyline builder (no smoothing/gridlines/
+// animation); `big` (the former `fill` flag) now returns the full
+// NLG.lineChart recipe for the large "...over time" cards, and the small
+// per-KPI-tile call still returns a plain NLG.sparkline.
+function gstSpark(vals, w, hh, big) {
+  if (big) return NLG.lineChart({ noHead: true, noLegend: true, current: (vals || []).map(Number) });
+  return NLG.sparkline({ values: vals, width: w, height: hh });
 }
 function periodGstTab(host, rootTabs) {
   host.append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
@@ -267,38 +259,46 @@ page('gst', {
 function nlReportCard(title, value, description, content) {
   return h('section', { class: 'nl-report-card' }, h('header', { class: 'nl-report-cardhead' }, h('b', null, title), value != null ? h('strong', { class: 'num' }, value) : null, description ? h('small', null, description) : null), content);
 }
+// Phase 8: these three were each their own one-off static-CSS/conic-gradient/
+// bare-polyline renderer (no animation, no smoothing, no shared engine) --
+// now thin adapters over nl-graph.js's shared NLG primitives, so every
+// caller (P&L, balance sheet, Analytics, GST) gets the real recipe (smooth
+// curve, gridlines, draw/grow/sweep animation, dark mode) with no call-site
+// changes. Signed (negative) values -- P&L/balance sheet legitimately have
+// them -- use NLG's real signed scale instead of being clamped to zero.
 function nlReportBars(rows, money = true, vertical = false) {
   const values = rows.filter(r => r.v != null && Number.isFinite(Number(r.v))).map(r => ({ l: r.l, v: Number(r.v), txt: r.txt }));
   if (!values.length) return pvEmptyOf('chart', t('No data in this period'));
-  const max = Math.max(1, ...values.map(r=>Math.abs(r.v)));
-  const fmt = n=>money ? inr(n,0) : nf0.format(n);
+  const fmt = n => money ? inr(n, 0) : nf0.format(n);
+  const items = values.map(r => ({ label: r.l, value: r.v, formatted: r.txt || fmt(r.v) }));
   // Signed values cannot be encoded as unsigned columns or pie shares.
-  if (!vertical || values.some(r=>r.v<0)) return h('div', { class: 'nl-report-hbars' }, values.map(r=>h('div', { class: 'nl-report-hrow' },
-    h('span', { class: 'nl-report-hlabel' }, r.l), h('span', { class: 'nl-report-track', 'aria-hidden': 'true' }, h('i', { class: r.v<0 ? 'negative' : '', style: { width: Math.abs(r.v)/max*100+'%' } })), h('span', { class: 'num nl-report-hvalue' }, r.txt || fmt(r.v)))));
-  return h('div', { class: 'nl-report-vscroll' }, h('div', { class: 'nl-report-vbars' }, values.map(r=>h('div', { class: 'nl-report-vcol', title: r.l+': '+fmt(r.v) },
-    h('span', { class: 'nl-report-vtrack', 'aria-hidden':'true' }, h('i', { style:{height:r.v/max*100+'%'} })), h('small', null, r.l), h('small', { class:'num' }, fmt(r.v))))));
+  const horizontal = !vertical || values.some(r => r.v < 0);
+  return NLG.barChart({ items, horizontal, width: 320 });
 }
 function nlReportLine(rows) {
-  const pts = rows.filter(r=>r.v != null && Number.isFinite(Number(r.v))).map(r=>({l:r.l,v:Number(r.v)}));
+  const pts = rows.filter(r => r.v != null && Number.isFinite(Number(r.v))).map(r => ({ l: r.l, v: Number(r.v) }));
   if (!pts.length) return pvEmptyOf('chart', t('No data in this period'));
-  const low = Math.min(0,...pts.map(r=>r.v)), high = Math.max(1,...pts.map(r=>r.v)), span=high-low;
-  const y = v=>100-92*(v-low)/span, x=i=>pts.length===1?160:8+304*i/(pts.length-1);
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 320 108'); svg.setAttribute('preserveAspectRatio','none'); svg.setAttribute('role','img'); svg.setAttribute('aria-label',pts.map(r=>r.l+': '+inr(r.v,0)).join('; '));
-  function shape(tag, attrs) { const node=document.createElementNS(svg.namespaceURI,tag); Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v))); svg.append(node); return node; }
-  shape('line',{x1:8,x2:312,y1:y(0),y2:y(0),stroke:'var(--hair)','vector-effect':'non-scaling-stroke'});
-  if(pts.length>1) shape('polyline',{points:pts.map((r,i)=>x(i)+','+y(r.v)).join(' '),fill:'none',stroke:'var(--accent)','stroke-width':2.5,'vector-effect':'non-scaling-stroke',pathLength:1,class:'nl-report-line'});
-  pts.forEach((r,i)=>{ const dot=shape('circle',{cx:x(i),cy:y(r.v),r:2.5,fill:'var(--accent)'}); const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=r.l+': '+inr(r.v,0);dot.append(title); });
-  const step=Math.max(1,Math.ceil(pts.length/7));
-  return h('div',{class:'nl-report-linewrap'},svg,h('div',{class:'nl-report-axis'},...pts.filter((r,i)=>i%step===0||i===pts.length-1).map(r=>h('span',{title:inr(r.v,0)},r.l))));
+  const chart = NLG.lineChart({ noHead: true, noLegend: true, current: pts.map(r => r.v), signed: pts.some(r => r.v < 0), axisLabels: sampleAxis(pts.map(r => r.l), 7) });
+  chart.classList.add('nl-report-linewrap');
+  return chart;
 }
 function nlReportDonut(rows) {
-  const vals=rows.filter(r=>r.v!=null&&Number.isFinite(Number(r.v))).map(r=>({l:r.l,v:Number(r.v)}));
-  const total=vals.reduce((a,r)=>a+r.v,0);
-  if(total<=0 || vals.some(r=>r.v<0)) return nlReportBars(vals);
-  const colors=['#0071e3','#248a3d','#8e8e93','#b25e09','#8944ab','#0b7a80'];
-  let acc=0;const parts=vals.filter(r=>r.v>0).map((r,i)=>{const from=acc;acc+=r.v/total*100;return {...r,col:colors[i%colors.length],from,to:acc};});
-  return h('div',{class:'nl-report-donutrow'},h('div',{class:'nl-report-donut',style:{background:'conic-gradient('+parts.map(r=>r.col+' '+r.from+'% '+r.to+'%').join(',')+')'}},h('div',{class:'nl-report-donutcenter'},h('b',{class:'num'},inr(total,0)),h('small',null,t('Revenue')))),
-    h('div',{class:'nl-report-legend'},parts.map(r=>h('div',null,h('i',{style:{background:r.col}}),h('span',null,r.l),h('b',{class:'num'},Math.round(r.v/total*100)+'%')))));
+  const vals = rows.filter(r => r.v != null && Number.isFinite(Number(r.v))).map(r => ({ l: r.l, v: Number(r.v) }));
+  const total = vals.reduce((a, r) => a + r.v, 0);
+  if (total <= 0 || vals.some(r => r.v < 0)) return nlReportBars(vals);
+  const colors = ['#0071e3', '#248a3d', '#8e8e93', '#b25e09', '#8944ab', '#0b7a80'];
+  const segments = vals.filter(r => r.v > 0).map((r, i) => ({ value: r.v, color: colors[i % colors.length], label: r.l }));
+  const donut = NLG.donut({ size: 120, segments });
+  donut.classList.add('nl-report-donut');
+  return h('div', { class: 'nl-report-donutrow' },
+    h('div', { class: 'nl-report-donutwrap' }, donut, h('div', { class: 'nl-report-donutcenter' }, h('b', { class: 'num' }, inr(total, 0)), h('small', null, t('Revenue')))),
+    h('div', { class: 'nl-report-legend' }, segments.map(s => h('div', null, h('i', { style: { background: s.color } }), h('span', null, s.label), h('b', { class: 'num' }, Math.round(s.value / total * 100) + '%')))));
+}
+// Evenly-sample down to at most n axis labels, same "4-6 labels not one per
+// point" rule as the Bills/Overview charts (spec section 5).
+function sampleAxis(labels, n) {
+  if (labels.length <= n) return labels;
+  return Array.from({ length: n }, (_, i) => labels[Math.round(i * (labels.length - 1) / (n - 1))]);
 }
 
 page('analytics', {
