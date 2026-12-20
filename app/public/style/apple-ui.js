@@ -91,7 +91,7 @@
     sideLayout();
     slidingPills();
     pinAdmin();
-    reveal(); moreFoot(); cartTab();
+    moreFoot(); cartTab();
     /* primary stays in fixed header */
     document.querySelectorAll(ACTION_BARS).forEach(dedupeBar);
     /* tabs: exactly one selected tab per tablist, announced the same way */
@@ -339,18 +339,6 @@
     });
   }
 
-  /* Scroll reveal: cards fade/rise in once as they enter view. */
-  var revealObs = null;
-  function reveal() {
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!revealObs) revealObs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); revealObs.unobserve(en.target); } });
-    }, { threshold: 0.08 });
-    document.querySelectorAll('.page .card, .page .kpi, .page .scard, .page .list').forEach(function (el) {
-      if (!el.classList.contains('reveal')) { el.classList.add('reveal'); revealObs.observe(el); }
-    });
-  }
-
   /* Primary blue action lives in the page head, not the app header. */
   function movePrimary() {
     var btn = document.querySelector('.topbar .primary-action');
@@ -375,6 +363,104 @@
       localStorage.setItem('apple.themeDefaulted', '1');
     }
   } catch (e) {}
+  /* New Look appearance switch, independent of the shared Classic/staff-app
+     theme handler. The requested mode is persisted immediately; only the
+     newest transition may paint it. The entire viewport is revealed from
+     the clicked control without replacing the page, losing scroll, or
+     resetting the open sheet. */
+  (function installNewLookTheme() {
+    const root = document.documentElement;
+    const KEY = 'auz.theme';
+    let requested = window.auzThemeGet(), generation = 0, active = null;
+    const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const effective = mode => mode === 'dark' || (mode === 'system' && systemDark());
+    const actual = () => root.getAttribute('data-theme') || 'system';
+    function syncControls(mode) {
+      document.querySelectorAll('.seg').forEach(seg => {
+        const buttons = [...seg.querySelectorAll(':scope > button[data-v]')];
+        if (buttons.length !== 3 || !['system','light','dark'].every(v => buttons.some(b => b.dataset.v === v))) return;
+        buttons.forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === mode)));
+      });
+    }
+    function apply(mode) {
+      if(mode === 'system') root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', mode);
+    }
+    function cancelActive() {
+      const old=active;active=null;
+      if(old)old.stop();
+      root.classList.remove('nl-theme-transition');
+    }
+    function switchTheme(mode, origin) {
+      mode = mode === 'dark' || mode === 'light' ? mode : 'system';
+      const ticket=++generation;
+      cancelActive();
+      requested=mode;
+      try { localStorage.setItem(KEY, mode); } catch (_) {}
+      syncControls(mode);
+      const commit=()=>{if(ticket===generation)apply(mode);};
+      if(reduce() || effective(actual())===effective(mode) || !document.body || typeof root.animate!=='function'){
+        commit();return mode;
+      }
+      let x=innerWidth/2,y=innerHeight/2;
+      if(origin && origin.getBoundingClientRect){
+        const r=origin.getBoundingClientRect();if(r.width||r.height){x=r.left+r.width/2;y=r.top+r.height/2;}
+      }else if(origin && Number.isFinite(origin.x)&&Number.isFinite(origin.y)){x=origin.x;y=origin.y;}
+      x=Math.max(0,Math.min(innerWidth,x));y=Math.max(0,Math.min(innerHeight,y));
+      const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+2;
+      // Prefer an actual old/new snapshot circular clip. A UA that cannot
+      // animate transition pseudo-elements gets a real, timed liquid overlay.
+      let capable=false;
+      if(typeof document.startViewTransition==='function'){
+        try{
+          const probe=root.animate({opacity:[1,1]},{duration:1,pseudoElement:'::view-transition-new(root)'});
+          capable=probe.effect?.pseudoElement==='::view-transition-new(root)';probe.cancel();
+        }catch(_){}
+      }
+      if(capable){
+        root.classList.add('nl-theme-transition');
+        try{
+          const vt=document.startViewTransition(commit);
+          let animation, timer;
+          const finish=()=>{if(ticket===generation){commit();cancelActive();}};
+          active={stop(){clearTimeout(timer);try{animation?.cancel();}catch(_){}try{vt.skipTransition();}catch(_){}}};
+          timer=setTimeout(finish,1200);
+          vt.ready.then(()=>{
+            if(ticket!==generation)return;
+            try{
+              animation=root.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+radius+'px at '+x+'px '+y+'px)']},{duration:640,easing:'cubic-bezier(.22,.9,.3,1)',pseudoElement:'::view-transition-new(root)'});
+            }catch(_){finish();}
+          }).catch(finish);
+          vt.finished.then(finish,finish);
+          return mode;
+        }catch(_){root.classList.remove('nl-theme-transition');}
+      }
+      const overlay=document.createElement('div');overlay.className='nl-theme-reveal';overlay.setAttribute('aria-hidden','true');
+      overlay.style.left=x+'px';overlay.style.top=y+'px';overlay.style.background=effective(mode)?'#161616':'#fff';
+      document.body.appendChild(overlay);
+      let grow,fade,timer;
+      const finish=()=>{if(ticket===generation){commit();cancelActive();}};
+      active={stop(){clearTimeout(timer);try{grow?.cancel();fade?.cancel();}catch(_){}overlay.remove();}};
+      timer=setTimeout(finish,1100);
+      try{
+        grow=overlay.animate([{transform:'translate(-50%,-50%) scale(0)'},{transform:'translate(-50%,-50%) scale('+radius/12+')'}],{duration:540,easing:'cubic-bezier(.22,.9,.3,1)',fill:'forwards'});
+        grow.finished.then(()=>{
+          if(ticket!==generation)return;
+          commit();
+          fade=overlay.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease',fill:'forwards'});
+          return fade.finished.then(finish,finish);
+        }).catch(finish);
+      }catch(_){finish();}
+      return mode;
+    }
+    window.auzThemeGet=()=>requested;
+    window.auzTheme=switchTheme;
+    window.auzThemeToggle=origin=>switchTheme(effective(requested)?'light':'dark',origin);
+    // Respect OS changes in Auto; when reduced motion is enabled mid-flight,
+    // finish immediately with the most recent setting.
+    try{window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches){generation++;cancelActive();apply(requested);}});}catch(_){}
+  })();
   function containerLayout() {
     var host = document.getElementById('app') || document.body;
     if (!host || !('ResizeObserver' in window)) return;
