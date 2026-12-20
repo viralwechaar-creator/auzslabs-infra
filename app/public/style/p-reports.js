@@ -312,8 +312,14 @@ page('analytics', {
       } else if (AU.tab === 'variants') {
         if (empt) return host.append(pvEmptyOf('chart', t('No sales in this period')));
         const fig = (l, v) => h('div', { class: 'fg pv-fig' }, h('div', { class: 'fv num pv-figvalue' }, v), h('div', { class: 'fl pv-figlabel' }, l));
+        // Desktop used to always show a dense 9-column table here, no matter how many
+        // variants there were (the mobile layout already used a compact card grid --
+        // this just reuses that same grid, with more columns at desktop widths since
+        // .pv-vcards is already a responsive auto-fill grid). Classic keeps the table
+        // unconditionally, exactly as before; new-look gets cards on desktop too.
+        const useTable = isDesk() && !(window.nlOn && window.nlOn());
         host.append(h('p', { class: 'muted small pv-note' }, t('Each row is one colour and size. "Sold of received" is how much of what arrived has sold; "first sale after" counts from the day it arrived.')),
-          isDesk() ? pvDataOf([{ label: t('Item'), title: true, render: (r) => r.name + ' · ' + [r.colour, r.size].filter(Boolean).join(' ') }, { label: t('Category'), render: (r) => r.category },
+          useTable ? pvDataOf([{ label: t('Item'), title: true, render: (r) => r.name + ' · ' + [r.colour, r.size].filter(Boolean).join(' ') }, { label: t('Category'), render: (r) => r.category },
             { label: t('Sold'), r: true, value: true, render: (r) => r.units }, { label: t('Per day'), r: true, render: (r) => r.per_day }, { label: t('In stock'), r: true, render: (r) => r.stock },
             { label: t('Sold of received'), r: true, sub: true, render: (r) => r.sell_through != null ? r.sell_through + '%' : '—' }, { label: t('Cover'), r: true, render: (r) => r.cover_days != null ? r.cover_days + ' ' + t('days') : '—' },
             { label: t('First sale after'), r: true, render: (r) => r.days_to_first_sale != null ? r.days_to_first_sale + ' ' + t('days') : '—' }, { label: t('Sold out in'), r: true, render: (r) => r.days_to_sell_out != null ? r.days_to_sell_out + ' ' + t('days') : '—' }], data.variants)
