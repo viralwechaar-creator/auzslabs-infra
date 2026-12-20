@@ -291,7 +291,7 @@
 
   function moreFoot(){
     var sh=document.querySelector('.sheet.apple-more');
-    if(!sh||sh.querySelector('.apple-more-foot'))return;
+    if(!sh||sh.classList.contains('nl-more-managed')||sh.querySelector('.apple-more-foot'))return;
     var foot=document.createElement('div');foot.className='apple-more-foot';
     var gear=document.createElement('button');gear.type='button';gear.className='mf-round';gear.setAttribute('aria-label','Settings');gear.textContent='\u2699';
     gear.addEventListener('click',function(){location.hash='#/settings';});
@@ -507,7 +507,7 @@
      the rest move (same buttons/handlers) behind one ••• overflow. */
   function headerOverflow() {
     var r = document.getElementById('tb-r');
-    if (!r) return; if (r.querySelector('.apple-overflow-pop') && !r.querySelector(':scope > button:not(.primary-action):not(.bell):not(.icon):not(.apple-overflow-btn)')) return;
+    if (!r || r.dataset.nlActions) return; if (r.querySelector('.apple-overflow-pop') && !r.querySelector(':scope > button:not(.primary-action):not(.bell):not(.icon):not(.apple-overflow-btn)')) return;
     var btns = Array.prototype.slice.call(r.querySelectorAll(':scope > button'));
     var mobile=window.matchMedia('(max-width:899px)').matches; if (btns.length <= (mobile?2:3)) return;
     r.dataset.overflowDone = '1';
