@@ -7,23 +7,76 @@ page('bills', {
     v.header({ title: t('Bills'), actions: can('sty_sell') ? [{ label: t('New invoice'), icon: 'plus', primary: true, run: () => go('invoice') }] : [] });
     Object.assign(BU, rangeFor(BU.k, BU.from ? { from: BU.from, to: BU.to } : null));
     const custId = v.q.get('customer') || '';
-    const list = h('div', { class: 'list pv-list' }), kp = h('div', { class: 'kpis pv-summary' });
+    const isNl = !!(window.nlOn && window.nlOn());
+    const list = h('div', { class: 'list pv-list' }), kp = h('div', { class: 'kpis pv-summary' + (isNl ? ' nl-bills-summary' : '') });
+    let request = 0, lastRows = [], filter = 'all', newest = true;
+    const active = (ticket) => !isNl || (ticket === request && list.isConnected);
+    const shopStatus = (r) => r.waiting ? ['Waiting to sync', 'neutral'] : r.status === 'void' ? ['Cancelled', 'bad'] : r.status === 'due' ? ['Due', 'warn'] : r.returned ? [r.exchanged ? 'Exchanged' : 'Returned', 'neutral'] : r.status === 'paid' ? ['Paid', 'ok'] : [r.status || 'Unknown', 'neutral'];
+    const dueValue = (r) => r.status === 'void' ? 0 : Math.max(Number(r.total || 0) - Number(r.paid || 0), 0);
+    function paintShop() {
+      const rows = lastRows.filter((r) => filter === 'all' || (filter === 'paid' && shopStatus(r)[0] === 'Paid') || (filter === 'due' && shopStatus(r)[0] === 'Due') || (filter === 'returns' && !!r.returned));
+      const sorted = rows.slice().sort((a,b) => (newest ? 1 : -1) * String(b.at || '').localeCompare(String(a.at || '')));
+      let lastDay;
+      const group = [];
+      sorted.forEach((r) => {
+        const date = new Date(r.at), day = Number.isNaN(date.valueOf()) ? '' : ymd(date);
+        if (day && day !== lastDay) { group.push(h('div', { class: 'nl-record-date' }, fmtDay(day))); lastDay = day; }
+        const [status, tone] = shopStatus(r), due = dueValue(r);
+        const meta = [r.customer || t('Walk-in customer'), r.units + ' ' + t('Units'), fmtDT(r.at), r.staff, payLabel(r)].filter(Boolean).join(' · ');
+        const returned = r.returned ? t(r.exchanged ? 'Exchanged' : 'Returned') + ' ' + inr(r.refunded || 0, 0) : '';
+        group.push(h('button', { class: 'nl-bill-row', type: 'button', onclick: () => r.waiting ? toast(t('This bill is saved on this device and will be sent when the connection is back.')) : billSheet(r.id, load) },
+          h('span', { class: 'nl-bill-main' }, h('b', null, r.number), h('small', { class: 'nl-bill-units' }, r.units + ' ' + t('Units')), h('small', { class: 'nl-bill-meta' }, meta), returned ? h('small', null, returned) : null),
+          h('span', { class: 'nl-bill-date' }, fmtDT(r.at)),
+          h('span', { class: 'nl-bill-person' }, r.customer || t('Walk-in customer'), r.staff ? h('small', null, r.staff) : null),
+          h('span', { class: 'nl-bill-status' }, h('span', { class: 'nl-record-badge ' + tone }, h('i', { 'aria-hidden': 'true' }), t(status)), h('small', null, payLabel(r))),
+          h('b', { class: 'nl-bill-total num' }, inr(r.total)),
+          h('span', { class: 'nl-bill-due num' }, due ? inr(due) + ' ' + t('due') : '—')));
+      });
+      clear(list).append(sorted.length ? h('div', { class: 'nl-bill-table' }, h('div', { class: 'nl-bill-head' }, ...['Bill','Date','Customer','Payment status','Total','Due'].map(x => h('span', null, t(x)))), ...group) : empty('tag', t('No bills match'), t('Try another search or filter.')));
+    }
+    const trend = isNl && BU.src === 'shop' && !custId && can('sty_reports') ? h('section', { class: 'nl-bills-trend', hidden: true }) : null;
+    async function loadTrend() {
+      if (!trend) return;
+      try {
+        const { from, to } = rangeFor('week');
+        const d = await api('sty_dashboard', { p: { from, to, branchId: S.branch } });
+        if (!trend.isConnected || !d || !Array.isArray(d.daily) || !d.daily.length) return;
+        const series = d.daily.map(x => ({ day: x.day || x.date, value: Number(x.revenue) || 0 })).filter(x => x.day);
+        if (!series.length) return;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox','0 0 320 100'); svg.setAttribute('preserveAspectRatio','none'); svg.setAttribute('aria-hidden','true');
+        const max = Math.max(1, ...series.map(x => x.value)), min = Math.min(0, ...series.map(x => x.value)), span = max-min;
+        const pts = series.map((x,i) => [series.length === 1 ? 160 : 8+304*i/(series.length-1), 90-80*(x.value-min)/span].map(n=>n.toFixed(1)).join(','));
+        const poly = document.createElementNS(svg.namespaceURI,'polyline'); poly.setAttribute('points',pts.join(' ')); poly.setAttribute('fill','none'); poly.setAttribute('stroke','var(--accent)'); poly.setAttribute('stroke-width','2.5'); poly.setAttribute('vector-effect','non-scaling-stroke'); poly.setAttribute('stroke-linecap','round'); poly.setAttribute('class','nl-bill-line'); svg.append(poly);
+        clear(trend).append(h('div', { class: 'nl-bills-trend-head' }, h('b', null, t('Sales · last 7 days')), h('strong', { class: 'num' }, inr(d.current?.revenue ?? series.reduce((n,x)=>n+x.value,0),0))), svg,
+          h('div',{class:'nl-bills-trend-axis'}, ...series.map(x => h('span', { title: inr(x.value) }, fmtDay(x.day)))));
+        trend.hidden=false;
+      } catch (_) { /* reports unavailable: no invented chart */ }
+    }
+    const shopTools = isNl && BU.src === 'shop' ? h('div', { class: 'nl-bill-tools' },
+      h('div', { class: 'nl-bill-filters', role: 'group', 'aria-label': t('Bill status') }, ...[['all','All'],['paid','Paid'],['due','Due'],['returns','Returns']].map(([k,label]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(filter === k), onclick: (e) => { filter = k; [...e.currentTarget.parentElement.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); paintShop(); } }, t(label)))),
+      h('button', { class: 'btn sm', type: 'button', onclick: (e) => { newest = !newest; e.currentTarget.textContent = t(newest ? 'Newest first' : 'Oldest first'); paintShop(); } }, t('Newest first'))) : null;
     async function load() {
-      clear(list).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
-      if (BU.src === 'web') return loadWeb();
-      if (BU.src === 'requests') return loadRequests();
-      if (BU.src === 'returns') return loadReturns();
-      if (BU.src === 'quotes') return loadQuotes();
-      let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, customerId: custId, limit: 200 } }) || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
+      const ticket = ++request;
+      if (isNl) list.setAttribute('aria-busy', 'true');
+      if (!isNl || !lastRows.length || BU.src !== 'shop') clear(list).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+      if (BU.src === 'web') return loadWeb(ticket);
+      if (BU.src === 'requests') return loadRequests(ticket);
+      if (BU.src === 'returns') return loadReturns(ticket);
+      if (BU.src === 'quotes') return loadQuotes(ticket);
+      let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, customerId: custId, limit: 200 } }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
+      if (!active(ticket)) return; list.removeAttribute('aria-busy');
       const live = rows.filter((r) => r.status !== 'void'), tot = live.reduce((a, r) => a + r.total, 0);
       clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''), ...(window.nlOn && window.nlOn() ? [kpi(t('Average bill'), inr(live.length ? tot / live.length : 0, 0), t('per bill'))] : []));
+      if (isNl) { lastRows = rows; paintShop(); return; }
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: r.status === 'void' ? 'x' : 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''),
         sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
         value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? h('span', { class: 'duehl' }, t('Short') + ' ' + inr(r.total - r.paid) + ' · ' + t('paid') + ' ' + inr(r.paid)) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : payLabel(r)),
         chevron: !r.waiting, onclick: () => (r.waiting ? toast(t('This bill is saved on this device and will be sent when the connection is back.')) : billSheet(r.id, load)) })) : [empty('tag', t('No bills'), t('Bills show here as you sell.'))]));
     }
-    async function loadQuotes() {
-      let rows = []; try { rows = await api('sty_quote_list', { p: {} }) || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
+    async function loadQuotes(ticket) {
+      let rows = []; try { rows = await api('sty_quote_list', { p: {} }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
+      if (!active(ticket)) return; list.removeAttribute('aria-busy');
       const open = rows.filter((r) => r.status === 'open');
       clear(kp).append(kpi(t('Open quotations'), open.length, inr(open.reduce((a, r) => a + r.total, 0), 0)), kpi(t('Converted'), String(rows.filter((r) => r.status === 'converted').length), '', null, ''));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''), sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.validUntil ? ' · ' + t('Valid till') + ' ' + fmtDay(r.validUntil) : ''), value: inr(r.total), valueSub: r.status === 'converted' ? t('Converted') : r.status === 'void' ? t('Cancelled') : t('Open'), chevron: true, onclick: () => quoteSheet(r, load) })) : [empty('tag', t('No quotations yet'), t('Save a cart as a quote from the Sell page.'))]));
@@ -38,23 +91,26 @@ page('bills', {
           { label: t('Cancel quotation'), onclick: async (close) => { if (!await confirmBox(t('Cancel this quotation?'), '', t('Cancel quotation'), true)) return false; try { await api('sty_quote_void', { p_id: row.id }); } catch (e) { return fail(e); } close(); toast(t('Quotation cancelled')); reload && reload(); } },
           { label: t('Convert to bill'), primary: true, onclick: async (close) => { close(); await openQuoteInSell(row.id); } }] : [] });
     }
-    async function loadReturns() {
-      let rows = []; try { rows = await api('sty_list_returns', { p: { from: BU.from, to: BU.to } }) || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
+    async function loadReturns(ticket) {
+      let rows = []; try { rows = await api('sty_list_returns', { p: { from: BU.from, to: BU.to } }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
+      if (!active(ticket)) return; list.removeAttribute('aria-busy');
       const exch = rows.filter((r) => r.mode === 'exchange');
       clear(kp).append(kpi(t('Refunded'), inr(rows.reduce((a, r) => a + r.refund, 0), 0), rows.length + ' ' + t('Returns')), kpi(t('Exchanges'), String(exch.length), '', null, ''));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: 'swap', title: r.saleNumber + (r.customer ? ' · ' + r.customer : ''), sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.reason ? ' · ' + r.reason : '') + (r.staff ? ' · ' + r.staff : ''), value: inr(r.refund), valueSub: r.mode === 'exchange' ? t('Exchange') : t('Refund'), chevron: true, onclick: () => billSheet(r.saleId, load) })) : [empty('swap', t('No returns or exchanges in this period'))]));
     }
     const WST = { new: 'New', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
-    async function loadWeb() {
-      let rows = []; try { rows = await api('sty_web_orders_list', { p: {} }) || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
+    async function loadWeb(ticket) {
+      let rows = []; try { rows = await api('sty_web_orders_list', { p: {} }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
+      if (!active(ticket)) return; list.removeAttribute('aria-busy');
       const q = BU.q.trim().toLowerCase();
       if (q) rows = rows.filter((r) => (r.number + ' ' + (r.customer.name || '') + ' ' + (r.customer.phone || '')).toLowerCase().includes(q));
       const live = rows.filter((r) => r.status !== 'cancelled');
       clear(kp).append(kpi(t('Website orders'), inr(live.reduce((a, r) => a + r.total, 0), 0), live.length + ' ' + t('Orders')), kpi(t('New'), String(rows.filter((r) => r.status === 'new').length), '', null, ''));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: 'globe', title: r.number + ' · ' + r.customer.name, sub: fmtDT(r.createdAt) + ' · ' + r.lines.reduce((a, l) => a + l.qty, 0) + ' ' + t('Units') + (r.saleNo ? ' · ' + t('Bill') + ' ' + r.saleNo : ''), value: inr(r.total), valueSub: t(WST[r.status] || r.status) + (r.paymentStatus === 'paid' ? ' · ' + t('Paid') : ''), chevron: true, onclick: () => orderSheet(r, load) })) : [empty('globe', t('No website orders'), t('Orders from your online store show here.'))]));
     }
-    async function loadRequests() {
-      let rows = []; try { rows = await api('sty_return_requests_list') || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
+    async function loadRequests(ticket) {
+      let rows = []; try { rows = await api('sty_return_requests_list') || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
+      if (!active(ticket)) return; list.removeAttribute('aria-busy');
       const pending = rows.filter((r) => r.status === 'pending');
       clear(kp).append(kpi(t('Pending requests'), String(pending.length), '', null, ''), kpi(t('Handled'), String(rows.length - pending.length), '', null, ''));
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: 'swap', title: r.number + (r.customer ? ' · ' + r.customer : ''), sub: fmtDT(r.createdAt) + ' · ' + r.lines.reduce((a, l) => a + l.qty, 0) + ' ' + t('Units') + ' · ' + r.reason, value: r.mode === 'exchange' ? t('Exchange') : t('Return'), valueSub: r.status === 'pending' ? t('Pending') : r.status === 'rejected' ? t('Rejected') : t('Done'), chevron: r.status === 'pending', onclick: () => r.status === 'pending' && requestSheet(r, load) })) : [empty('swap', t('No requests'), t('Return/exchange requests customers send from their bill link show here.'))]));
@@ -84,9 +140,10 @@ page('bills', {
     const srcSeg = seg([['shop', t('Shop bills')], ['quotes', t('Quotations')], ['returns', t('Returns & exchanges')]].concat(storefrontOn() ? [] : [['web', t('Website orders')], ['requests', t('Return requests')]]), BU.src, (x) => { BU.src = x; v.refresh(); }, { full: true }); srcSeg.classList.add('pv-seg', 'pv-tabs');
     const rangeNode = custId ? banner('', 'user', t('Bills of one customer'), ' ', h('button', { class: 'btn plain sm', onclick: () => go('bills') }, t('Show all'))) : (BU.src === 'web' || BU.src === 'requests' || BU.src === 'quotes' ? null : rangePicker(BU, load));
     const searchNode = BU.src === 'requests' || BU.src === 'returns' || BU.src === 'quotes' ? null : searchField(t('Bill number, customer, phone'), debounce((x) => { BU.q = x; load(); }, 250), BU.q);
-    v.root.append(h('div', { class: 'grid pv-page pv-bills' }, h('div', { class: 'pv-toolbar pv-chiprow pv-tabs' }, srcSeg), kp,
-      searchNode || rangeNode ? h('div', { class: 'pv-searchrow' }, searchNode, rangeNode) : null, list));
-    load();
+    if (isNl) { srcSeg.classList.add('nl-pt'); v.root.append(srcSeg); list.classList.add('nl-bill-list'); }
+    v.root.append(h('div', { class: 'grid pv-page pv-bills' }, isNl ? null : h('div', { class: 'pv-toolbar pv-chiprow pv-tabs' }, srcSeg), kp, trend,
+      searchNode || rangeNode ? h('div', { class: 'pv-searchrow' }, searchNode, rangeNode) : null, shopTools, list));
+    load(); loadTrend();
   },
 });
 // Payment methods of a bill as short text for its card, e.g. "Cash 500 + UPI 700" (follows a payment-mode correction).
