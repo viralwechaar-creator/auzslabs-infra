@@ -152,6 +152,10 @@ function toast(msg, o = {}) {
 const fail = (e) => { console.error(e); toast(e && e.message ? e.message : String(e), { err: true }); };
 function trap(root, onEsc) {
   const key = (e) => {
+    if(window.nlOn&&window.nlOn()){
+      const top=[...document.querySelectorAll('.sheet[role=dialog],.alert[role=alertdialog]')].filter(x=>!x.classList.contains('nl-sheet-closing')).pop();
+      if(top && top!==root)return;
+    }
     if (e.key === 'Escape') { e.stopPropagation(); onEsc(); }
     if (e.key === 'Tab') {
       const f = $$('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])', root).filter((x) => !x.disabled && x.offsetParent !== null);
@@ -181,19 +185,66 @@ function alertBox(o) {
 const confirmBox = (title, message, confirm, danger = false) => alertBox({ title, message, actions: [{ label: confirm || t('save'), value: true, role: danger ? 'danger' : 'def' }, { label: t('Cancel'), value: false }] });
 function sheet(o) {
   const prev = document.activeElement;
-  const scrim = h('div', { class: 'scrim' });
-  const close = (v) => { off(); scrim.remove(); el.remove(); prev && prev.focus && prev.focus(); o.onClose && o.onClose(v); };
+  const isNl=!!(window.nlOn&&window.nlOn());
+  const scrim = h('div', { class: 'scrim' + (isNl?' nl-sheet-scrim':'') });
+  let closed=false;
+  const close = (v) => {
+    if(!isNl){off();scrim.remove();el.remove();prev&&prev.focus&&prev.focus();o.onClose&&o.onClose(v);return;}
+    if(closed)return;closed=true;off();
+    const animate=!o.full&&!el.classList.contains('apple-more')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+    // Keep only the closing visuals, never intercept a new sheet's actions.
+    if(animate){
+      el.classList.add('nl-sheet-closing');scrim.classList.add('nl-sheet-closing');
+      el.inert=true;el.setAttribute('aria-hidden','true');el.removeAttribute('aria-modal');
+      setTimeout(()=>{el.remove();scrim.remove();},300);
+    }else{el.remove();scrim.remove();}
+    if(prev&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true});
+    o.onClose&&o.onClose(v);
+  };
   const closeBtn = h('button', { class: 'btn plain', type: 'button', onclick: () => close() }, o.closeLabel || t('Cancel'));
   const body = h('div', { class: 'sheet-b' }, o.body);
   const foot = o.actions && o.actions.length ? h('div', { class: 'sheet-f' }, o.actions.filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
     if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } }
   } }, a.label))) : null;
-  const el = h('div', { class: 'sheet' + (o.full ? ' full' : '') + (o.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title }, h('div', { class: 'sheet-h' }, closeBtn, h('h2', null, o.title), h('span', { style: { minWidth: '64px' } })), body, foot);
+  const el = h('div', { class: 'sheet' + (o.full ? ' full' : '') + (o.wide ? ' wide' : '') + (isNl?' nl-core-sheet':''), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title }, h('div', { class: 'sheet-h' }, closeBtn, h('h2', null, o.title), h('span', { style: { minWidth: '64px' } })), body, foot);
   document.body.append(scrim, el);
   const off = trap(el, () => close());
   scrim.onclick = () => close();
-  setTimeout(() => ($('[autofocus]', body) || $('input:not([type=hidden]):not([type=checkbox]),select,textarea', body) || closeBtn).focus(), 60);
+  if(isNl){
+    if(!o.full)nlSheetDrag(el,scrim,close);
+    setTimeout(()=>{
+      if(closed||!el.isConnected)return;
+      const top=[...document.querySelectorAll('.sheet[role=dialog],.alert[role=alertdialog]')].filter(x=>!x.classList.contains('nl-sheet-closing')).pop();
+      if(top!==el)return;
+      const focus=$('[autofocus]',body)||(matchMedia('(min-width:900px)').matches?$('input:not([type=hidden]):not([type=checkbox]),select,textarea',body):null)||closeBtn;
+      focus.focus({preventScroll:true});
+    },60);
+  }else setTimeout(() => ($('[autofocus]', body) || $('input:not([type=hidden]):not([type=checkbox]),select,textarea', body) || closeBtn).focus(), 60);
   return { close, el, body };
+}
+// New Look bottom sheets: a handle-only gesture avoids stealing scroll or form taps.
+function nlSheetDrag(el,scrim,close){
+  const head=el.querySelector('.sheet-h');if(!head)return;
+  const handle=h('div',{class:'nl-sheet-handle','aria-hidden':'true'});el.prepend(handle);
+  let drag=null;
+  function reset(){drag=null;el.classList.remove('nl-sheet-dragging');el.style.removeProperty('--nl-drag');scrim.style.removeProperty('opacity');}
+  handle.addEventListener('pointerdown',e=>{
+    if(!matchMedia('(max-width:899px)').matches||el.classList.contains('apple-more')||e.button!==0||!e.isPrimary)return;
+    drag={id:e.pointerId,y:e.clientY,at:performance.now(),dy:0};el.classList.add('nl-sheet-dragging');
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    drag.dy=Math.max(0,e.clientY-drag.y);
+    el.style.setProperty('--nl-drag',drag.dy+'px');
+    scrim.style.opacity=String(Math.max(.1,1-drag.dy/300));
+  });
+  handle.addEventListener('pointerup',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const d=drag.dy,velocity=d/Math.max(1,performance.now()-drag.at);reset();
+    if(d>110||(d>36&&velocity>.55)){el.style.setProperty('--nl-drag',d+'px');close();}
+  });
+  handle.addEventListener('pointercancel',reset);handle.addEventListener('lostpointercapture',()=>{if(drag)reset();});
 }
 function menu(anchor, items) {
   closeMenus();
@@ -203,6 +254,12 @@ function menu(anchor, items) {
   const r = anchor.getBoundingClientRect(); const mw = m.offsetWidth, mh = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
   m.style.top = (r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + 'px';
+  if(window.nlOn&&window.nlOn()){
+    m.classList.add('nl-core-menu');
+    m.style.transformOrigin=r.bottom+6+mh>innerHeight?'bottom right':'top right';
+    m.querySelector('button')?.focus({preventScroll:true});
+    m.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeMenus();anchor.focus({preventScroll:true});}});
+  }
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
   function outside(e) { if (!m.contains(e.target)) closeMenus(); }
   m._off = () => document.removeEventListener('pointerdown', outside, true);
