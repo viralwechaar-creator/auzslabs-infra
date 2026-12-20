@@ -150,11 +150,87 @@ function toast(msg, o = {}) {
   const el = toastEl; setTimeout(() => el.remove(), o.err ? 6000 : 2600);
 }
 const fail = (e) => { console.error(e); toast(e && e.message ? e.message : String(e), { err: true }); };
+// New Look modal pairs are ordered by opening time, not by dialog type.
+// A confirmation inside a sheet (or a sheet opened by a confirmation) must
+// paint above the previous dialog and own keyboard/focus until it closes.
+const nlDialogStack=[];
+let nlDialogApp=null, nlDialogAppWasInert=false, nlDialogViewportOff=null, nlDialogReturnFocus=null;
+const nlDialogTop=()=>nlDialogStack[nlDialogStack.length-1]||null;
+function nlDialogFocus(el){
+  if(!el||!el.isConnected||!el.focus||el.disabled||el.closest('[inert]'))return false;
+  el.focus({preventScroll:true});return document.activeElement===el;
+}
+function nlDialogViewport(){
+  const root=document.documentElement, vv=window.visualViewport;
+  let baseline=root.clientHeight||window.innerHeight, screenWidth=window.innerWidth;
+  function sync(){
+    // Pinch zoom isn't an on-screen keyboard. Only compact viewport shrink
+    // at normal zoom affects sheet layout; never force a page scroll.
+    const height=vv?vv.height:window.innerHeight, top=vv?vv.offsetTop:0;
+    const layoutHeight=document.documentElement.clientHeight||window.innerHeight;
+    const bottom=Math.max(0,layoutHeight-height-top);
+    if(window.innerWidth!==screenWidth){screenWidth=window.innerWidth;baseline=layoutHeight;}else baseline=Math.max(baseline,layoutHeight);
+    const keyboard=matchMedia('(max-width:899px)').matches&&(!vv||Math.abs(vv.scale-1)<.05)&&Math.max(baseline,layoutHeight)-height>100;
+    root.classList.toggle('nl-keyboard',keyboard);
+    root.style.setProperty('--nl-vv-height',height+'px');root.style.setProperty('--nl-vv-top',top+'px');root.style.setProperty('--nl-vv-bottom',bottom+'px');
+  }
+  sync();vv?.addEventListener('resize',sync);vv?.addEventListener('scroll',sync);window.addEventListener('resize',sync);
+  return ()=>{vv?.removeEventListener('resize',sync);vv?.removeEventListener('scroll',sync);window.removeEventListener('resize',sync);root.classList.remove('nl-keyboard');['--nl-vv-height','--nl-vv-top','--nl-vv-bottom'].forEach(k=>root.style.removeProperty(k));};
+}
+function nlDialogPush(el,scrim,prev){
+  closeMenus();
+  const old=nlDialogTop();
+  // Closing shells retain paint for 300ms. A newly opened sheet must be
+  // above those visuals even if there is no longer an active stack entry.
+  const closing=[...document.querySelectorAll('.nl-sheet-closing')].map(n=>Number(n.style.zIndex)||0);
+  const level=Math.max(80,old?old.level:0,...closing)+3;
+  const entry={el,scrim,prev,level};
+  el.classList.add('nl-managed-dialog');scrim.classList.add('nl-managed-scrim');
+  el.style.zIndex=String(level);scrim.style.zIndex=String(level-1);el.tabIndex=-1;
+  nlDialogStack.push(entry);
+  // First move focus, then hide inactive dialogs from assistive technology.
+  nlDialogFocus(el);
+  if(old){old.el.inert=true;old.el.setAttribute('aria-hidden','true');old.el.removeAttribute('aria-modal');old.scrim.style.pointerEvents='none';}
+  else{
+    nlDialogReturnFocus=prev;
+    nlDialogApp=document.getElementById('app');
+    if(nlDialogApp){nlDialogAppWasInert=nlDialogApp.inert;nlDialogApp.inert=true;}
+    nlDialogViewportOff=nlDialogViewport();
+  }
+  return entry;
+}
+function nlDialogPop(entry){
+  const index=nlDialogStack.indexOf(entry);if(index<0)return;
+  const wasTop=nlDialogTop()===entry;
+  if(wasTop)closeMenus();
+  nlDialogStack.splice(index,1);
+  // Closing a parent asynchronously must not steal focus from its child.
+  if(!wasTop)return;
+  const next=nlDialogTop();
+  if(next){
+    next.el.inert=false;next.el.removeAttribute('aria-hidden');next.el.setAttribute('aria-modal','true');next.scrim.style.removeProperty('pointer-events');
+    if(!next.el.contains(entry.prev)||!nlDialogFocus(entry.prev))nlDialogFocus(next.el);
+  }else{
+    if(nlDialogApp)nlDialogApp.inert=nlDialogAppWasInert;
+    nlDialogApp=null;nlDialogViewportOff?.();nlDialogViewportOff=null;
+    const original=nlDialogReturnFocus;nlDialogReturnFocus=null;
+    if(!nlDialogFocus(entry.prev)&&!nlDialogFocus(original))nlDialogFocus(document.getElementById('main'));
+  }
+}
 function trap(root, onEsc) {
   const key = (e) => {
     if(window.nlOn&&window.nlOn()){
-      const top=[...document.querySelectorAll('.sheet[role=dialog],.alert[role=alertdialog]')].filter(x=>!x.classList.contains('nl-sheet-closing')).pop();
+      if(document.querySelector('.menu.nl-core-menu'))return;
+      const top=nlDialogTop()?.el;
       if(top && top!==root)return;
+      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();onEsc();return;}
+      if(e.key==='Tab'){
+        const fields=$$('button,a[href],input,select,textarea,[tabindex]',root).filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[inert]'));
+        const first=fields[0],last=fields[fields.length-1],active=document.activeElement;
+        if(!first){e.preventDefault();nlDialogFocus(root);}
+        else if(!fields.includes(active)||(e.shiftKey&&active===first)||(!e.shiftKey&&active===last)){e.preventDefault();nlDialogFocus(e.shiftKey?last:first);}
+        return;
+      }
     }
     if (e.key === 'Escape') { e.stopPropagation(); onEsc(); }
     if (e.key === 'Tab') {
@@ -170,16 +246,24 @@ function trap(root, onEsc) {
 function alertBox(o) {
   return new Promise((resolve) => {
     const prev = document.activeElement;
+    const isNl=!!(window.nlOn&&window.nlOn());
     const scrim = h('div', { class: 'scrim', style: { zIndex: 68 } });
-    const done = (v) => { off(); scrim.remove(); box.remove(); prev && prev.focus && prev.focus(); resolve(v); };
+    let entry,closed=false;
+    const done = (v) => {
+      if(isNl&&closed)return;closed=true;off();scrim.remove();box.remove();
+      if(isNl)nlDialogPop(entry);else prev&&prev.focus&&prev.focus();
+      resolve(v);
+    };
     const acts = o.actions || [{ label: o.confirm || 'OK', value: true, role: 'def' }, ...(o.cancel === false ? [] : [{ label: o.cancel || t('Cancel'), value: false }])];
     const box = h('div', { class: 'alert' + (o.wide ? ' wide' : ''), role: 'alertdialog', 'aria-modal': 'true', 'aria-label': o.title },
       h('div', { class: 'm' }, h('h3', null, o.title), o.message ? h('p', null, o.message) : null, o.body || null),
       h('div', { class: 'acts' }, acts.map((a) => h('button', { class: a.role || '', type: 'button', onclick: () => done(a.value) }, a.label))));
     document.body.append(scrim, box);
+    if(isNl)entry=nlDialogPush(box,scrim,prev);
     const off = trap(box, () => done(false));
-    scrim.onclick = () => done(false);
-    (o.focus ? $(o.focus, box) : $('.def,button', box)).focus();
+    scrim.onclick = () => {if(!isNl||nlDialogTop()===entry)done(false);};
+    const focus=o.focus ? $(o.focus, box) : $('.def,button', box);
+    if(isNl){if(!nlDialogFocus(focus))nlDialogFocus(box);}else focus.focus();
   });
 }
 const confirmBox = (title, message, confirm, danger = false) => alertBox({ title, message, actions: [{ label: confirm || t('save'), value: true, role: danger ? 'danger' : 'def' }, { label: t('Cancel'), value: false }] });
@@ -187,7 +271,7 @@ function sheet(o) {
   const prev = document.activeElement;
   const isNl=!!(window.nlOn&&window.nlOn());
   const scrim = h('div', { class: 'scrim' + (isNl?' nl-sheet-scrim':'') });
-  let closed=false;
+  let closed=false,entry;
   const close = (v) => {
     if(!isNl){off();scrim.remove();el.remove();prev&&prev.focus&&prev.focus();o.onClose&&o.onClose(v);return;}
     if(closed)return;closed=true;off();
@@ -198,26 +282,26 @@ function sheet(o) {
       el.inert=true;el.setAttribute('aria-hidden','true');el.removeAttribute('aria-modal');
       setTimeout(()=>{el.remove();scrim.remove();},300);
     }else{el.remove();scrim.remove();}
-    if(prev&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true});
+    nlDialogPop(entry);
     o.onClose&&o.onClose(v);
   };
-  const closeBtn = h('button', { class: 'btn plain', type: 'button', onclick: () => close() }, o.closeLabel || t('Cancel'));
+  const closeBtn = h('button', { class: 'btn plain'+(isNl&&!o.closeLabel?' nl-sheet-close':''), type: 'button', 'aria-label':isNl?(o.closeLabel||t('Cancel')):null, onclick: () => close() }, isNl&&!o.closeLabel?icon(o.full?'chevL':'x',18):(o.closeLabel||t('Cancel')));
   const body = h('div', { class: 'sheet-b' }, o.body);
   const foot = o.actions && o.actions.length ? h('div', { class: 'sheet-f' }, o.actions.filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
     if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } }
   } }, a.label))) : null;
-  const el = h('div', { class: 'sheet' + (o.full ? ' full' : '') + (o.wide ? ' wide' : '') + (isNl?' nl-core-sheet':''), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title }, h('div', { class: 'sheet-h' }, closeBtn, h('h2', null, o.title), h('span', { style: { minWidth: '64px' } })), body, foot);
+  const el = h('div', { class: 'sheet' + (o.full ? ' full' : '') + (o.wide ? ' wide' : '') + (isNl?' nl-core-sheet':''), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title }, h('div', { class: 'sheet-h' }, closeBtn, h('h2', null, o.title), h('span', { style: { minWidth: isNl&&!o.closeLabel?'40px':'64px' } })), body, foot);
   document.body.append(scrim, el);
+  if(isNl)entry=nlDialogPush(el,scrim,prev);
   const off = trap(el, () => close());
-  scrim.onclick = () => close();
+  scrim.onclick = () => {if(!isNl||nlDialogTop()===entry)close();};
   if(isNl){
     if(!o.full)nlSheetDrag(el,scrim,close);
     setTimeout(()=>{
       if(closed||!el.isConnected)return;
-      const top=[...document.querySelectorAll('.sheet[role=dialog],.alert[role=alertdialog]')].filter(x=>!x.classList.contains('nl-sheet-closing')).pop();
-      if(top!==el)return;
-      const focus=$('[autofocus]',body)||(matchMedia('(min-width:900px)').matches?$('input:not([type=hidden]):not([type=checkbox]),select,textarea',body):null)||closeBtn;
-      focus.focus({preventScroll:true});
+      if(nlDialogTop()?.el!==el||!el.contains(document.activeElement)||document.activeElement!==el)return;
+      const focus=$('[autofocus]',body)||(matchMedia('(min-width:900px)').matches?$('input:not([type=hidden]):not([type=checkbox]):not([disabled]),select:not([disabled]),textarea:not([disabled])',body):null)||closeBtn;
+      if(!nlDialogFocus(focus))nlDialogFocus(closeBtn);
     },60);
   }else setTimeout(() => ($('[autofocus]', body) || $('input:not([type=hidden]):not([type=checkbox]),select,textarea', body) || closeBtn).focus(), 60);
   return { close, el, body };
@@ -229,7 +313,7 @@ function nlSheetDrag(el,scrim,close){
   let drag=null;
   function reset(){drag=null;el.classList.remove('nl-sheet-dragging');el.style.removeProperty('--nl-drag');scrim.style.removeProperty('opacity');}
   handle.addEventListener('pointerdown',e=>{
-    if(!matchMedia('(max-width:899px)').matches||el.classList.contains('apple-more')||e.button!==0||!e.isPrimary)return;
+    if(!matchMedia('(max-width:899px)').matches||document.documentElement.classList.contains('nl-keyboard')||nlDialogTop()?.el!==el||el.classList.contains('apple-more')||e.button!==0||!e.isPrimary)return;
     drag={id:e.pointerId,y:e.clientY,at:performance.now(),dy:0};el.classList.add('nl-sheet-dragging');
     handle.setPointerCapture(e.pointerId);
   });
@@ -249,16 +333,50 @@ function nlSheetDrag(el,scrim,close){
 function menu(anchor, items) {
   closeMenus();
   const m = h('div', { class: 'menu', role: 'menu' }, items.filter(Boolean).map((it) => it === '-' ? h('hr') :
-    h('button', { type: 'button', role: 'menuitem', class: it.danger ? 'danger' : '', onclick: () => { closeMenus(); it.run(); } }, it.icon ? icon(it.icon, 20) : null, it.label)));
+    h('button', { type: 'button', role: 'menuitem', class: it.danger ? 'danger' : '', onclick: () => { closeMenus(); if(window.nlOn&&window.nlOn())nlDialogFocus(anchor); it.run(); } }, it.icon ? icon(it.icon, 20) : null, it.label)));
   document.body.append(m);
   const r = anchor.getBoundingClientRect(); const mw = m.offsetWidth, mh = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
   m.style.top = (r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + 'px';
   if(window.nlOn&&window.nlOn()){
     m.classList.add('nl-core-menu');
-    m.style.transformOrigin=r.bottom+6+mh>innerHeight?'bottom right':'top right';
-    m.querySelector('button')?.focus({preventScroll:true});
-    m.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeMenus();anchor.focus({preventScroll:true});}});
+    const top=nlDialogTop(),vv=window.visualViewport;
+    if(top)m.style.zIndex=String(top.level+1);
+    const viewport=()=>({left:vv?.offsetLeft||0,top:vv?.offsetTop||0,width:vv?.width||innerWidth,height:vv?.height||innerHeight});
+    const place=()=>{
+      if(!m.isConnected)return;
+      if(!anchor.isConnected){closeMenus();return;}
+      const v=viewport(),r=anchor.getBoundingClientRect();
+      m.style.maxHeight=Math.max(80,Math.min(v.height*.7,v.height-24))+'px';
+      if(matchMedia('(max-width:899px)').matches){
+        m.style.left=(v.left+12)+'px';m.style.right='auto';
+        m.style.width=Math.max(0,v.width-24)+'px';
+        const keyboard=document.documentElement.classList.contains('nl-keyboard')||(document.documentElement.clientHeight-v.height>100&&(!vv||Math.abs(vv.scale-1)<.05));
+        m.style.bottom='auto';m.style.top=Math.max(v.top+12,v.top+v.height-m.offsetHeight-(keyboard?12:82))+'px';
+        m.style.transformOrigin='bottom center';
+      }else{
+        const mw=m.offsetWidth,mh=m.offsetHeight;
+        const above=r.bottom+6+mh>v.top+v.height;
+        m.style.left=Math.max(v.left+8,Math.min(v.left+v.width-mw-8,r.right-mw))+'px';
+        m.style.top=Math.max(v.top+8,Math.min(v.top+v.height-mh-8,above?r.top-mh-6:r.bottom+6))+'px';
+        m.style.transformOrigin=above?'bottom right':'top right';
+      }
+    };
+    place();m.querySelector('button')?.focus({preventScroll:true});
+    m.addEventListener('keydown',e=>{
+      const buttons=[...m.querySelectorAll('button:not([disabled])')],i=buttons.indexOf(document.activeElement);
+      if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();e.stopPropagation();closeMenus();nlDialogFocus(anchor);return;}
+      let next=null;
+      if(e.key==='ArrowDown')next=buttons[(i+1)%buttons.length];
+      if(e.key==='ArrowUp')next=buttons[(i-1+buttons.length)%buttons.length];
+      if(e.key==='Home')next=buttons[0];if(e.key==='End')next=buttons[buttons.length-1];
+      if(next){e.preventDefault();nlDialogFocus(next);}
+    });
+    const timer=setTimeout(()=>{if(m.isConnected)document.addEventListener('pointerdown',nlOutside,true);},0);
+    window.addEventListener('resize',place);vv?.addEventListener('resize',place);vv?.addEventListener('scroll',place);
+    m._off=()=>{clearTimeout(timer);document.removeEventListener('pointerdown',nlOutside,true);window.removeEventListener('resize',place);vv?.removeEventListener('resize',place);vv?.removeEventListener('scroll',place);};
+    function nlOutside(e){if(!m.contains(e.target))closeMenus();}
+    return;
   }
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
   function outside(e) { if (!m.contains(e.target)) closeMenus(); }
