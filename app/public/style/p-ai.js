@@ -48,7 +48,7 @@ page('ai', {
     let keys = []; if (isOwner) { try { keys = (await api('mcp_list_keys')) || []; } catch (e) { keys = null; } }
     let audit = []; try { audit = (await api('mcp_audit_list', { p_limit: 100 })) || []; } catch (e) { audit = null; }
 
-    v.root.append(h('div', { class: 'grid pv-page' },
+    v.root.append(h('div', { class: 'grid pv-page'+(window.nlOn&&window.nlOn()?' nl-ai-page':'') },
       h('div', { class: 'card grid pv-card' },
         h('h3', { class: 'h-2 pv-card-h' }, 'Connect an AI app'),
         h('div', { class: 'card pv-card', style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
