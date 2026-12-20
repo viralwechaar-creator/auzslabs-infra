@@ -40,22 +40,24 @@ function nlChartOfAccountsView(accounts, go1) {
     }
   }
   paintGroups();
-  summary.setAttribute('aria-busy','true');
-  summary.append(h('div',{class:'spin pv-spin',style:{color:'var(--tint)',margin:'20px auto'}}));
-  Promise.allSettled([api('sty_balance_sheet',{p_to:today}),api('sty_profit_and_loss',{p_from:period.from,p_to:period.to}),api('sty_trial_balance',{p_to:today})]).then(([bs,pl,tb])=>{
-    if(!wrap.isConnected) return;
-    clear(summary); summary.removeAttribute('aria-busy');
-    if(bs.status==='fulfilled'&&bs.value) {
-      const d=bs.value;
-      summary.append(nlReportCard(t('Balance sheet'),inr(d.totalAssets,2),t('As of')+' '+fmtFull(today),nlReportBars([{l:t('Assets'),v:d.totalAssets},{l:t('Liabilities'),v:d.totalLiabilities},{l:t('Equity'),v:d.totalEquity}])));
-    }
-    if(pl.status==='fulfilled'&&pl.value) {
-      const d=pl.value;
-      summary.append(nlReportCard(t('Profit & loss'),inr(d.netProfit,2),fmtFull(period.from)+' – '+fmtFull(period.to),nlReportBars([{l:t('Income'),v:d.totalIncome},{l:t('Expense'),v:d.totalExpense},{l:t('Net profit'),v:d.netProfit}])));
-    }
-    if(!summary.children.length) summary.append(pvEmptyOf('cloudOff',t('Balance summary unavailable')));
-    if(tb.status==='fulfilled'&&Array.isArray(tb.value)) {tb.value.forEach(b=>byCode.set(String(b.code),b));paintGroups();}
-  });
+  const refresh=NLG.refreshController(summary,load);
+  wrap.prepend(refresh.node);
+  async function load(){
+    const token=refresh.begin(fmtFull(period.from)+' – '+fmtFull(today));
+    try {
+      const [bs,pl,tb]=await Promise.all([api('sty_balance_sheet',{p_to:today}),api('sty_profit_and_loss',{p_from:period.from,p_to:period.to}),api('sty_trial_balance',{p_to:today})]);
+      if(!refresh.current(token))return;
+      if(!bs||!pl||!Array.isArray(tb))throw new Error(t('Balance summary unavailable'));
+      const cards=[
+        nlReportCard(t('Balance sheet'),inr(bs.totalAssets,2),t('As of')+' '+fmtFull(today),nlReportBars([{l:t('Assets'),v:bs.totalAssets},{l:t('Liabilities'),v:bs.totalLiabilities},{l:t('Equity'),v:bs.totalEquity}])),
+        nlReportCard(t('Profit & loss'),inr(pl.netProfit,2),fmtFull(period.from)+' – '+fmtFull(period.to),nlReportBars([{l:t('Income'),v:pl.totalIncome},{l:t('Expense'),v:pl.totalExpense},{l:t('Net profit'),v:pl.netProfit}]))
+      ];
+      summary.replaceChildren(...cards);
+      byCode.clear();tb.forEach(b=>byCode.set(String(b.code),b));paintGroups();
+      refresh.success(token);
+    } catch(e){refresh.fail(token,e);}
+  }
+  load();
   return wrap;
 }
 
@@ -65,18 +67,20 @@ function ledgerView(v, accounts) {
   const from = input({ type: 'date', value: ACU.ledgerFrom }), to = input({ type: 'date', value: ACU.ledgerTo });
   const host = h('div', { class: 'grid pv-stack' });
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
+  const refresh=isNl?NLG.refreshController(host,load):null;
   const wrap = h('div', { class: 'grid pv-stack pv-ledger' },
     h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px', flexWrap: 'wrap' } }, sel, from, to,
       h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.ledgerFrom = from.value; ACU.ledgerTo = to.value; load(); } }, t('Go'))),
-    host);
+    refresh?refresh.node:null, host);
   async function load() {
     const ticket=++request;
-    if(isNl) host.setAttribute('aria-busy','true');
-    if(!isNl || !host.children.length) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    const token=refresh&&refresh.begin(String(sel.options[sel.selectedIndex]?.text||ACU.ledgerAccount)+' · '+(ACU.ledgerFrom||t('All dates'))+' – '+(ACU.ledgerTo||t('Today')));
+    if(!isNl) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     let data; try { data = await api('sty_account_ledger', { p_account_id: ACU.ledgerAccount, p_from: ACU.ledgerFrom || null, p_to: ACU.ledgerTo || null }); }
-    catch (e) { if(isNl && ticket!==request)return; host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
-    if(isNl && ticket!==request)return; host.removeAttribute('aria-busy');
+    catch (e) { if(refresh){refresh.fail(token,e);return;} host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
+    if(isNl && (!refresh.current(token)||ticket!==request))return; host.removeAttribute('aria-busy');
     paint(data);
+    if(refresh)refresh.success(token);
   }
   function paint(data) {
     const debitNormal = data.account.type === 'asset' || data.account.type === 'expense';
@@ -105,16 +109,18 @@ function trialBalanceView() {
   const asOf = input({ type: 'date', value: ACU.asOf });
   const host = h('div', { class: 'grid pv-stack' });
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
-  const wrap = h('div', { class: 'grid pv-stack pv-trialbalance' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), host);
+  const refresh=isNl?NLG.refreshController(host,load):null;
+  const wrap = h('div', { class: 'grid pv-stack pv-trialbalance' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), refresh?refresh.node:null, host);
   async function load() {
     const ticket=++request;
-    if(isNl) host.setAttribute('aria-busy','true');
-    if(!isNl || !host.children.length) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    const token=refresh&&refresh.begin(ACU.asOf);
+    if(!isNl) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     const reportDate=ACU.asOf;
     let rows, integ; try { [rows, integ] = await Promise.all([api('sty_trial_balance', { p_to: ACU.asOf }), api('sty_ledger_integrity_check', {})]); }
-    catch (e) { if(isNl && ticket!==request)return; host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
-    if(isNl && ticket!==request)return; host.removeAttribute('aria-busy');
+    catch (e) { if(refresh){refresh.fail(token,e);return;} host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
+    if(isNl && (!refresh.current(token)||ticket!==request))return; host.removeAttribute('aria-busy');
     paint(rows, integ, reportDate);
+    if(refresh)refresh.success(token);
   }
   function paint(rows, integ, reportDate) {
     const totD = rows.reduce((s, r) => s + Number(r.debit), 0), totC = rows.reduce((s, r) => s + Number(r.credit), 0);
@@ -135,15 +141,17 @@ function plView() {
   if (!ACU.pnl.from) Object.assign(ACU.pnl, rangeFor('month'));
   const host = h('div', { class: 'grid pv-stack' });
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
-  const wrap = h('div', { class: 'grid pv-stack pv-pnl' }, pvRangeOf(ACU.pnl, load, ['month', '30', '90', 'custom']), host);
+  const refresh=isNl?NLG.refreshController(host,load):null;
+  const wrap = h('div', { class: 'grid pv-stack pv-pnl' }, pvRangeOf(ACU.pnl, load, ['month', '30', '90', 'custom']), refresh?refresh.node:null, host);
   async function load() {
     const ticket=++request;
-    if(isNl) host.setAttribute('aria-busy','true');
-    if(!isNl || !host.children.length) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    const token=refresh&&refresh.begin(ACU.pnl.from+' – '+ACU.pnl.to);
+    if(!isNl) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     let d; try { d = await api('sty_profit_and_loss', { p_from: ACU.pnl.from, p_to: ACU.pnl.to }); }
-    catch (e) { if(isNl && ticket!==request)return; host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
-    if(isNl && ticket!==request)return; host.removeAttribute('aria-busy');
+    catch (e) { if(refresh){refresh.fail(token,e);return;} host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
+    if(isNl && (!refresh.current(token)||ticket!==request))return; host.removeAttribute('aria-busy');
     paint(d);
+    if(refresh)refresh.success(token);
   }
   function paint(d) {
     clear(host).append(
@@ -161,15 +169,17 @@ function bsView() {
   const asOf = input({ type: 'date', value: ACU.asOf });
   const host = h('div', { class: 'grid pv-stack' });
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
-  const wrap = h('div', { class: 'grid pv-stack pv-balancesheet' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), host);
+  const refresh=isNl?NLG.refreshController(host,load):null;
+  const wrap = h('div', { class: 'grid pv-stack pv-balancesheet' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), refresh?refresh.node:null, host);
   async function load() {
     const ticket=++request;
-    if(isNl) host.setAttribute('aria-busy','true');
-    if(!isNl || !host.children.length) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    const token=refresh&&refresh.begin(ACU.asOf);
+    if(!isNl) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     let d; try { d = await api('sty_balance_sheet', { p_to: ACU.asOf }); }
-    catch (e) { if(isNl && ticket!==request)return; host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
-    if(isNl && ticket!==request)return; host.removeAttribute('aria-busy');
+    catch (e) { if(refresh){refresh.fail(token,e);return;} host.removeAttribute('aria-busy'); return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message)); }
+    if(isNl && (!refresh.current(token)||ticket!==request))return; host.removeAttribute('aria-busy');
     paint(d);
+    if(refresh)refresh.success(token);
   }
   function paint(d) {
     clear(host).append(

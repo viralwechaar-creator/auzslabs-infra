@@ -24,14 +24,15 @@
   function secHead(title, right) { return h('div', { class: 'nl-ov-sechead' }, h('b', null, title), right || null); }
   function appearancePop(anchor) {
     var old = document.querySelector('.nl-appearance-pop'); if (old) { old.remove(); return; }
-    var cur = localStorage.getItem('auz.theme') || 'light';
+    var cur = auzThemeGet();
     var pop = h('div', { class: 'nl-appearance-pop', role: 'menu' },
       [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']].map(function (o) {
         return h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(cur === o[0]),
-          onclick: function () {
-            localStorage.setItem('auz.theme', o[0]);
-            var dark = o[0] === 'dark' || (o[0] === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light'); pop.remove();
+          onclick: function (e) {
+            const r=e.currentTarget.getBoundingClientRect();
+            const origin={x:r.left+r.width/2,y:r.top+r.height/2};
+            pop.remove();
+            auzTheme(o[0],origin);
           } }, icon('moon', 20), h('span', null, h('b', null, t('Appearance')), h('small', null, t(o[1]))),
           cur === o[0] ? icon('check', 17) : null);
       }));

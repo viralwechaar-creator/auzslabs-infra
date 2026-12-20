@@ -286,19 +286,20 @@ async function extras(host) {
 OST.days = 30;
 const PAGEN = { home: 'Home', shop: 'Shop', p: 'Product page', bag: 'Bag', checkout: 'Checkout', order: 'Order page', stores: 'Stores', about: 'About', faq: 'FAQ', contact: 'Contact', collections: 'Collections', orders: 'My orders', saved: 'Saved' };
 const pageName = (p) => { const k = String(p || '').split('/')[0]; return PAGEN[k] || k || '-'; };
-const hbar = (label, n, max, sub) => h('div', { class: 'hbar pv-row' }, h('div', { class: 'hb-l' }, label), h('div', { class: 'hb-t' }, h('div', { class: 'hb-f', style: { width: Math.max(2, n / Math.max(1, max) * 100) + '%' } })), h('div', { class: 'hb-n num' }, String(n), sub ? h('span', { class: 'mut' }, ' ' + sub) : null));
+const hbar = (label, n, max, sub) => window.nlOn&&window.nlOn()? NLG.barChart({horizontal:true,max:Number(max),items:[{label,value:n,formatted:String(n)+(sub?' '+sub:'')}]}) : h('div', { class: 'hbar pv-row' }, h('div', { class: 'hb-l' }, label), h('div', { class: 'hb-t' }, h('div', { class: 'hb-f', style: { width: Math.max(2, n / Math.max(1, max) * 100) + '%' } })), h('div', { class: 'hb-n num' }, String(n), sub ? h('span', { class: 'mut' }, ' ' + sub) : null));
 async function storeStats(host) {
   const isNl=!!(window.nlOn&&window.nlOn());let request=0;
   const box = h('div', { class: 'grid pv-page' });
   const per = seg([['7', t('7 days')], ['30', t('30 days')], ['90', t('90 days')]], String(OST.days), (x) => { OST.days = +x; load(); }, { full: true });
-  host.append(h('div', { class: 'pv-seg' }, per), box);
+  const refresh=isNl?NLG.refreshController(box,load):null;
+  host.append(h('div', { class: 'pv-seg' }, per), ...(refresh?[refresh.node]:[]), box);
   async function load() {
-    const ticket=++request;if(isNl)box.setAttribute('aria-busy','true');
-    if(!isNl||!box.children.length)clear(box).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
-    let r; try { r = await api('sty_store_analytics', { p_days: OST.days }); } catch (e) { if(isNl&&ticket!==request)return;box.removeAttribute('aria-busy');return clear(box).append(empty('cloudOff', t('Could not load'), e.message)); }
-    if(isNl&&ticket!==request)return;box.removeAttribute('aria-busy');
+    const ticket=++request, days=OST.days, token=refresh&&refresh.begin(days+' '+t('days'));
+    if(!isNl)clear(box).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    let r; try { r = await api('sty_store_analytics', { p_days: days }); } catch (e) { if(refresh){refresh.fail(token,e);return;}box.removeAttribute('aria-busy');return clear(box).append(empty('cloudOff', t('Could not load'), e.message)); }
+    if(isNl&&(!refresh.current(token)||ticket!==request))return;box.removeAttribute('aria-busy');
     clear(box);
-    if (!r.visitors) { box.append(empty('chart', t('No visitors yet'), t('Visits are counted from now on. Share your store link and check back.'))); return; }
+    if (!r.visitors) { box.append(empty('chart', t('No visitors yet'), t('Visits are counted from now on. Share your store link and check back.'))); if(refresh)refresh.success(token); return; }
     const f = r.funnel || {}; const conv = f.v ? Math.round((f.o || 0) / f.v * 1000) / 10 : 0;
     box.append(h('div', { class: 'kpis pv-summary' }, kpi(t('Visitors'), r.visitors, r.returning + ' ' + t('came back')), kpi(t('Time on site'), (Math.floor(r.avgSeconds / 60) ? Math.floor(r.avgSeconds / 60) + 'm ' : '') + (r.avgSeconds % 60) + 's', t('per page')), kpi(t('Orders'), r.orders, inr(r.revenue, 0)), kpi(t('Buying rate'), conv + '%', t('of visitors ordered'))));
     const fm = f.v || 1;
@@ -313,6 +314,7 @@ async function storeStats(host) {
     box.append(section(t('Where visitors come from'), h('div', { class: 'card pv-card' }, (r.sources || []).map((x) => hbar(x.ref === 'Direct' ? t('Direct / link shared') : x.ref, +x.n, r.visitors)))));
     box.append(isNl?nlReportCard(t('Visitors per day'),String(r.visitors),t('Selected period'),nlReportBars((r.daily||[]).map(x=>({l:String(x.day).slice(5),v:x.n})),false,true)):section(t('Visitors per day'), h('div', { class: 'card pv-card' }, vbars((r.daily || []).map((x) => ({ l: String(x.day).slice(8, 10), v: +x.n }))))));
     box.append(section(t('Busy hours'), h('div', { class: 'card pv-card' }, vbars(Array.from({ length: 24 }, (_, i) => ({ l: i, v: +(((r.hours || []).find((x) => +x.h === i) || {}).n || 0) }))))));
+    if(refresh)refresh.success(token);
   }
   load();
 }

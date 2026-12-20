@@ -317,15 +317,18 @@
     var horizontal = !!opts.horizontal;
     var width = opts.width || 320, height = opts.height || (opts.items.length * 32 + 10);
     var wrap = document.createElement('div'); wrap.className = 'nlg-bars' + (horizontal ? ' nlg-bars-h' : ' nlg-bars-v');
+    // Long date ranges scroll inside the graph instead of compressing columns to zero.
+    if(!horizontal){wrap.style.minWidth='0';wrap.style.gridAutoColumns='minmax(52px,1fr)';}
     function paint(items) {
       wrap.innerHTML = '';
       var scale = sharedScale([items.map(x=>Number(x.value))],{signed:true});
+      if(Number.isFinite(opts.max)&&opts.max>scale.max){scale.max=opts.max;scale.span=scale.max-scale.min;}
       var zero = (0-scale.min)/scale.span*100;
       items.forEach(function (it) {
         var row = document.createElement('div'); row.className = 'nlg-bar-row';
-        var lbl = document.createElement('span'); lbl.className = 'nlg-bar-label'; lbl.textContent = it.label || ''; lbl.title=lbl.textContent;
+        var lbl = document.createElement('span'); lbl.className = 'nlg-bar-label'; if(it.label&&it.label.nodeType)lbl.appendChild(it.label);else lbl.textContent = it.label == null ? '' : String(it.label); lbl.title=lbl.textContent;
         var track = document.createElement('span'); track.className = 'nlg-bar-track';
-        var fill = document.createElement('span'); fill.className = 'nlg-bar-fill' + (it.value < 0 ? ' neg' : '');
+        var fill = document.createElement('span'); fill.className = 'nlg-bar-fill' + (it.value < 0 ? ' neg' : '') + (['red','orange','green','gray'].includes(it.tone)?' tone-'+it.tone:'');
         var pct = Math.abs(Number(it.value))/scale.span*100;
         var start = it.value < 0 ? zero-pct : zero;
         var pos = horizontal?'left':'bottom', prop = horizontal?'width':'height';
@@ -391,7 +394,40 @@
     return wrap;
   }
 
+  // Shared read-only report refresh lifecycle. Keep the last successful view
+  // during refresh; a new request invalidates all earlier responses.
+  function refreshController(host, load) {
+    var row = h('div', {class:'nlg-refresh-row'});
+    var status = h('span', {class:'nlg-refresh-status', role:'status','aria-live':'polite'});
+    var button = h('button', {type:'button',class:'nlg-refresh-btn','aria-label':t('Refresh'),title:t('Refresh'),onclick:()=>{if(!button.disabled)load();}}, icon('refresh',18));
+    row.append(status,button);
+    var generation = 0, last = null;
+    function current(token) { return token.id === generation && host.isConnected; }
+    function settled() { button.disabled=false;button.removeAttribute('aria-busy');host.removeAttribute('aria-busy'); }
+    return {node:row,current:current,
+      begin(label) {
+        var token={id:++generation,label:label};
+        button.disabled=true;button.setAttribute('aria-busy','true');host.setAttribute('aria-busy','true');
+        host.inert = true;
+        status.textContent=last===null?t('Loading'):t('Refreshing')+' · '+t('Showing')+' '+last;
+        if(last===null)host.replaceChildren(skeleton({height:120}));
+        return token;
+      },
+      success(token) {
+        if(!current(token))return;
+        last=token.label;settled();host.inert=false;status.textContent=t('Updated')+' · '+last;
+      },
+      fail(token,error) {
+        if(!current(token))return;
+        settled();host.inert=last!==null && last!==token.label;
+        status.textContent=t('Refresh failed')+(last===null?'':' · '+t('Showing')+' '+last);
+        if(last===null)host.replaceChildren(h('p',{class:'muted pv-note'},error?.message || t('Could not load')));
+      }
+    };
+  }
+
   global.NLG = {
+    refreshController: refreshController,
     lineChart: lineChart,
     sparkline: sparkline,
     barChart: barChart,
