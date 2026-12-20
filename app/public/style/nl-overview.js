@@ -104,7 +104,20 @@
         ['today', 'week', 'month'].indexOf(RU.k) >= 0 ? RU.k : 'today',
         function (k) { RU.k = k; Object.assign(RU, rangeFor(k)); load(); }, { full: true, label: t('Period') });
       rangeSeg.classList.add('nl-ov-period');
-      var cum = 0, conv = hourRev.map(function (x) { cum += x; return c.revenue ? cum / c.revenue * 100 : 0; });
+      // "Conversion rate over time" used to always build its curve from hourly
+      // buckets and label the axis with fixed hours of a single day ('10 am',
+      // '12 pm', ...) -- correct for Today, but still shown as-is for Week/Month,
+      // where the data (and axis) should be per-day instead.
+      var usingDaily = dailyRev.length > 0;
+      var convSeries = usingDaily ? dailyRev : hourRev;
+      var cum = 0, conv = convSeries.map(function (x) { cum += x; return c.revenue ? cum / c.revenue * 100 : 0; });
+      function dayLabel(iso) { var parts = String(iso).split('-'); return (MONTHS[+parts[1] - 1] || '').slice(0, 3) + ' ' + (+parts[2]); }
+      var axisLabels = ['10 am', '12 pm', '2 pm', '4 pm', '7 pm'];
+      if (usingDaily) {
+        var days = (d.daily || []).map(function (x) { return x.day; });
+        var n = Math.min(5, days.length);
+        axisLabels = n <= 1 ? days.map(dayLabel) : Array.from({ length: n }, function (_, i) { return dayLabel(days[Math.round(i * (days.length - 1) / (n - 1))]); });
+      }
       var donutTotal = Math.max(collected, 1), acc = 0;
       var cols = ['#0a84ff', '#248a3d', '#8e8e93', '#ff9f0a', '#bf5af2'];
       var donutSegs = (d.byPayment || []).map(function (x, i) {
@@ -132,7 +145,7 @@
         h('section', { class: 'nl-ov-chartsec' },
           secHead(t('Conversion rate over time'), h('span', { class: 'nl-ov-edit', 'aria-hidden': 'true' }, icon('wrench', 15))),
           h('b', { class: 'nl-ov-big num' }, paidPct + '%'), spark(conv, 340, 110, true),
-          h('div', { class: 'nl-ov-axis' }, ['10 am', '12 pm', '2 pm', '4 pm', '7 pm'].map(function (x) { return h('span', null, x); }))),
+          h('div', { class: 'nl-ov-axis' }, axisLabels.map(function (x) { return h('span', null, x); }))),
         h('section', { class: 'nl-ov-chartsec' },
           secHead(t('Sales by payment mode'), h('span', { class: 'nl-ov-edit', 'aria-hidden': 'true' }, icon('wrench', 15))),
           h('b', { class: 'nl-ov-big num' }, inr(collected, 0)),

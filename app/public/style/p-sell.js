@@ -302,8 +302,8 @@ page('sell', {
           h('button', { class: 'cartremove nv-cartremove', type: 'button', 'aria-label': t('Remove') + ' ' + l.name, onclick: () => { BILL.lines.splice(i, 1); rerender(); } }, icon('x', 13)));
       });
       const moreMenu = (anchor) => menu(anchor, [
-        { label: t('Save as quote'), icon: 'receipt', run: () => saveAsQuote(() => { paintCart(); inSheet && inSheet(true); }) },
-        { label: t('Preview invoice'), icon: 'eye', run: () => previewInvoice(c) },
+        BILL.lines.length ? { label: t('Save as quote'), icon: 'receipt', run: () => saveAsQuote(() => { paintCart(); inSheet && inSheet(true); }) } : null,
+        BILL.lines.length ? { label: t('Preview invoice'), icon: 'eye', run: () => previewInvoice(c) } : null,
         { label: t('Custom sale'), icon: 'plus', run: () => customSaleSheet(() => rerender()) },
         { label: BILL.soldBy ? t('Staff') + ': ' + BILL.soldBy : t('Staff'), icon: 'user', run: () => staffPick(() => rerender()) },
         canGstLookup() && !BILL.customer ? { label: t('Bill to a GST number'), icon: 'building', run: () => { BILL.showGstin = true; rerender(); } } : null,
