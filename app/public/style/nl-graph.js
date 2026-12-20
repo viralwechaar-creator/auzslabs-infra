@@ -322,12 +322,13 @@
     function paint(items) {
       wrap.innerHTML = '';
       var scale = sharedScale([items.map(x=>Number(x.value))],{signed:true});
+      if(Number.isFinite(opts.max)&&opts.max>scale.max){scale.max=opts.max;scale.span=scale.max-scale.min;}
       var zero = (0-scale.min)/scale.span*100;
       items.forEach(function (it) {
         var row = document.createElement('div'); row.className = 'nlg-bar-row';
-        var lbl = document.createElement('span'); lbl.className = 'nlg-bar-label'; lbl.textContent = it.label || ''; lbl.title=lbl.textContent;
+        var lbl = document.createElement('span'); lbl.className = 'nlg-bar-label'; if(it.label&&it.label.nodeType)lbl.appendChild(it.label);else lbl.textContent = it.label == null ? '' : String(it.label); lbl.title=lbl.textContent;
         var track = document.createElement('span'); track.className = 'nlg-bar-track';
-        var fill = document.createElement('span'); fill.className = 'nlg-bar-fill' + (it.value < 0 ? ' neg' : '');
+        var fill = document.createElement('span'); fill.className = 'nlg-bar-fill' + (it.value < 0 ? ' neg' : '') + (['red','orange','green','gray'].includes(it.tone)?' tone-'+it.tone:'');
         var pct = Math.abs(Number(it.value))/scale.span*100;
         var start = it.value < 0 ? zero-pct : zero;
         var pos = horizontal?'left':'bottom', prop = horizontal?'width':'height';
