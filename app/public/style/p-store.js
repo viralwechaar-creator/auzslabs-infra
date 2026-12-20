@@ -16,38 +16,59 @@ page('store', {
   title: 'Online store', perm: 'sty_sell',
   async render(v) {
     v.header({ title: t('Online store') });
-    const body = h('div', { class: 'grid pv-page' });
+    const isNl=!!(window.nlOn&&window.nlOn());
+    const body = h('div', { class: 'grid pv-page'+(isNl?' nl-store-body':'') });
     const tabs = seg(can('sty_manage') ? [['orders', t('Orders')], ['extras', t('Offers & reviews')], ['stats', t('Visitors')], ['edit', t('Store')]] : [['orders', t('Orders')]], OST.tab, (x) => { OST.tab = x; paint(); }, { full: true });
     const linkCard = h('div', { class: 'card pv-card', hidden: true });
-    v.root.append(h('div', { class: 'grid pv-page' }, linkCard, h('div', { class: 'pv-tabs' }, tabs), body));
+    if(isNl){tabs.classList.add('nl-pt');v.root.append(tabs,linkCard,body);}
+    else v.root.append(h('div', { class: 'grid pv-page' }, linkCard, h('div', { class: 'pv-tabs' }, tabs), body));
     api('sfx_style_link_status').then((l) => {
       if (!l || !l.available) return;
       linkCard.hidden = false;
       linkCard.append(h('div', { class: 'ic-s' }, l.linked ? t('Linked with your Storefront: products, sizes, collections, tags, stock and online orders are shared both ways. Edit them here or in the Storefront.') : t('Your Storefront can share this catalogue and its orders with AUZsStyle. Link them in Storefront, Channels.')));
     }).catch(() => {});
-    async function paint() { clear(body); if (OST.tab === 'edit' && can('sty_manage')) await editor(body); else if (OST.tab === 'extras' && can('sty_manage')) await extras(body); else if (OST.tab === 'stats' && can('sty_manage')) await storeStats(body); else await orders(body); }
+    async function paint() {
+      clear(body);
+      // Each tab owns its render target; a slow previous request can only update its detached pane.
+      const pane=isNl?h('div',{class:'grid nl-store-pane'}):body;if(isNl)body.append(pane);
+      if (OST.tab === 'edit' && can('sty_manage')) await editor(pane); else if (OST.tab === 'extras' && can('sty_manage')) await extras(pane); else if (OST.tab === 'stats' && can('sty_manage')) await storeStats(pane); else await orders(pane);
+    }
     paint();
   },
 });
 
 async function orders(host) {
-  const list = h('div', { class: 'list pv-list' });
-  const kp = h('div', { class: 'kpis pv-summary' });
+  const isNl=!!(window.nlOn&&window.nlOn());let request=0;
+  const list = h('div', { class: 'list pv-list'+(isNl?' nl-web-orders':'') });
+  const kp = h('div', { class: 'kpis pv-summary'+(isNl?' nl-store-summary':'') });
   const seg2 = seg([['new', t('New')], ['active', t('In progress')], ['done', t('Done')], ['', t('All')]], OST.status, (x) => { OST.status = x; load(); }, { full: true });
   host.append(alertCard(), kp, h('div', { class: 'pv-seg' }, seg2), list);
   async function load() {
-    clear(list).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
-    let rows = []; try { rows = await api('sty_web_orders_list', { p: {} }) || []; } catch (e) { return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
+    const ticket=++request;if(isNl)list.setAttribute('aria-busy','true');
+    if(!isNl||!list.children.length)clear(list).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    let rows = []; try { rows = await api('sty_web_orders_list', { p: {} }) || []; } catch (e) { if(isNl&&ticket!==request)return;list.removeAttribute('aria-busy');return clear(list).append(empty('cloudOff', t('Could not load'), e.message)); }
+    if(isNl&&ticket!==request)return;list.removeAttribute('aria-busy');
     clear(kp).append(kpi(t('New'), rows.filter((r) => r.status === 'new').length),
       kpi(t('In progress'), rows.filter((r) => ['confirmed', 'packed', 'shipped'].includes(r.status)).length),
       kpi(t('Orders'), rows.length, inr(rows.reduce((a, r) => a + r.total, 0), 0)));
     const f = OST.status === 'new' ? (r) => r.status === 'new' : OST.status === 'active' ? (r) => ['confirmed', 'packed', 'shipped'].includes(r.status) : OST.status === 'done' ? (r) => ['delivered', 'cancelled'].includes(r.status) : () => true;
     rows = rows.filter(f);
+    if(isNl){
+      clear(list).append(...(rows.length?rows.map(r=>nlWebOrderRow(r,()=>orderSheet(r,load))):[empty('box',t('No orders here'),t('Orders from your online store show up here.'))]));return;
+    }
     clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: 'box', title: r.number + ' · ' + r.customer.name, sub: fmtDT(r.createdAt) + ' · ' + r.lines.reduce((a, l) => a + l.qty, 0) + ' ' + t('Units') + ' · ' + t(PAYL[r.payment] || r.payment) + (r.paymentStatus === 'submitted' ? ' · ' + t('Check payment') : r.paymentStatus === 'paid' ? ' · ' + t('Paid') : ''), value: inr(r.total), valueSub: t((ORD_STATUS.find((x) => x[0] === r.status) || [0, r.status])[1]), chevron: true, onclick: () => orderSheet(r, load) })) : [empty('box', t('No orders here'), t('Orders from your online store show up here.'))]));
   }
   load();
 }
 
+function nlWebOrderRow(r,open){
+  const status=t((ORD_STATUS.find(x=>x[0]===r.status)||[0,r.status])[1]);
+  const payment=r.paymentStatus==='paid'?t('Paid'):r.paymentStatus==='submitted'?t('Check payment'):t(PAYL[r.payment]||r.payment);
+  return h('button',{class:'nl-web-order pv-plain',type:'button',onclick:open},
+    h('span',{class:'nl-web-order-main'},h('span',{class:'nl-tool-icon'},icon('box',20)),h('span',null,h('b',null,r.number),h('small',null,r.customer.name),h('small',null,fmtDT(r.createdAt)))),
+    h('span',{class:'nl-web-order-meta'},r.lines.reduce((a,l)=>a+l.qty,0)+' '+t('Units'),h('small',null,payment)),
+    h('span',{class:'nl-web-order-total'},h('b',{class:'num'},inr(r.total)),h('span',{class:'nl-web-status', 'data-status':r.status},status)));
+}
 function orderSheet(r, changed) {
   const c = r.customer;
   const set = async (p, close) => { const x = await api('sty_web_order_update', { p_id: r.id, p }); if (x && x.billed) toast(t('Saved. Bill made') + ': ' + x.billed); else if (x && x.billError) toast(t('Saved, but the bill could not be made') + ': ' + x.billError, { err: true }); else toast(t('Saved')); changed && changed(); close && close(); };
@@ -56,7 +77,7 @@ function orderSheet(r, changed) {
   const wa = String(c.phone || '').replace(/\D/g, '');
   const COUR = ['', 'Delhivery', 'India Post', 'DTDC', 'Blue Dart', 'Ecom Express', 'XpressBees', 'Shiprocket', 'Other'];
   const courierSel = h('select', { class: 'input' }, COUR.map((x) => h('option', { value: x, selected: x === (r.courier || '') }, x || t('Choose')))); const trackIn = input({ value: r.trackingNo || '', placeholder: t('Tracking number') });
-  const body = h('div', { class: 'grid pv-sheet' },
+  const body = h('div', { class: 'grid pv-sheet'+(window.nlOn&&window.nlOn()?' nl-web-order-sheet':'') },
     r.saleId ? banner('ok', 'check', t('Billed automatically') + (r.saleNo ? ': ' + r.saleNo : '') + '. ' + t('No need to bill it again on the till.')) : r.paymentStatus === 'paid' ? null : banner('info', 'alert', t('The bill is made automatically when the payment is confirmed (or when a cash on delivery order is delivered).')),
     r.paymentStatus === 'submitted' ? banner('warn', 'alert', t('The customer says they paid by UPI. Reference') + ': ' + (r.utr || '-') + '. ' + t('Check it in your bank app, then mark it paid.')) : null,
     h('div', { class: 'card grid pv-card' }, h('b', null, c.name), h('div', { class: 'muted small' }, c.phone + (c.email ? ' · ' + c.email : '')), h('div', { class: 'small' }, addr), r.note ? h('div', { class: 'muted small' }, t('Note') + ': ' + r.note) : null,
@@ -135,50 +156,62 @@ async function editor(host) {
   };
   paintTpl();
 
-  host.append(
-    section(t('Your store'), h('div', { class: 'card grid pv-card' },
+  const isNl=!!(window.nlOn&&window.nlOn());
+  const storeSection=(key,...args)=>{const node=section(...args);if(isNl)node.dataset.storePanel=key;return node;};
+  const editorGrid=isNl?h('div',{class:'nl-store-editor'}):host;
+  editorGrid.append(
+    storeSection('general',t('Your store'), h('div', { class: 'card grid pv-card' },
       sw(t('Open the online store'), t('When off, visitors see a "not open yet" page.'), () => C.on, (x) => { C.on = x; }),
       sw(t('Show discounts on the website'), t('Off: no sale price or % off is shown. Switch on only when you have approved a sale.'), () => C.showSale, (x) => { C.showSale = x; }),
       h('div', { class: 'field' }, h('label', null, t('Store link')), h('div', { class: 'row pv-actions', style: { gap: '8px' } }, linkIn, h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(linkIn.value); toast(t('Copied')); } catch (e) { toast(linkIn.value); } } }, t('Copy')), linkA)),
       field(t('Top bar message (optional)'), tx(() => C.announce, (v) => { C.announce = v; }, { placeholder: t('Free shipping above ₹2,999') })))),
-    section(t('Store template'), tplBody),
+    storeSection('general',t('Store template'), tplBody),
     ...(storeTemplateOn('style_template_minimal') ? [
-      section(t('Minimal campaign stories'), listEditor(minimalStories,
+      storeSection('content',t('Minimal campaign stories'), listEditor(minimalStories,
         [['title', t('Title')], ['image', t('Story image'), 'img'], ['link', t('Destination, e.g. #/shop')], ['cta', t('Button text')]],
         t('Campaign story'), (row) => row.title)),
-      section(t('Minimal notifications'), listEditor(minimalNotices,
+      storeSection('content',t('Minimal notifications'), listEditor(minimalNotices,
         [['title', t('Title')], ['body', t('Message'), 'area'], ['link', t('Destination (optional)')], ['date', t('Publish date'), 'date']],
         t('Notification'), (row) => row.title, (row) => row.date)),
-      section(t('Minimal website pages'), listEditor(minimalPages,
+      storeSection('content',t('Minimal website pages'), listEditor(minimalPages,
         [['title', t('Page title')], ['slug', t('URL name (optional)')], ['image', t('Cover image'), 'img'], ['body', t('Page content'), 'area'],
           ['link', t('Button destination (optional)')], ['cta', t('Button text')]],
         t('Website page'), (row) => row.title, (row) => row.slug)),
     ] : []),
-    section(t('Home page'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'cap pv-card-h' }, t('Big hero pictures (they change one by one)')), hero,
+    storeSection('general',t('Home page'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'cap pv-card-h' }, t('Big hero pictures (they change one by one)')), hero,
       h('div', { class: 'two' }, field(t('Hero text'), tx(() => C.heroTitle, (v) => { C.heroTitle = v; })), field(t('Hero button'), tx(() => C.heroCta, (v) => { C.heroCta = v; }, { placeholder: t('Shop now') }))))),
-    section(t('Shipping and payment'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'two' }, field(t('Shipping charge ₹'), tx(() => sh.fee, (v) => { sh.fee = v; }, { type: 'number', mode: 'decimal' })), field(t('Free shipping above ₹'), tx(() => sh.freeOver, (v) => { sh.freeOver = v; }, { type: 'number', mode: 'decimal' }))),
+    storeSection('payment',t('Shipping and payment'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'two' }, field(t('Shipping charge ₹'), tx(() => sh.fee, (v) => { sh.fee = v; }, { type: 'number', mode: 'decimal' })), field(t('Free shipping above ₹'), tx(() => sh.freeOver, (v) => { sh.freeOver = v; }, { type: 'number', mode: 'decimal' }))),
       field(t('Delivery note'), tx(() => sh.note, (v) => { sh.note = v; }, { placeholder: t('Delivery in 3 to 7 days') })),
       sw(t('Cash on delivery'), '', () => pay.cod !== false, (x) => { pay.cod = x; }),
       sw(t('Pay by UPI QR'), feat.upiId ? t('Uses your UPI id') + ': ' + feat.upiId : t('Add your UPI id in Settings first'), () => pay.upi !== false, (x) => { pay.upi = x; }),
       reqState, C.payReq === 'live' || C.payReq === 'requested' ? null : h('div', { class: 'grid pv-grid' }, h('div', { class: 'muted small' }, t('Want customers to pay by card and net banking? Ask AUZslab to switch on online payments for your store.')), h('button', { class: 'btn', type: 'button', onclick: async () => { try { C = await api('sty_store_request_payments'); toast(t('Request sent')); OST.tab = 'edit'; go('store'); } catch (e) { fail(e); } } }, t('Ask for online payments'))))),
-    section(t('Card payments (your own Razorpay)'), h('div', { class: 'card grid pv-card' }, C.payOnline ? banner('ok', 'check', t('Card, UPI and net banking are on. The money goes straight to your Razorpay account.')) : h('div', { class: 'muted small' }, t('Create a free Razorpay account, then paste the Key ID and Key Secret here. Customers pay you directly. AUZslab never holds your money.')),
+    storeSection('payment',t('Card payments (your own Razorpay)'), h('div', { class: 'card grid pv-card' }, C.payOnline ? banner('ok', 'check', t('Card, UPI and net banking are on. The money goes straight to your Razorpay account.')) : h('div', { class: 'muted small' }, t('Create a free Razorpay account, then paste the Key ID and Key Secret here. Customers pay you directly. AUZslab never holds your money.')),
       h('div', { class: 'two' }, field(t('Key ID'), rzpId), field(t('Key Secret'), rzpSec)),
       h('div', { class: 'row pv-actions', style: { gap: '8px' } }, h('button', { class: 'btn sm primary', type: 'button', onclick: async (ev) => { ev.currentTarget.disabled = true; try { await api('sty_store_set_razorpay', { p: { keyId: rzpId.value, secret: rzpSec.value } }); C.payOnline = true; toast(t('Saved')); rzpSec.value = ''; } catch (e) { fail(e); } ev.currentTarget.disabled = false; } }, t('Save keys')), C.payOnline ? h('button', { class: 'btn sm', type: 'button', onclick: async () => { await api('sty_store_set_razorpay', { p: { clear: true } }); C.payOnline = false; toast(t('Card payments turned off')); } }, t('Turn off')) : null))),
-    section(t('Size guide'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'muted small' }, t('Shown on every product. Customers can type their chest size to find their size. Use ranges like 36-38. A product line starting with "Fit:" in its details is shown as the fit note.')), listEditor(sgRows, [['size', t('Size')], ['chest', t('Chest in inches, e.g. 36-38')], ['waist', t('Waist in inches')]], t('Size'), (x) => x.size, (x) => x.chest), field(t('Note under the chart'), tx(() => sgNote.v, (v) => { sgNote.v = v; })))),
-    section(t('WhatsApp messages to customers'), h('div', { class: 'card grid pv-card' },
+    storeSection('general',t('Size guide'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'muted small' }, t('Shown on every product. Customers can type their chest size to find their size. Use ranges like 36-38. A product line starting with "Fit:" in its details is shown as the fit note.')), listEditor(sgRows, [['size', t('Size')], ['chest', t('Chest in inches, e.g. 36-38')], ['waist', t('Waist in inches')]], t('Size'), (x) => x.size, (x) => x.chest), field(t('Note under the chart'), tx(() => sgNote.v, (v) => { sgNote.v = v; })))),
+    storeSection('payment',t('WhatsApp messages to customers'), h('div', { class: 'card grid pv-card' },
       sw(t('Order confirmed and shipped'), t('Two messages per order. Each message may cost you a small fee from Meta. Off to save cost.'), () => C.waOrder !== false, (x) => { C.waOrder = x; }),
       sw(t('Abandoned bag reminder'), t('One reminder to people who left items in the bag after typing their phone. Costs a small fee per message.'), () => C.abandonWa, (x) => { C.abandonWa = x; }))),
-    section(t('Journal (blogs and news)'), h('div', { class: 'grid pv-grid' }, listEditor(C.blogs, [['title', t('Title')], ['excerpt', t('Short summary')], ['body', t('Article'), 'area'], ['image', t('Cover picture'), 'img'], ['date', t('Date'), 'date']], t('Article'), (x) => x.title, (x) => x.date))),
-    section(t('Media and gallery'), h('div', { class: 'grid pv-grid' }, listEditor(C.media, [['title', t('Title')], ['image', t('Picture or logo'), 'img'], ['date', t('Date'), 'date'], ['place', t('Place')], ['cta', t('Button text, e.g. View collection')], ['link', t('Button link (a page of your store or a web address)')]], t('Media'), (x) => x.title, (x) => x.place))),
-    section(t('Careers'), h('div', { class: 'card grid pv-card' }, field(t('Hiring message'), ta(() => hire.text, (v) => { hire.text = v; }, t('If you see yourself growing with us...'))), field(t('Where to send applications (email)'), tx(() => hire.email, (v) => { hire.email = v; }, { type: 'email', placeholder: 'jobs@yourshop.com' })),
+    storeSection('content',t('Journal (blogs and news)'), h('div', { class: 'grid pv-grid' }, listEditor(C.blogs, [['title', t('Title')], ['excerpt', t('Short summary')], ['body', t('Article'), 'area'], ['image', t('Cover picture'), 'img'], ['date', t('Date'), 'date']], t('Article'), (x) => x.title, (x) => x.date))),
+    storeSection('content',t('Media and gallery'), h('div', { class: 'grid pv-grid' }, listEditor(C.media, [['title', t('Title')], ['image', t('Picture or logo'), 'img'], ['date', t('Date'), 'date'], ['place', t('Place')], ['cta', t('Button text, e.g. View collection')], ['link', t('Button link (a page of your store or a web address)')]], t('Media'), (x) => x.title, (x) => x.place))),
+    storeSection('content',t('Careers'), h('div', { class: 'card grid pv-card' }, field(t('Hiring message'), ta(() => hire.text, (v) => { hire.text = v; }, t('If you see yourself growing with us...'))), field(t('Where to send applications (email)'), tx(() => hire.email, (v) => { hire.email = v; }, { type: 'email', placeholder: 'jobs@yourshop.com' })),
       listEditor(C.jobs, [['title', t('Role')], ['exp', t('Experience, e.g. 0 - 2 years')], ['tags', t('Tags, comma separated, e.g. Full-time, Core team')], ['location', t('Location')], ['desc', t('About the role'), 'area']], t('Job'), (x) => x.title, (x) => x.location))),
-    section(t('Our stores'), listEditor(C.stores, [['name', t('Store name')], ['address', t('Address'), 'area'], ['phone', t('Phone')], ['hours', t('Opening hours')], ['mapUrl', t('Google Maps link (optional)')], ['photo', t('Picture'), 'img']], t('Store'), (x) => x.name || x.address, (x) => x.address)),
-    section(t('About us'), h('div', { class: 'card grid pv-card' }, field(t('Heading'), tx(() => a.title, (v) => { a.title = v; }, { placeholder: t('About us') })), field(t('Story'), ta(() => a.text, (v) => { a.text = v; })), h('div', { class: 'field' }, h('label', null, t('Picture')), aboutImg))),
-    section(t('Founders'), listEditor(C.founders, [['name', t('Name')], ['role', t('Role')], ['bio', t('A few words'), 'area'], ['photo', t('Picture'), 'img']], t('Founder'), (x) => x.name, (x) => x.role)),
-    section(t('Questions and answers (FAQ)'), listEditor(C.faqs, [['cat', t('Group, e.g. Orders, Shipping')], ['q', t('Question')], ['a', t('Answer'), 'area']], t('Question'), (x) => x.q, (x) => x.cat)),
-    section(t('Contact and social'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'two' }, field(t('Phone (also used for WhatsApp)'), tx(() => C.phone, (v) => { C.phone = v; }, { mode: 'tel', placeholder: st.phone || '' })), field(t('Email'), tx(() => C.email, (v) => { C.email = v; }, { type: 'email' }))), h('div', { class: 'two' }, field('Instagram', tx(() => soc.instagram, (v) => { soc.instagram = v; }, { placeholder: 'instagram.com/yourshop' })), field('Facebook', tx(() => soc.facebook, (v) => { soc.facebook = v; }))))),
-    section(t('Policies (optional)'), h('div', { class: 'card grid pv-card' }, field(t('Shipping'), ta(() => pol.shipping, (v) => { pol.shipping = v; })), field(t('Returns and exchanges'), ta(() => pol.returns, (v) => { pol.returns = v; })), field(t('Terms'), ta(() => pol.terms, (v) => { pol.terms = v; })), field(t('Privacy'), ta(() => pol.privacy, (v) => { pol.privacy = v; })))),
+    storeSection('content',t('Our stores'), listEditor(C.stores, [['name', t('Store name')], ['address', t('Address'), 'area'], ['phone', t('Phone')], ['hours', t('Opening hours')], ['mapUrl', t('Google Maps link (optional)')], ['photo', t('Picture'), 'img']], t('Store'), (x) => x.name || x.address, (x) => x.address)),
+    storeSection('content',t('About us'), h('div', { class: 'card grid pv-card' }, field(t('Heading'), tx(() => a.title, (v) => { a.title = v; }, { placeholder: t('About us') })), field(t('Story'), ta(() => a.text, (v) => { a.text = v; })), h('div', { class: 'field' }, h('label', null, t('Picture')), aboutImg))),
+    storeSection('content',t('Founders'), listEditor(C.founders, [['name', t('Name')], ['role', t('Role')], ['bio', t('A few words'), 'area'], ['photo', t('Picture'), 'img']], t('Founder'), (x) => x.name, (x) => x.role)),
+    storeSection('content',t('Questions and answers (FAQ)'), listEditor(C.faqs, [['cat', t('Group, e.g. Orders, Shipping')], ['q', t('Question')], ['a', t('Answer'), 'area']], t('Question'), (x) => x.q, (x) => x.cat)),
+    storeSection('general',t('Contact and social'), h('div', { class: 'card grid pv-card' }, h('div', { class: 'two' }, field(t('Phone (also used for WhatsApp)'), tx(() => C.phone, (v) => { C.phone = v; }, { mode: 'tel', placeholder: st.phone || '' })), field(t('Email'), tx(() => C.email, (v) => { C.email = v; }, { type: 'email' }))), h('div', { class: 'two' }, field('Instagram', tx(() => soc.instagram, (v) => { soc.instagram = v; }, { placeholder: 'instagram.com/yourshop' })), field('Facebook', tx(() => soc.facebook, (v) => { soc.facebook = v; }))))),
+    storeSection('payment',t('Policies (optional)'), h('div', { class: 'card grid pv-card' }, field(t('Shipping'), ta(() => pol.shipping, (v) => { pol.shipping = v; })), field(t('Returns and exchanges'), ta(() => pol.returns, (v) => { pol.returns = v; })), field(t('Terms'), ta(() => pol.terms, (v) => { pol.terms = v; })), field(t('Privacy'), ta(() => pol.privacy, (v) => { pol.privacy = v; })))),
     save);
+  if(isNl){
+    const groups=[['general',t('General')],['content',t('Content & pages')],['payment',t('Shipping & payments')]];
+    const cards=[...editorGrid.children].filter(x=>x!==save);
+    const panels=groups.map(([key])=>h('div',{class:'nl-store-editor-panel','data-store-panel':key},cards.filter(x=>x.dataset.storePanel===key)));
+    const tabs=seg(groups,'general',x=>paintPanel(x),{full:true,label:t('Store settings')});
+    function paintPanel(x){panels.forEach(p=>{p.hidden=p.dataset.storePanel!==x;});}
+    clear(editorGrid).append(tabs,...panels,h('div',{class:'nl-settings-savebar'},save));save.classList.add('nl-settings-save');
+    host.append(editorGrid);paintPanel('general');
+  }
 }
 
 
@@ -255,12 +288,15 @@ const PAGEN = { home: 'Home', shop: 'Shop', p: 'Product page', bag: 'Bag', check
 const pageName = (p) => { const k = String(p || '').split('/')[0]; return PAGEN[k] || k || '-'; };
 const hbar = (label, n, max, sub) => h('div', { class: 'hbar pv-row' }, h('div', { class: 'hb-l' }, label), h('div', { class: 'hb-t' }, h('div', { class: 'hb-f', style: { width: Math.max(2, n / Math.max(1, max) * 100) + '%' } })), h('div', { class: 'hb-n num' }, String(n), sub ? h('span', { class: 'mut' }, ' ' + sub) : null));
 async function storeStats(host) {
+  const isNl=!!(window.nlOn&&window.nlOn());let request=0;
   const box = h('div', { class: 'grid pv-page' });
   const per = seg([['7', t('7 days')], ['30', t('30 days')], ['90', t('90 days')]], String(OST.days), (x) => { OST.days = +x; load(); }, { full: true });
   host.append(h('div', { class: 'pv-seg' }, per), box);
   async function load() {
-    clear(box).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
-    let r; try { r = await api('sty_store_analytics', { p_days: OST.days }); } catch (e) { return clear(box).append(empty('cloudOff', t('Could not load'), e.message)); }
+    const ticket=++request;if(isNl)box.setAttribute('aria-busy','true');
+    if(!isNl||!box.children.length)clear(box).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
+    let r; try { r = await api('sty_store_analytics', { p_days: OST.days }); } catch (e) { if(isNl&&ticket!==request)return;box.removeAttribute('aria-busy');return clear(box).append(empty('cloudOff', t('Could not load'), e.message)); }
+    if(isNl&&ticket!==request)return;box.removeAttribute('aria-busy');
     clear(box);
     if (!r.visitors) { box.append(empty('chart', t('No visitors yet'), t('Visits are counted from now on. Share your store link and check back.'))); return; }
     const f = r.funnel || {}; const conv = f.v ? Math.round((f.o || 0) / f.v * 1000) / 10 : 0;
@@ -275,7 +311,7 @@ async function storeStats(host) {
     if ((r.clicks || []).length) box.append(section(t('Buttons used'), h('div', { class: 'card pv-card' }, r.clicks.map((x) => hbar(x.what, +x.n, +r.clicks[0].n)))));
     box.append(section(t('Devices'), h('div', { class: 'card pv-card' }, (r.devices || []).map((x) => hbar(x.device, +x.n, r.visitors)))));
     box.append(section(t('Where visitors come from'), h('div', { class: 'card pv-card' }, (r.sources || []).map((x) => hbar(x.ref === 'Direct' ? t('Direct / link shared') : x.ref, +x.n, r.visitors)))));
-    box.append(section(t('Visitors per day'), h('div', { class: 'card pv-card' }, vbars((r.daily || []).map((x) => ({ l: String(x.day).slice(8, 10), v: +x.n }))))));
+    box.append(isNl?nlReportCard(t('Visitors per day'),String(r.visitors),t('Selected period'),nlReportBars((r.daily||[]).map(x=>({l:String(x.day).slice(5),v:x.n})),false,true)):section(t('Visitors per day'), h('div', { class: 'card pv-card' }, vbars((r.daily || []).map((x) => ({ l: String(x.day).slice(8, 10), v: +x.n }))))));
     box.append(section(t('Busy hours'), h('div', { class: 'card pv-card' }, vbars(Array.from({ length: 24 }, (_, i) => ({ l: i, v: +(((r.hours || []).find((x) => +x.h === i) || {}).n || 0) }))))));
   }
   load();
