@@ -13,14 +13,16 @@ page('buy', {
     const requested = v.q.get('tab');
     const tab = tabs.some(([id]) => id === requested) ? requested : tabs[0][0];
     const root = v.root;
-    root.append(h('div', { class: 'pv-tabs' }, seg(tabs, tab, (id) => go('buy?tab=' + id), { full: true })));
+    const pageTabs = seg(tabs, tab, (id) => go('buy?tab=' + id), { full: true });
+    if (window.nlOn && window.nlOn()) root.append(pageTabs); else root.append(h('div', { class: 'pv-tabs' }, pageTabs));
     root.classList.add('style-buy');
     v.header({ title: t('Buy'), actions: buying ? [
       { label: t('Receive stock'), icon: 'plus', primary: true, run: () => receiveForm({}, () => v.refresh()) },
       { label: t('Add supplier'), icon: 'truck', run: () => supplierForm(null, () => tab === 'suppliers' ? v.refresh() : go('buy?tab=suppliers')) },
     ] : [] });
     if (tab === 'parties') return PAGES.parties.render(v, { embedded: true });
-    const host = h('div', { class: 'pv-page' }); root.append(host);
+    const isNl = !!(window.nlOn && window.nlOn());
+    const host = h('div', { class: 'pv-page' + (isNl ? ' nl-buy-records nl-buy-' + tab : '') }); root.append(host);
     host.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
     if (tab === 'suppliers') {
       const list = await api('sty_list_suppliers') || [];
@@ -33,14 +35,14 @@ page('buy', {
       const paintReg = () => clear(host).append(h('div', { class: 'grid pv-page' },
         h('div', { class: 'kpis pv-summary' }, kpi(t('Taxable value'), inr(reg.totals.taxable || 0, 0)), kpi('CGST', inr(reg.totals.cgst || 0, 0)), kpi('SGST', inr(reg.totals.sgst || 0, 0)), kpi('IGST', inr(reg.totals.igst || 0, 0)), kpi(t('Input tax credit'), inr(reg.totals.itc || 0, 0), (reg.totals.bills || 0) + ' ' + t('purchases'))),
         h('button', { class: 'btn', type: 'button', onclick: () => csvDownload('purchase-register-' + BR.from + '-' + BR.to + '.csv', [['Date', 'Invoice', 'Supplier', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total', 'Status']].concat((reg.bills || []).map((x) => [fmtDT(x.at), x.invoiceNo || '', x.supplier || '', x.taxableValue, x.cgst, x.sgst, x.igst, x.total, x.status]))) }, icon('download', 18), t('Export CSV')),
-        h('div', { class: 'list pv-list' }, (reg.bills || []).length ? reg.bills.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + t('Taxable') + ' ' + inr(p.taxableValue, 0) + ' · ' + t('ITC') + ' ' + inr(p.cgst + p.sgst + p.igst, 0), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet({ id: p.id }, () => v.refresh()) })) : [empty('box', t('No purchases in this period'))])));
+        h('div', { class: 'list pv-list' }, (reg.bills || []).length ? reg.bills.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + t('Taxable') + ' ' + inr(p.taxableValue, 0) + ' · ' + t('ITC') + ' ' + inr(p.cgst + p.sgst + p.igst, 0), value: inr(p.total), valueSub: isNl ? h('span', { class: 'nl-record-badge ' + (p.status === 'cancelled' ? 'bad' : p.status === 'paid' ? 'ok' : 'warn') }, h('i', { 'aria-hidden': 'true' }), t(p.status === 'cancelled' ? 'Cancelled' : p.status === 'paid' ? 'Paid' : p.status === 'part' ? 'Part paid' : 'Unpaid')) : p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet({ id: p.id }, () => v.refresh()) })) : [empty('box', t('No purchases in this period'))])));
       root.insertBefore(rangePicker(BR, async () => { Object.assign(reg, await api('sty_purchase_register', { p: { from: BR.from, to: BR.to } }) || { bills: [], totals: {} }); paintReg(); }, ['week', 'month', '30', '90', 'custom']), host);
       paintReg();
     } else {
       const list = await api('sty_list_purchases', { p_limit: 60 }) || [];
       const total = list.reduce((a, p) => a + p.total, 0), unpaid = list.reduce((a, p) => a + (p.total - p.paid), 0);
       clear(host).append(h('div', { class: 'grid pv-page' }, h('div', { class: 'kpis pv-summary' }, kpi(t('Bought'), inr(total, 0), list.length + ' ' + t('purchases')), kpi(t('Unpaid'), inr(unpaid, 0), '', null, unpaid > 0 ? 'neg' : '')),
-        h('div', { class: 'list pv-list' }, list.length ? list.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + p.units + ' ' + t('Units'), value: inr(p.total), valueSub: p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet(p, () => v.refresh()) })) : [empty('box', t('No purchases yet'), t('Receive stock to see it here.'))])));
+        h('div', { class: 'list pv-list' }, list.length ? list.map((p) => liRow({ icon: 'box', title: (p.supplier || t('No supplier')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), sub: fmtDT(p.at) + ' · ' + p.units + ' ' + t('Units'), value: inr(p.total), valueSub: isNl ? h('span', { class: 'nl-record-badge ' + (p.status === 'cancelled' ? 'bad' : p.status === 'paid' ? 'ok' : 'warn') }, h('i', { 'aria-hidden': 'true' }), t(p.status === 'cancelled' ? 'Cancelled' : p.status === 'paid' ? 'Paid' : p.status === 'part' ? 'Part paid' : 'Unpaid')) : p.status === 'cancelled' ? t('Cancelled') : p.status === 'paid' ? t('Paid') : p.status === 'part' ? t('Part paid') : t('Unpaid'), chevron: true, onclick: () => purchaseSheet(p, () => v.refresh()) })) : [empty('box', t('No purchases yet'), t('Receive stock to see it here.'))])));
     }
   },
 });
