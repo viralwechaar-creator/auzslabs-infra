@@ -4,10 +4,13 @@ page('tools', {
   title: 'Tools', icon: 'gear',
   async render(v) {
     v.header({ title: t('Tools') });
-    const row = (ic, title, sub, run, tone) => liRow({ icon: ic, tone: tone || 'gray', title: t(title), onclick: run });
+    const isNl=!!(window.nlOn&&window.nlOn());
+    const row = (ic, title, sub, run, tone) => isNl?
+      h('button',{class:'nl-tool-card pv-plain',type:'button',onclick:run},h('span',{class:'nl-tool-icon'},icon(ic,21)),h('span',{class:'nl-tool-copy'},h('b',null,t(title)),sub?h('small',null,t(sub)):null)):
+      liRow({ icon: ic, tone: tone || 'gray', title: t(title), onclick: run });
     const keys = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
-    const grp = (title, rows) => rows.filter(Boolean).length ? section(t(title), h('div', { class: 'list pv-list' }, rows.filter(Boolean))) : null;
-    v.root.append(h('div', { class: 'grid pv-page' },
+    const grp = (title, rows) => rows.filter(Boolean).length ? section(t(title), h('div', { class: isNl?'nl-tool-grid':'list pv-list' }, rows.filter(Boolean))) : null;
+    v.root.append(h('div', { class: 'grid pv-page'+(isNl?' nl-tools-page':'') },
       grp('Excel and your data', [
         can('sty_manage') ? row('download', 'Export stock to Excel', 'Every style, size and price', () => exportInventoryExcel(), 'blue') : null,
         can('sty_stock') ? row('upload', 'Import stock from Excel', 'Add or update styles from a sheet', () => importInventorySheet(() => {}), 'blue') : null,
@@ -27,9 +30,13 @@ page('tools', {
         row('code', 'Keyboard shortcuts', 'For a PC with a keyboard or scanner', keys),
         row('info', 'Help and report a problem', '', () => auzHelp.open(sb))]),
       grp('This device', [
+        isNl ? row('search','Search everything','Products, bills, customers and suppliers',()=>globalSearchSheet()) : null,
+        isNl && can('sty_manage') ? row('monitor','Customer display','Show the bill and payment QR to the customer',()=>openCustomerDisplay()) : null,
         row('refresh', 'Waiting changes', 'Changes saved here, not sent yet', () => waitingSheet()),
         row('barcode', 'Tag printing', 'Design, size, what shows on a tag, printer checklist', () => tagSettingsSheet(), 'blue'),
         row('print', 'Printers and label designs', '', () => { location.href = '/hw.html?from=style'; }),
-        liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: h('div', { class: 'pv-seg' }, seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (x) => { setLang(x); buildShell(); route_(); })) })])));
+        !isNl ? liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: h('div', { class: 'pv-seg' }, seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (x) => { setLang(x); buildShell(); route_(); })) }) : null]),
+      isNl ? h('div',{class:'nl-tool-preferences'},section(t('Appearance'),h('div',{class:'card pv-card'},seg([['system',t('Auto')],['light',t('Light')],['dark',t('Dark')]],auzThemeGet(),(x,el)=>auzTheme(x,el),{full:true}))),section(t('Language'),h('div',{class:'card pv-card'},seg([['en','English'],['hi','हिंदी']],S_LANG,x=>{setLang(x);buildShell();route_();},{full:true})))) : null,
+      isNl&&can('sty_sell') ? section(t('Cash drawer'),h('div',{class:'list pv-list'},liRow({icon:'drawer',title:t('Open cash drawer'),chevron:true,onclick:()=>go('drawer')}))) : null));
   },
 });
