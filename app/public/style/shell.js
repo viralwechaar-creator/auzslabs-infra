@@ -328,10 +328,41 @@ function buildShell() {
   matchMedia('(min-width:900px)').addEventListener('change', () => route_());
 }
 function signOut() { sb.auth.signOut().then(() => location.reload()); }
+// New Look only: group the same permitted routes, with links to supported
+// subpage query routes. Do not infer access or introduce placeholder screens.
+function nlMoreSubpages(id) {
+  if(id==='buy')return [
+    ...(can('sty_purchase')?[['purchases','Purchases'],['suppliers','Suppliers'],['register','Purchase register']]:[]),
+    ...(allowed(PAGES.parties)?[['parties','Parties']]:[])];
+  if(id==='people')return [
+    ...(can('sty_view')?[['customers','Customers'],['dues','Dues'],['followups','Follow-ups']]:[]),
+    ...(allowed(PAGES.requests)?[['requests','Requests']]:[]),
+    ...(can('sty_view')&&can('sty_reports')?[['staff','Staff']]:[]),
+    ...(can('sty_view')?[['team','Team']]:[])];
+  if(id==='accounts')return [['chart','Chart of accounts'],['ledger','Account ledger'],['reports','Reports'],['journals','Journals'],['assets','Assets'],['bank','Bank'],['budgets','Budgets'],['recurring','Repeating'],['exreq','Requests']];
+  if(id==='intel')return [['overview','Overview'],['designs','Designs'],['reorder','What to buy'],...(S.ctx.canSeeCost?[['capital','Money stuck']]:[]),['lost','Lost demand'],['basket','Baskets'],['advice','Advice']];
+  return [];
+}
+function nlMoreGroups(rest,close) {
+  const visible=new Set(rest.map(([id])=>id));
+  return NAV.map(g=>{
+    const items=g.items.filter(([id])=>visible.has(id));
+    if(!items.length)return null;
+    return section(t(g.group||'More'),h('div',{class:'list nl-more-list'},items.map(([id,label,ic])=>{
+      const row=liRow({icon:ic,title:t(label),onclick:()=>{close();go(id);}});
+      const subs=nlMoreSubpages(id);
+      if(!subs.length)return row;
+      const panel=h('div',{class:'nl-more-sublist',hidden:true},subs.map(([key,l])=>liRow({icon:'chevR',title:t(l),onclick:()=>{close();go(id+'?tab='+encodeURIComponent(key));}})));
+      const toggle=h('button',{class:'nl-more-expand',type:'button','aria-label':t('More')+' · '+t(label),'aria-expanded':'false',onclick:()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));}},icon('chevD',18));
+      return h('div',{class:'nl-more-branch'},h('div',{class:'nl-more-parent'},row,toggle),panel);
+    })));
+  }).filter(Boolean);
+}
 function moreSheet() {
   const tabs = tabsFor(); const rest = navList().filter(([id]) => !tabs.includes(id));
   const brs = S.ctx.branches || [];
-  const body = h('div', { class: 'grid' },
+  const isNl=!!(window.nlOn&&window.nlOn());
+  const body = h('div', { class: 'grid'+(isNl?' nl-more-content':'') },
     h('div', { class: 'list' },
       window.nlSet ? liRow({ icon: 'bolt', tone: 'purple', noChev: true, title: t(window.__auzUiMode === 'new' ? 'Switch to classic look' : 'Try the new look'), sub: t(window.__auzUiMode === 'new' ? 'Back to the familiar look' : 'You can switch back any time'), onclick: () => window.nlSet(window.__auzUiMode !== 'new') }) : null,
       liRow({ icon: 'plus', tone: 'blue', noChev: true, title: t('Customer request'), onclick: () => { s.close(); requestSheet({}); } }),
@@ -339,7 +370,7 @@ function moreSheet() {
       liRow({ icon: 'print', tone: 'orange', noChev: true, title: t('Printers and label designs'), onclick: () => { s.close(); location.href = '/hw.html?from=style'; } }),
       storefrontOn() ? liRow({ icon: 'storefront', tone: 'purple', noChev: true, title: t('Storefront dashboard'), onclick: () => { s.close(); location.href = window.auzAppUrl('/storefront.html'); } }) : null,
       capOff('online_store') ? null : liRow({ icon: 'globe', tone: 'blue', noChev: true, title: t('Open my website'), onclick: () => { s.close(); window.open(billOrigin() + '/store.html', '_blank', 'noopener'); } })),
-    rest.length ? section(t('More'), h('div', { class: 'list' }, rest.map(([id, l, ic]) => liRow({ icon: ic, tone: 'blue', noChev: true, title: t(l), onclick: () => { s.close(); go(id); } })))) : null,
+    isNl ? nlMoreGroups(rest,()=>s.close()) : (rest.length ? section(t('More'), h('div', { class: 'list' }, rest.map(([id, l, ic]) => liRow({ icon: ic, tone: 'blue', noChev: true, title: t(l), onclick: () => { s.close(); go(id); } })))) : null),
     h('div', { class: 'list' },
       brs.length > 1 ? liRow({ icon: 'building', tone: 'gray', noChev: true, title: t('Branches'), sub: branchName(), onclick: (e) => { s.close(); setTimeout(() => pickBranch($('.topbar .tt')), 50); } }) : null,
       liRow({ icon: 'globe', tone: 'gray', title: t('Language'), badge: seg([['en', 'EN'], ['hi', 'HI']], S_LANG, (v) => { setLang(v); s.close(); buildShell(); route_(); }) }),
@@ -351,6 +382,14 @@ function moreSheet() {
       S.user.role === 'owner' ? liRow({ icon: 'download', tone: 'gray', title: 'Backup, export or clear data', noChev: true, onclick: () => { s.close(); auzMyData(sb); } }) : null,
       liRow({ icon: 'logout', tone: 'red', noChev: true, title: t('Sign out'), onclick: signOut })));
   const s = sheet({ title: t('More'), closeLabel: t('Done'), body });
+  if(isNl){
+    s.el.classList.add('nl-more-managed');
+    const settings=rest.some(([id])=>id==='settings');
+    s.el.append(h('div',{class:'apple-more-foot nl-more-footer'},
+      settings?h('button',{class:'mf-round',type:'button','aria-label':t('Settings'),onclick:()=>{s.close();go('settings');}},icon('gear',22)):null,
+      h('button',{class:'mf-search',type:'button',onclick:()=>{s.close();globalSearchSheet();}},icon('search',20),t('Search')),
+      h('button',{class:'mf-round',type:'button','aria-label':t('Close'),onclick:()=>s.close()},icon('x',20))));
+  }
 }
 
 // While online, open every screen once out of sight so its answers are saved on the device and the whole app opens offline.
@@ -457,6 +496,31 @@ function nlNotesSheet(ev){
 }
 setTimeout(refreshNotes, 1500); setInterval(refreshNotes, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNotes(); });
+// Keep original callbacks; only presentation changes. On phones the
+// primary stays visible and other actions use one shared menu.
+function nlHeaderActionPlan(actions,mobile){
+  const primary=actions.find(a=>a.primary);
+  const rest=actions.filter(a=>a!==primary);
+  const direct=mobile?(rest.length===1&&rest[0].icon?rest:[]):rest.slice(0,2);
+  return {visible:[...direct,...(primary?[primary]:[])],extra:rest.filter(a=>!direct.includes(a))};
+}
+let nlHeaderActionState=null;
+function nlPaintHeaderActions(r,actions,mobile){
+  r.dataset.nlActions='1';
+  r.querySelectorAll(':scope > [data-nl-header-action]').forEach(x=>x.remove());
+  const plan=nlHeaderActionPlan(actions,mobile);
+  const button=a=>h('button',{class:'btn '+(a.primary?'fill primary-action':(mobile?'plain icon':'')),type:'button','data-nl-header-action':'1','data-action':a.label,'aria-label':a.label,title:a.label,onclick:a.run},a.icon?icon(a.icon,20):null,(!mobile||a.primary)?h('span',{class:'btn-label'},a.label):null);
+  const nodes=plan.visible.map(button);
+  if(plan.extra.length){
+    const more=h('button',{class:'btn plain icon nl-header-overflow',type:'button','data-nl-header-action':'1','aria-label':t('More actions'),'aria-haspopup':'menu','aria-expanded':'false',onclick:()=>menu(more,plan.extra.map(a=>({label:a.label,icon:a.icon,run:a.run})))},icon('more',20));
+    const i=nodes.findIndex(b=>b.classList.contains('primary-action'));nodes.splice(i<0?nodes.length:i,0,more);
+  }
+  r.prepend(...nodes);
+}
+if(window.nlOn&&window.nlOn())window.matchMedia('(max-width:899px)').addEventListener?.('change',e=>{
+  const r=document.getElementById('tb-r');if(!r||!nlHeaderActionState||!r.dataset.nlActions)return;
+  closeMenus();nlPaintHeaderActions(r,nlHeaderActionState,e.matches);
+});
 function header(o, root) {
   const l = $('#tb-l'), t_ = $('#tb-t'), r = $('#tb-r'); if (!l) return;
   clear(l); clear(r);
@@ -467,11 +531,13 @@ function header(o, root) {
   const desk = isDesk();
   let acts = (o.actions || []).filter(Boolean);
   // On a phone keep the header short: at most two buttons, the rest go behind a "more" button.
-  if (!desk && acts.length > 2) {
+  const isNl=!!(window.nlOn&&window.nlOn());
+  if (!isNl && !desk && acts.length > 2) {
     const extra = acts.slice(1); acts = [acts[0]];
     acts.push({ label: t('More'), icon: 'more', run: () => { const sh = sheet({ title: o.title || t('More'), closeLabel: t('Done'), body: h('div', { class: 'list' }, extra.map((a) => liRow({ icon: a.icon, title: a.label, chevron: true, onclick: () => { sh.close(); a.run(); } }))) }); } });
   }
-  acts.forEach((a) => r.append(h('button', { class: 'btn ' + (a.primary ? 'fill primary-action' : (desk ? '' : 'plain icon')), type: 'button', 'data-action': a.label, 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, (desk || a.primary) ? h('span', { class: 'btn-label' }, a.label) : null)));
+  if(isNl){nlHeaderActionState=acts;nlPaintHeaderActions(r,acts,!desk);}
+  else acts.forEach((a) => r.append(h('button', { class: 'btn ' + (a.primary ? 'fill primary-action' : (desk ? '' : 'plain icon')), type: 'button', 'data-action': a.label, 'aria-label': a.label, title: a.label, onclick: a.run }, a.icon ? icon(a.icon, 20) : null, (desk || a.primary) ? h('span', { class: 'btn-label' }, a.label) : null)));
   // No Cash drawer button in every header: it already lives in the sidebar / More menu.
   r.append(bellBtn());
   r.append(!desk ? null : h('a', { class: 'btn plain icon', href: '/hw.html?from=style', 'aria-label': t('Printers and label designs'), title: t('Printers and label designs') }, icon('print', 20)));
