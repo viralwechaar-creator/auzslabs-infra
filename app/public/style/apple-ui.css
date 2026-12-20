@@ -3560,3 +3560,50 @@ html.apple-ui.nl .pv-returnsheet .pv-returnlines>.li{min-height:58px;align-items
  html.apple-ui.nl .pv-returnsheet .pv-returnlines>.li>.stp{grid-area:step}
 }
 @media(max-width:350px){html.apple-ui.nl :is(.nl-bill-detail-actions,.nl-product-actions){grid-template-columns:minmax(0,1fr)}}
+
+/* Phase 15: account summaries and operations forms, scoped to New Look. */
+html.apple-ui.nl :is(.nl-account-detail,.nl-purchase-detail,.nl-account-form,.nl-receive-form){width:min(100%,780px);min-width:0;margin-inline:auto;display:grid;gap:18px}
+html.apple-ui.nl :is(.nl-account-detail,.nl-purchase-detail,.nl-supplier-account) .sec{min-width:0;gap:8px}
+html.apple-ui.nl .nl-account-profile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:4px 0 12px;border-bottom:1px solid var(--hair)}
+html.apple-ui.nl .nl-account-profile .grow{min-width:0;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-account-profile .grow>b{font-size:20px;line-height:1.25;font-weight:750}
+html.apple-ui.nl .nl-account-profile .small{margin-top:4px}
+html.apple-ui.nl .nl-account-card{min-width:0;background:var(--card);border:1px solid var(--hair);border-radius:14px;overflow:hidden}
+html.apple-ui.nl .nl-account-row,html.apple-ui.nl .nl-purchase-totals>.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:12px 14px;min-height:46px;min-width:0;background:none;border:0;border-radius:0}
+html.apple-ui.nl .nl-account-row+.nl-account-row,html.apple-ui.nl .nl-purchase-totals>.kv+.kv{border-top:1px solid var(--hair)}
+html.apple-ui.nl .nl-account-row>span,html.apple-ui.nl .nl-purchase-totals>.kv>span{color:var(--sec);overflow-wrap:anywhere}
+html.apple-ui.nl .nl-account-row>b,html.apple-ui.nl .nl-purchase-totals>.kv>b{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+html.apple-ui.nl .nl-account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+html.apple-ui.nl .nl-account-actions>.btn{min-width:0;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.2;padding:10px;justify-content:center}
+html.apple-ui.nl .nl-account-history>.li{min-height:56px;min-width:0}
+html.apple-ui.nl .nl-account-history>.li .grow,html.apple-ui.nl .nl-account-history>.li .v{min-width:0;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-account-history>.li .v{max-width:45%;text-align:right}
+html.apple-ui.nl .nl-account-history>.li :is(.t,.s){white-space:normal;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-account-dialog .sheet-f .btn{flex:1 1 0}
+html.apple-ui.nl .nl-supplier-profile{box-shadow:none;min-width:0;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-supplier-account{gap:16px;min-width:0}
+html.apple-ui.nl .nl-account-tabs{max-width:100%;min-width:0;overflow:auto;scrollbar-width:thin}
+html.apple-ui.nl .nl-account-tabs>.seg{display:flex;width:max-content;min-width:100%;max-width:none;overflow:visible}
+html.apple-ui.nl .nl-account-tabs>.seg>button{flex:none;white-space:nowrap;min-height:42px}
+html.apple-ui.nl :is(.nl-account-form,.nl-receive-form) :is(.field,.two,.grow){min-width:0}
+html.apple-ui.nl :is(.nl-account-form,.nl-receive-form) :is(.input,.select,.textarea){width:100%;min-width:0;min-height:44px}
+html.apple-ui.nl :is(.nl-account-form,.nl-receive-form) .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html.apple-ui.nl .nl-receive-form>.pv-actions{flex-wrap:wrap}
+html.apple-ui.nl .nl-receive-form>.pv-actions>.grow{flex:1 1 180px}
+html.apple-ui.nl .nl-receive-line{display:grid;gap:10px;padding:12px;min-width:0}
+html.apple-ui.nl .nl-receive-line+.nl-receive-line{border-top:1px solid var(--hair)}
+html.apple-ui.nl .nl-receive-line-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+html.apple-ui.nl .nl-receive-line-head>.grow{min-width:0;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-receive-line-head>.btn{flex:none;min-height:44px;min-width:44px}
+html.apple-ui.nl .nl-receive-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html.apple-ui.nl .nl-receive-fields .input{width:100%!important;max-width:100%;min-width:0}
+@media(max-width:899px){
+ html.apple-ui.nl :is(.nl-account-form,.nl-receive-form) :is(.input,.select,.textarea){font-size:16px}
+ html.apple-ui.nl .nl-receive-form>.two{grid-template-columns:minmax(0,1fr)}
+ html.apple-ui.nl .nl-receive-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html.apple-ui.nl .nl-account-row,html.apple-ui.nl .nl-purchase-totals>.kv{padding:11px 12px;gap:8px}
+}
+@media(max-width:350px){
+ html.apple-ui.nl .nl-account-actions,html.apple-ui.nl .nl-account-form .two{grid-template-columns:minmax(0,1fr)}
+ html.apple-ui.nl .nl-account-dialog .sheet-f .btn{flex-basis:100%}
+}

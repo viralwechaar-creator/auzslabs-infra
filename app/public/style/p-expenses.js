@@ -20,12 +20,13 @@ page('expenses', {
   },
 });
 function expenseForm(e, done) {
+  const isNl = !!(window.nlOn && window.nlOn());
   const cat = input({ value: e ? e.category : '', placeholder: t('Rent, Salaries, Electricity...') });
   const amt = input({ type: 'number', mode: 'decimal', value: e ? e.amount : '', placeholder: '0' });
   const mode = selectEl([['cash', t('Cash')], ['upi', 'UPI'], ['card', t('Card')], ['bank', t('Bank')]], e ? e.mode : 'cash');
   const note = input({ value: e ? e.note || '' : '', placeholder: t('Optional') });
-  sheet({ title: e ? t('Edit expense') : t('New expense'), body: h('div', { class: 'grid pv-sheet pv-expenseform' }, pvFieldOf(t('Category'), cat), pvFieldOf(t('Amount'), amt), pvFieldOf(t('Paid by'), mode), pvFieldOf(t('Note'), note)),
-    actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
+  sheet({ title: e ? t('Edit expense') : t('New expense'), body: h('div', { class: 'grid pv-sheet pv-expenseform' + (isNl ? ' nl-account-form nl-expense-form' : '') }, pvFieldOf(t('Category'), cat), isNl ? h('div', { class: 'two' }, pvFieldOf(t('Amount') + ' ₹', amt), pvFieldOf(t('Paid by'), mode)) : [pvFieldOf(t('Amount'), amt), pvFieldOf(t('Paid by'), mode)], pvFieldOf(t('Note'), note)),
+    actions: [{ label: t(isNl ? (e ? 'Save expense' : 'Add expense') : 'Save'), primary: true, onclick: async (close) => {
       if (!N(amt.value)) { toast(t('Enter an amount'), { err: true }); return false; }
       try { await api('sty_expense_save', { p: { id: e && e.id, category: cat.value, amount: N(amt.value), mode: mode.value, note: note.value } }); } catch (ex) { fail(ex); return false; }
       close(); toast(t('Saved')); done && done();

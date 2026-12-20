@@ -160,6 +160,7 @@ async function customerSheet(c0, done) {
   let c = c0, det = null;
   try { det = await api('sty_customer_detail', { p_id: c0.id }); } catch (e) { /* show what we have */ }
   c = Object.assign({}, c0, det || {});
+  if (window.nlOn && window.nlOn()) return nlCustomerDetail(c, det, done);
   const names = (a) => (a || []).map((x) => x.name + ' ×' + x.qty).join(', ');
   const noteLabel = (k) => ({ credit: t('Credit note'), debit: t('Debit note') }[k]);
   const refresh = () => { s.close(); customerSheet(c, done); };
@@ -190,6 +191,36 @@ async function customerSheet(c0, done) {
       h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); go('bills?customer=' + c.id); } }, icon('tag', 18), t('Bills'))));
   const s = sheet({ title: c.name, closeLabel: t('Done'), body });
 }
+// New Look uses account rows rather than a stack of dashboard KPI cards.
+function nlCustomerDetail(c, det, done) {
+  const bills = det?.bills || [], notes = det?.accountNotes || [];
+  const row = (label, value) => value == null || value === '' ? null : h('div', { class: 'nl-account-row' }, h('span', null, t(label)), h('b', { class: 'num' }, value));
+  const card = (title, ...rows) => rows.some(Boolean) ? section(t(title), h('div', { class: 'nl-account-card' }, rows)) : null;
+  const noteName = kind => t(kind === 'credit' ? 'Credit note' : 'Debit note');
+  const openBills = () => { view.close(); go('bills?customer=' + c.id); };
+  const refresh = () => { view.close(); customerSheet(c, done); };
+  const edited = () => { view.close(); if (done) done(); else customerSheet(c, done); };
+  const actions = h('div', { class: 'nl-account-actions' },
+    h('button', { class: 'btn', type: 'button', onclick: () => customerForm(c, edited) }, icon('edit', 18), t('Edit customer')),
+    c.phone ? h('button', { class: 'btn', type: 'button', onclick: () => window.open(waLink(c), '_blank', 'noopener') }, icon('share', 18), 'WhatsApp') : null,
+    can('sty_sell') ? ['credit', 'debit'].map(kind => h('button', { class: 'btn', type: 'button', onclick: () => customerNoteForm(c, bills, kind, refresh) }, icon('plus', 16), t('Record ' + noteName(kind).toLowerCase()))) : null);
+  const history = bills.slice(0, 5).map(b => liRow({ icon: 'tag', title: b.number, sub: fmtDay(b.at) + (b.status === 'due' ? ' · ' + t('Due') + ' ' + inr(b.balance) + (b.dueDate ? ' · ' + fmtDay(b.dueDate) : '') : ''), value: inr(b.total), onclick: b.id ? () => billSheet(b.id, refresh) : openBills }));
+  const names = a => (a || []).map(x => x.name + ' ×' + x.qty).join(', ');
+  const body = h('div', { class: 'nl-account-detail' },
+    h('div', { class: 'nl-account-profile' }, h('div', { class: 'grow' }, h('b', null, c.name), h('div', { class: 'small muted' }, [c.phone, c.email, c.tier].filter(Boolean).join(' · '))), c.status === 'lapsed' ? badge(t('Lapsed'), 'warn') : null),
+    !det ? h('p', { class: 'small muted', role: 'status' }, t('Full customer history unavailable')) : null,
+    card('Account', row('Lifetime spent', c.spent == null ? null : inr(c.spent)), row('Visits', c.visits), row('Points', c.points), row('Store credit', c.credit == null ? null : inr(c.credit)), row('Due', det?.due == null ? null : inr(det.due)), row('Average bill', det?.avgBill == null ? null : inr(det.avgBill)), row('Opening balance', det?.openingBalance == null ? null : inr(det.openingBalance) + (det.openingBalanceAt ? ' · ' + fmtDay(det.openingBalanceAt) : '')), row('Last purchase', bills[0] ? fmtDay(bills[0].at) + ' · ' + inr(bills[0].total) : null)),
+    card('Customer details', row('GSTIN', c.gstin), row('Address', [c.address, c.city].filter(Boolean).join(', ')), row('Usual size', c.usualSize), row('Birthday', c.birthday ? fmtDay(c.birthday) : null), row('Anniversary', c.anniversary ? fmtDay(c.anniversary) : null), row('Sizes', names(det?.sizes)), row('Colours', names(det?.colours)), row('Buys', names(det?.likes)), row('Notes', c.notes)),
+    section(t('Recent bills'), h('div', { class: 'list pv-list nl-account-history' }, history.length ? history : empty('tag', t(det ? 'No bills yet' : 'History unavailable')))),
+    notes.length ? section(t('Account notes'), h('div', { class: 'list pv-list nl-account-history' }, notes.map(n => liRow({icon:'tag',title:n.reference,sub:n.issuedOn + ' · ' + noteName(n.kind),value:inr(n.amount)})))) : null,
+    det?.messages?.length ? h('div', { class: 'small muted' }, t('Messages') + ': ' + det.messages.map(m => m.template.replace(/_/g, ' ') + ' (' + m.status + ')').join(', ')) : null,
+    section(t('Actions'), actions));
+  const view = sheet({ title: c.name, full: true, wide: true, body, actions: [
+    {label: t('Bills'), primary: true, onclick: openBills},
+    {label: t('Done'), onclick: close => close()}
+  ] });
+  view.el.classList.add('nl-account-dialog');
+}
 function customerNoteForm(customer, bills, kind, done) {
   const id = uid();
   const reference = input({ max: 120 });
@@ -198,7 +229,7 @@ function customerNoteForm(customer, bills, kind, done) {
   const amount = input({ type: 'number', mode: 'decimal' });
   const reason = h('textarea', { class: 'textarea', maxlength: 2000 });
   sheet({ title: t('Record ' + ({ credit: t('Credit note'), debit: t('Debit note') }[kind]).toLowerCase()),
-    body: h('div', { class: 'grid pv-sheet' }, field(t('Reference'), reference), field(t('Date'), issuedOn),
+    body: h('div', { class: 'grid pv-sheet' + (window.nlOn && window.nlOn() ? ' nl-account-form' : '') }, field(t('Reference'), reference), field(t('Date'), issuedOn),
       field(t('Bill'), sale), field(t('Amount'), amount), field(t('Reason'), reason)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
       if (!reference.value.trim() || !issuedOn.value || r2(N(amount.value)) <= 0 || !reason.value.trim()) {
