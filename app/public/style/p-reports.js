@@ -104,9 +104,11 @@ function gstSpark(vals, w, hh, fill) {
     '<circle cx="' + pts[pts.length - 1][0] + '" cy="' + pts[pts.length - 1][1] + '" r="3" fill="#0a84ff"/>';
   return s;
 }
-function periodGstTab(host) {
+function periodGstTab(host, rootTabs) {
   host.append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
   let sub = 'summary', request = 0;
+  const makeTabs=()=>{ const sg=pvSegOf([['summary', t('Summary')], ['registers', t('Registers')], ['checks', t('Checks')], ['filing', t('Filing lock')]],sub,x=>{sub=x;load();}); sg.classList.add('pv-subtabs'); if(window.nlOn&&window.nlOn())sg.classList.add('nl-pt'); return sg; };
+  if(rootTabs)rootTabs.insertBefore(makeTabs(),host);
   async function load() {
     const version = ++request;
     const period = { year: GU.year, month: GU.month };
@@ -143,7 +145,7 @@ function periodGstTab(host) {
       h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, monthSel, yearSel, h('span', { class: 'chip pv-chip pv-badge', style: { pointerEvents: 'none' } }, filed ? t('Filed') : t('Open'))),
       h('p', { class: 'muted small pv-note' }, t('These are working papers built from your bills -- AUZsStyle does not file returns or call the GST portal. Have your accountant confirm figures and rates before filing.')),
       (window.nlOn && window.nlOn() && typeof gstrCard === 'function') ? gstrCard(p, period, filed) : null,
-      (() => { const sg = pvSegOf([['summary', t('Summary')], ['registers', t('Registers')], ['checks', t('Checks')], ['filing', t('Filing lock')]], sub, (x) => { sub = x; load(); }); sg.classList.add('pv-subtabs'); if (window.nlOn && window.nlOn()) sg.classList.add('nl-pt'); return sg; })(),
+      rootTabs ? null : makeTabs(),
       sub === 'summary' ? h('div', { class: 'grid pv-stack' },
         (() => {
           const tiles = [pvKpi('percent', t('Output tax'), inr(p.output.tax, 0), t('On sales of') + ' ' + inr(p.output.taxable, 0)),
@@ -258,39 +260,101 @@ page('gst', {
     v.header({ title: t('GST') });
     const host = h('div', { class: 'grid pv-page pv-gst' });
     v.root.append(host);
-    periodGstTab(host);
+    periodGstTab(host, window.nlOn && window.nlOn() ? v.root : null);
   },
 });
+// Shared New Look report charts: actual labels and signed amounts, no fallback sample series.
+function nlReportCard(title, value, description, content) {
+  return h('section', { class: 'nl-report-card' }, h('header', { class: 'nl-report-cardhead' }, h('b', null, title), value != null ? h('strong', { class: 'num' }, value) : null, description ? h('small', null, description) : null), content);
+}
+function nlReportBars(rows, money = true, vertical = false) {
+  const values = rows.filter(r => r.v != null && Number.isFinite(Number(r.v))).map(r => ({ l: r.l, v: Number(r.v), txt: r.txt }));
+  if (!values.length) return pvEmptyOf('chart', t('No data in this period'));
+  const max = Math.max(1, ...values.map(r=>Math.abs(r.v)));
+  const fmt = n=>money ? inr(n,0) : nf0.format(n);
+  // Signed values cannot be encoded as unsigned columns or pie shares.
+  if (!vertical || values.some(r=>r.v<0)) return h('div', { class: 'nl-report-hbars' }, values.map(r=>h('div', { class: 'nl-report-hrow' },
+    h('span', { class: 'nl-report-hlabel' }, r.l), h('span', { class: 'nl-report-track', 'aria-hidden': 'true' }, h('i', { class: r.v<0 ? 'negative' : '', style: { width: Math.abs(r.v)/max*100+'%' } })), h('span', { class: 'num nl-report-hvalue' }, r.txt || fmt(r.v)))));
+  return h('div', { class: 'nl-report-vscroll' }, h('div', { class: 'nl-report-vbars' }, values.map(r=>h('div', { class: 'nl-report-vcol', title: r.l+': '+fmt(r.v) },
+    h('span', { class: 'nl-report-vtrack', 'aria-hidden':'true' }, h('i', { style:{height:r.v/max*100+'%'} })), h('small', null, r.l), h('small', { class:'num' }, fmt(r.v))))));
+}
+function nlReportLine(rows) {
+  const pts = rows.filter(r=>r.v != null && Number.isFinite(Number(r.v))).map(r=>({l:r.l,v:Number(r.v)}));
+  if (!pts.length) return pvEmptyOf('chart', t('No data in this period'));
+  const low = Math.min(0,...pts.map(r=>r.v)), high = Math.max(1,...pts.map(r=>r.v)), span=high-low;
+  const y = v=>100-92*(v-low)/span, x=i=>pts.length===1?160:8+304*i/(pts.length-1);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 320 108'); svg.setAttribute('preserveAspectRatio','none'); svg.setAttribute('role','img'); svg.setAttribute('aria-label',pts.map(r=>r.l+': '+inr(r.v,0)).join('; '));
+  function shape(tag, attrs) { const node=document.createElementNS(svg.namespaceURI,tag); Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v))); svg.append(node); return node; }
+  shape('line',{x1:8,x2:312,y1:y(0),y2:y(0),stroke:'var(--hair)','vector-effect':'non-scaling-stroke'});
+  if(pts.length>1) shape('polyline',{points:pts.map((r,i)=>x(i)+','+y(r.v)).join(' '),fill:'none',stroke:'var(--accent)','stroke-width':2.5,'vector-effect':'non-scaling-stroke',pathLength:1,class:'nl-report-line'});
+  pts.forEach((r,i)=>{ const dot=shape('circle',{cx:x(i),cy:y(r.v),r:2.5,fill:'var(--accent)'}); const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=r.l+': '+inr(r.v,0);dot.append(title); });
+  const step=Math.max(1,Math.ceil(pts.length/7));
+  return h('div',{class:'nl-report-linewrap'},svg,h('div',{class:'nl-report-axis'},...pts.filter((r,i)=>i%step===0||i===pts.length-1).map(r=>h('span',{title:inr(r.v,0)},r.l))));
+}
+function nlReportDonut(rows) {
+  const vals=rows.filter(r=>r.v!=null&&Number.isFinite(Number(r.v))).map(r=>({l:r.l,v:Number(r.v)}));
+  const total=vals.reduce((a,r)=>a+r.v,0);
+  if(total<=0 || vals.some(r=>r.v<0)) return nlReportBars(vals);
+  const colors=['#0071e3','#248a3d','#8e8e93','#b25e09','#8944ab','#0b7a80'];
+  let acc=0;const parts=vals.filter(r=>r.v>0).map((r,i)=>{const from=acc;acc+=r.v/total*100;return {...r,col:colors[i%colors.length],from,to:acc};});
+  return h('div',{class:'nl-report-donutrow'},h('div',{class:'nl-report-donut',style:{background:'conic-gradient('+parts.map(r=>r.col+' '+r.from+'% '+r.to+'%').join(',')+')'}},h('div',{class:'nl-report-donutcenter'},h('b',{class:'num'},inr(total,0)),h('small',null,t('Revenue')))),
+    h('div',{class:'nl-report-legend'},parts.map(r=>h('div',null,h('i',{style:{background:r.col}}),h('span',null,r.l),h('b',{class:'num'},Math.round(r.v/total*100)+'%')))));
+}
+
 page('analytics', {
   title: 'Analytics', perm: 'sty_reports',
   async render(v) {
     AU.tab = v.q.get('tab') || AU.tab; if (!v.q.get('tab')) AU.tab = AU.tab || 'sells';
     if (!AU.from) Object.assign(AU, rangeFor('30'));
     v.header({ title: t('Analytics'), actions: [{ label: 'CSV', icon: 'download', run: () => exportCsv() }] });
-    let data = null, ins = null, grp = null, gst = null;
+    const isNl = !!(window.nlOn && window.nlOn());
+    let data = null, ins = null, grp = null, gst = null, dashboard = null, loadedRange = null, request = 0;
     const host = h('div', { class: 'grid pv-page pv-analytics' });
     v.root.append(pvRangeOf(AU, load, ['week', 'month', '30', 'custom']),
             (() => { const sg = pvSegOf([['sells', t('What sells')], ...(optNoVariants() ? [] : [['sizes', optNm().custom ? optT(t('Sizes & colours')) : t('Sizes & colours')]]), ['groups', t('Fabric & collection')], ['variants', t('Fast & slow')], ['next', t('What to buy')], ['staff', t('Staff')], ['gst', t('GST')]], AU.tab, (x) => { AU.tab = x; paint(); }); sg.classList.add('pv-subtabs'); if (window.nlOn && window.nlOn()) sg.classList.add('nl-pt'); return sg; })(), host);
     async function load() {
-      clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
-      try { await optLoad(); [data, ins, grp, gst] = await Promise.all([api('sty_analytics', { p: { from: AU.from, to: AU.to, branchId: S.branch } }), api('sty_insights', { p: { branchId: S.branch } }), api('sty_analytics_groups', { p: { from: AU.from, to: AU.to, branchId: S.branch } }), api('sty_gst_summary', { p: { from: AU.from, to: AU.to } })]); } catch (e) { return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again')))); }
-      paint();
+      const ticket=++request, range={from:AU.from,to:AU.to,branchId:S.branch};
+      if (isNl) host.setAttribute('aria-busy','true');
+      if (!isNl || !data) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+      try {
+        await optLoad();
+        if(!isNl)Object.assign(range,{from:AU.from,to:AU.to,branchId:S.branch});
+        const result=await Promise.all([api('sty_analytics', { p: range }), api('sty_insights', { p: { branchId: range.branchId } }), api('sty_analytics_groups', { p: range }), api('sty_gst_summary', { p: { from: range.from, to: range.to } }),
+          isNl ? api('sty_dashboard',{p:range}).catch(()=>null) : null]);
+        if(isNl && ticket!==request) return;
+        [data,ins,grp,gst,dashboard]=result; loadedRange=range;
+      } catch(e) {
+        if(isNl && ticket!==request) return;
+        host.removeAttribute('aria-busy');
+        if(isNl && data) { data=null; dashboard=null; }
+        return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again'))));
+      }
+      host.removeAttribute('aria-busy'); paint();
     }
     function exportGstCsv() {
-      if (!gst) return;
-      csvDownload('gst-summary-' + AU.from + '-' + AU.to + '.csv', [['Rate %', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total tax']].concat(gst.byRate.map((x) => [x.rate, x.taxable, x.cgst, x.sgst, x.igst, x.tax])));
+      if (!gst || (isNl && !data)) return;
+      csvDownload('gst-summary-' + (isNl ? loadedRange.from : AU.from) + '-' + (isNl ? loadedRange.to : AU.to) + '.csv', [['Rate %', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total tax']].concat(gst.byRate.map((x) => [x.rate, x.taxable, x.cgst, x.sgst, x.igst, x.tax])));
     }
     function exportCsv() {
       if (!data) return;
-      csvDownload('variants-' + AU.from + '-' + AU.to + '.csv', [['Style', 'Category', 'Colour', 'Size', 'Barcode', 'Units sold', 'Revenue', 'Profit', 'Stock', 'Received', 'Sell-through %', 'Per day', 'Cover days', 'Days to first sale', 'Days to sell out']].concat(data.variants.map((x) => [x.name, x.category, x.colour, x.size, x.barcode, x.units, x.revenue, x.profit, x.stock, x.received, x.sell_through, x.per_day, x.cover_days, x.days_to_first_sale, x.days_to_sell_out])));
+      csvDownload('variants-' + (isNl ? loadedRange.from : AU.from) + '-' + (isNl ? loadedRange.to : AU.to) + '.csv', [['Style', 'Category', 'Colour', 'Size', 'Barcode', 'Units sold', 'Revenue', 'Profit', 'Stock', 'Received', 'Sell-through %', 'Per day', 'Cover days', 'Days to first sale', 'Days to sell out']].concat(data.variants.map((x) => [x.name, x.category, x.colour, x.size, x.barcode, x.units, x.revenue, x.profit, x.stock, x.received, x.sell_through, x.per_day, x.cover_days, x.days_to_first_sale, x.days_to_sell_out])));
     }
     function paint() {
       if (!data) return; clear(host);
       const empt = !data.byStyle.length;
       if (AU.tab === 'sells') {
+        if(isNl && dashboard && dashboard.current) {
+          const c=dashboard.current, daily=(dashboard.daily||[]).filter(x=>x.day||x.date), revenue=daily.map(x=>({l:fmtDay(x.day||x.date),v:x.revenue})), bills=daily.map(x=>({l:fmtDay(x.day||x.date),v:x.bills})), units=daily.map(x=>({l:fmtDay(x.day||x.date),v:x.units}));
+          const cats=(data.byCategory||[]).map(x=>({l:x.category,v:x.revenue}));
+          const validCats=cats.filter(x=>x.v!=null&&Number.isFinite(Number(x.v)));
+          const catTotal=validCats.reduce((n,x)=>n+Number(x.v),0);
+          host.append(h('div',{class:'nl-report-summary'},pvKpi('cash',t('Sales'),inr(c.revenue,0)),pvKpi('receipt',t('Bills'),c.bills),pvKpi('chart',t('Average bill'),inr(c.bills?c.revenue/c.bills:0,0)),pvKpi('tag',t('Units'),data.byStyle.reduce((sum,x)=>sum+(Number(x.units)||0),0))),
+            h('div',{class:'nl-report-grid'},nlReportCard(t('Sales over time'),inr(c.revenue,0),loadedRange.from+' – '+loadedRange.to,nlReportLine(revenue)),nlReportCard(t('Sales by category'),inr(catTotal,0),t('Revenue by category'),nlReportDonut(cats)),
+              nlReportCard(t('Sales by day'),null,null,nlReportBars(revenue,true,true)),nlReportCard(bills.some(x=>x.v!=null)?t('Bills by day'):t('Units by day'),null,null,nlReportBars(bills.some(x=>x.v!=null)?bills:units,false,true))));
+        }
         if (empt) return host.append(pvEmptyOf('chart', t('No sales in this period'), t('Sell something and this fills in.')));
         host.append(
-          pvSec(t('Sales by category'), h('div', { class: 'card pv-card' }, hbars(data.byCategory.map((x) => ({ l: x.category, v: x.units, txt: x.units + ' · ' + inr(x.revenue, 0) }))))),
+          pvSec(t(isNl ? 'Units sold by category' : 'Sales by category'), h('div', { class: 'card pv-card' }, hbars(data.byCategory.map((x) => ({ l: x.category, v: x.units, txt: x.units + ' · ' + inr(x.revenue, 0) }))))),
           pvSec(t('Best selling styles'), h('div', { class: 'list pv-list' }, data.byStyle.slice(0, 15).map((x, i) => pvLiRow({ title: (i + 1) + '. ' + x.name, sub: [x.category, x.best_size ? t('best size') + ' ' + x.best_size : '', x.best_colour ? x.best_colour : ''].filter(Boolean).join(' · '), value: x.units + ' ' + t('Units'), valueSub: inr(x.revenue, 0) + (S.ctx.canSeeCost ? ' · ' + t('profit') + ' ' + inr(x.profit, 0) : '') })))),
           pvSec(t('Busy days'), h('div', { class: 'card pv-card' }, vbars(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => ({ l: d, v: Number((data.byWeekday.find((x) => x.dow === i) || {}).revenue || 0) })), { money: true }))),
           pvSec(t('Busy hours'), h('div', { class: 'card pv-card' }, vbars(hourRows(data.byHour), { money: true }))));
@@ -377,10 +441,14 @@ function paymentsView(v) {
   const host = h('div', { class: 'grid pv-page pv-overview pv-payments' });
   const pvRange = pvRangeOf(RU, load); pvRange.classList.add('pv-toolbar', 'pv-rangebar');
   v.root.append(pvRange, host);
+  const isNl=!!(window.nlOn&&window.nlOn()); let request=0;
   const ONLINE = ['upi', 'card', 'online', 'bank', 'razorpay', 'netbanking', 'wallet'];
   async function load() {
-    clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
-    let d; try { d = await api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }); } catch (e) { clear(host).append(h('p', { class: 'muted pv-note' }, e.message || t('Could not load.'))); return; }
+    const ticket=++request;
+    if(isNl)host.setAttribute('aria-busy','true');
+    if(!isNl||!host.children.length)clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+    let d; try { d = await api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }); } catch (e) { if(isNl && ticket!==request)return;host.removeAttribute('aria-busy');clear(host).append(h('p', { class: 'muted pv-note' }, e.message || t('Could not load.'))); return; }
+    if(isNl && ticket!==request)return;host.removeAttribute('aria-busy');
     const rows = (d.byPayment || []).map((x) => ({ mode: String(x.mode || '').toLowerCase(), amount: Number(x.amount) || 0 }));
     const cash = rows.filter((x) => x.mode === 'cash');
     const online = rows.filter((x) => ONLINE.includes(x.mode));
@@ -392,6 +460,7 @@ function paymentsView(v) {
     const list = (a) => a.length ? h('div', { class: 'list pv-list' }, ...a.map((x) => pvLiRow({ icon: 'cash', title: label(x.mode), right: h('b', { class: 'num pv-rowvalue' }, inr(x.amount, 0)) }))) : h('p', { class: 'muted small pv-emptytext' }, t('Nothing received this way in this period.'));
     clear(host).append(
       h('div', { class: 'kpis pv-kpis' }, pvKpi('cash', t('Received in this period'), inr(total, 0), t('Cash') + ' ' + pct(cashT) + '% · ' + t('Online') + ' ' + pct(onT) + '%'), pvKpi('cash', t('Cash'), inr(cashT, 0), pct(cashT) + '%'), pvKpi('wallet', t('Online'), inr(onT, 0), pct(onT) + '%'), pvKpi('clock', t('Not received yet (credit, store credit)'), inr(sum(other), 0))),
+      isNl ? nlReportCard(t('Payment breakdown'),inr(total,0),t('Cash and online received'),nlReportBars([...cash,...online].map(x=>({l:label(x.mode),v:x.amount})))) : null,
       h('div', { class: 'ovg pv-dashgrid' },
         h('div', { class: 'ovl pv-col pv-col-main' }, pvCard(t('Cash'), list(cash)), pvCard(t('Online (UPI, card, bank)'), list(online))),
         other.length ? h('div', { class: 'ovr pv-col pv-col-side' }, pvCard(t('Not received yet (credit, store credit)'), list(other))) : null));

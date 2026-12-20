@@ -450,48 +450,52 @@
      title element is reused across routes, so ownership is tracked by
      route and rebuilt -- the old chevDone flag meant only the first
      page ever got a chevron and every later seg stayed in the page. */
+  var titlePopClose=null;
   function titleChevron() {
-    var tt = document.getElementById('tb-t');
-    var page = document.querySelector('.page[data-p]');
-    var route = page ? page.getAttribute('data-p') : '';
-    var old = document.querySelector('.apple-title-chev');
-    if (window.matchMedia('(min-width:900px)').matches || !tt || !page) { if (old) old.remove(); return; }
-    var seg = page.querySelector(':scope > .seg:not([data-apple-placeholder]), :scope > .nl-stabs:not([data-apple-placeholder]), :scope > .nl-set:not([data-apple-placeholder]), :scope > .nl-pt:not([data-apple-placeholder])');
-    if (!seg || seg.querySelectorAll(':scope > button').length < 2) { if (old) old.remove(); return; }
-    var selBtn = seg.querySelector(':scope > button[aria-selected="true"], :scope > button.on');
-    if (selBtn) tt.textContent = selBtn.textContent.replace(/\s+/g, ' ').trim();
-    if (old && old.dataset.route === route && old.previousElementSibling === tt) return;
-    if (old) old.remove();
-    var chev = document.createElement('button');
-    chev.type = 'button'; chev.className = 'apple-title-chev'; chev.dataset.route = route;
-    chev.textContent = '\u2304'; chev.setAttribute('aria-label', 'Switch section');
-    chev.setAttribute('aria-haspopup', 'menu'); chev.setAttribute('aria-expanded', 'false');
-    chev.addEventListener('click', function (e) {
+    var tt=document.getElementById('tb-t'),page=document.querySelector('.page[data-p]');
+    var route=page?page.getAttribute('data-p'):'',old=document.querySelector('.apple-title-chev');
+    function removeOld(){if(titlePopClose)titlePopClose(false);if(old)old.remove();}
+    if(window.matchMedia('(min-width:900px)').matches||!tt||!page){removeOld();return;}
+    var seg=page.querySelector(':scope > .seg:not([data-apple-placeholder]), :scope > .nl-stabs:not([data-apple-placeholder]), :scope > .nl-set:not([data-apple-placeholder]), :scope > .nl-pt:not([data-apple-placeholder])');
+    if(!seg||seg.querySelectorAll(':scope > button').length<2){removeOld();return;}
+    var selected=seg.querySelector(':scope > button[aria-selected="true"], :scope > button.on');
+    if(selected){var label=selected.textContent.replace(/\s+/g,' ').trim();if(tt.textContent!==label)tt.textContent=label;}
+    // A same-route refresh replaces the actual tab nodes; never retain their old handlers.
+    if(old&&old.dataset.route===route&&old.previousElementSibling===tt&&old._seg===seg)return;
+    removeOld();
+    var chev=document.createElement('button');chev.type='button';chev.className='apple-title-chev';chev.dataset.route=route;chev._seg=seg;
+    chev.textContent='⌄';chev.setAttribute('aria-label','Switch section');chev.setAttribute('aria-haspopup','menu');chev.setAttribute('aria-expanded','false');
+    chev.addEventListener('click',function(e){
       e.stopPropagation();
-      var existing = document.querySelector('.apple-subpop');
-      if (existing) { existing.remove(); chev.setAttribute('aria-expanded', 'false'); return; }
-      var pop = document.createElement('div');
-      pop.className = 'apple-subpop'; pop.setAttribute('role', 'menu');
-      seg.querySelectorAll(':scope > button').forEach(function (b) {
-        var item = document.createElement('button');
-        item.type = 'button'; item.setAttribute('role', 'menuitemradio');
-        var on = b.getAttribute('aria-selected') === 'true' || b.classList.contains('on');
-        item.setAttribute('aria-checked', String(on));
-        item.textContent = (on ? '\u2713 ' : '') + b.textContent.replace(/\s+/g, ' ').trim();
-        item.addEventListener('click', function () { pop.remove(); chev.setAttribute('aria-expanded', 'false'); b.click(); });
-        pop.appendChild(item);
+      if(titlePopClose){titlePopClose(true);return;}
+      var pop=document.createElement('div');pop.className='apple-subpop';pop.setAttribute('role','menu');
+      var items=[];
+      function close(restore){
+        if(titlePopClose!==close)return;
+        titlePopClose=null;document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',keys,true);
+        chev.setAttribute('aria-expanded','false');pop.remove();
+        if(restore&&chev.isConnected)chev.focus({preventScroll:true});
+      }
+      function outside(ev){if(!pop.contains(ev.target)&&!chev.contains(ev.target))close(false);}
+      function keys(ev){
+        if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();close(true);return;}
+        var i=items.indexOf(document.activeElement),n=ev.key==='ArrowDown'?(i+1)%items.length:ev.key==='ArrowUp'?(i+items.length-1)%items.length:ev.key==='Home'?0:ev.key==='End'?items.length-1:-1;
+        if(n>=0){ev.preventDefault();items[n].focus({preventScroll:true});}
+        if(ev.key==='Tab')close(false);
+      }
+      seg.querySelectorAll(':scope > button').forEach(function(b){
+        var item=document.createElement('button');item.type='button';item.setAttribute('role','menuitemradio');
+        var on=b.getAttribute('aria-selected')==='true'||b.classList.contains('on');item.setAttribute('aria-checked',String(on));
+        item.textContent=(on?'✓ ':'')+b.textContent.replace(/\s+/g,' ').trim();
+        item.addEventListener('click',function(){close(false);if(b.isConnected)b.click();if(chev.isConnected)chev.focus({preventScroll:true});});
+        items.push(item);pop.appendChild(item);
       });
       document.body.appendChild(pop);
-      var r = chev.getBoundingClientRect();
-      pop.style.left = Math.max(10, r.left - 6) + 'px';
-      pop.style.top = (r.bottom + 8) + 'px';
-      chev.setAttribute('aria-expanded', 'true');
-      setTimeout(function () {
-        document.addEventListener('click', function once(ev) {
-          if (!pop.contains(ev.target)) { pop.remove(); chev.setAttribute('aria-expanded', 'false'); }
-          document.removeEventListener('click', once);
-        });
-      }, 0);
+      var r=chev.getBoundingClientRect(), x=Math.max(10,Math.min(innerWidth-pop.offsetWidth-10,r.left-6));
+      pop.style.left=x+'px';pop.style.top=Math.max(8,Math.min(innerHeight-pop.offsetHeight-8,r.bottom+8))+'px';
+      chev.setAttribute('aria-expanded','true');titlePopClose=close;
+      document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',keys,true);
+      (items.find(b=>b.getAttribute('aria-checked')==='true')||items[0])?.focus({preventScroll:true});
     });
     tt.after(chev);
   }

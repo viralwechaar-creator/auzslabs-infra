@@ -26,6 +26,7 @@
   function decorate() {
     const pg = document.querySelector('.page[data-p]'); if (!pg) return;
     let key = pg.dataset.p;
+    if(key==='settings'&&pg.querySelector('.nl-settings-layout')){pg.querySelector(':scope > .nl-hero')?.remove();return;}
     if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
     if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])') || document.querySelector('.side .seg[data-apple-owner=bills]'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
     let auto = null;
@@ -295,7 +296,7 @@
   let setTab = 'shop', setBar = null;
   function tabOfSection(title) { for (const k in SET_MAP) if (SET_MAP[k].includes(title)) return k; return 'books'; }
   function settingsTabs() {
-    const pg = document.querySelector('.page[data-p=settings]'); if (!pg) return;
+    const pg = document.querySelector('.page[data-p=settings]'); if (!pg || pg.querySelector('.nl-settings-layout')) return;
     const secs = [...pg.querySelectorAll('.sec')].filter((s) => s.querySelector(':scope > .sec-h h3')); if (!secs.length) return;
     // Keep one persistent reference to the real bar (closure, not a fresh DOM
     // query): apple-ui.js's subNav() moves tab bars like this one into the
@@ -327,9 +328,9 @@
       function paint() {
         const cur = bar.dataset.tab; bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === cur)));
         const mine = ED_TABS.find((x) => x[0] === cur)[3].map((x) => t(x));
-        cards.forEach((c) => { const ti = (c.querySelector('.ed-h') || {}).textContent || ''; const known = ED_TABS.some((x) => x[3].map((x) => t(x)).includes(ti)); c.hidden = known ? !mine.includes(ti) : cur !== 'det'; });
+        [...host.children].filter(c=>c.classList.contains('ed-card')).forEach((c) => { const ti = (c.querySelector('.ed-h') || {}).textContent || ''; const known = ED_TABS.some((x) => x[3].map((x) => t(x)).includes(ti)); c.hidden = known ? !mine.includes(ti) : cur !== 'det'; });
       }
-      if (!bar.dataset.on) { bar.dataset.on = '1'; paint(); }
+      if (!bar.dataset.on || cards.some(c=>!c.dataset.nlEditorSeen)) { bar.dataset.on = '1'; cards.forEach(c=>c.dataset.nlEditorSeen='1'); paint(); }
     });
   }
   // Sell: "Quick add product" above the search, like the preview

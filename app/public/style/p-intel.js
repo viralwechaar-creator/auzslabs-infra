@@ -22,13 +22,18 @@ page('intel', {
     const pvTabs = pvSegOf(tabs, IN.tab, (x) => { IN.tab = x; load(); }, { full: true }); pvTabs.classList.add('pv-viewtabs', 'pv-subtabs');
     v.root.append(pvRangeOf(IN, load, ['week', 'month', '30', '60', '90', 'custom']), pvTabs, host);
     const P = () => ({ p: { from: IN.from, to: IN.to, branchId: S.branch, category: IN.cat || null } });
+    const isNl=!!(window.nlOn&&window.nlOn()); let request=0, lastTab=null;
     async function load() {
-      clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+      const ticket=++request, tab=IN.tab, params=P();
+      if(isNl) host.setAttribute('aria-busy','true');
+      if(!isNl || lastTab!==tab || !host.children.length) clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
       try {
         const fn = { overview: ovTab, designs: designsTab, reorder: reorderTab, capital: capitalTab, lost: lostTab, basket: basketTab, advice: adviceTab }[IN.tab] || ovTab;
-        const node = await fn(P);
+        const node = await fn(isNl ? ()=>params : P);
+        if(isNl && ticket!==request)return;
+        host.removeAttribute('aria-busy'); lastTab=tab;
         clear(host).append(...[].concat(node).filter(Boolean));
-      } catch (e) { clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again')))); }
+      } catch (e) { if(isNl && ticket!==request)return; host.removeAttribute('aria-busy'); clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message, h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again')))); }
     }
     load();
   },
@@ -51,6 +56,7 @@ async function ovTab(P) {
       pvLiRow({ icon: 'bolt', tone: o.atRisk ? 'orange' : 'gray', title: t('Will run out before delivery'), value: o.atRisk, sub: t('stock lasts less than your delivery time'), chevron: true, onclick: () => go('intel?tab=reorder') }),
       o.slowValue != null ? pvLiRow({ icon: 'clock', tone: o.slowVariants ? 'orange' : 'gray', title: t('Money stuck in slow stock'), value: inr(o.slowValue, 0), sub: o.slowVariants + ' ' + t('variants not sold for a long time'), chevron: true, onclick: () => go('intel?tab=capital') }) : null,
       pvLiRow({ icon: 'box', tone: 'gray', title: t('Stock now'), value: o.stockUnits + ' ' + t('Units'), sub: o.stockCost != null ? inr(o.stockCost, 0) + ' ' + t('at cost') : '' }))),
+    window.nlOn && window.nlOn() && o.byCategory.length ? nlReportCard(t('Sales by category'),inr(o.netSales,0),t('Net sales before tax'),nlReportBars(o.byCategory.map(c=>({l:c.category,v:c.netSales})))) : null,
     o.byCategory.length ? pvSec(t('By category'), h('div', { class: 'list pv-list' }, o.byCategory.map((c) => pvLiRow({ icon: 'tag', title: c.category, sub: c.units + ' ' + t('Units') + ' · ' + c.stockUnits + ' ' + t('in stock') + (c.margin != null ? ' · ' + c.margin + '% ' + t('margin') : ''), value: inr(c.netSales, 0), valueSub: c.grossProfit != null ? inr(c.grossProfit, 0) + ' ' + t('profit') : '', chevron: true, onclick: () => { IN.cat = c.category; go('intel?tab=designs'); } })))) : null,
     defNote(t('Net sales and profit are before tax and after returns. GMROI is profit in this period divided by what the stock you hold now cost you (past stock values are not stored). Return costs other than refunds are not recorded.'))];
 }
