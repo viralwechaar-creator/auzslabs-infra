@@ -207,19 +207,55 @@ async function billSheet(id, changed) {
   let sale; try { sale = await api('sty_get_sale', { p_id: id }); } catch (e) { return fail(e); }
   if (!sale) return;
   const open = sale.status !== 'void';
-  const s = sheet({ title: sale.number, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-billsheet pv-form' }, sale.status === 'void' ? banner('warn', 'alert', t('Cancelled') + (sale.voidReason ? ': ' + sale.voidReason : '')) : null,
-    sale.returns && sale.returns.length ? banner('warn', 'swap', (sale.returns.some((r) => r.mode === 'exchange') ? t('This bill has an exchange') : t('This bill has a return')) + ' · ' + t('Refunded') + ' ' + inr(sale.returns.reduce((a, r) => a + r.refund, 0))) : null,
-    h('div', { class: 'pv-card pv-preview' }, receiptNode(sale)),
-    sale.returns && sale.returns.length ? section(t('Returns'), h('div', { class: 'list pv-list' }, sale.returns.map((r) => liRow({ icon: 'swap', title: inr(r.refund), sub: fmtDT(r.at) + ' · ' + r.mode + (r.reason ? ' · ' + r.reason : '') })))) : null,
-    h('div', { class: 'row pv-actionrow pv-actions', style: { gap: '8px', flexWrap: 'wrap' } },
+  const isNl=!!(window.nlOn&&window.nlOn());
+  let s;
+  const onChanged=()=>{s.close();changed&&changed();};
+  const actionRow=h('div', { class: 'row pv-actionrow pv-actions', style: { gap: '8px', flexWrap: 'wrap' } },
       h('button', { class: 'btn', type: 'button', onclick: () => printReceipt(sale) }, icon('print', 18), t('Print')),
       h('button', { class: 'btn', type: 'button', onclick: () => shareWa(sale) }, icon('share', 18), t('WhatsApp')),
-      open && sale.lines.some((l) => l.qty > l.returned) ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); returnSheet(sale, changed); } }, icon('swap', 18), t('Return or exchange')) : null,
-      open && sale.status === 'due' && sale.customer ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); collectDue(sale, changed); } }, icon('cash', 18), t('Collect due')) : null,
-      open && can('sty_manage') ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); editBill(sale, changed); } }, icon('edit', 18), t('Edit details')) : null,
-      open && can('sty_manage') && (sale.payments || []).length ? h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); correctPaymentSheet(sale, changed); } }, icon('cash', 18), t('Correct payment mode')) : null,
+      open && sale.lines.some((l) => l.qty > l.returned) ? h('button', { class: 'btn', type: 'button', onclick: () => { if(isNl)returnSheet(sale, changed, null,()=>s.close());else{s.close();returnSheet(sale,changed);} } }, icon('swap', 18), t('Return or exchange')) : null,
+      open && sale.status === 'due' && sale.customer ? h('button', { class: 'btn', type: 'button', 'data-nl-collect':isNl?'1':null, onclick: () => { if(isNl)collectDue(sale,onChanged);else{s.close();collectDue(sale,changed);} } }, icon('cash', 18), t('Collect due')) : null,
+      open && can('sty_manage') ? h('button', { class: 'btn', type: 'button', onclick: () => { if(isNl)editBill(sale,onChanged);else{s.close();editBill(sale,changed);} } }, icon('edit', 18), t('Edit details')) : null,
+      open && can('sty_manage') && (sale.payments || []).length ? h('button', { class: 'btn', type: 'button', onclick: () => { if(isNl)correctPaymentSheet(sale,onChanged);else{s.close();correctPaymentSheet(sale,changed);} } }, icon('cash', 18), t('Correct payment mode')) : null,
       open && (can('sty_manage') || (window.nlOn && window.nlOn() && APV.on)) && !(sale.returns || []).length ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { const r = await cancelSheet(); if (!r) return; if (can('sty_manage')) await api('sty_void_sale', { p_id: sale.id, p_reason: r.reason, p_restock: r.restock }); else { const ap = await askApprovalPin('cancel'); if (!ap) return; await api('sty_void_sale_approved', { p_id: sale.id, p_reason: r.reason, p_restock: r.restock, p_approval: ap }); } s.close(); S.catAt = 0; toast(r.restock ? t('Bill cancelled, items put back in stock') : t('Bill cancelled')); changed && changed(); } }, icon('trash', 18), t('Cancel bill')) : null,
-      !open && can('sty_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { if (!await confirmBox(t('Delete this bill?'), t('It is removed for good, with its stock entries. This cannot be undone.'), t('Delete'), true)) return; try { await api('sty_delete_sale', { p_id: sale.id }); } catch (e) { return fail(e); } s.close(); S.catAt = 0; toast(t('Bill deleted')); changed && changed(); } }, icon('trash', 18), t('Delete bill')) : null)) });
+      !open && can('sty_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { if (!await confirmBox(t('Delete this bill?'), t('It is removed for good, with its stock entries. This cannot be undone.'), t('Delete'), true)) return; try { await api('sty_delete_sale', { p_id: sale.id }); } catch (e) { return fail(e); } s.close(); S.catAt = 0; toast(t('Bill deleted')); changed && changed(); } }, icon('trash', 18), t('Delete bill')) : null);
+  const notices=[sale.status === 'void' ? banner('warn', 'alert', t('Cancelled') + (sale.voidReason ? ': ' + sale.voidReason : '')) : null,
+    sale.returns && sale.returns.length ? banner('warn', 'swap', (sale.returns.some((r) => r.mode === 'exchange') ? t('This bill has an exchange') : t('This bill has a return')) + ' · ' + t('Refunded') + ' ' + inr(sale.returns.reduce((a, r) => a + r.refund, 0))) : null];
+  const returnHistory=sale.returns && sale.returns.length ? section(t('Returns'), h('div', { class: 'list pv-list' }, sale.returns.map((r) => liRow({ icon: 'swap', title: inr(r.refund), sub: fmtDT(r.at) + ' · ' + r.mode + (r.reason ? ' · ' + r.reason : '') })))) : null;
+  if(!isNl){
+    s=sheet({title:sale.number,closeLabel:t('Done'),body:h('div',{class:'grid pv-sheet pv-billsheet pv-form'},notices,h('div',{class:'pv-card pv-preview'},receiptNode(sale)),returnHistory,actionRow)});
+    return;
+  }
+  const status=sale.status==='void'?[t('Cancelled'),'bad']:sale.status==='due'?[t('Due'),'warn']:sale.status==='paid'?[t('Paid'),'ok']:[sale.status||t('Unknown'),'neutral'];
+  const detail=nlBillSummary(sale,status);
+  const receipt=()=>sheet({title:t('Receipt')+' · '+sale.number,wide:true,body:h('div',{class:'nl-receipt-preview'},receiptNode(sale)),actions:[{label:t('Print'),primary:true,onclick:()=>{printReceipt(sale);return false;}},{label:t('WhatsApp'),onclick:()=>{shareWa(sale);return false;}}]});
+  actionRow.classList.add('nl-bill-detail-actions');
+  const primary=actionRow.querySelector('[data-nl-collect]');
+  if(primary){primary.remove();actionRow.prepend(h('button',{class:'btn',type:'button',onclick:receipt},icon('receipt',18),t('Receipt')));}
+  const mainAction=primary||h('button',{class:'btn fill',type:'button',onclick:receipt},t('Receipt')+' · '+inr(sale.total));
+  mainAction.classList.add('fill','nl-bill-main-action');
+  if(primary)mainAction.textContent=t('Collect due')+' · '+inr(sale.balance);
+  s=sheet({title:t('Bill')+' '+sale.number,full:true,wide:true,body:h('div',{class:'nl-bill-detail'},notices,detail,returnHistory,section(t('Actions'),actionRow))});
+  s.el.classList.add('nl-bill-detail-dialog');
+  s.el.append(h('div',{class:'sheet-f nl-detail-footer'},mainAction));
+}
+function nlBillSummary(sale,status){
+  const lines=sale.lines||[];
+  const row=(a,b,cls='')=>h('div',{class:'nl-bill-summary-row '+cls},h('span',null,a),h('b',{class:'num'},b));
+  const unit=lines.reduce((a,l)=>a+N(l.qty),0);
+  return h('div',{class:'nl-bill-summary'},
+    h('div',{class:'nl-bill-summary-top'},h('div',null,h('div',{class:'nl-bill-summary-customer'},sale.customer?.name||t('Walk-in')),h('div',{class:'muted small'},[fmtDT(sale.at),sale.customer?.phone].filter(Boolean).join(' · '))),badge(status[0],status[1])),
+    section(t('Items'),h('div',{class:'nl-bill-detail-card'},lines.map(l=>h('div',{class:'nl-bill-detail-line'},h('div',{class:'grow'},h('b',null,l.name),h('small',null,[l.colour,l.size,l.qty+' × '+inr(l.price)].filter(Boolean).join(' · '))),h('b',{class:'num'},inr(l.net)))))),
+    section(t('Bill summary'),h('div',{class:'nl-bill-detail-card nl-bill-totals'},
+      row(t('Subtotal'),inr(sale.subtotal)),
+      sale.discount>0?row(t('Discount'),'−'+inr(sale.discount)):null,
+      row(t('Tax')+' (incl.)',inr(sale.tax)),sale.rounding?row(t('Round off'),inr(sale.rounding)):null,
+      row(t('Total'),inr(sale.total),'nl-bill-total'),
+      sale.paid!=null?row(t('Paid'),inr(sale.paid)):null,
+      (sale.payments||[]).map(p=>row(String(p.mode).toUpperCase(),inr(p.amount))),
+      sale.balance>0?row(t('Due'),inr(sale.balance),'nl-bill-due'):null,
+      sale.customer?.gstin?row(t('Customer GSTIN'),sale.customer.gstin):null,
+      h('div',{class:'nl-bill-detail-meta'},badge(unit+' '+t('Units'),'neutral'),sale.pointsEarned?badge(sale.pointsEarned+' '+t('Points'),'neutral'):null))));
 }
 // cancel: a reason, and whether the items go back into stock (leave it unticked for goods that are damaged or lost)
 function cancelSheet() {
@@ -286,7 +322,7 @@ function collectDue(sale, done) {
   sheet({ title: t('Collect due'), body: h('div', { class: 'grid pv-sheet pv-form' }, h('div', { class: 'kv pv-kv' }, h('span', null, t('Due')), h('b', { class: 'num' }, inr(sale.balance))), field(t('Amount'), amt), field(t('Mode'), mode)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { if (!N(amt.value)) { toast(t('Enter an amount'), { err: true }); return false; } await api('sty_collect_due', { p_id: sale.id, p_amount: N(amt.value), p_mode: mode.value }); close(); toast(t('Payment saved')); done && done(); } }] });
 }
-function returnSheet(sale, done, prefill) {
+function returnSheet(sale, done, prefill, onSavedClose) {
   const picks = {}; sale.lines.forEach((l) => picks[l.id] = { qty: 0, dmg: false });
   let clamped = false;
   if (prefill && prefill.lines) prefill.lines.forEach((pl) => {
@@ -305,11 +341,11 @@ function returnSheet(sale, done, prefill) {
     const q = h('b', { class: 'num' }, String(picks[l.id].qty)); const dm = h('input', { type: 'checkbox', 'aria-label': t('Damaged'), onchange: () => { picks[l.id].dmg = dm.checked; } });
     rows.append(h('div', { class: 'li pv-row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, [l.colour, l.size].filter(Boolean).join(' · ') + ' · ' + t('bought') + ' ' + l.qty + (l.returned ? ' · ' + t('returned') + ' ' + l.returned : ''))),
       h('label', { class: 'small muted', style: { display: 'flex', gap: '4px', alignItems: 'center' } }, dm, t('Damaged')),
-      h('div', { class: 'stp pv-stepper' }, h('button', { type: 'button', onclick: () => { picks[l.id].qty = Math.max(0, picks[l.id].qty - 1); q.textContent = picks[l.id].qty; paintTot(); } }, icon('minus', 16)), q, h('button', { type: 'button', onclick: () => { picks[l.id].qty = Math.min(max, picks[l.id].qty + 1); q.textContent = picks[l.id].qty; paintTot(); } }, icon('plus', 16)))));
+      h('div', { class: 'stp pv-stepper' }, h('button', { type: 'button', 'aria-label': window.nlOn&&window.nlOn()?t('Less'):null, onclick: () => { picks[l.id].qty = Math.max(0, picks[l.id].qty - 1); q.textContent = picks[l.id].qty; paintTot(); } }, icon('minus', 16)), q, h('button', { type: 'button', 'aria-label': window.nlOn&&window.nlOn()?t('More'):null, onclick: () => { picks[l.id].qty = Math.min(max, picks[l.id].qty + 1); q.textContent = picks[l.id].qty; paintTot(); } }, icon('plus', 16)))));
   });
   paintTot();
   const old = (Date.now() - new Date(sale.at).getTime()) / 86400000 > st.returnDays;
-  sheet({ title: t('Return or exchange'), full: true, body: h('div', { class: 'grid pv-sheet pv-returnsheet pv-form' }, old && !can('sty_manage') ? banner('warn', 'alert', t('This bill is older than') + ' ' + st.returnDays + ' ' + t('days. A manager must take it back.')) : null,
+  sheet({ title: t('Return or exchange'), full: true, ...(onSavedClose?{onClose:v=>{if(v==='saved')onSavedClose();}}:{}), body: h('div', { class: 'grid pv-sheet pv-returnsheet pv-form' }, old && !can('sty_manage') ? banner('warn', 'alert', t('This bill is older than') + ' ' + st.returnDays + ' ' + t('days. A manager must take it back.')) : null,
     clamped ? banner('warn', 'alert', t('Some of what the customer asked for was already taken back separately -- only what is still available is picked below.')) : null, rows, tot, field(t('How to settle'), mode), field(t('Reason'), reason)),
     actions: [{ label: t('Take back'), primary: true, onclick: async (close) => {
       const lines = sale.lines.filter((l) => picks[l.id].qty > 0).map((l) => ({ saleLineId: l.id, qty: picks[l.id].qty, damaged: picks[l.id].dmg }));
@@ -318,7 +354,7 @@ function returnSheet(sale, done, prefill) {
       const retId = uid();
       const r = await sendWithApproval('sty_return', { p: { id: retId, saleId: sale.id, mode: mode.value, reason: reason.value, lines } });
       if (prefill && prefill.requestId) { try { await api('sty_return_requests_decide', { p_id: prefill.requestId, p: { status: 'completed', returnId: retId } }); } catch { /* already handled, not fatal */ } }
-      close(); S.catAt = 0; toast(r.done ? t('Return saved') : t('Saved on this device'));
+      close(onSavedClose?'saved':undefined); S.catAt = 0; toast(r.done ? t('Return saved') : t('Saved on this device'));
       if (mode.value === 'exchange') { BILL.customer = sale.customer || null; BILL.exchange = value; go('sell'); } else done && done();
     } }] });
 }

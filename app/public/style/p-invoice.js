@@ -10,8 +10,9 @@
 'use strict';
 // A compact item search + add, standalone (Sell's own pickVariant/paintGrid are local to its render closure).
 function invoicePickItem(onAdded) {
+  const isNl=!!(window.nlOn&&window.nlOn());
   let list = [], q = '';
-  const box = h('div', { class: 'list pv-list' });
+  const box = h('div', { class: 'list pv-list'+(isNl?' nl-invoice-picker-list':'') });
   const paint = () => {
     clear(box).append(...(list.length ? list.slice(0, 60) : []).map((s) => liRow({
       icon: 'shirt', title: s.name, sub: [s.brand, s.category].filter(Boolean).join(' · ') + (styleStock(s) <= 0 ? ' · ' + t('Sold out') : ''),
@@ -33,24 +34,28 @@ function invoicePickItem(onAdded) {
         cols.length > 1 || (cols[0] || '') ? h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, t('Colour')), h('div', { class: 'chips wrap pv-chiprow' }, cols.map((c) => h('button', { class: 'chip pv-chip', type: 'button', 'aria-pressed': String(c === col), onclick: () => { col = c; paintV(); } }, colourDot(c, 14), c || '—')))) : null,
         h('div', null, h('div', { class: 'cap pv-cap pv-card-h' }, t('Size')), h('div', { class: 'sizes pv-chiprow' }, vs.map((x) => {
           const dis = x.stock <= 0 && !S.ctx.settings.allowNegativeStock;
-          return h('button', { class: 'sz' + (dis ? ' dis' : ''), type: 'button', disabled: dis, onclick: () => { if (addLine(s, x)) { onAdded(); ps.close(); } } }, h('b', null, x.size || '—'), h('span', null, x.stock));
+          return h('button', { class: 'sz' + (dis ? ' dis' : ''), type: 'button', disabled: dis, onclick: () => { if (addLine(s, x)) { onAdded(); ps.close(); if(isNl)itemSheet.close(); } } }, h('b', null, x.size || '—'), h('span', null, x.stock));
         }))));
     };
-    const ps = sheet({ title: s.name, closeLabel: t('Done'), body }); paintV();
+    const ps = sheet({ title: s.name, closeLabel: t('Done'), body }); if(isNl)ps.el.classList.add('nl-invoice-variant');paintV();
   }
   const load = () => { const qq = q.trim().toLowerCase(); list = S.cat.filter((x) => x.active !== false && (!qq || (x.name + ' ' + (x.brand || '') + ' ' + x.category).toLowerCase().includes(qq) || x.variants.some((v) => v.barcode === qq))); paint(); };
   const itemSheet = sheet({ title: t('Add item'), closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet pv-form' }, searchField(t('Search or scan a tag'), (v) => { q = v; load(); }), box) });
+  if(isNl)itemSheet.el.classList.add('nl-invoice-picker');
   load();
 }
 page('invoice', {
   title: 'New invoice', perm: 'sty_sell',
   async render(v) {
     v.header({ title: t('New invoice') });
-    const root = v.root;
+    const root = v.root, isNl=!!(window.nlOn&&window.nlOn());
     try { await loadCatalog(); } catch (e) { return clear(root).append(empty('cloudOff', t('Could not load the catalogue'), e.message, h('button', { class: 'btn fill', onclick: () => v.refresh() }, t('Try again')))); }
     paint();
-    function paint() { clear(root).append(body()); }
+    function paint() { if(isNl&&!root.isConnected)return;clear(root).append(body()); }
     function custSection() {
+      if(isNl&&BILL.customer)return section(t('Customer'),h('div',{class:'nl-invoice-customer'},
+        h('button',{class:'nl-invoice-customer-open',type:'button',onclick:()=>customerPicker(cu=>{selectBillCustomer(cu);paint();})},icon('user',20),h('span',{class:'grow'},h('b',null,BILL.customer.name),h('small',null,[BILL.customer.phone,(BILL.customer.points||0)+' '+t('Points')].filter(Boolean).join(' · '))),icon('chevR',16)),
+        h('button',{class:'btn icon',type:'button','aria-label':t('Clear'),onclick:()=>{BILL.customer=null;BILL.exchange=0;paint();}},icon('x',16))));
       return section(t('Customer'), h('div', { class: 'pv-card pv-form' }, BILL.customer
         ? h('button', { class: 'cust pv-row', type: 'button', onclick: () => customerPicker((cu) => { selectBillCustomer(cu); paint(); }) },
             icon('user', 18), h('span', { class: 'grow' }, BILL.customer.name + (BILL.customer.phone ? ' · ' + BILL.customer.phone : '')), h('span', { class: 'muted small' }, (BILL.customer.points || 0) + ' ' + t('Points')),
@@ -99,8 +104,8 @@ page('invoice', {
     }
     function body() {
       const c = billCalc();
-      return h('div', { class: 'grid invoicepage pv-page' }, custSection(), itemsSection(c), gstSection(c),
-        BILL.lines.length ? h('div', { class: 'row pv-actions', style: { gap: '8px' } },
+      return h('div', { class: 'grid invoicepage pv-page'+(isNl?' nl-invoice-builder':'') }, custSection(), itemsSection(c), gstSection(c),
+        BILL.lines.length ? h('div', { class: 'row pv-actions'+(isNl?' nl-invoice-footer':''), style: { gap: '8px' } },
           // saveAsQuote/paySheet already call newBill() themselves on success -- just repaint.
           h('button', { class: 'btn', type: 'button', onclick: () => saveAsQuote(() => paint()) }, t('Save draft')),
           h('button', { class: 'btn fill grow', type: 'button', onclick: async () => { if (!await resolveTypedCustomer()) return; paySheet(billCalc(), () => paint()); } }, t('Charge') + ' ' + inr(c.total))) : null);

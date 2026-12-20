@@ -135,6 +135,8 @@ page('stock', {
 async function styleSheet(id, changed) {
   await loadCatalog(true).catch(() => {});
   const s = S.cat.find((x) => x.id === id); if (!s) return;
+  const isNl=!!(window.nlOn&&window.nlOn());
+  const photos=[s.photoUrl,...(s.photos||[])].filter(Boolean);
   const cols = [...new Set(s.variants.map((x) => x.colour))], sizes = [...new Set(s.variants.map((x) => x.size))].sort((a, b) => sizeRank(a) - sizeRank(b));
   const cell = (c, z) => s.variants.find((x) => x.colour === c && x.size === z);
   const grid = h('div', { class: 'mxw pv-matrixwrap pv-card' }, h('table', { class: 'mx pv-matrix' },
@@ -142,8 +144,9 @@ async function styleSheet(id, changed) {
     h('tbody', null, cols.map((c) => h('tr', null, h('th', { class: 'rl pv-matrixrowhead' }, colourDot(c, 12), ' ', c || '—'),
       sizes.map((z) => { const x = cell(c, z); return h('td', null, x ? h('button', { class: 'mxc pv-matrixcell' + (x.stock <= 0 ? ' z' : x.stock <= (x.reorderAt || 2) ? ' lo' : ''), type: 'button', disabled: !can('sty_stock'), onclick: () => adjustSheet(x, s, () => { sh.close(); styleSheet(id, changed); changed && changed(); }) }, x.stock) : '·'); }),
       h('td', { class: 'num tt pv-matrixtotal' }, s.variants.filter((x) => x.colour === c).reduce((a, x) => a + x.stock, 0)))))));
-  const sh = sheet({ title: s.name, closeLabel: t('Done'), full: true, wide: true, body: h('div', { class: 'grid stk pv-page pv-sheet pv-product' },
-    (s.photos || []).length || s.photoUrl ? h('div', { class: 'gal pv-gallery pv-grid' }, [s.photoUrl, ...(s.photos || [])].filter(Boolean).map((u) => h('img', { src: u, alt: '', loading: 'lazy' }))) : null,
+  const sh = sheet({ title: s.name, closeLabel: t('Done'), full: true, wide: true, body: h('div', { class: 'grid stk pv-page pv-sheet pv-product'+(isNl?' nl-product-detail':'') },
+    isNl?h('div',{class:'nl-product-status'},h('span',null,t('Product status')),badge(s.active===false?t('Hidden'):t('Active'),s.active===false?'neutral':'ok')):null,
+    photos.length ? h('div', { class: 'gal pv-gallery pv-grid'+(isNl?' nl-product-media':'') }, (isNl?[...new Set(photos)]:photos).map((u) => h('img', { src: u, alt: isNl?s.name:'', loading: 'lazy' }))) : null,
     h('div', { class: 'vp-h pv-producthead pv-card-h' }, h('div', { class: 'ph pv-productphoto' }, s.photoUrl ? h('img', { src: s.photoUrl, alt: '' }) : icon('shirt', 30)), h('div', null, s.code ? h('div', { class: 'mono small' }, s.code) : null,
       h('div', { class: 'muted small' }, [s.category, s.subcategory, s.brand, s.gender, s.season].filter(Boolean).join(' · ')),
       h('div', { class: 'num' }, h('b', null, inr(s.price)), s.mrp > s.price ? h('s', { class: 'muted small', style: { marginLeft: '6px' } }, inr(s.mrp)) : null, ' ', h('span', { class: 'muted small' }, t('Tax') + ' ' + (s.taxPct != null ? s.taxPct + '%' : t('auto')))),
@@ -151,12 +154,17 @@ async function styleSheet(id, changed) {
     (s.description || s.details || s.fabric || s.washcare || s.weightG || s.collection) ? h('div', { class: 'card kvs pv-card pv-kvs' }, s.description ? h('p', null, s.description) : null, s.details ? h('p', { class: 'muted small' }, s.details) : null,
       [[t('Fabric'), s.fabric], [t('Wash care'), s.washcare], [t('Weight'), s.weightG ? s.weightG + ' g' : ''], [t('Collection'), s.collection], [t('Type'), s.subcategory]].filter((x) => x[1]).map(([a, b]) => h('div', { class: 'kv pv-kv' }, h('span', { class: 'muted' }, a), h('b', null, b)))) : null,
     h('div', { class: 'cap pv-cap pv-card-h' }, t('Stock by colour and size') + (can('sty_stock') ? ' · ' + t('tap a number to adjust') : '')), grid,
-    h('div', { class: 'row pv-actionrow pv-actions' },
-      can('sty_manage') ? h('button', { class: 'btn pv-secondary', type: 'button', onclick: () => { sh.close(); styleForm(s, changed); } }, icon('edit', 18), t('Edit style')) : null,
+    h('div', { class: 'row pv-actionrow pv-actions'+(isNl?' nl-product-actions':'') },
+      can('sty_manage') ? h('button', { class: 'btn pv-secondary'+(isNl?' nl-product-edit':''), type: 'button', onclick: () => { sh.close(); styleForm(s, changed); } }, icon('edit', 18), t('Edit style')) : null,
       ...(can('sty_manage') ? [['limited', t('Limited stock')], ['soldout', t('Sold out')]].map(([k, l]) => h('button', { class: 'btn' + (s.badge === k ? ' fill' : ''), type: 'button', 'aria-pressed': String(s.badge === k), onclick: async () => { try { await api('sty_set_badge', { p_id: s.id, p_badge: s.badge === k ? null : k }); S.catAt = 0; sh.close(); toast(t('Saved')); changed && changed(); } catch (e) { toast(e.message || t('Failed'), { err: true }); } } }, l)) : []),
       can('sty_manage') ? h('button', { class: 'btn', type: 'button', onclick: () => { sh.close(); styleCollectionsSheet(s, () => { changed && changed(); styleSheet(id, changed); }); } }, icon('tag', 18), t('Add to collection')) : null,
       h('button', { class: 'btn', type: 'button', onclick: () => tagsSheet([s]) }, icon('barcode', 18), t('Print tags')),
       can('sty_purchase') ? h('button', { class: 'btn', type: 'button', onclick: () => { sh.close(); receiveForm({ style: s }, changed); } }, icon('truck', 18), t('Receive stock')) : null)) });
+  if(isNl){
+    sh.el.classList.add('nl-product-detail-dialog');
+    const edit=sh.el.querySelector('.nl-product-edit');
+    if(edit){edit.classList.add('fill');sh.el.append(h('div',{class:'sheet-f nl-detail-footer'},edit));}
+  }
 }
 
 function adjustSheet(x, s, done) {
