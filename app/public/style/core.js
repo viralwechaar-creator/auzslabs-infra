@@ -340,6 +340,7 @@ function menu(anchor, items) {
   m.style.top = (r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + 'px';
   if(window.nlOn&&window.nlOn()){
     m.classList.add('nl-core-menu');
+    if(anchor.hasAttribute('aria-expanded'))anchor.setAttribute('aria-expanded','true');
     const top=nlDialogTop(),vv=window.visualViewport;
     if(top)m.style.zIndex=String(top.level+1);
     const viewport=()=>({left:vv?.offsetLeft||0,top:vv?.offsetTop||0,width:vv?.width||innerWidth,height:vv?.height||innerHeight});
@@ -374,7 +375,7 @@ function menu(anchor, items) {
     });
     const timer=setTimeout(()=>{if(m.isConnected)document.addEventListener('pointerdown',nlOutside,true);},0);
     window.addEventListener('resize',place);vv?.addEventListener('resize',place);vv?.addEventListener('scroll',place);
-    m._off=()=>{clearTimeout(timer);document.removeEventListener('pointerdown',nlOutside,true);window.removeEventListener('resize',place);vv?.removeEventListener('resize',place);vv?.removeEventListener('scroll',place);};
+    m._off=()=>{if(anchor.hasAttribute('aria-expanded'))anchor.setAttribute('aria-expanded','false');clearTimeout(timer);document.removeEventListener('pointerdown',nlOutside,true);window.removeEventListener('resize',place);vv?.removeEventListener('resize',place);vv?.removeEventListener('scroll',place);};
     function nlOutside(e){if(!m.contains(e.target))closeMenus();}
     return;
   }
