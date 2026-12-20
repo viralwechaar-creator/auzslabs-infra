@@ -27,7 +27,7 @@
     const pg = document.querySelector('.page[data-p]'); if (!pg) return;
     let key = pg.dataset.p;
     if (key === 'home') { const sel = pg.querySelector(':scope > .seg > button[aria-selected=true]'); const l = sel ? sel.textContent.trim().toLowerCase() : ''; if (l === 'payments' || l === 'analytics') key = 'home:' + l; }
-    if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
+    if (key === 'bills') { const tabs = pg.querySelector('.seg:has(button[data-v=shop])') || document.querySelector('.side .seg[data-apple-owner=bills]'); if (tabs) tabs.classList.add('nl-pt'); const sel = tabs && tabs.querySelector('button[aria-selected=true]'); const x = sel && sel.dataset.v; if (x && x !== 'shop') key = 'bills:' + x; }
     let auto = null;
     if (!HERO[key] && /^(accounts|reports|gst|tools|admin|store|analytics)$/.test(key)) { const sb = pg.querySelector(':scope > .seg [aria-selected=true], :scope > .seg [aria-pressed=true], :scope > .seg .on'); const lab = sb ? sb.textContent.trim() : ''; if (lab) { auto = [{ accounts: 'book', reports: 'chart', gst: 'percent', tools: 'gear', admin: 'shieldUser', store: 'storefront', analytics: 'chart' }[key] || 'home', lab, AUTO_SUB[lab] || '']; key = key + ':' + lab; } }
     const old = pg.querySelector(':scope > .nl-hero'); if (old && old.dataset.k === key) return; if (old) { old.remove(); const q0 = pg.querySelector(':scope > .nl-quick'); q0 && q0.remove(); }
@@ -206,28 +206,8 @@
       h('button', { class: 'db', type: 'button', onclick: () => { card.dataset.open = '1'; card.click(); } }, t('Stock by option and edit')));
   }
 
-  // Bills on a wide screen: the bill opens beside the list (the same sheet, drawn into a side panel)
-  const origSheet = window.sheet;
-  function intoPanel(panel, o) {
-    const close = (v) => { clear(panel).append(h('div', { class: 'de' }, t('Pick a bill to see its details.'))); panel.parentElement && panel.parentElement.querySelectorAll('.li.nl-on').forEach((x) => x.classList.remove('nl-on')); o.onClose && o.onClose(v); };
-    const body = h('div', { class: 'sheet-b' }, o.body);
-    const acts = (o.actions || []).filter(Boolean).map((a) => h('button', { class: 'btn ' + (a.primary ? 'fill ' : '') + (a.danger ? 'danger ' : ''), type: 'button', onclick: async (ev) => {
-      if (a.onclick) { const b = ev.currentTarget; b.disabled = true; try { const r = await a.onclick(close); if (r === false) b.disabled = false; } catch (e) { b.disabled = false; fail(e); } } } }, a.label));
-    clear(panel).append(h('div', { class: 'dh' }, h('div', { class: 'dn' }, o.title || '')), body, acts.length ? h('div', { class: 'sheet-f' }, acts) : null);
-    return { close, el: panel, body };
-  }
-  if (typeof origSheet === 'function') window.sheet = function (o) { const p = window.__nlPanel; if (p && p.el.isConnected && Date.now() - p.t < 5000) { window.__nlPanel = null; return intoPanel(p.el, o); } return origSheet(o); };
-  function billsDetail() {
-    const pg = document.querySelector('.page[data-p=bills], .page[data-p=buy], .page[data-p=people]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
-    const grid = pg.querySelector('.grid'); if (!grid) return;
-    if (grid.classList.contains('nl-bsplit')) { grid.classList.toggle('nl-bsplit-off', !grid.querySelector('.list .li, .people-open')); return; }
-    if (!grid.querySelector('.list, .people-cards')) return;
-    grid.classList.add('nl-bsplit'); const what = pg.dataset.p === 'bills' ? t('bill') : pg.dataset.p === 'buy' ? t('purchase') : t('person');
-    const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick one to see its details.'))); grid.append(panel);
-    setTimeout(() => { const first = grid.querySelector('.list .li, .people-open'); if (first && !panel.querySelector('.dn')) first.click(); }, 900);
-  }
-  if (!window.__nlSplitClick) { window.__nlSplitClick = 1; document.addEventListener('click', (e) => { window.__nlPanel = null; const li = e.target.closest && e.target.closest('.nl-bsplit .li, .nl-bsplit .people-open'); if (!li || li.closest('.nl-detail')) return; const grid = li.closest('.nl-bsplit'), panel = grid.querySelector(':scope > .nl-detail'); if (!panel) return;
-    grid.querySelectorAll('.nl-on').forEach((x) => x.classList.remove('nl-on')); (li.closest('.people-card') || li).classList.add('nl-on'); window.__nlPanel = { el: panel, t: Date.now() }; }, true); }
+  // Bills, Buy and People now use their existing detail sheets directly.
+  // No document-wide interception or timed auto-open of a financial action.
 
   // Payment sheet: big amount + coloured mode tiles (tap = pay the whole bill that way); "Split payment" shows the per-mode boxes
   const PTONE = { cash: ['#e3f3e8', '#16603a', 'cash'], upi: ['#e1ebfb', '#1d4fa8', 'phone'], card: ['#ece4f8', '#5b2fa0', 'wallet'] };
@@ -372,5 +352,5 @@
     const ic = document.querySelector('.shell .side .brand > .ic'); if (!ic || ic.dataset.nlm) return;
     ic.dataset.nlm = '1'; ic.classList.add('nl-mark'); ic.innerHTML = MARK;
   }
-  new MutationObserver(() => { try { brandTop(); decorate(); stockTabs(); stockDetail(); billsDetail(); payTiles(); motion(); productRail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { try { brandTop(); decorate(); stockTabs(); stockDetail(); payTiles(); motion(); productRail(); tabIcons(); pieceTrend(); sideSearch(); settingsTabs(); editorTabs(); sellQuick(); subNav(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
