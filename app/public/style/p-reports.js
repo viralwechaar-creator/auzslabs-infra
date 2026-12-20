@@ -3,6 +3,7 @@
 'use strict';
 const RU = { k: 'today', from: null, to: null };
 function hbars(rows, o = {}) {
+  if(window.nlOn&&window.nlOn())return nlReportBars(rows,!!o.money,false,o.max);
   const max = Math.max(1, ...rows.map((r) => r.v));
   return h('div', { class: 'hb pv-hbars pv-bars' }, rows.map((r) => h('div', { class: 'hb-r pv-hbar pv-bar' }, h('div', { class: 'hb-l pv-hbarlabel pv-barlabel' }, r.l), h('div', { class: 'hb-t pv-hbartrack pv-bartrack' }, h('div', { class: 'hb-f pv-hbarfill pv-barfill' + (r.tone ? ' ' + r.tone : ''), style: { width: Math.max(2, r.v / max * 100) + '%' } })), h('div', { class: 'hb-v num pv-hbarvalue pv-barvalue' }, r.txt != null ? r.txt : o.money ? inr(r.v, 0) : nf0.format(r.v)))));
 }
@@ -14,6 +15,7 @@ function hourRows(by) {
   return out;
 }
 function vbars(rows, o = {}) {
+  if(window.nlOn&&window.nlOn())return nlReportBars(rows,!!o.money,true,o.max);
   const max = Math.max(1, ...rows.map((r) => r.v));
   return h('div', { class: 'vb pv-vbars pv-bars' }, rows.map((r) => h('div', { class: 'vb-c pv-vbar pv-bar', title: r.l + ': ' + (o.money ? inr(r.v, 0) : r.v) }, h('div', { class: 'vb-b pv-vbartrack pv-bartrack' }, h('div', { class: 'vb-f pv-vbarfill pv-barfill', style: { height: Math.max(2, r.v / max * 100) + '%' } })), h('div', { class: 'vb-l pv-vbarlabel pv-barlabel' }, r.l))));
 }
@@ -279,14 +281,14 @@ function nlReportCard(title, value, description, content) {
 // curve, gridlines, draw/grow/sweep animation, dark mode) with no call-site
 // changes. Signed (negative) values -- P&L/balance sheet legitimately have
 // them -- use NLG's real signed scale instead of being clamped to zero.
-function nlReportBars(rows, money = true, vertical = false) {
-  const values = rows.filter(r => r.v != null && Number.isFinite(Number(r.v))).map(r => ({ l: r.l, v: Number(r.v), txt: r.txt }));
+function nlReportBars(rows, money = true, vertical = false, max) {
+  const values = rows.filter(r => r.v != null && Number.isFinite(Number(r.v))).map(r => ({ l: r.l, v: Number(r.v), txt: r.txt, tone:r.tone }));
   if (!values.length) return pvEmptyOf('chart', t('No data in this period'));
   const fmt = n => money ? inr(n, 0) : nf0.format(n);
-  const items = values.map(r => ({ label: r.l, value: r.v, formatted: r.txt || fmt(r.v) }));
+  const items = values.map(r => ({ label: r.l, value: r.v, formatted: r.txt ?? fmt(r.v),tone:r.tone }));
   // Signed values cannot be encoded as unsigned columns or pie shares.
   const horizontal = !vertical || values.some(r => r.v < 0);
-  return NLG.barChart({ items, horizontal, width: 320 });
+  return NLG.barChart({ items, horizontal, width: 320,max });
 }
 function nlReportLine(rows) {
   const pts = rows.filter(r => r.v != null && Number.isFinite(Number(r.v))).map(r => ({ l: r.l, v: Number(r.v) }));
@@ -386,7 +388,7 @@ page('analytics', {
           pvSec(optT(t('Sales by size')), h('div', { class: 'card pv-card' }, hbars([...data.bySize].sort((a, b) => sizeRank(a.size) - sizeRank(b.size)).map((x) => ({ l: x.size, v: x.units })))), h('div', { class: 'muted small pv-note' }, optT(t('Your most asked-for size is')) + ' ' + (data.bySize[0] || {}).size)),
           pvSec(optT(t('Category × size')), h('div', { class: 'mxw card pv-card pv-matrixwrap' }, h('table', { class: 'mx pv-matrix' }, h('thead', null, h('tr', null, h('th'), sizes.map((z) => h('th', null, z)))), h('tbody', null, cats.map((c) => h('tr', null, h('th', { class: 'rl pv-matrixrowhead' }, c), sizes.map((z) => { const u = (data.catSize.find((x) => x.category === c && x.size === z) || {}).units || 0; return h('td', null, u ? h('span', { class: 'heat pv-heat', style: { '--a': (.12 + .75 * u / mx).toFixed(2) } }, u) : '·'); }))))))),
           pvSec(optT(t('Sales by colour')), h('div', { class: 'card pv-card' }, hbars(data.byColour.map((x) => ({ l: h('span', { class: 'pv-colourlabel', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, colourDot(x.colour, 12), x.colour), v: x.units }))))),
-          data.returnsBySize.some((x) => x.returned > 0) ? pvSec(optT(t('Returns by size')), h('div', { class: 'card pv-card' }, hbars(data.returnsBySize.filter((x) => x.sold > 0).map((x) => ({ l: x.size, v: Number(x.rate || 0), tone: 'red', txt: x.rate + '% (' + x.returned + '/' + x.sold + ')' }))), h('div', { class: 'muted small pv-note' }, t('A size that comes back a lot may run small or large.')))) : null);
+          data.returnsBySize.some((x) => x.returned > 0) ? pvSec(optT(t('Returns by size')), h('div', { class: 'card pv-card' }, hbars(data.returnsBySize.filter((x) => x.sold > 0).map((x) => ({ l: x.size, v: Number(x.rate || 0), tone: 'red', txt: x.rate + '% (' + x.returned + '/' + x.sold + ')' })), {max:100}), h('div', { class: 'muted small pv-note' }, t('A size that comes back a lot may run small or large.')))) : null);
       } else if (AU.tab === 'groups') {
         if (empt) return host.append(pvEmptyOf('chart', t('No sales in this period')));
         const blk = (title, rows) => rows.length && !(rows.length === 1 && rows[0].name === 'Not set') ? pvSec(title, h('div', { class: 'card pv-card' }, hbars(rows.map((x) => ({ l: x.name, v: x.units, txt: x.units + ' · ' + inr(x.revenue, 0) + (x.stock != null ? ' · ' + x.stock + ' ' + t('in stock') : '') }))))) : null;
