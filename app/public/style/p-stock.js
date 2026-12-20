@@ -27,6 +27,7 @@ page('stock', {
     try { const ds = await api('sty_style_dates') || []; SDATES.map = new Map(ds.map((d) => [d.id, d])); } catch (e) { SDATES.map = null; }
     const vs = allVariants().filter((x) => x.active !== false && x.style.active !== false);
     const units = vs.reduce((a, x) => a + Math.max(x.stock, 0), 0), cost = vs.reduce((a, x) => a + Math.max(x.stock, 0) * (x.cost || 0), 0), retail = vs.reduce((a, x) => a + Math.max(x.stock, 0) * x.price, 0);
+    const lowAvailableN = vs.filter((x) => x.stock > 0 && x.stock <= (x.reorderAt || 0)).length;
     const lowN = vs.filter((x) => x.stock <= (x.reorderAt || 0)).length, outN = vs.filter((x) => x.stock <= 0).length;
     const cats = ['All', ...[...new Set(S.cat.map((s) => s.category))].sort()];
     const list = h('div', { class: 'igrid pv-list pv-stocklist' }); const table = h('div', { class: 'nv-stocktable' }); const chips = h('div', { class: 'chips pv-chiprow pv-tabs' });
@@ -79,24 +80,32 @@ page('stock', {
               h('span', { class: 'ic-bar pv-stockbar' }, h('i', { class: tone, style: { width: Math.max(4, Math.min(100, st / mx * 100)) + '%' } })))));
       }) : [h('div', { class: 'pv-empty' }, empty('shirt', S.cat.length ? t('No match') : t('No styles yet'), S.cat.length ? '' : t('Add a style to start. You can also load a small sample to look around.'),
         can('sty_manage') && !S.cat.length ? h('div', { class: 'row pv-emptyactions pv-actions' }, h('button', { class: 'btn fill pv-primary', onclick: () => styleForm(null, () => v.refresh()) }, t('New style')), h('button', { class: 'btn pv-secondary', onclick: async () => { await api('sty_load_sample'); toast(t('Sample added')); v.refresh(); } }, t('Load sample'))) : null))]));
-      if (window.nlOn && window.nlOn()) {
+      if (isNl) {
+        table.classList.toggle('selecting', SEL.on);
         clear(table).append(
-          h('div', { class: 'nv-stable-head' }, h('span', null, t('Product')), h('span', null, t('SKU')), h('span', null, t('Category')), h('span', null, t('Status')), h('span', null, t('Price'))),
+          h('div', { class: 'nv-stable-head' }, SEL.on ? h('span', { 'aria-hidden': 'true' }) : null, h('span', null, t('Product')), h('span', null, t('SKU')), h('span', null, t('Category')), h('span', null, t('Status')), h('span', { class: 'nv-stprice' }, t('Price'))),
           ...(rows.length ? rows.map((s) => {
             const st = styleStock(s);
             const sku = (s.variants.find((x) => x.sku) || {}).sku || '—';
             const out = st <= 0 || s.badge === 'soldout';
-            const statusLabel = out ? t('Out of stock') : s.active === false ? t('Hidden') : t('Active');
-            const statusTone = out ? 'z' : s.active === false ? '' : 'ok';
-            return h('button', { class: 'nv-strow' + (s.active === false ? ' off' : ''), type: 'button', onclick: () => styleSheet(s.id, () => v.refresh()) },
+            const low = s.variants.some((x) => x.active !== false && x.stock > 0 && x.stock <= (x.reorderAt || 0));
+            const selected = SEL.ids.has(s.id);
+            const statusLabel = s.active === false ? t('Hidden') : out ? t('Out of stock') : low ? t('Low stock') : s.badge === 'limited' ? t('Limited stock') : t('Active');
+            const statusTone = s.active === false ? '' : out ? 'z' : low || s.badge === 'limited' ? 'lo' : 'ok';
+            const sizes = new Set(s.variants.filter((x) => x.active !== false && x.size).map((x) => x.size)).size;
+            const colours = new Set(s.variants.filter((x) => x.active !== false && x.colour).map((x) => x.colour)).size;
+            const meta = [st + ' ' + t('in stock'), colours ? colours + ' ' + t('colours') : '', sizes ? sizes + ' ' + t('sizes') : ''].filter(Boolean).join(' · ');
+            return h('button', { class: 'nv-strow' + (s.active === false ? ' off' : '') + (SEL.on && selected ? ' sel' : ''), type: 'button', 'aria-pressed': SEL.on ? String(selected) : null, onclick: () => { if (SEL.on) { selected ? SEL.ids.delete(s.id) : SEL.ids.add(s.id); paint(); } else styleSheet(s.id, () => v.refresh()); } },
+              SEL.on ? h('span', { class: 'pv-check nv-stcheck' + (selected ? ' on' : ''), 'aria-hidden': 'true' }, selected ? icon('check', 14) : null) : null,
               h('span', { class: 'nv-stname' },
-                h('span', { class: 'ic-p pv-thumb nv-sthumb' }, s.photoUrl ? h('img', { src: thumbOf(s.photoUrl), alt: '', loading: 'lazy' }) : icon('shirt', 18)),
-                h('span', { class: 'nv-stnamewrap' }, h('b', null, s.name), h('small', null, [s.brand, s.fabric].filter(Boolean).join(' · '))) ),
+                h('span', { class: 'ic-p pv-thumb nv-sthumb' }, s.photoUrl ? h('img', { src: thumbOf(s.photoUrl), alt: '', loading: 'lazy', onerror: (e) => { if (e.target.src !== s.photoUrl) e.target.src = s.photoUrl; } }) : icon('shirt', 18)),
+                h('span', { class: 'nv-stnamewrap' }, h('b', null, s.name), h('small', { class: 'nv-stbrand' }, [s.brand, s.fabric].filter(Boolean).join(' · ')), h('small', { class: 'nv-stmeta' }, h('span', { class: 'nv-stmobileprice num' }, inr(s.price) + ' · '), meta), (SU.dk !== 'any' || SU.dWhat !== 'any') && lastChange(s) ? h('small', null, t('Updated') + ' ' + fmtDT(lastChange(s))) : null)),
               h('span', { class: 'nv-stsku num' }, sku),
               h('span', { class: 'nv-stcat' }, s.category || ''),
-              h('span', { class: 'ic-chip pv-status nv-ststatus ' + statusTone }, statusLabel),
+              h('span', { class: 'ic-chip pv-status nv-ststatus ' + statusTone }, h('i', { class: 'nv-stdot', 'aria-hidden': 'true' }), statusLabel),
               h('span', { class: 'num nv-stprice' }, inr(s.price)));
-          }) : [h('div', { class: 'pv-empty nv-stempty' }, empty('shirt', S.cat.length ? t('No match') : t('No styles yet'), ''))]));
+          }) : [h('div', { class: 'pv-empty nv-stempty' }, empty('shirt', S.cat.length ? t('No match') : t('No styles yet'), S.cat.length ? t('Try another search or filter.') : t('Add a style to start. You can also load a small sample to look around.'),
+            can('sty_manage') && !S.cat.length ? h('div', { class: 'row pv-emptyactions pv-actions' }, h('button', { class: 'btn fill pv-primary', onclick: () => styleForm(null, () => v.refresh()) }, t('New style')), h('button', { class: 'btn pv-secondary', onclick: async () => { await api('sty_load_sample'); toast(t('Sample added')); v.refresh(); } }, t('Load sample'))) : null))]));
       }
     }
     const pvStat = (label, value) => h('div', { class: 'pv-summary-stat' }, h('div', { class: 'pv-summary-label' }, label), h('div', { class: 'pv-summary-value num' }, value));
@@ -104,7 +113,7 @@ page('stock', {
     // reference), not retail -- a genuinely different number, so this only applies
     // when nlOn(); classic keeps its original "Retail value" headline and 4 stats
     // (including "At cost", which new look drops since cost is already the headline).
-    const heroLabel = isNl ? t('Stock value') : t('Retail value'), heroValue = isNl ? cost : retail;
+    const heroLabel = isNl ? t('Stock value (at cost)') : t('Retail value'), heroValue = isNl ? cost : retail;
     const summaryStats = isNl
       ? [pvStat(t('Units'), nf0.format(units)), pvStat(t('Products'), S.cat.length), pvStat(t('Margin in stock'), inr(retail - cost, 0))]
       : [pvStat(t('Units'), nf0.format(units)), pvStat(t('Styles'), S.cat.length), pvStat(t('At cost'), inr(cost, 0)), pvStat(t('Margin in stock'), inr(retail - cost, 0))];
@@ -112,7 +121,10 @@ page('stock', {
       h('div', { class: 'pv-summary pv-card' }, h('div', { class: 'pv-summary-row' },
         h('div', { class: 'pv-summary-hero' }, h('div', { class: 'pv-summary-eyebrow' }, heroLabel), h('div', { class: 'pv-summary-big num' }, inr(heroValue, 0))),
         h('div', { class: 'pv-summary-stats' }, ...summaryStats),
-        lowN ? h('span', { class: 'pv-badge warn' }, icon('alert', 16), lowN + ' ' + t('Low stock') + (outN ? ' · ' + outN + ' ' + t('Out of stock') : '')) : h('span', { class: 'pv-badge ok' }, t('Stock healthy')))),
+        isNl && (lowAvailableN || outN) ? h('div', { class: 'nv-stockhealth' },
+          lowAvailableN ? h('button', { class: 'btn sm pv-badge warn', type: 'button', onclick: () => flt.querySelector('[data-v="low"]').click() }, icon('alert', 16), lowAvailableN + ' ' + t('Low stock')) : null,
+          outN ? h('button', { class: 'btn sm pv-badge warn', type: 'button', onclick: () => flt.querySelector('[data-v="out"]').click() }, outN + ' ' + t('Out of stock')) : null)
+          : lowN ? h('span', { class: 'pv-badge warn' }, icon('alert', 16), lowN + ' ' + t('Low stock') + (outN ? ' · ' + outN + ' ' + t('Out of stock') : '')) : h('span', { class: 'pv-badge ok' }, t('Stock healthy')))),
       h('div', { class: 'toolbar pv-toolbar pv-form' }, h('div', { class: 'row pv-searchrow' }, h('div', { class: 'grow pv-searchgrow' }, searchField(t('Search styles, scan a barcode'), (x) => { SU.q = x; paint(); }, SU.q)), filtHost, xHost, h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Scan'), onclick: () => scanWith((c) => { const f = findBarcode(c), sc = findStyleCode(c); const st = f ? f.style : sc; if (st) { styleSheet(st.id, () => v.refresh()); } else toast(t('No item with that code'), { err: true }); }) }, icon('camera', 18)), h('button', { class: 'btn icon pv-iconbtn', type: 'button', 'aria-label': t('Print tags'), onclick: () => tagsSheet(S.cat.filter((x) => x.active !== false && styleMatches(x))) }, icon('barcode', 18))), chips, flt), selH, list, table));
     list.before ? 0 : 0;
     paintChips(); paintF(); paintX(); paint();
