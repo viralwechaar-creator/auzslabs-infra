@@ -61,7 +61,7 @@ page('home', {
       host.classList.remove('pv-loading');
       const c = d.current, p = d.previous, inv = d.inventory;
       const showProfit = S.ctx.canSeeCost;
-      if (window.nlOn && window.nlOn()) { overviewNl(host, d, ins, showProfit); if (window.nlSparks) window.nlSparks(d.daily || []); return; }
+      if (window.nlOn && window.nlOn()) { overviewNl(host, d, ins, showProfit); if (window.nlSparks) window.nlSparks(d.daily || [], host); return; }
       clear(host).append(
         h('div', { class: 'kpis pv-kpis' }, pvKpi('cash', t('Revenue'), inr(c.revenue, 0), delta(c.revenue, p.revenue)), pvKpi('tag', t('Bills'), c.bills, delta(c.bills, p.bills)), pvKpi('chart', t('Average bill'), inr(c.bills ? c.revenue / c.bills : 0, 0), c.units + ' ' + t('units')),
           showProfit ? pvKpi('wallet', t('Profit'), inr(c.profit, 0), h('span', { class: 'pv-kpi-sub' }, delta(c.profit, p.profit), c.revenue ? ' ' + Math.round(c.profit / c.revenue * 100) + '% ' + t('margin') : '')) : pvKpi('swap', t('Returns'), d.returns.count, inr(d.returns.amount, 0))),
@@ -79,7 +79,7 @@ page('home', {
               pvLiRow({ icon: 'tag', tone: 'gray', title: t('Discount'), value: inr(d.discount, 0) }),
               pvLiRow({ icon: 'wallet', tone: 'gray', title: t('Customers owe you'), value: inr(d.receivable, 0) }), can('sty_purchase') ? pvLiRow({ icon: 'truck', tone: 'gray', title: t('You owe suppliers'), value: inr(Math.max(d.payable, 0), 0), chevron: true, onclick: () => go('buy?tab=suppliers') }) : null)),
             pvCard(t('Stock'), h('div', { class: 'pv-statgrid' }, pvStat(t('Units'), nf0.format(inv.units)), pvStat(t('At cost'), inr(inv.costValue, 0)), pvStat(t('Retail value'), inr(inv.retailValue, 0)))))));
-      if (window.nlSparks) window.nlSparks(d.daily || []);
+      if (window.nlSparks) window.nlSparks(d.daily || [], host);
     }
     load();
   },
