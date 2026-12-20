@@ -56,7 +56,8 @@ async function purchaseSheet(p0, done) {
   } catch (e) { return fail(e); }
   const gstSplit = (p.cgst > 0 || p.sgst > 0 || p.igst > 0);
   const cancelled = p.status === 'cancelled';
-  const s = sheet({ title: (p.supplier?.name || t('Purchase')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet' },
+  const isNl = !!(window.nlOn && window.nlOn());
+  const s = sheet({ title: (p.supplier?.name || t('Purchase')) + (p.invoiceNo ? ' · ' + p.invoiceNo : ''), closeLabel: t('Done'), ...(isNl ? {full:true,wide:true} : {}), body: h('div', { class: 'grid pv-sheet' + (isNl ? ' nl-purchase-detail' : '') },
     h('div', { class: 'muted small' }, [fmtDT(p.at), cancelled ? t('Cancelled') : t(p.status === 'paid' ? 'Paid' : p.status === 'part' ? 'Part paid' : 'Unpaid')].join(' · ')),
     cancelled ? h('div', { class: 'muted small' }, t('Cancelled') + (p.cancelledAt ? ' ' + fmtDT(p.cancelledAt) : '') + (p.cancelReason ? ' · ' + p.cancelReason : '')) : null,
     p.note ? h('p', { class: 'muted small' }, p.note) : null,
@@ -75,6 +76,21 @@ async function purchaseSheet(p0, done) {
       try { await api('sty_cancel_purchase', { p_id: p.id, p_reason: r.reason, p_restock: r.restock }); } catch (e) { return fail(e); }
       s.close(); toast(r.restock ? t('Purchase cancelled, stock taken back out') : t('Purchase cancelled')); done && done();
     } }, icon('trash', 18), t('Cancel purchase')) : null) });
+  if (isNl) {
+    const content = s.body.firstElementChild;
+    const items = content.querySelector('.pv-list');
+    if (items) {
+      const wrap = section(t('Items'));
+      items.before(wrap); wrap.append(items);
+    }
+    const totals = [...content.querySelectorAll(':scope > .kv')];
+    if (totals.length) {
+      const group = h('div', {class:'nl-account-card nl-purchase-totals'});
+      totals[0].before(section(t('Purchase summary'), group));
+      group.append(...totals);
+    }
+  }
+
 }
 // cancel a purchase: a reason, and whether the stock it added should be taken back out (leave it unticked if the
 // stock has already moved on, e.g. sold or transferred, so cancelling doesn't push it negative).
@@ -91,7 +107,7 @@ function supplierForm(s, done) {
     address: input({ value: s ? s.address || '' : '', placeholder: t('Optional') }), email: input({ type: 'email', value: s ? s.email || '' : '', placeholder: t('Optional') }), pan: input({ value: s ? s.pan || '' : '', placeholder: t('Optional') }),
     creditLimit: input({ type: 'number', mode: 'decimal', value: s && s.creditLimit ? s.creditLimit : '', placeholder: '0 = ' + t('no limit') }), creditDays: input({ type: 'number', mode: 'numeric', value: s && s.creditDays ? s.creditDays : '', placeholder: '0' }),
     openingBalance: input({ type: 'number', mode: 'decimal', value: s && s.openingBalance ? s.openingBalance : '', placeholder: '0' }), openingBalanceAt: input({ type: 'date', value: s && s.openingBalanceAt ? String(s.openingBalanceAt).slice(0, 10) : rangeFor('today').to }) };
-  sheet({ title: s ? t('Edit supplier') : t('New supplier'), body: h('div', { class: 'grid pv-sheet' }, field(t('Name'), f.name), field(t('Phone'), f.phone), field(t('Email'), f.email), field(t('Contact person'), f.contact), field('GSTIN', f.gstin), gstFetchRow(f.gstin, (d) => { if (!f.name.value.trim()) f.name.value = d.trade_name || d.legal_name || ''; if (d.address) f.address.value = d.address; }),
+  sheet({ title: s ? t('Edit supplier') : t('New supplier'), body: h('div', { class: 'grid pv-sheet' + (window.nlOn && window.nlOn() ? ' nl-account-form' : '') }, field(t('Name'), f.name), field(t('Phone'), f.phone), field(t('Email'), f.email), field(t('Contact person'), f.contact), field('GSTIN', f.gstin), gstFetchRow(f.gstin, (d) => { if (!f.name.value.trim()) f.name.value = d.trade_name || d.legal_name || ''; if (d.address) f.address.value = d.address; }),
     field(t('Address'), f.address), field('PAN', f.pan), h('div', { class: 'two' }, field(t('Credit limit') + ' ₹', f.creditLimit), field(t('Payment due in (days)'), f.creditDays)),
     h('div', { class: 'two' }, field(t('Opening balance') + ' ₹ (' + t('what you already owed them') + ')', f.openingBalance), field(t('As of'), f.openingBalanceAt))),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { if (!f.name.value.trim()) { toast(t('Enter a name'), { err: true }); return false; }
@@ -100,7 +116,7 @@ function supplierForm(s, done) {
 }
 function supplierSheet(s, done) {
   const amt = input({ type: 'number', mode: 'decimal', value: s.due > 0 ? s.due : '', placeholder: '0' }), mode = selectEl([['cash', t('Cash')], ['upi', 'UPI'], ['bank', t('Bank')]], 'cash');
-  sheet({ title: s.name, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet' }, h('div', { class: 'kpis pv-summary' }, kpi(t('Bought'), inr(s.bought, 0)), kpi(t('Paid'), inr(s.paid, 0)), kpi(t('Due'), inr(Math.max(s.due, 0), 0), '', null, s.due > 0 ? 'neg' : '')),
+  sheet({ title: s.name, closeLabel: t('Done'), body: h('div', { class: 'grid pv-sheet' + (window.nlOn && window.nlOn() ? ' nl-account-form nl-supplier-pay' : '') }, h('div', { class: 'kpis pv-summary' }, kpi(t('Bought'), inr(s.bought, 0)), kpi(t('Paid'), inr(s.paid, 0)), kpi(t('Due'), inr(Math.max(s.due, 0), 0), '', null, s.due > 0 ? 'neg' : '')),
     s.due > 0 ? h('div', { class: 'grid pv-grid' }, h('div', { class: 'two' }, field(t('Pay'), amt), field(t('Mode'), mode))) : null,
     h('button', { class: 'btn', type: 'button', onclick: () => supplierForm(s, done) }, icon('edit', 18), t('Edit supplier'))),
     actions: s.due > 0 ? [{ label: t('Record payment'), primary: true, onclick: async (close) => { if (!N(amt.value)) { toast(t('Enter an amount'), { err: true }); return false; } await api('sty_pay_supplier', { p: { supplierId: s.id, amount: N(amt.value), mode: mode.value } }); close(); toast(t('Payment saved')); done && done(); } }] : [] });
@@ -108,6 +124,7 @@ function supplierSheet(s, done) {
 
 // ---- receive stock ----
 async function receiveForm(o, done) {
+  const isNl=!!(window.nlOn && window.nlOn());
   try { await loadCatalog(); } catch (e) { return fail(e); }
   let sups = []; try { sups = await api('sty_list_suppliers') || []; } catch { /* offline */ }
   const sup = selectEl([['', t('No supplier')], ...sups.map((s) => [s.id, s.name])], o.supplierId || '');
@@ -130,6 +147,9 @@ async function receiveForm(o, done) {
       const hs = input({ value: l.hsn || '', placeholder: 'HSN' }), tp = input({ type: 'number', mode: 'decimal', value: l.taxPct || '', placeholder: t('GST') + ' %', oninput: () => { l.taxPct = N(tp.value); paintTot(); } });
       hs.oninput = () => { l.hsn = hs.value; };
       q.style.width = '70px'; c.style.width = '92px'; hs.style.width = '72px'; tp.style.width = '62px';
+      if (isNl) return h('div', { class: 'nl-receive-line' },
+        h('div', { class: 'nl-receive-line-head' }, h('div', {class:'grow'}, h('b', null, l.name), h('div', { class: 'small muted' }, l.sub + ' · ' + t('have') + ' ' + l.stock)), h('button', {class:'btn plain icon',type:'button','aria-label':t('Remove item') + ' ' + l.name,onclick:()=>{lines.splice(i,1);paintHost();}},icon('x',16))),
+        h('div', { class: 'nl-receive-fields' }, field(t('Quantity'),q), field(t('Unit cost'),c), field('HSN',hs), field(t('GST') + ' %',tp)));
       return h('div', { class: 'li pv-row' }, h('div', { class: 'grow' }, h('div', { class: 't' }, l.name), h('div', { class: 's' }, l.sub + ' · ' + t('have') + ' ' + l.stock)), q, c, hs, tp, h('button', { class: 'btn plain icon', type: 'button', onclick: () => { lines.splice(i, 1); paintHost(); } }, icon('x', 16)));
     }) : [h('div', { class: 'muted small', style: { padding: '14px' } }, t('Search an item below to add it, or scan its tag.'))]));
     paintTot();
@@ -173,7 +193,7 @@ async function receiveForm(o, done) {
     allVariants().filter((x) => x.barcode === k).forEach((x) => res.append(liRow({ title: x.style.name, sub: [x.colour, x.size].join(' · '), onclick: () => { addVar(x, 1); q.input.value = ''; clear(res); paintHost(); } })));
   }
   paintHost();
-  sheet({ title: t('Receive stock'), full: true, wide: true, body: h('div', { class: 'grid rcv pv-sheet' }, h('div', { class: 'two' }, h('div', { class: 'row pv-actions', style: { gap: '6px', alignItems: 'flex-end' } }, h('div', { class: 'grow' }, field(t('Supplier'), sup)), newSupBtn), field(t('Invoice'), inv)), h('div', { class: 'row pv-actions', style: { gap: '8px' } }, h('div', { class: 'grow' }, q), scanBtn, newBtn), res, host, totEl, field(t('Paid now'), paid)),
+  sheet({ title: t('Receive stock'), full: true, wide: true, body: h('div', { class: 'grid rcv pv-sheet' + (isNl ? ' nl-receive-form' : '') }, h('div', { class: 'two' }, h('div', { class: 'row pv-actions', style: { gap: '6px', alignItems: 'flex-end' } }, h('div', { class: 'grow' }, field(t('Supplier'), sup)), newSupBtn), field(t('Invoice'), inv)), h('div', { class: 'row pv-actions', style: { gap: '8px' } }, h('div', { class: 'grow' }, q), scanBtn, newBtn), res, host, totEl, field(t('Paid now'), paid)),
     actions: [{ label: t('Receive'), primary: true, onclick: async (close) => {
       const ls = lines.filter((l) => l.qty > 0); if (!ls.length) { toast(t('Enter a quantity for at least one item'), { err: true }); return false; }
       const total = ls.reduce((a, l) => a + l.qty * l.cost + r2(l.qty * l.cost * (l.taxPct || 0) / 100), 0);
@@ -207,7 +227,8 @@ page('supplier', {
       { label: t('Pay supplier'), icon: 'cash', run: () => supplierSheet(supplier, v.refresh) },
       { label: t('Edit supplier'), icon: 'edit', run: () => supplierForm(supplier, v.refresh) },
     ] });
-    v.root.append(h('div', { class: 'card grid pv-card', style: { gap: '10px' } },
+    const isNl = !!(window.nlOn && window.nlOn());
+    v.root.append(h('div', { class: 'card grid pv-card' + (isNl ? ' nl-supplier-profile' : ''), style: { gap: '10px' } },
       h('div', { class: 'row sp wrap pv-card-h' },
         h('div', null,
           supplier.gstin ? h('div', { class: 'mono' }, supplier.gstin) : h('div', { class: 'muted' }, t('Unregistered')),
@@ -216,7 +237,7 @@ page('supplier', {
       supplier.address ? h('div', { class: 'small' }, supplier.address) : null,
       h('div', { class: 'small muted' }, t('Payment terms') + ' · ' + (supplier.creditDays || 0) + ' ' + t('days') +
         (supplier.creditLimit > 0 ? ' · ' + t('Credit limit') + ' ' + inr(supplier.creditLimit) : ''))));
-    const host = h('div', { class: 'grid style-party-detail pv-page' });
+    const host = h('div', { class: 'grid style-party-detail pv-page' + (isNl ? ' nl-supplier-account' : '') });
     v.root.append(host);
     await renderSupplierAccount(host, supplier, () => active);
   },
@@ -236,7 +257,8 @@ async function renderSupplierAccount(host, supplier, active) {
     return;
   }
   if (!active()) return;
-  const records = h('div', { class: 'list pv-list' });
+  const isNl = !!(window.nlOn && window.nlOn());
+  const records = h('div', { class: 'list pv-list' + (isNl ? ' nl-account-history' : '') });
   const invoices = account.invoices;
   const invoiceRow = (invoice) => {
     const balance = Math.max(0, invoice.total - invoice.paid);
@@ -297,17 +319,19 @@ async function renderSupplierAccount(host, supplier, active) {
     clear(records).append(...(rows.length ? rows : [empty('book', t('No records yet'))]));
   }
   const balance = r2(account.bought - account.paid);
-  clear(host).append(h('div', { class: 'kpis pv-summary' },
+  const summary = isNl ? section(t('Account'), h('div', {class:'nl-account-card'},
+    [[t('Bought'),inr(account.bought)],[t('Paid'),inr(account.paid)],[t(balance < 0 ? 'Supplier advance' : 'Outstanding'),inr(Math.abs(balance))],[t('Credit notes'),inr(account.creditNotes)],[t('Debit notes'),inr(account.debitNotes)]].map(([label,value])=>h('div',{class:'nl-account-row'},h('span',null,label),h('b',{class:'num'},value))))) : h('div', { class: 'kpis pv-summary' },
     kpi(t('Bought'), inr(account.bought)), kpi(t('Paid'), inr(account.paid)),
     kpi(t(balance < 0 ? 'Supplier advance' : 'Outstanding'), inr(Math.abs(balance))),
-    kpi(t('Credit notes'), inr(account.creditNotes)), kpi(t('Debit notes'), inr(account.debitNotes))),
+    kpi(t('Credit notes'), inr(account.creditNotes)), kpi(t('Debit notes'), inr(account.debitNotes)));
+  clear(host).append(summary,
     sample ? h('p', { class: 'muted small' }, t('Sample supplier account · read-only')) : null,
-    h('div', { class: 'row wrap pv-actions', style: { gap: '8px' } }, ['quotation', 'credit', 'debit'].map((kind) =>
+    h('div', { class: 'row wrap pv-actions' + (isNl ? ' nl-account-actions' : ''), style: { gap: '8px' } }, ['quotation', 'credit', 'debit'].map((kind) =>
       h('button', { class: 'btn', type: 'button', disabled: sample, onclick: () => supplierNoteForm(supplier, invoices, kind,
         () => { if (active()) renderSupplierAccount(host, supplier, active); }) },
       icon('plus', 18), t('Record ' + supplierDocumentLabel(kind).toLowerCase())))),
     h('p', { class: 'muted small' }, t('Recorded notes are for reference. They do not change invoice balances, GST totals, or stock.')),
-    h('div', { class: 'pv-tabs' }, seg(tabs, 'invoices', show, { full: true })), records);
+    h('div', { class: 'pv-tabs' + (isNl ? ' nl-account-tabs' : '') }, seg(tabs, 'invoices', isNl ? (id, button) => {show(id);button?.scrollIntoView({block:'nearest',inline:'nearest'});} : show, isNl ? {full:true,label:t('Supplier records')} : {full:true})), records);
   show('invoices');
 }
 function supplierDocumentLabel(kind) {
@@ -322,7 +346,7 @@ function supplierNoteForm(supplier, invoices, kind, done) {
   const amount = input({ type: 'number', mode: 'decimal' });
   const reason = h('textarea', { class: 'textarea', maxlength: 2000 });
   sheet({ title: t('Record ' + supplierDocumentLabel(kind).toLowerCase()),
-    body: h('div', { class: 'grid pv-sheet' }, field(t('Reference'), reference), field(t('Date'), issuedOn),
+    body: h('div', { class: 'grid pv-sheet' + (window.nlOn && window.nlOn() ? ' nl-account-form' : '') }, field(t('Reference'), reference), field(t('Date'), issuedOn),
       field(t('Purchase'), purchase), field(t('Amount'), amount), field(t('Reason'), reason)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
       if (!reference.value.trim() || !issuedOn.value || r2(N(amount.value)) <= 0 || !reason.value.trim()) {
