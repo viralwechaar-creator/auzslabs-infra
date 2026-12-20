@@ -72,17 +72,27 @@
     ].filter(Boolean) });
     Object.assign(RU, rangeFor(RU.k, RU.from ? { from: RU.from, to: RU.to } : null));
     var host = h('div', { class: 'nl-ov' }); v.root.append(host);
+    var generation = 0;
     async function load() {
-      clear(host).append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+      var request = ++generation;
+      var period = RU.k, from = RU.from, to = RU.to;
+      host.setAttribute('aria-busy', 'true');
+      var oldStatus = host.querySelector('.nl-ov-loading');
+      if (oldStatus) oldStatus.remove();
+      host.prepend(h('div', { class: 'nl-ov-loading', role: 'status' },
+        h('span', { class: 'spin pv-spin', 'aria-hidden': 'true' }), t('Loading…')));
       var d, ins, sales;
       try {
         var all = await Promise.all([
-          api('sty_dashboard', { p: { from: RU.from, to: RU.to, branchId: S.branch } }),
+          api('sty_dashboard', { p: { from: from, to: to, branchId: S.branch } }),
           api('sty_insights', { p: { branchId: S.branch } }),
-          api('sty_list_sales', { p: { from: RU.from, to: RU.to, q: '', status: '', customerId: null, limit: 8 } }).catch(function () { return []; }),
+          api('sty_list_sales', { p: { from: from, to: to, q: '', status: '', customerId: null, limit: 8 } }).catch(function () { return []; }),
         ]);
+        if (request !== generation || !host.isConnected) return;
         d = all[0]; ins = all[1]; sales = all[2] || [];
       } catch (e) {
+        if (request !== generation || !host.isConnected) return;
+        host.removeAttribute('aria-busy');
         return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message,
           h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again'))));
       }
@@ -91,7 +101,8 @@
       var paidPct = c.revenue ? Math.round(collected / c.revenue * 100) : 0;
       var dailyRev = (d.daily || []).map(function (x) { return x.revenue; });
       var dailyUnits = (d.daily || []).map(function (x) { return x.units; });
-      var hourRev = hourRows(d.byHour || []).map(function (x) { return x.v; });
+      var hourly = hourRows(d.byHour || []);
+      var hourRev = hourly.map(function (x) { return x.v; });
       var feat = (S.ctx && S.ctx.settings && S.ctx.settings.features) || {};
       var setup = [
         [t('Add products'), inv.units > 0, 'stock'],
@@ -108,16 +119,19 @@
       // buckets and label the axis with fixed hours of a single day ('10 am',
       // '12 pm', ...) -- correct for Today, but still shown as-is for Week/Month,
       // where the data (and axis) should be per-day instead.
-      var usingDaily = dailyRev.length > 0;
+      var usingDaily = period !== 'today';
       var convSeries = usingDaily ? dailyRev : hourRev;
       var cum = 0, conv = convSeries.map(function (x) { cum += x; return c.revenue ? cum / c.revenue * 100 : 0; });
-      function dayLabel(iso) { var parts = String(iso).split('-'); return (MONTHS[+parts[1] - 1] || '').slice(0, 3) + ' ' + (+parts[2]); }
-      var axisLabels = ['10 am', '12 pm', '2 pm', '4 pm', '7 pm'];
-      if (usingDaily) {
-        var days = (d.daily || []).map(function (x) { return x.day; });
-        var n = Math.min(5, days.length);
-        axisLabels = n <= 1 ? days.map(dayLabel) : Array.from({ length: n }, function (_, i) { return dayLabel(days[Math.round(i * (days.length - 1) / (n - 1))]); });
-      }
+      function dayLabel(iso) { return fmtDay(iso); }
+      function hourLabel(hour) { return (hour % 12 || 12) + (hour < 12 ? ' am' : ' pm'); }
+      var axis = usingDaily
+        ? (d.daily || []).map(function (x) { return x.day || x.date; }).filter(Boolean).map(dayLabel)
+        : hourly.map(function (x) { return hourLabel(x.l); });
+      if (usingDaily && !axis.length) axis = [from, to].filter(Boolean).map(dayLabel);
+      var n = Math.min(5, axis.length);
+      var axisLabels = n <= 1 ? axis : Array.from({ length: n }, function (_, i) {
+        return axis[Math.round(i * (axis.length - 1) / (n - 1))];
+      });
       var donutTotal = Math.max(collected, 1), acc = 0;
       var cols = ['#0a84ff', '#248a3d', '#8e8e93', '#ff9f0a', '#bf5af2'];
       var donutSegs = (d.byPayment || []).map(function (x, i) {
@@ -130,23 +144,19 @@
       donut.innerHTML = '<circle cx="60" cy="60" r="54" fill="none" stroke="var(--fill)" stroke-width="13"/>' +
         donutSegs.map(function (s) { return '<circle cx="60" cy="60" r="54" fill="none" stroke="' + s.col +
           '" stroke-width="13" stroke-dasharray="' + s.dash + '" stroke-dashoffset="' + s.off + '" transform="rotate(-90 60 60)"/>'; }).join('');
+      host.removeAttribute('aria-busy');
       clear(host).append(
-        h('section', { class: 'nl-ov-setup' }, setup.map(function (s) {
-          return h('button', { type: 'button', class: 'nl-ov-setup-row', onclick: function () { go(s[2]); } },
-            h('span', { class: 'nl-ov-check' + (s[1] ? ' done' : ''), 'aria-hidden': 'true' }, s[1] ? icon('check', 16) : null),
-            h('b', null, s[0]), icon('chevR', 16));
-        })),
         rangeSeg,
         h('section', { class: 'nl-ov-flats' },
           flatKpi(t('Total sales'), inr(c.revenue, 0), delta(c.revenue, p.revenue), dailyRev.length ? dailyRev : hourRev),
           flatKpi(t('Orders'), c.bills, delta(c.bills, p.bills), dailyUnits.length ? dailyUnits : hourRev),
           flatKpi(t('Collected'), inr(collected, 0), delta(collected, p.revenue), dailyRev.length ? dailyRev : hourRev),
           flatKpi(t('Paid in full'), paidPct + '%', delta(paidPct, 100), conv)),
-        h('section', { class: 'nl-ov-chartsec' },
+        h('section', { class: 'nl-ov-chartsec nl-ov-conversion' },
           secHead(t('Conversion rate over time'), h('span', { class: 'nl-ov-edit', 'aria-hidden': 'true' }, icon('wrench', 15))),
           h('b', { class: 'nl-ov-big num' }, paidPct + '%'), spark(conv, 340, 110, true),
           h('div', { class: 'nl-ov-axis' }, axisLabels.map(function (x) { return h('span', null, x); }))),
-        h('section', { class: 'nl-ov-chartsec' },
+        h('section', { class: 'nl-ov-chartsec nl-ov-payment' },
           secHead(t('Sales by payment mode'), h('span', { class: 'nl-ov-edit', 'aria-hidden': 'true' }, icon('wrench', 15))),
           h('b', { class: 'nl-ov-big num' }, inr(collected, 0)),
           h('div', { class: 'nl-ov-donutwrap' }, donut,
@@ -154,6 +164,11 @@
           h('div', { class: 'nl-ov-legend' }, donutSegs.map(function (s) {
             return h('span', null, h('i', { style: { background: s.col } }), String(s.mode).toUpperCase() + ' ' + inr(s.amount, 0));
           }))),
+        h('section', { class: 'nl-ov-setup' }, setup.map(function (s) {
+          return h('button', { type: 'button', class: 'nl-ov-setup-row', onclick: function () { go(s[2]); } },
+            h('span', { class: 'nl-ov-check' + (s[1] ? ' done' : ''), 'aria-hidden': 'true' }, s[1] ? icon('check', 16) : null),
+            h('b', null, s[0]), icon('chevR', 16));
+        })),
         h('section', { class: 'nl-ov-sec' },
           secHead(t('Live activity'), h('span', { class: 'nl-ov-live' }, h('i'), t('Live'))),
           h('div', { class: 'nl-ov-listcard' }, sales.length ? sales.slice(0, 5).map(function (r) {
