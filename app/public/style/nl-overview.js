@@ -12,7 +12,7 @@
   var original = PAGES.home.render;
   function flatKpi(label, value, sub, vals) {
     return h('div', { class: 'nl-ov-flat' }, h('span', { class: 'nl-ov-flat-label' }, label),
-      h('div', { class: 'nl-ov-flat-main' }, h('b', { class: 'num' }, value), sub, NLG.sparkline({ values: vals, width: 72, height: 26 })));
+      h('div', { class: 'nl-ov-flat-main' }, h('b', { class: 'num' }, value), sub, vals && vals.length>1 ? NLG.sparkline({ values: vals, width: 72, height: 26 }) : null));
   }
   function row(ic, tone, title, sub, val, fn) {
     return h('button', { class: 'nl-ov-row', type: 'button', onclick: fn || null },
@@ -56,35 +56,47 @@
     ].filter(Boolean) });
     Object.assign(RU, rangeFor(RU.k, RU.from ? { from: RU.from, to: RU.to } : null));
     var host = h('div', { class: 'nl-ov' }); v.root.append(host);
-    var generation = 0;
+    var generation = 0, hasData = false;
+    var refreshStatus=h('div',{class:'nlg-refresh-status',role:'status'});
+    var refreshBtn=h('button',{type:'button',class:'nlg-refresh-btn','aria-label':t('Refresh'),title:t('Refresh'),onclick:function(){if(!refreshBtn.disabled)load();}},icon('refresh',18));
+    var rangeSeg=seg([['today',t('Today')],['week',t('Week')],['month',t('Month')]],['today','week','month'].indexOf(RU.k)>=0?RU.k:'today',function(k){RU.k=k;Object.assign(RU,rangeFor(k));load();},{full:true,label:t('Period')});
+    rangeSeg.classList.add('nl-ov-period');
+    var controls=h('div',{class:'nlg-overview-controls'},rangeSeg,h('div',{class:'nlg-refresh-row'},refreshStatus,refreshBtn));
+    host.before(controls);
+    var pendingLabel = () => t('Loading')+' · '+RU.from+' – '+RU.to;
+
     async function load() {
       var request = ++generation;
       var period = RU.k, from = RU.from, to = RU.to;
       host.setAttribute('aria-busy', 'true');
-      var oldStatus = host.querySelector('.nl-ov-loading');
-      if (oldStatus) oldStatus.remove();
-      host.prepend(h('div', { class: 'nl-ov-loading', role: 'status' },
-        h('span', { class: 'spin pv-spin', 'aria-hidden': 'true' }), t('Loading…')));
+      refreshBtn.disabled=true; refreshBtn.setAttribute('aria-busy','true');
+      refreshStatus.textContent=pendingLabel();
+      if(!hasData)clear(host).append(NLG.skeleton({kind:'line',height:180}),NLG.skeleton({kind:'line',height:140}),NLG.skeleton({kind:'rows',height:160}));
       var d, ins, sales;
       try {
         var all = await Promise.all([
           api('sty_dashboard', { p: { from: from, to: to, branchId: S.branch } }),
           api('sty_insights', { p: { branchId: S.branch } }),
-          api('sty_list_sales', { p: { from: from, to: to, q: '', status: '', customerId: null, limit: 8 } }).catch(function () { return []; }),
+          api('sty_list_sales', { p: { from: from, to: to, q: '', status: '', customerId: null, limit: 8 } }),
         ]);
         if (request !== generation || !host.isConnected) return;
         d = all[0]; ins = all[1]; sales = all[2] || [];
       } catch (e) {
         if (request !== generation || !host.isConnected) return;
         host.removeAttribute('aria-busy');
-        return clear(host).append(pvEmptyOf('cloudOff', t('Could not load'), e.message,
-          h('button', { class: 'btn fill pv-btn pv-primary', onclick: load }, t('Try again'))));
+        refreshBtn.disabled=false;refreshBtn.removeAttribute('aria-busy');
+        refreshStatus.textContent=t(hasData?'Refresh failed · showing last data':'Could not load · tap refresh');
+        if(!hasData)clear(host).append(pvEmptyOf('cloudOff',t('Could not load'),e.message,h('button',{class:'btn fill pv-btn pv-primary',onclick:load},t('Try again'))));
+        return;
       }
       var c = d.current, p = d.previous, inv = d.inventory;
       var collected = (d.byPayment || []).reduce(function (a, x) { return a + Number(x.amount || 0); }, 0);
       var paidPct = c.revenue ? Math.round(collected / c.revenue * 100) : 0;
-      var dailyRev = (d.daily || []).map(function (x) { return x.revenue; });
-      var dailyUnits = (d.daily || []).map(function (x) { return x.units; });
+      var days=NLG.dailySeries(d.daily,from,to,'revenue');
+      var dailyRev=days?days.values:[];
+      var dailyBills=NLG.dailySeries(d.daily,from,to,'bills');
+      var billSeries=Array.isArray(d.daily)&&d.daily.every(x=>x.bills!=null)&&dailyBills?dailyBills.values:null;
+
       var hourly = hourRows(d.byHour || []);
       var hourRev = hourly.map(function (x) { return x.v; });
       var feat = (S.ctx && S.ctx.settings && S.ctx.settings.features) || {};
@@ -95,10 +107,6 @@
         [t('Start a quick sale'), c.bills > 0, 'sell'],
         [t('Set up payments'), !!(feat.upiId || (feat.upiAccounts || []).length || collected > 0), 'settings'],
       ];
-      var rangeSeg = seg([['today', t('Today')], ['week', t('Week')], ['month', t('Month')]],
-        ['today', 'week', 'month'].indexOf(RU.k) >= 0 ? RU.k : 'today',
-        function (k) { RU.k = k; Object.assign(RU, rangeFor(k)); load(); }, { full: true, label: t('Period') });
-      rangeSeg.classList.add('nl-ov-period');
       // "Conversion rate over time" used to always build its curve from hourly
       // buckets and label the axis with fixed hours of a single day ('10 am',
       // '12 pm', ...) -- correct for Today, but still shown as-is for Week/Month,
@@ -110,7 +118,8 @@
       // breakdown for the prior period -- only meaningful here when this
       // chart itself is on the daily series (hourly has no previousDaily
       // equivalent) and the lengths actually line up.
-      var prevDaily = (d.previousDaily || []).map(function (x) { return Number(x.revenue) || 0; });
+      var prevWindow=days?NLG.dailySeries(d.previousDaily,NLG.shiftDay(from,-days.days.length),NLG.shiftDay(to,-days.days.length),'revenue'):null;
+      var prevDaily=prevWindow?prevWindow.values:[];
       var convPrev = null;
       if (usingDaily && prevDaily.length === dailyRev.length && prevDaily.length) {
         var cum2 = 0; convPrev = prevDaily.map(function (x) { cum2 += x; return p.revenue ? cum2 / p.revenue * 100 : 0; });
@@ -118,7 +127,7 @@
       function dayLabel(iso) { return fmtDay(iso); }
       function hourLabel(hour) { return (hour % 12 || 12) + (hour < 12 ? ' am' : ' pm'); }
       var axis = usingDaily
-        ? (d.daily || []).map(function (x) { return x.day || x.date; }).filter(Boolean).map(dayLabel)
+        ? (days?.days || []).map(dayLabel)
         : hourly.map(function (x) { return hourLabel(x.l); });
       if (usingDaily && !axis.length) axis = [from, to].filter(Boolean).map(dayLabel);
       var n = Math.min(5, axis.length);
@@ -132,16 +141,16 @@
       var donut = NLG.donut({ size: 120, segments: donutSegs });
       donut.classList.add('nl-ov-donut');
       var convChart = NLG.lineChart({
-        label: t('Conversion rate over time'), total: paidPct + '%', current: conv, previous: convPrev, axisLabels: axisLabels,
+        label: t('Cumulative sales share'), total: conv.length ? Math.round(conv[conv.length-1]) + '%' : '—', current: conv, previous: convPrev, axisLabels: axisLabels,
       });
       host.removeAttribute('aria-busy');
+      hasData=true;refreshBtn.disabled=false;refreshBtn.removeAttribute('aria-busy');refreshStatus.textContent=from+' – '+to;
       clear(host).append(
-        rangeSeg,
         h('section', { class: 'nl-ov-flats' },
           flatKpi(t('Total sales'), inr(c.revenue, 0), delta(c.revenue, p.revenue), dailyRev.length ? dailyRev : hourRev),
-          flatKpi(t('Orders'), c.bills, delta(c.bills, p.bills), dailyUnits.length ? dailyUnits : hourRev),
-          flatKpi(t('Collected'), inr(collected, 0), delta(collected, p.revenue), dailyRev.length ? dailyRev : hourRev),
-          flatKpi(t('Paid in full'), paidPct + '%', delta(paidPct, 100), conv)),
+          flatKpi(t('Orders'), c.bills, delta(c.bills, p.bills), billSeries),
+          flatKpi(t('Collected'), inr(collected, 0), null, null),
+          flatKpi(t('Collected share'), paidPct + '%', null, null)),
         h('section', { class: 'nl-ov-chartsec nl-ov-conversion' }, convChart),
         h('section', { class: 'nl-ov-chartsec nl-ov-payment' },
           secHead(t('Sales by payment mode'), h('span', { class: 'nl-ov-edit', 'aria-hidden': 'true' }, icon('wrench', 15))),
