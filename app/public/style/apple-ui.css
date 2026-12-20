@@ -2193,7 +2193,7 @@ html.apple-ui.nl .topbar .btn.bell svg{height:17px;width:17px}
 @media(max-width:899px){
   html.apple-ui.nl .tabpill>button svg{height:20px;stroke-width:1.9;width:20px}
   html.apple-ui.nl .tabbar>button.tabround svg{height:20px;stroke-width:1.9;width:20px}
-  html.apple-ui.nl .tabpill>button[aria-current=page] svg{animation:navpop .42s var(--spring);height:20px;stroke-width:2.3;transform:scale(1.14);width:20px}
+  html.apple-ui.nl .tabpill>button[aria-current=page] svg{animation:navpop .42s var(--spring);stroke-width:2.3;transform:scale(1.14)}
 }
 @media(min-width:900px){
   html.apple-ui.nl .side .nav-i .ic svg{height:14px;width:14px}
