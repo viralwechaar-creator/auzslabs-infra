@@ -69,11 +69,30 @@
     const pg = document.querySelector('.page[data-p=stock]'); if (!pg || pg.querySelector(':scope > .nl-stabs')) return;
     const bar = h('div', { class: 'seg nl-stabs', role: 'tablist' });
     const val = h('div', { class: 'nl-val', hidden: true });
+    let view = 'stock', request = 0;
     const show = (k) => {
+      view = k; request++;
       bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === k)));
-      [...pg.children].forEach((c) => { if (c !== bar && c !== val && !c.classList.contains('nl-hero') && !c.classList.contains('large-title')) c.hidden = k !== 'stock'; });
-      val.hidden = k !== 'valuation' && k !== 'movement' && k !== 'masters'; if (k === 'masters') paintMasters(); if (k === 'valuation') paintVal(); if (k === 'movement') paintMv();
+      [...pg.children].forEach((c) => { if (c !== bar && c !== val && !c.hasAttribute('data-apple-placeholder') && !c.classList.contains('nl-hero') && !c.classList.contains('large-title')) c.hidden = k !== 'stock'; });
+      val.hidden = !['valuation', 'movement', 'masters', 'collections'].includes(k); if (k === 'masters') paintMasters(); if (k === 'valuation') paintVal(); if (k === 'movement') paintMv(); if (k === 'collections') paintCollections();
     };
+    async function paintCollections() {
+      const ticket = ++request;
+      clear(val).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+      const rows = await loadCollections(true);
+      if (view !== 'collections' || ticket !== request || !val.isConnected) return;
+      const refresh = () => { if (view === 'collections' && val.isConnected) paintCollections(); };
+      const cards = rows.map((c) => {
+        const styles = S.cat.filter((s) => (c.styleIds || []).includes(s.id));
+        const img = c.image || (styles.find((s) => s.photoUrl) || {}).photoUrl;
+        return h('button', { class: 'nl-collection-card', type: 'button', onclick: () => collectionSheet(c, refresh) },
+          h('span', { class: 'nl-collection-image' }, img ? h('img', { src: img, alt: '', loading: 'lazy' }) : icon('tag', 30)),
+          h('span', { class: 'nl-collection-info' }, h('b', null, c.name), h('small', null, (c.styleIds || []).length + ' ' + t('styles')), c.note ? h('small', null, c.note) : null), icon('chevR', 18));
+      });
+      clear(val).append(h('div', { class: 'nl-collection-tools' }, h('span', { class: 'muted' }, t('Group products for the shop floor and online store.')),
+        can('sty_manage') ? h('button', { class: 'btn fill', type: 'button', onclick: () => collectionForm(null, refresh) }, icon('plus', 16), t('New collection')) : null),
+        cards.length ? h('div', { class: 'nl-collection-grid' }, ...cards) : empty('tag', t('No collections yet'), t('Make one, then add styles to it.')));
+    }
     function paintMasters() {
       const G = [['category', 'Categories'], ['brand', 'Brands'], ['season', 'Seasons'], ['collection', 'Collections (free text)'], ['gender', 'For']];
       const groups = G.map(([f, title]) => {
@@ -97,8 +116,10 @@
         await api('sty_bulk_edit', { p: { ids, set: { [field]: v } } }); toast(t('Saved')); close(); try { await loadCatalog(true); } catch (e) {} paintMasters(); } }] });
     }
     function paintMv() {
+      const ticket = ++request;
       clear(val).append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
       api('sty_stock_moves_list', { p: { branch_id: S.branch || null } }).then((r) => {
+        if (view !== 'movement' || ticket !== request || !val.isConnected) return;
         const rows = ((r && r.rows) || []).slice(0, 120), KL = { purchase: 'Received', sale: 'Sold', return: 'Returned', adjust: 'Adjusted', opening: 'Opening stock', transfer_in: 'Transfer in', transfer_out: 'Transfer out', count: 'Counted', damage: 'Damaged', lost: 'Lost', void: 'Bill cancelled', exchange_in: 'Exchange in' };
         const fd = (d) => { try { return new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
         // Timeline + colour-coded amounts (measured off the reference's own Movement
@@ -116,7 +137,7 @@
               h('div', { class: 't num nl-mv-amt' + (qty < 0 ? ' neg' : ' pos') }, (qty > 0 ? '+' : '') + qty),
               h('div', { class: 's' }, m.qty_after + ' ' + t('left'))));
         })) : empty('box', t('No movement yet'), t('Every receive, sale, return and adjustment shows here.')));
-      }).catch((e) => clear(val).append(empty('cloudOff', t('Could not load'), e.message || '')));
+      }).catch((e) => { if (view === 'movement' && ticket === request && val.isConnected) clear(val).append(empty('cloudOff', t('Could not load'), e.message || '')); });
     }
     function paintVal() {
       // Matches the reference's own Valuation page (measured): a retail-value-by-
@@ -161,7 +182,7 @@
           value: inr(x.value, 0), valueSub: t('margin') + ' ' + inr(x.margin, 0) })) : [empty('shirt', t('No stock yet'), '')])));
       if (window.nlSparks) window.nlSparks([]);
     }
-    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(can('sty_stock') && typeof batchesSheet === 'function' ? [['batches', 'Batches & expiry', () => batchesSheet()]] : []), ...(can('sty_manage') && typeof priceListsSheet === 'function' ? [['pricelists', 'Price lists', () => priceListsSheet()]] : []), ['masters', 'Units & masters', () => show('masters')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []),   ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]] // Collections / Transfers live in the header, Requests in the nav: not repeated as tabs
+    [['stock', 'Stock', () => show('stock')], ['valuation', 'Valuation', () => show('valuation')], ...(typeof loadCollections === 'function' && typeof collectionSheet === 'function' ? [['collections', 'Collections', () => show('collections')]] : []), ...(can('sty_stock') && typeof batchesSheet === 'function' ? [['batches', 'Batches & expiry', () => batchesSheet()]] : []), ...(can('sty_manage') && typeof priceListsSheet === 'function' ? [['pricelists', 'Price lists', () => priceListsSheet()]] : []), ['masters', 'Units & masters', () => show('masters')], ...(can('sty_reports') ? [['movement', 'Movement', () => show('movement')]] : []),   ['tags', 'Tags', () => typeof tagsSheet === 'function' && tagsSheet(S.cat)]] // Collections has a reference-style inline view; existing management sheets remain unchanged.
       .forEach(([k, l, f], i) => bar.append(h('button', { type: 'button', role: 'tab', 'data-v': k, 'aria-selected': String(i === 0), onclick: f }, t(l))));
     const hero = pg.querySelector(':scope > .nl-hero'); (hero || pg.querySelector('.large-title') || {}).after ? (hero || pg.querySelector('.large-title')).after(bar) : pg.prepend(bar); bar.after(val);
   }
@@ -169,7 +190,7 @@
   // Stock on a wide screen: pick a style in the list and see its details beside it
   function stockDetail() {
     const pg = document.querySelector('.page[data-p=stock]'); if (!pg || !matchMedia('(min-width:900px)').matches) return;
-    const list = pg.querySelector('.igrid'); if (!list) return; let split = list.parentElement.classList.contains('nl-split') ? list.parentElement : null;
+    const list = pg.querySelector('.igrid'); if (!list || pg.querySelector('.nv-stocktable')) return; let split = list.parentElement.classList.contains('nl-split') ? list.parentElement : null;
     if (!split) { split = h('div', { class: 'nl-split' }); list.before(split); const panel = h('aside', { class: 'nl-detail', 'aria-live': 'polite' }, h('div', { class: 'de' }, t('Pick a style to see its details.'))); split.append(list, panel);
       setTimeout(() => { const f = list.querySelector('.icard'); if (f && !panel.querySelector('.dn')) pick(f, list, panel); }, 600);
       list.addEventListener('click', (e) => { const c = e.target.closest('.icard'); if (!c || (typeof SEL !== 'undefined' && SEL.on)) return; if (c.dataset.open) { delete c.dataset.open; return; } e.preventDefault(); e.stopImmediatePropagation(); pick(c, list, panel); }, true); }
@@ -325,8 +346,8 @@
       }
       function paint() {
         const cur = bar.dataset.tab; bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === cur)));
-        const mine = ED_TABS.find((x) => x[0] === cur)[3];
-        cards.forEach((c) => { const ti = (c.querySelector('.ed-h') || {}).textContent || ''; const known = ED_TABS.some((x) => x[3].includes(ti)); c.hidden = known ? !mine.includes(ti) : cur !== 'det'; });
+        const mine = ED_TABS.find((x) => x[0] === cur)[3].map((x) => t(x));
+        cards.forEach((c) => { const ti = (c.querySelector('.ed-h') || {}).textContent || ''; const known = ED_TABS.some((x) => x[3].map((x) => t(x)).includes(ti)); c.hidden = known ? !mine.includes(ti) : cur !== 'det'; });
       }
       if (!bar.dataset.on) { bar.dataset.on = '1'; paint(); }
     });
