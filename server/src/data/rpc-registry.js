@@ -761,6 +761,7 @@ export const RPC = {
   sty_clock: { params: ['p_op'], auth: true },
   sty_attendance_list: { params: ['p_from', 'p_to'], auth: true },
   sty_attendance_set: { params: ['p'], jsonb: ['p'], auth: true },
+  sty_role_save: { params: ['p'], jsonb: ['p'], auth: true },
   sty_roles_list: { params: [], auth: true },
   sty_staff_set_role: { params: ['p_user', 'p_role'], auth: true },
   sty_sell: { params: ['p'], jsonb: ['p'], auth: true },

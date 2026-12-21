@@ -247,7 +247,7 @@ async function staffTab(host, v) {
   let staff = [], an = null;
   try { staff = await api('sty_staff_list') || []; an = await api('sty_analytics', { p: { from: rangeFor('month').from, to: rangeFor('month').to, branchId: null } }); } catch (e) { return fail(e); }
   const by = Object.fromEntries((an.staff || []).map((x) => [x.id, x]));
-  clear(host).append(h('div', { class: 'grid pv-page' }, h('div', { class: 'cap pv-card-h' }, t('This month')), h('div', { class: 'list pv-list' }, staff.map((u) => { const a = by[u.id] || {}; return liRow({ icon: 'user', title: u.name || '—', sub: (u.roleName || u.role) + ' · ' + (a.bills || 0) + ' ' + t('Bills') + (a.target ? ' · ' + t('Target') + ' ' + inr(a.target, 0) : ''), value: inr(a.revenue || 0, 0), valueSub: a.commission ? t('Commission') + ' ' + inr(a.commission) : '', chevron: true, onclick: () => targetSheet(u, a, () => v.refresh()) }); }))));
+  clear(host).append(h('div', { class: 'grid pv-page' }, S.user.role === 'owner' ? rolesCard(v) : null, h('div', { class: 'cap pv-card-h' }, t('This month')), h('div', { class: 'list pv-list' }, staff.map((u) => { const a = by[u.id] || {}; return liRow({ icon: 'user', title: u.name || '—', sub: (u.roleName || u.role) + ' · ' + (a.bills || 0) + ' ' + t('Bills') + (a.target ? ' · ' + t('Target') + ' ' + inr(a.target, 0) : ''), value: inr(a.revenue || 0, 0), valueSub: a.commission ? t('Commission') + ' ' + inr(a.commission) : '', chevron: true, onclick: () => targetSheet(u, a, () => v.refresh()) }); }))));
 }
 const ACCESS_LABELS = [['sty_view', 'See shop data'], ['sty_sell', 'Sell and take returns'], ['sty_stock', 'Adjust and move stock'], ['sty_purchase', 'Buy stock, suppliers'], ['sty_reports', 'Reports and analytics'], ['sty_manage', 'Styles, prices, settings, cancel bills']];
 function accessList(access) {
@@ -292,4 +292,16 @@ function attEdit(r, done) {
   const i = input({ type: 'datetime-local', value: loc(r.in) }), o = input({ type: 'datetime-local', value: loc(r.out) }), n = input({ value: r.note || '' });
   sheet({ title: r.name, body: h('div', { class: 'grid pv-sheet' }, field(t('Clock in'), i), field(t('Clock out'), o), field(t('Note'), n)),
     actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_attendance_set', { p: { id: r.id, in: i.value ? new Date(i.value).toISOString() : null, out: o.value ? new Date(o.value).toISOString() : null, note: n.value } }); close(); toast(t('Saved')); done(); } }] });
+}
+
+function rolesCard(v) {
+  const box = h('div', null); api('sty_roles_list').then((rs) => { rs = rs || [];
+    box.append(h('div', { class: 'cap pv-card-h' }, t('Roles and access')), h('div', { class: 'list pv-list' }, [...rs.map((r) => liRow({ icon: 'lock', title: r.name, sub: ACCESS_LABELS.filter(([k]) => r.access && r.access[k]).map(([, l]) => t(l)).join(', ') || t('No access'), chevron: true, onclick: () => roleEdit(r, () => v.refresh()) })), liRow({ icon: 'plus', title: t('New role'), chevron: true, onclick: () => roleEdit(null, () => v.refresh()) })])); }).catch(() => {});
+  return box;
+}
+function roleEdit(r, done) {
+  const nm = input({ value: r ? r.name : '', placeholder: t('Role name') });
+  const boxes = ACCESS_LABELS.map(([k, l]) => { const c = h('input', { type: 'checkbox' }); c.checked = r ? !!(r.access && r.access[k]) : (k === 'sty_view' || k === 'sty_sell'); return [k, l, c]; });
+  sheet({ title: r ? r.name : t('New role'), body: h('div', { class: 'grid pv-sheet' }, field(t('Role name'), nm), ...boxes.map(([, l, c]) => h('label', { class: 'li', style: { gap: '10px' } }, c, h('span', null, t(l))))),
+    actions: [{ label: t('Save'), primary: true, onclick: async (close) => { const access = {}; boxes.forEach(([k, , c]) => { access[k] = c.checked; }); await api('sty_role_save', { p: { id: r ? r.id : null, name: nm.value, access } }); close(); toast(t('Saved')); done(); } }] });
 }

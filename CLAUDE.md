@@ -3694,3 +3694,6 @@ People -> Attendance: clock in/out (`sty_clock`), month totals per person and en
 
 ## Admin tab staff login (db/581)
 Admin -> Staff access now shows each staff name with their username (PIN is stored hashed so it cannot be shown again: Reset PIN gives a new one once). `admin_tab_staff` returns `name`.
+
+## AUZsStyle zero-value receive + role editing (db/582)
+`sty_post_journal` now returns null (no error) when there is nothing to post, so receiving stock with no cost no longer fails with "journal needs at least two lines". `sty_role_save` lets the owner rename a role / change its AUZsStyle access any time (People -> Staff -> Roles and access). Other apps' keys in the role are kept.
