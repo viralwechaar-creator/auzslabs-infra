@@ -34,6 +34,7 @@
       h('h1', { class: 'nlbig' }, 'Menu'),
       h('div', { class: 'nlg' }, h('button', { type: 'button', class: 'nlacc', onclick: () => { close(); auzPlan.open(sb); } }, h('span', { class: 'nlav' }, ini), h('span', { class: 'nln' }, h('b', null, shop), h('small', null, S.user.email + ' · ' + S.user.role)), h('i', null, icon('chevR', 16)))),
       ...pages, extras, account, prefs,
+      grp('', [row('swap', t('Switch to classic look'), { fn: () => window.nlSet(false) }, t('The older screens. You can come back any time'))]),
       h('div', { class: 'nlbar' }, h('button', { type: 'button', class: 'nlx', 'aria-label': 'Close', onclick: close }, '×')));
     document.body.append(m); requestAnimationFrame(() => m.classList.add('in'));
   }
