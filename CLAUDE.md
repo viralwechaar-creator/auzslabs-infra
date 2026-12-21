@@ -3700,3 +3700,6 @@ Admin -> Staff access now shows each staff name with their username (PIN is stor
 
 ## AUZsStyle role tabs (db/583)
 A role can have tabs switched off (`roles.permissions.tabs_off`); `sty_perms()` returns it, `shell.js` `tabOff()` hides the tab and blocks the route. UI only: data rights stay the six sty_ keys. Edit in People -> Staff -> Roles and access.
+
+## AUZsStyle staff privacy (db/584)
+Plain staff (no sty_purchase/manage) no longer get suppliers, what is owed to them or their bills: `sty_list_parties` drops suppliers, `sty_party_statement(supplier)` and `sty_list_suppliers` need sty_purchase (old bodies kept as `*_core`). The Buy tab needs sty_purchase. Stock shows no cost/margin to people without cost rights. Analytics itself already needs sty_reports; if a staff still sees it, their role has that ticked (People -> Staff -> Roles and access).
