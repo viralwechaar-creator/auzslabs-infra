@@ -69,9 +69,17 @@ function ledgerView(v, accounts) {
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
   const refresh=isNl?NLG.refreshController(host,load):null;
   const wrap = h('div', { class: 'grid pv-stack pv-ledger' },
+    isNl ? h('div',{class:'nl-fin-ledger-filter'},field(t('Account'),sel),h('button',{class:'btn nl-fin-period-button',type:'button',onclick:()=>nlLedgerDates()},icon('calendar',18),h('span',{class:'nl-fin-period-label'},[ACU.ledgerFrom||t('All dates'),ACU.ledgerTo||t('Today')].join(' – ')),icon('edit',16))) :
     h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px', flexWrap: 'wrap' } }, sel, from, to,
       h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.ledgerFrom = from.value; ACU.ledgerTo = to.value; load(); } }, t('Go'))),
     refresh?refresh.node:null, host);
+  function nlLedgerDates(){
+    const a=input({type:'date',value:ACU.ledgerFrom}),b=input({type:'date',value:ACU.ledgerTo}),error=h('p',{class:'small muted',role:'alert'});
+    sheet({title:t('Ledger dates'),body:h('div',{class:'grid nl-fin-filter-form'},field(t('From'),a),field(t('To'),b),error),actions:[{label:t('Apply'),primary:true,onclick:close=>{
+      if(a.value&&b.value&&a.value>b.value){error.textContent=t('Choose a valid date range');return false;}
+      ACU.ledgerFrom=a.value;ACU.ledgerTo=b.value;wrap.querySelector('.nl-fin-period-label').textContent=[a.value||t('All dates'),b.value||t('Today')].join(' – ');close();load();
+    }}]});
+  }
   async function load() {
     const ticket=++request;
     const token=refresh&&refresh.begin(String(sel.options[sel.selectedIndex]?.text||ACU.ledgerAccount)+' · '+(ACU.ledgerFrom||t('All dates'))+' – '+(ACU.ledgerTo||t('Today')));
@@ -89,7 +97,7 @@ function ledgerView(v, accounts) {
     clear(host).append(
       h('div', { class: 'kpis pv-kpis' }, pvKpi('book', t('Opening balance'), inr(data.opening, 2)), pvKpi('cash', t('Closing balance'), inr(running, 2)), pvKpi('swap', t('Movement'), inr(running - (Number(data.opening) || 0), 2)), pvKpi('receipt', t('Entries'), rows.length)),
       rows.length ? h('div', { class: 'grid pv-stack' },
-        pvDataOf([
+        nlFinancialTable([
           { label: t('Date'), render: (r) => fmtFull(r.jdate) }, { label: t('Voucher'), render: (r) => r.number },
           { label: t('Narration'), sub: true, render: (r) => r.narration || '' },
           { label: t('Debit'), r: true, render: (r) => r.debit ? inr(r.debit, 2) : '' },
@@ -110,7 +118,7 @@ function trialBalanceView() {
   const host = h('div', { class: 'grid pv-stack' });
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
   const refresh=isNl?NLG.refreshController(host,load):null;
-  const wrap = h('div', { class: 'grid pv-stack pv-trialbalance' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), refresh?refresh.node:null, host);
+  const wrap = h('div', { class: 'grid pv-stack pv-trialbalance' }, h('div', { class: 'row pv-row pv-toolbar' + (isNl?' nl-fin-asof':''), style: { gap: '8px' } }, isNl?field(t('As of'),asOf):asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { if(isNl&&!asOf.value){toast(t('Choose a date'),{err:true});return;} ACU.asOf = asOf.value; load(); } }, t(isNl?'Apply':'Go'))), refresh?refresh.node:null, host);
   async function load() {
     const ticket=++request;
     const token=refresh&&refresh.begin(ACU.asOf);
@@ -128,7 +136,7 @@ function trialBalanceView() {
       integ.ok ? pvBannerOf('ok', 'check', t('Books are in balance')) : pvBannerOf('warn', 'alert', t('Something needs attention') + ': ' + integ.problems.map((p) => p.check).join(', ')),
       rows.length ? h('div', { class: 'grid pv-stack' },
         h('div', { class: 'kpis pv-kpis' }, pvKpi('receipt', t('Total debit'), inr(totD, 2)), pvKpi('receipt', t('Total credit'), inr(totC, 2)), pvKpi('swap', t('Difference'), inr(totD - totC, 2)), pvKpi('book', t('Accounts'), rows.length)),
-        pvDataOf([{ label: t('Code'), render: (r) => r.code }, { label: t('Account'), title: true, render: (r) => r.name }, { label: t('Type'), sub: true, render: (r) => acctTypeLabel(r.type) },
+        nlFinancialTable([{ label: t('Code'), render: (r) => r.code }, { label: t('Account'), title: true, render: (r) => r.name }, { label: t('Type'), sub: true, render: (r) => acctTypeLabel(r.type) },
           { label: t('Debit'), r: true, render: (r) => r.debit ? inr(r.debit, 2) : '' }, { label: t('Credit'), r: true, value: true, render: (r) => r.credit ? inr(r.credit, 2) : '' }], rows),
         h('div', { class: 'pv-actions' }, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => exportCSV('trial-balance-' + (isNl ? reportDate : ACU.asOf), ['Code', 'Account', 'Type', 'Debit', 'Credit'], rows.map((r) => [r.code, r.name, r.type, r.debit, r.credit])) }, t('Export CSV'))))
         : pvEmptyOf('book', t('Nothing posted yet'), t('Accounts are posted to automatically the first time something is sold or bought.')));
@@ -142,7 +150,7 @@ function plView() {
   const host = h('div', { class: 'grid pv-stack' });
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
   const refresh=isNl?NLG.refreshController(host,load):null;
-  const wrap = h('div', { class: 'grid pv-stack pv-pnl' }, pvRangeOf(ACU.pnl, load, ['month', '30', '90', 'custom']), refresh?refresh.node:null, host);
+  const wrap = h('div', { class: 'grid pv-stack pv-pnl' }, nlFinancialRange(ACU.pnl, load, ['month', '30', '90', 'custom']), refresh?refresh.node:null, host);
   async function load() {
     const ticket=++request;
     const token=refresh&&refresh.begin(ACU.pnl.from+' – '+ACU.pnl.to);
@@ -157,8 +165,8 @@ function plView() {
     clear(host).append(
       h('div', { class: 'kpis pv-kpis' }, pvKpi('cash', t('Income'), inr(d.totalIncome, 2)), pvKpi('wallet', t('Expense'), inr(d.totalExpense, 2)), pvKpi('chart', t('Net profit'), inr(d.netProfit, 2), null, d.netProfit >= 0 ? '' : 'red'), pvKpi('percent', t('Margin'), Number(d.totalIncome) ? Math.round(Number(d.netProfit) / Number(d.totalIncome) * 100) + '%' : '—')),
       isNl ? nlReportCard(t('Income and expenses'),inr(d.netProfit,2),t('Net profit'),nlReportBars([{l:t('Income'),v:d.totalIncome},{l:t('Expense'),v:d.totalExpense},{l:t('Net profit'),v:d.netProfit}])) : null,
-      pvSec(t('Income'), d.income.length ? pvDataOf(moneyCols('Amount'), d.income) : pvEmptyOf('book', t('No income in this period'))),
-      pvSec(t('Expense'), d.expense.length ? pvDataOf(moneyCols('Amount'), d.expense) : pvEmptyOf('book', t('No expense in this period'))));
+      pvSec(t('Income'), d.income.length ? nlFinancialTable(moneyCols('Amount'), d.income) : pvEmptyOf('book', t('No income in this period'))),
+      pvSec(t('Expense'), d.expense.length ? nlFinancialTable(moneyCols('Amount'), d.expense) : pvEmptyOf('book', t('No expense in this period'))));
   }
   load();
   return wrap;
@@ -170,7 +178,7 @@ function bsView() {
   const host = h('div', { class: 'grid pv-stack' });
   const isNl=!!(window.nlOn && window.nlOn()); let request=0;
   const refresh=isNl?NLG.refreshController(host,load):null;
-  const wrap = h('div', { class: 'grid pv-stack pv-balancesheet' }, h('div', { class: 'row pv-row pv-toolbar', style: { gap: '8px' } }, asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { ACU.asOf = asOf.value; load(); } }, t('Go'))), refresh?refresh.node:null, host);
+  const wrap = h('div', { class: 'grid pv-stack pv-balancesheet' }, h('div', { class: 'row pv-row pv-toolbar' + (isNl?' nl-fin-asof':''), style: { gap: '8px' } }, isNl?field(t('As of'),asOf):asOf, h('button', { class: 'btn pv-btn pv-secondary', type: 'button', onclick: () => { if(isNl&&!asOf.value){toast(t('Choose a date'),{err:true});return;} ACU.asOf = asOf.value; load(); } }, t(isNl?'Apply':'Go'))), refresh?refresh.node:null, host);
   async function load() {
     const ticket=++request;
     const token=refresh&&refresh.begin(ACU.asOf);
@@ -186,9 +194,9 @@ function bsView() {
       d.balanced ? pvBannerOf('ok', 'check', t('Balanced')) : pvBannerOf('warn', 'alert', t('Does not balance -- check Trial balance for what needs attention')),
       h('div', { class: 'kpis pv-kpis' }, pvKpi('wallet', t('Assets'), inr(d.totalAssets, 2)), pvKpi('receipt', t('Liabilities'), inr(d.totalLiabilities, 2)), pvKpi('book', t('Equity'), inr(d.totalEquity, 2)), pvKpi('swap', t('Liabilities + equity'), inr((Number(d.totalLiabilities) || 0) + (Number(d.totalEquity) || 0), 2))),
       isNl ? nlReportCard(t('Balance sheet'),null,null,nlReportBars([{l:t('Assets'),v:d.totalAssets},{l:t('Liabilities'),v:d.totalLiabilities},{l:t('Equity'),v:d.totalEquity}])) : null,
-      pvSec(t('Assets'), d.assets.length ? pvDataOf(moneyCols('Amount'), d.assets) : pvEmptyOf('book', t('Nothing yet'))),
-      pvSec(t('Liabilities'), d.liabilities.length ? pvDataOf(moneyCols('Amount'), d.liabilities) : pvEmptyOf('book', t('None'))),
-      pvSec(t('Equity'), d.equity.length ? pvDataOf(moneyCols('Amount'), d.equity) : pvEmptyOf('book', t('None'))));
+      pvSec(t('Assets'), d.assets.length ? nlFinancialTable(moneyCols('Amount'), d.assets) : pvEmptyOf('book', t('Nothing yet'))),
+      pvSec(t('Liabilities'), d.liabilities.length ? nlFinancialTable(moneyCols('Amount'), d.liabilities) : pvEmptyOf('book', t('None'))),
+      pvSec(t('Equity'), d.equity.length ? nlFinancialTable(moneyCols('Amount'), d.equity) : pvEmptyOf('book', t('None'))));
   }
   load();
   return wrap;
@@ -207,7 +215,7 @@ page('accounts', {
     host.append(h('div', { class: 'spin pv-spin', style: { color: 'var(--tint)', margin: '20px auto' } }));
     if (ACU.tab === 'reports') {
       const rsub = v.q.get('rtab') || 'trial';
-      const pvRtabs = pvSegOf([['trial', t('Trial balance')], ['pl', t('Profit & loss')], ['bs', t('Balance sheet')]], rsub, (x) => go1('reports', x)); pvRtabs.classList.add('pv-subtabs');
+      const pvRtabs = pvSegOf([['trial', t('Trial balance')], ['pl', t('Profit & loss')], ['bs', t('Balance sheet')]], rsub, (x) => go1('reports', x)); pvRtabs.classList.add('pv-subtabs');if(window.nlOn&&window.nlOn())nlFinancialTabs(pvRtabs);
       clear(host).append(pvRtabs,
         rsub === 'pl' ? plView() : rsub === 'bs' ? bsView() : trialBalanceView());
       return;
