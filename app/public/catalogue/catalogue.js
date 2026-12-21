@@ -77,8 +77,8 @@ function enquirySheet() {
   paint();
   openSheet(E('h3', {}, 'Your enquiry'), list, name, note,
     E('button', { class: 'btn wa', type: 'button', onclick: () => {
-      const lines = ENQ.map((l, i) => { const s = m[l.id]; return (i + 1) + '. ' + s.name + (l.colour || l.size ? ' (' + [l.colour, l.size].filter(Boolean).join(', ') + ')' : '') + ' x' + l.qty + (SH().price ? ' - ' + rs(s.price) : '') + '\n   ' + linkFor(s.id); });
-      openWa('Hi ' + D.shop.name + ', I would like to enquire about:\n\n' + lines.join('\n') + (note.value.trim() ? '\n\n' + note.value.trim() : '') + (name.value.trim() ? '\n\n- ' + name.value.trim() : ''));
+      const lines = ENQ.map((l, i) => { const s = m[l.id]; return (i + 1) + '. ' + s.name + (l.colour || l.size ? ' (' + [l.colour, l.size].filter(Boolean).join(', ') + ')' : '') + ' x' + l.qty + (SH().price ? ' - ' + rs(s.price) : ''); });
+      openWa('Hi ' + D.shop.name + ', I would like to enquire about:\n\n' + lines.join('\n') + '\n\n' + linkFor() + (note.value.trim() ? '\n\n' + note.value.trim() : '') + (name.value.trim() ? '\n\n- ' + name.value.trim() : ''));
     } }, 'Send enquiry on WhatsApp'),
     E('div', { class: 'mini' }, 'This opens WhatsApp with your list ready to send. Nothing is ordered or paid here.'));
 }
