@@ -908,3 +908,9 @@ html:not(.nl) .pv-stock .pv-summary-stat{display:grid;gap:3px;min-width:0;text-a
 html:not(.nl) .pv-stock .pv-summary-label{font-size:12.5px}
 html:not(.nl) .pv-stock .pv-summary-value{font-size:18px;font-weight:700;text-align:left;overflow:visible;white-space:normal;overflow-wrap:anywhere}
 @media (min-width:760px){html:not(.nl) .pv-stock .pv-summary-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* GST page: stack everything in one column (the generic .grid was spreading filters, tabs and cards into separate columns) */
+.pv-gstperiod,.pv-gstperiod>.grid.pv-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.pv-gstperiod .pv-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pv-gstperiod .pv-toolbar select,.pv-gstperiod .pv-toolbar .select{width:auto;min-width:150px}
+html:not(.nl) .pv-gstperiod .kpis.pv-kpis{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
