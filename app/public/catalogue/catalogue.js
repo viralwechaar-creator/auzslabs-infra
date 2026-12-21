@@ -84,9 +84,10 @@ const SAVEK = 'cat.saved.' + SLUG;
 let SAVED = []; try { SAVED = JSON.parse(localStorage.getItem(SAVEK) || '[]'); if (!Array.isArray(SAVED)) SAVED = []; } catch (e) { SAVED = []; }
 const toggleSave = (id) => { const i = SAVED.indexOf(id); if (i >= 0) SAVED.splice(i, 1); else SAVED.push(id); try { localStorage.setItem(SAVEK, JSON.stringify(SAVED)); } catch (e) { /* private mode */ } };
 const pctOff = (s) => (s.mrp > s.price ? Math.round((1 - s.price / s.mrp) * 100) : 0);
-const I = { bag: 'M6 8h12l-1 12H7L6 8zm3 0V6a3 3 0 016 0v2', save: 'M7 4h10v16l-5-4-5 4z', share: 'M12 4v11M8 8l4-4 4 4M5 14v6h14v-6', pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zm0-8a3 3 0 100-6 3 3 0 000 6z', phone: 'M8 3h8v18H8zM11 18h2', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', chat: 'M5 5h14v10H10l-5 4z' };
+const I = { bag: 'M6 8h12l-1 12H7L6 8zm3 0V6a3 3 0 016 0v2', save: 'M7 4h10v16l-5-4-5 4z', share: 'M12 4v11M8 8l4-4 4 4M5 14v6h14v-6', pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zm0-8a3 3 0 100-6 3 3 0 000 6z', phone: 'M8 3h8v18H8zM11 18h2', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', filter: 'M4 6h16M7 12h10M10 18h4', chat: 'M5 5h14v10H10l-5 4z' };
 const ic = (k, fill) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('width', '22'); n.setAttribute('height', '22'); n.setAttribute('fill', fill ? 'currentColor' : 'none'); n.setAttribute('stroke', 'currentColor'); n.setAttribute('stroke-width', '1.8'); n.setAttribute('stroke-linecap', 'round'); n.setAttribute('stroke-linejoin', 'round'); const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pth.setAttribute('d', I[k]); n.append(pth); return n; };
-let SHOWN = 6, SORT = 'new', ONLY = '', Q = '';
+let SHOWN = 6, SORT = 'new', ONLY = '', Q = '', FSIZE = '', FCOL = '', PMIN = 0, PMAX = 0;
+const nFilters = () => (FSIZE ? 1 : 0) + (FCOL ? 1 : 0) + (PMIN ? 1 : 0) + (PMAX ? 1 : 0) + (ONLY ? 1 : 0) + (CAT ? 1 : 0) + (SORT !== 'new' ? 1 : 0);
 // what the shop chose to show (Catalogue page in AUZsStyle): defaults to everything
 const CTL = () => D.ctl || {};
 const SH = () => Object.assign({ price: true, mrp: true, sizes: true, stock: true, badge: true }, CTL().show || {});
@@ -124,7 +125,46 @@ function shopHead(cats) {
     info);
 }
 
+function footer(cats) {
+  const s = D.shop, num = String(s.wa || '').replace(/[^0-9]/g, ''), tel = s.phone ? 'tel:' + String(s.phone).replace(/[^0-9+]/g, '') : '';
+  return E('footer', { class: 'foot2' },
+    E('b', {}, s.name),
+    s.about ? E('p', {}, s.about) : null,
+    s.address ? E('div', { class: 'fr' }, E('span', {}, 'Address'), s.address) : null,
+    s.hours ? E('div', { class: 'fr' }, E('span', {}, 'Open'), s.hours) : null,
+    s.phone ? E('div', { class: 'fr' }, E('span', {}, 'Call'), E('a', { href: tel }, s.phone)) : null,
+    E('div', { class: 'row' }, num ? E('button', { class: 'btn wa', type: 'button', onclick: () => openWa('Hi ' + s.name + ', I saw your catalogue and have a question.') }, 'Chat on WhatsApp') : null, s.map ? E('a', { class: 'btn', href: s.map, target: '_blank', rel: 'noopener' }, 'Directions') : null),
+    cats.length > 1 ? E('div', { class: 'fcats' }, cats.slice(0, 8).map((c) => E('button', { type: 'button', onclick: () => { CAT = c.name; SHOWN = 6; render(); const l = document.getElementById('list'); if (l) l.scrollIntoView(); } }, c.name))) : null,
+    E('small', {}, '© ' + new Date().getFullYear() + ' ' + s.name + ' · Catalogue by AUZslab'));
+}
+
 function paintBar() { const b = document.getElementById('cnt'); if (b) { const n = count(); b.textContent = n; b.hidden = !n; } const f = document.getElementById('enqbtn'); if (f) f.classList.toggle('has', count() > 0); }
+
+function filterSheet(cats) {
+  const all = D.styles || [], sizes = [...new Set(all.flatMap((s) => s.sizes || []))], cols = [...new Set(all.flatMap((s) => s.colours || []))];
+  const sh = SH(), d = { cat: CAT, size: FSIZE, col: FCOL, min: PMIN || '', max: PMAX || '', only: ONLY, sort: SORT };
+  const group = (title, ...k) => E('div', { class: 'fg' }, E('b', {}, title), E('div', { class: 'fl wrap' }, ...k));
+  const body = E('div', { class: 'fbody' });
+  const count = E('button', { class: 'btn pri', type: 'button' }, '');
+  const matches = () => all.filter((s) => !cats.every((c) => c.name !== s.category) && (!d.cat || s.category === d.cat) && (d.only !== 'off' || pctOff(s) > 0) && (d.only !== 'stock' || s.inStock !== false) && (!d.size || (s.sizes || []).includes(d.size)) && (!d.col || (s.colours || []).includes(d.col)) && (!d.min || s.price >= +d.min) && (!d.max || s.price <= +d.max)).length;
+  const opt = (label, on, fn) => E('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', onclick: () => { fn(); paint(); } }, label);
+  const mn = E('input', { type: 'number', inputmode: 'numeric', placeholder: 'Min ₹', value: d.min, 'aria-label': 'Minimum price', oninput: (e) => { d.min = e.target.value; upd(); } });
+  const mx = E('input', { type: 'number', inputmode: 'numeric', placeholder: 'Max ₹', value: d.max, 'aria-label': 'Maximum price', oninput: (e) => { d.max = e.target.value; upd(); } });
+  const upd = () => { count.textContent = 'Show ' + matches() + ' product' + (matches() === 1 ? '' : 's'); };
+  const paint = () => {
+    body.replaceChildren(
+      cats.length > 1 ? group('Category', opt('All', !d.cat, () => { d.cat = ''; }), ...cats.map((c) => opt(c.name, d.cat === c.name, () => { d.cat = c.name; }))) : null,
+      sh.sizes && sizes.length ? group('Size', opt('Any', !d.size, () => { d.size = ''; }), ...sizes.map((z) => opt(z, d.size === z, () => { d.size = z; }))) : null,
+      cols.length ? group('Colour', opt('Any', !d.col, () => { d.col = ''; }), ...cols.map((z) => opt(z, d.col === z, () => { d.col = z; }))) : null,
+      sh.price ? E('div', { class: 'fg' }, E('b', {}, 'Price'), E('div', { class: 'two' }, mn, mx)) : null,
+      sh.mrp || sh.stock ? group('Show only', sh.mrp ? opt('Offers', d.only === 'off', () => { d.only = d.only === 'off' ? '' : 'off'; }) : null, sh.stock ? opt('In stock', d.only === 'stock', () => { d.only = d.only === 'stock' ? '' : 'stock'; }) : null) : null,
+      sh.price ? group('Sort by', ...[['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map((o) => opt(o[0] === 'new' ? 'Newest' : o[1], d.sort === o[0], () => { d.sort = o[0]; }))) : null);
+    upd();
+  };
+  count.onclick = () => { CAT = d.cat; FSIZE = d.size; FCOL = d.col; PMIN = +d.min || 0; PMAX = +d.max || 0; ONLY = d.only; SORT = d.sort; SHOWN = 6; closeSheet(); render(); };
+  paint();
+  openSheet(E('h3', {}, 'Filter'), body, E('div', { class: 'row' }, E('button', { class: 'btn', type: 'button', onclick: () => { d.cat = d.size = d.col = d.only = ''; d.min = d.max = ''; d.sort = 'new'; mn.value = mx.value = ''; paint(); } }, 'Clear all'), count));
+}
 
 function render() {
   const styles = D.styles || [], cats = [];
@@ -135,22 +175,25 @@ function render() {
   const hiddenCat = new Set(order.filter((c) => c.hide).map((c) => c.name));
   for (let i = cats.length - 1; i >= 0; i--) if (hiddenCat.has(cats[i].name)) cats.splice(i, 1);
   const fe = CTL().featured || [], fi = (id) => { const i = fe.indexOf(id); return i < 0 ? 999 : i; };
-  let list = styles.filter((s) => !hiddenCat.has(s.category)).filter((s) => (!CAT || s.category === CAT) && (!Q || (s.name + ' ' + (s.brand || '') + ' ' + s.category).toLowerCase().includes(Q)) && (ONLY !== 'off' || pctOff(s) > 0) && (ONLY !== 'stock' || s.inStock !== false));
+  let list = styles.filter((s) => !hiddenCat.has(s.category)).filter((s) => (!CAT || s.category === CAT) && (!Q || (s.name + ' ' + (s.brand || '') + ' ' + s.category).toLowerCase().includes(Q)) && (ONLY !== 'off' || pctOff(s) > 0) && (ONLY !== 'stock' || s.inStock !== false) && (!FSIZE || (s.sizes || []).includes(FSIZE)) && (!FCOL || (s.colours || []).includes(FCOL)) && (!PMIN || s.price >= PMIN) && (!PMAX || s.price <= PMAX));
   if (SORT === 'low') list.sort((a, b) => a.price - b.price); else if (SORT === 'high') list.sort((a, b) => b.price - a.price); else list.sort((a, b) => fi(a.id) - fi(b.id));
   const grid = E('div', { class: 'grid' }, list.slice(0, SHOWN).map(card));
   const chip = (label, on, fn) => E('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', onclick: fn }, label);
   document.title = D.shop.name + ' · Catalogue';
   const sort = E('select', { class: 'chip sel', 'aria-label': 'Sort', onchange: (e) => { SORT = e.target.value; SHOWN = 6; render(); } }, [['new', 'Sort: Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map((o) => E('option', { value: o[0], selected: SORT === o[0] }, o[1])));
   const search = E('input', { class: 'search', type: 'search', placeholder: 'Search this catalogue', value: Q, 'aria-label': 'Search', onchange: (e) => { Q = e.target.value.trim().toLowerCase(); SHOWN = 6; render(); } });
+  const om = $app.querySelector('main'), keep = om ? om.scrollTop : 0;
   $app.replaceChildren(
     E('header', { class: 'top' }, E('b', {}, D.shop.name), E('button', { class: 'bagbtn', id: 'enqbtn', type: 'button', 'aria-label': 'Your enquiry', onclick: enquirySheet }, ic('bag'), E('span', { class: 'cnt', id: 'cnt', hidden: true }, '0'))),
     E('main', { class: 'sheetmain' }, shopHead(cats),
       !CAT && cats.length > 1 ? E('div', { class: 'cats', id: 'cats' }, cats.map((c) => E('button', { class: 'cat', type: 'button', onclick: () => { CAT = c.name; SHOWN = 6; render(); document.getElementById('list').scrollIntoView(); } }, c.img ? pic(c.img, 'im', c.name) : E('span', { class: 'im' }), E('b', {}, c.name), E('small', {}, c.list.length + ' item' + (c.list.length > 1 ? 's' : ''))))) : null,
       E('div', { class: 'lh', id: 'list' }, E('h2', {}, (CAT || 'Catalogue') + ' · ' + list.length + ' product' + (list.length === 1 ? '' : 's')), CAT ? E('button', { class: 'see', type: 'button', onclick: () => { CAT = ''; SHOWN = 6; render(); } }, 'See all') : null),
       search,
-      E('div', { class: 'fl' }, sort, SH().mrp ? chip('Offers', ONLY === 'off', () => { ONLY = ONLY === 'off' ? '' : 'off'; SHOWN = 6; render(); }) : null, SH().stock ? chip('In stock', ONLY === 'stock', () => { ONLY = ONLY === 'stock' ? '' : 'stock'; SHOWN = 6; render(); }) : null, cats.length > 1 ? cats.map((c) => chip(c.name, CAT === c.name, () => { CAT = CAT === c.name ? '' : c.name; SHOWN = 6; render(); })) : null),
+      E('div', { class: 'fl' }, E('button', { class: 'chip' + (nFilters() ? ' on' : ''), type: 'button', onclick: () => filterSheet(cats) }, ic('filter'), ' Filter' + (nFilters() ? ' · ' + nFilters() : '')), sort, SH().mrp ? chip('Offers', ONLY === 'off', () => { ONLY = ONLY === 'off' ? '' : 'off'; SHOWN = 6; render(); }) : null, SH().stock ? chip('In stock', ONLY === 'stock', () => { ONLY = ONLY === 'stock' ? '' : 'stock'; SHOWN = 6; render(); }) : null, cats.length > 1 ? cats.map((c) => chip(c.name, CAT === c.name, () => { CAT = CAT === c.name ? '' : c.name; SHOWN = 6; render(); })) : null),
       list.length ? grid : E('div', { class: 'empty' }, 'Nothing matches. Try another search or filter.'),
-      list.length ? E('div', { class: 'more' }, E('span', {}, 'Showing ' + Math.min(SHOWN, list.length) + ' of ' + list.length + ' products'), SHOWN < list.length ? E('button', { class: 'chip', type: 'button', onclick: () => { SHOWN += 6; render(); } }, 'See more ⌄') : null) : null));
+      list.length ? E('div', { class: 'more' }, E('span', {}, 'Showing ' + Math.min(SHOWN, list.length) + ' of ' + list.length + ' products'), SHOWN < list.length ? E('button', { class: 'chip', type: 'button', onclick: () => { SHOWN += 6; render(); } }, 'See more ⌄') : null) : null,
+      footer(cats)));
+  const nm = $app.querySelector('main'); if (nm && keep) nm.scrollTop = keep;
   paintBar();
 }
 
