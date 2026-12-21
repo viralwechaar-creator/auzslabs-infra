@@ -558,6 +558,14 @@ function bizPct(){var k=Object.keys(S.bizDone);return Math.round(k.filter(functi
 function planName(){return S.plan==='package'?'Package — revenue share':'Software only · '+S.softwareTier}
 function planSub(){return S.plan==='package'?(S.sharePct+'% · every '+S.shareDays+' days'):('Yearly · renews '+S.renews)}
 
+
+/* live revenue (set by dash-live.js from the server); null = sample numbers of the preview */
+function liveSeg(k){var L=window.LIVE;if(!L||!L.days||!L.days.length)return null;
+ var d=L.days,out=[],labels=[],per=d.length/k;
+ for(var i=0;i<k;i++){var a=Math.round(i*per),b=Math.round((i+1)*per),t=0;for(var j=a;j<b;j++)t+=+d[j].v;out.push(Math.round(t));
+  var dt=new Date(d[Math.min(b,d.length)-1].d+'T00:00:00');labels.push(dt.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dt.getMonth()])}
+ return{vals:out,labels:labels}}
+function liveDelta(cur,prev){if(!prev)return cur?'New':'—';var p=(cur-prev)/prev*100;return(p>=0?'▲ ':'▼ ')+Math.abs(p).toFixed(1)+'%'}
 /* ================= chrome ================= */
 var $=function(id){return document.getElementById(id)};
 /* page content scrolls in #scroll, below the fixed header region;
@@ -1463,15 +1471,16 @@ VIEWS.overview=function(){
  h+='<div class="ov"><div class="ov-row">';
 
  /* hero revenue */
- var heroFrac=[.105,.118,.112,.126,.121,.138,.134,.146];
+ var HS=liveSeg(8),heroVals=HS?HS.vals:[.105,.118,.112,.126,.121,.138,.134,.146].map(function(f){return Math.round(rev*f)}),
+  heroLabels=HS?HS.labels:['19 Nov','23 Nov','27 Nov','1 Dec','5 Dec','9 Dec','13 Dec','18 Dec'],
+  hdelta=window.LIVE?liveDelta(window.LIVE.total,window.LIVE.prev):'▲ 12.4%';
  h+='<button class="ov-card ov-hero" data-act="detailRevenue" aria-label="Revenue '+inr(rev)+' in 30 days. Tap for detail">'
   +ovHead('chart','Revenue · 30 days','Revenue')
-  +'<span class="ov-valrow"><span class="ov-big">'+inr(rev)+'</span><span class="ov-delta">▲ 12.4%</span></span>'
+  +'<span class="ov-valrow"><span class="ov-big">'+inr(rev)+'</span><span class="ov-delta">'+hdelta+'</span></span>'
   +'<span class="ov-sub">'+(pkg?n.app+' + website · net of refunds':n.app+' · net of refunds')+'</span>'
-  +ovHeroChart(heroFrac.map(function(f){return Math.round(rev*f)}),
-      ['19 Nov','23 Nov','27 Nov','1 Dec','5 Dec','9 Dec','13 Dec','18 Dec'])
-  +'<span class="ov-stats">'
-  +'<span><span>Today</span><b>'+inr(rev/30*1.12)+'</b></span>'
+  +ovHeroChart(heroVals,heroLabels)
+ +'<span class="ov-stats">'
+  +'<span><span>Today</span><b>'+inr(window.LIVE?window.LIVE.today:rev/30*1.12)+'</b></span>'
   +'<span><span>Average / day</span><b>'+inr(rev/30)+'</b></span>'
   +'<span><span>'+(n.unit==='bills'?'Bills':n.unit)+' · 30 days</span><b>'+orders.toLocaleString('en-IN')+'</b></span>'
   +'<span><span>Average value</span><b>'+inr(avg)+'</b></span>'
@@ -1508,10 +1517,11 @@ VIEWS.overview=function(){
 
  /* sales bars */
  var weekBase=rev/30*7;
- var weeks=[.92,1,.9,1.06,1.16,1.28].map(function(f){return Math.round(weekBase*f)});
+ var weeks=(window.LIVE&&window.LIVE.weeks)?window.LIVE.weeks.slice().reverse().map(Math.round):[.92,1,.9,1.06,1.16,1.28].map(function(f){return Math.round(weekBase*f)});
+ var wdelta=(window.LIVE&&weeks.length>1)?liveDelta(weeks[weeks.length-1],weeks[weeks.length-2]):'▲ 10.3%';
  h+='<button class="ov-card ov-sales" data-act="go" data-arg="revenue" aria-label="Sales by week. Tap for revenue">'
   +ovHead('chart','Sales by week','Revenue')
-  +'<span class="ov-valrow"><span class="ov-big2">'+inr(weeks[weeks.length-1])+'</span><span class="ov-delta">▲ 10.3%</span></span>'
+  +'<span class="ov-valrow"><span class="ov-big2">'+inr(weeks[weeks.length-1])+'</span><span class="ov-delta">'+wdelta+'</span></span>'
   +'<span class="ov-sub">This week · last 6 weeks</span>'
   +ovBars(weeks,['W1','W2','W3','W4','W5','Now'])+'</button>';
 
