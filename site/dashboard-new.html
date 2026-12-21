@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>AUZslab dashboard</title>
+<script>(function(){var m="light";try{var v=localStorage.getItem("auzslab-appearance");if(v==="auto"||v==="light"||v==="dark")m=v}catch(e){}
+var dark=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+document.documentElement.setAttribute("data-appearance",m);
+document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+/* initial layout class from viewport width so first paint is right;
+   the ResizeObserver on #shell corrects it to the real container */
+var w=window.innerWidth||1200,c=document.documentElement.classList;
+c.toggle("lay-phone",w<=700);c.toggle("lay-panel",w>700&&w<=1200);
+c.toggle("lay-wide",w>1200);c.toggle("lay-narrow",w>700&&w<=900);
+c.toggle("lay-sm",w<=640);c.toggle("lay-le520",w<=520);
+c.toggle("lay-xs",w<=430);c.toggle("lay-xxs",w<=380);
+c.toggle("lay-tiny",w<=370);c.toggle("lay-le1080",w<=1080);
+c.toggle("lay-le1100",w<=1100);c.toggle("lay-le1240",w<=1240);
+c.toggle("lay-ge760",w>=760);c.toggle("lay-le820",w<=820)})()</script>
+<link rel="icon" href="/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:wght@400;600;700&family=Hanken+Grotesk:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/dash/dash.css?v=1">
+</head>
+<body>
+<div class="shell" id="shell">
+  <aside class="side" id="side" aria-label="Dashboard navigation"></aside>
+  <div class="main" id="mainPanel">
+    <header class="dhead" id="dhead"></header>
+    <div class="mshoprow" id="mshoprow"></div>
+    <header class="mhead" id="mhead"></header>
+    <div class="subwrap no-subs" id="subwrap"><nav class="subtabs" id="subtabs" aria-label="Section tabs"></nav></div>
+    <div class="scroll" id="scroll"><main class="page" id="page"></main></div>
+  </div>
+</div>
+<button type="button" class="askbar" id="askbar" data-act="openAsk" aria-label="Ask AI">
+  <span class="ask-spark" id="askSpark"></span><span class="ask-txt">Ask AI about revenue, website, CRM, team…</span>
+  <span class="ask-ic" id="askPlus"></span><span class="ask-ic" id="askMic"></span>
+</button>
+<nav class="mnav" id="mnav" aria-label="Quick navigation"></nav>
+<div class="drawer" id="drawer" aria-hidden="true"></div>
+<div class="overlay" id="overlay" aria-hidden="true"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="paused" id="paused"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/sb-client.js?v=326"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/dash/dash.js?v=1"></script>
+<script src="/dash/dash-live.js?v=1"></script>
+</body>
+</html>
