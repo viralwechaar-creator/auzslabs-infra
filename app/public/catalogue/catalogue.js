@@ -40,13 +40,13 @@ function productSheet(s) {
   openSheet(
     ph.length ? E('div', { class: 'pics' }, ph.slice(0, 8).map((u) => pic(u, '', s.name))) : null,
     E('h3', {}, s.name),
-    E('div', { class: 'price' }, rs(s.price), s.mrp > s.price ? E('s', {}, rs(s.mrp)) : null),
+    E('div', { class: 'price' }, rs(s.price), s.mrp > s.price ? E('s', {}, rs(s.mrp)) : null, pctOff(s) ? E('span', { class: 'off' }, pctOff(s) + '% off') : null),
     s.description ? E('p', { style: 'margin:0' }, s.description) : null,
     rows.map((r) => E('div', { class: 'mini' }, E('b', {}, r[0] + ': '), r[1])),
     s.inStock === false ? E('div', { class: 'mini' }, 'Ask us about availability.') : null,
     cSel, sSel,
     E('div', { class: 'row' },
-      E('button', { class: 'btn pri', type: 'button', onclick: () => { addToEnquiry(s, cSel ? cSel.value : '', sSel ? sSel.value : ''); closeSheet(); } }, 'Add to enquiry'),
+      E('button', { class: 'btn pri', type: 'button', onclick: () => { addToEnquiry(s, cSel ? cSel.value : '', sSel ? sSel.value : ''); closeSheet(); } }, 'Add to enquiry · ' + rs(s.price)),
       E('button', { class: 'btn', type: 'button', onclick: () => openWa('Hi ' + D.shop.name + ', I would like to know more about:\n' + s.name + ' (' + rs(s.price) + ')\n' + linkFor(s.id)) }, 'Ask on WhatsApp')));
 }
 
@@ -80,47 +80,72 @@ function enquirySheet() {
     E('div', { class: 'mini' }, 'This opens WhatsApp with your list ready to send. Nothing is ordered or paid here.'));
 }
 
+const SAVEK = 'cat.saved.' + SLUG;
+let SAVED = []; try { SAVED = JSON.parse(localStorage.getItem(SAVEK) || '[]'); if (!Array.isArray(SAVED)) SAVED = []; } catch (e) { SAVED = []; }
+const toggleSave = (id) => { const i = SAVED.indexOf(id); if (i >= 0) SAVED.splice(i, 1); else SAVED.push(id); try { localStorage.setItem(SAVEK, JSON.stringify(SAVED)); } catch (e) { /* private mode */ } };
+const pctOff = (s) => (s.mrp > s.price ? Math.round((1 - s.price / s.mrp) * 100) : 0);
+const I = { bag: 'M6 8h12l-1 12H7L6 8zm3 0V6a3 3 0 016 0v2', save: 'M7 4h10v16l-5-4-5 4z', share: 'M12 4v11M8 8l4-4 4 4M5 14v6h14v-6', pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zm0-8a3 3 0 100-6 3 3 0 000 6z', phone: 'M8 3h8v18H8zM11 18h2', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', chat: 'M5 5h14v10H10l-5 4z' };
+const ic = (k, fill) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('width', '22'); n.setAttribute('height', '22'); n.setAttribute('fill', fill ? 'currentColor' : 'none'); n.setAttribute('stroke', 'currentColor'); n.setAttribute('stroke-width', '1.8'); n.setAttribute('stroke-linecap', 'round'); n.setAttribute('stroke-linejoin', 'round'); const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pth.setAttribute('d', I[k]); n.append(pth); return n; };
+let SHOWN = 6, SORT = 'new', ONLY = '', Q = '';
+
 function card(s) {
-  const ph = photosOf(s);
+  const ph = photosOf(s), off = pctOff(s), multi = (s.colours || []).length > 1 || (s.sizes || []).length > 1;
+  const sv = E('button', { class: 'sv' + (SAVED.includes(s.id) ? ' on' : ''), type: 'button', 'aria-label': 'Save', onclick: (e) => { e.stopPropagation(); toggleSave(s.id); sv.classList.toggle('on'); } }, ic('save', SAVED.includes(s.id)));
   return E('article', { class: 'card' },
-    E('button', { class: 'ph', type: 'button', 'aria-label': s.name, onclick: () => productSheet(s) }, ph[0] ? pic(ph[0], '', s.name) : null, s.badge === 'soldout' ? E('span', { class: 'tag' }, 'Sold out') : s.badge === 'limited' ? E('span', { class: 'tag' }, 'Limited') : null),
-    E('div', { class: 'in' },
-      E('h3', {}, s.name),
-      E('div', { class: 'price' }, rs(s.price), s.mrp > s.price ? E('s', {}, rs(s.mrp)) : null),
-      (s.colours || []).length || (s.sizes || []).length ? E('div', { class: 'opt' }, [(s.colours || []).length ? s.colours.length + ' colour' + (s.colours.length > 1 ? 's' : '') : '', (s.sizes || []).length ? s.sizes.join(' ') : ''].filter(Boolean).join(' · ')) : null,
-      E('button', { class: 'btn pri', type: 'button', onclick: () => ((s.colours || []).length > 1 || (s.sizes || []).length > 1) ? productSheet(s) : addToEnquiry(s, (s.colours || [])[0], (s.sizes || [])[0]) }, 'Add to enquiry')));
+    E('div', { class: 'ph', role: 'button', tabindex: '0', 'aria-label': s.name, onclick: () => productSheet(s), onkeydown: (e) => { if (e.key === 'Enter') productSheet(s); } },
+      ph[0] ? pic(ph[0], '', s.name) : null,
+      s.badge === 'soldout' ? E('span', { class: 'tag' }, 'Sold out') : off ? E('span', { class: 'tag' }, off + '% OFF') : s.badge === 'limited' ? E('span', { class: 'tag' }, 'Limited') : null, sv),
+    E('h3', {}, s.name),
+    E('div', { class: 'foot' }, E('div', { class: 'price' }, rs(s.price), s.mrp > s.price ? E('s', {}, rs(s.mrp)) : null),
+      E('button', { class: 'add', type: 'button', onclick: () => (multi ? productSheet(s) : addToEnquiry(s, (s.colours || [])[0], (s.sizes || [])[0])) }, 'ADD')));
 }
 
-function shopCard() {
+function shopHead(cats) {
   const s = D.shop, num = String(s.wa || '').replace(/[^0-9]/g, '');
+  const pics = [...new Set((D.styles || []).flatMap((x) => photosOf(x).slice(0, 1)))].slice(0, 3);
+  const cnt = E('span', { class: 'cnt' }, pics.length ? '1 / ' + pics.length : '');
+  const strip = E('div', { class: 'ban', onscroll: (e) => { const el = e.target; cnt.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + ' / ' + pics.length; } }, pics.length ? pics.map((u) => pic(u, '', s.name)) : E('div', { class: 'ban-ph' }));
   const share = async () => { const u = linkFor(''); try { if (navigator.share) { await navigator.share({ title: s.name, url: u }); return; } } catch (e) { return; } try { await navigator.clipboard.writeText(u); toast('Link copied'); } catch (e) { toast(u); } };
-  return E('section', { class: 'shop' },
-    E('div', { class: 'shop-top' }, s.logoUrl ? pic(s.logoUrl, 'logo', s.name) : E('div', { class: 'logo' }, (s.name || 'S').slice(0, 1).toUpperCase()),
-      E('div', {}, E('h1', {}, s.name), s.about ? E('p', {}, s.about) : null)),
-    E('div', { class: 'meta' },
-      s.address ? E('div', {}, E('b', {}, 'Address'), s.address) : null,
-      s.hours ? E('div', {}, E('b', {}, 'Open'), s.hours) : null,
-      s.phone ? E('div', {}, E('b', {}, 'Call'), E('a', { href: 'tel:' + String(s.phone).replace(/[^0-9+]/g, '') }, s.phone)) : null),
-    E('div', { class: 'row' },
-      s.map ? E('a', { class: 'btn', href: s.map, target: '_blank', rel: 'noopener' }, 'Get directions') : null,
-      num ? E('a', { class: 'btn wa', href: 'https://wa.me/' + num, target: '_blank', rel: 'noopener' }, 'WhatsApp us') : null,
-      E('button', { class: 'btn', type: 'button', onclick: share }, 'Share')));
+  let qr = ''; try { const q = qrcode(0, 'M'); q.addData(linkFor('')); q.make(); qr = q.createDataURL(5, 2); } catch (e) { /* no QR library */ }
+  const info = E('details', { class: 'info' }, E('summary', {}, E('span', {}, E('b', {}, 'Store info & QR'), E('small', {}, s.hours || s.address || 'Tap to open')), E('i', {}, '⌄')),
+    E('div', { class: 'in' }, s.about ? E('p', {}, s.about) : null, s.address ? E('div', {}, E('b', {}, 'Address '), s.address) : null, s.hours ? E('div', {}, E('b', {}, 'Open '), s.hours) : null, s.phone ? E('div', {}, E('b', {}, 'Call '), E('a', { href: 'tel:' + String(s.phone).replace(/[^0-9+]/g, '') }, s.phone)) : null,
+      qr ? E('div', { class: 'qr' }, E('img', { src: qr, alt: 'QR code for this catalogue' }), E('small', {}, 'Scan to open this catalogue')) : null));
+  const act = (k, label, fn, href) => (href ? E('a', { class: 'ib', href, target: href.startsWith('tel:') ? null : '_blank', rel: 'noopener', 'aria-label': label }, ic(k)) : E('button', { class: 'ib', type: 'button', 'aria-label': label, onclick: fn }, ic(k)));
+  return E('section', { class: 'hd' },
+    E('div', { class: 'banwrap' }, strip, cnt, s.logoUrl ? pic(s.logoUrl, 'logo', s.name) : E('div', { class: 'logo' }, (s.name || 'S').slice(0, 1).toUpperCase())),
+    E('div', { class: 'ttl' }, E('h1', {}, s.name), E('p', {}, [cats.slice(0, 3).map((c) => c.name).join(' · '), (s.address || '').split(',').slice(-2)[0]].filter(Boolean).join(' · '))),
+    s.hours ? E('div', { class: 'open' }, E('b', {}, 'Open'), ' · ' + s.hours) : null,
+    E('div', { class: 'acts' }, E('button', { class: 'follow', type: 'button', onclick: () => { toggleSave('shop'); render(); toast(SAVED.includes('shop') ? 'Shop saved on this phone' : 'Removed'); } }, SAVED.includes('shop') ? 'Saved' : 'Save shop'),
+      act('share', 'Share', share), s.map ? act('pin', 'Directions', null, s.map) : null, s.phone ? act('phone', 'Call', null, 'tel:' + String(s.phone).replace(/[^0-9+]/g, '')) : null),
+    info);
 }
 
-function paintBar() { const b = document.getElementById('bar'); if (!b) return; const n = count(); b.hidden = !n; b.firstChild.replaceChildren(E('span', {}, 'Your enquiry · ' + n + ' item' + (n > 1 ? 's' : '')), E('span', {}, 'Review ›')); }
+function paintBar() { const b = document.getElementById('cnt'); if (b) { const n = count(); b.textContent = n; b.hidden = !n; } const f = document.getElementById('enqbtn'); if (f) f.classList.toggle('has', count() > 0); }
 
 function render() {
   const styles = D.styles || [], cats = [];
   styles.forEach((s) => { let c = cats.find((x) => x.name === s.category); if (!c) { c = { name: s.category, list: [], img: '' }; cats.push(c); } c.list.push(s); if (!c.img) c.img = photosOf(s)[0] || ''; });
   cats.sort((a, b) => a.name.localeCompare(b.name));
-  const shown = CAT ? cats.filter((c) => c.name === CAT) : cats;
+  let list = styles.filter((s) => (!CAT || s.category === CAT) && (!Q || (s.name + ' ' + (s.brand || '') + ' ' + s.category).toLowerCase().includes(Q)) && (ONLY !== 'off' || pctOff(s) > 0) && (ONLY !== 'stock' || s.inStock !== false));
+  if (SORT === 'low') list.sort((a, b) => a.price - b.price); else if (SORT === 'high') list.sort((a, b) => b.price - a.price);
+  const grid = E('div', { class: 'grid' }, list.slice(0, SHOWN).map(card));
+  const chip = (label, on, fn) => E('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', onclick: fn }, label);
   document.title = D.shop.name + ' · Catalogue';
-  $app.replaceChildren(E('div', { class: 'wrap' },
-    shopCard(),
-    cats.length ? E('div', { class: 'chips', role: 'tablist' }, E('button', { class: 'chip' + (CAT ? '' : ' on'), type: 'button', onclick: () => { CAT = ''; render(); } }, 'All'), cats.map((c) => E('button', { class: 'chip' + (CAT === c.name ? ' on' : ''), type: 'button', onclick: () => { CAT = c.name; render(); window.scrollTo({ top: 0 }); } }, c.name))) : null,
-    !CAT && cats.length > 1 ? [E('h2', {}, 'Categories'), E('div', { class: 'cats' }, cats.map((c) => E('button', { class: 'cat', type: 'button', onclick: () => { CAT = c.name; render(); window.scrollTo({ top: 0 }); } }, c.img ? pic(c.img, 'im', c.name) : E('span', { class: 'im' }), E('span', { class: 'tx' }, E('b', {}, c.name), E('small', {}, c.list.length + ' item' + (c.list.length > 1 ? 's' : '')))))) ] : null,
-    cats.length ? shown.map((c) => [E('h2', {}, c.name), E('div', { class: 'grid' }, c.list.map(card))]) : E('div', { class: 'empty' }, 'No products to show yet.')),
-    E('div', { class: 'bar', id: 'bar', hidden: true }, E('button', { type: 'button', onclick: enquirySheet })));
+  const sort = E('select', { class: 'chip sel', 'aria-label': 'Sort', onchange: (e) => { SORT = e.target.value; SHOWN = 6; render(); } }, [['new', 'Sort: Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map((o) => E('option', { value: o[0], selected: SORT === o[0] }, o[1])));
+  const search = E('input', { class: 'search', type: 'search', placeholder: 'Search this catalogue', value: Q, 'aria-label': 'Search', onchange: (e) => { Q = e.target.value.trim().toLowerCase(); SHOWN = 6; render(); } });
+  $app.replaceChildren(
+    E('header', { class: 'top' }, E('b', {}, D.shop.name), E('button', { class: 'bagbtn', id: 'enqbtn', type: 'button', 'aria-label': 'Your enquiry', onclick: enquirySheet }, ic('bag'), E('span', { class: 'cnt', id: 'cnt', hidden: true }, '0'))),
+    E('main', { class: 'sheetmain' }, shopHead(cats),
+      !CAT && cats.length > 1 ? E('div', { class: 'cats', id: 'cats' }, cats.map((c) => E('button', { class: 'cat', type: 'button', onclick: () => { CAT = c.name; SHOWN = 6; render(); document.getElementById('list').scrollIntoView(); } }, c.img ? pic(c.img, 'im', c.name) : E('span', { class: 'im' }), E('b', {}, c.name), E('small', {}, c.list.length + ' item' + (c.list.length > 1 ? 's' : ''))))) : null,
+      E('div', { class: 'lh', id: 'list' }, E('h2', {}, (CAT || 'Catalogue') + ' · ' + list.length + ' product' + (list.length === 1 ? '' : 's')), CAT ? E('button', { class: 'see', type: 'button', onclick: () => { CAT = ''; SHOWN = 6; render(); } }, 'See all') : null),
+      search,
+      E('div', { class: 'fl' }, sort, chip('Offers', ONLY === 'off', () => { ONLY = ONLY === 'off' ? '' : 'off'; SHOWN = 6; render(); }), chip('In stock', ONLY === 'stock', () => { ONLY = ONLY === 'stock' ? '' : 'stock'; SHOWN = 6; render(); }), cats.length > 1 ? cats.map((c) => chip(c.name, CAT === c.name, () => { CAT = CAT === c.name ? '' : c.name; SHOWN = 6; render(); })) : null),
+      list.length ? grid : E('div', { class: 'empty' }, 'Nothing matches. Try another search or filter.'),
+      list.length ? E('div', { class: 'more' }, E('span', {}, 'Showing ' + Math.min(SHOWN, list.length) + ' of ' + list.length + ' products'), SHOWN < list.length ? E('button', { class: 'chip', type: 'button', onclick: () => { SHOWN += 6; render(); } }, 'See more ⌄') : null) : null),
+    E('nav', { class: 'pill', 'aria-label': 'Catalogue' }, E('button', { type: 'button', 'aria-label': 'Top', onclick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) }, ic('home')),
+      E('button', { type: 'button', 'aria-label': 'Categories', onclick: () => { const c = document.getElementById('cats') || document.getElementById('list'); c.scrollIntoView({ behavior: 'smooth' }); } }, ic('grid')),
+      E('button', { type: 'button', 'aria-label': 'Your enquiry', onclick: enquirySheet }, ic('bag')),
+      E('button', { type: 'button', 'aria-label': 'WhatsApp the shop', onclick: () => openWa('Hi ' + D.shop.name + ', I saw your catalogue and have a question.') }, ic('chat'))));
   paintBar();
 }
 
