@@ -111,17 +111,14 @@ function shopHead(cats) {
   const cnt = E('span', { class: 'cnt' }, pics.length ? '1 / ' + pics.length : '');
   const strip = E('div', { class: 'ban', onscroll: (e) => { const el = e.target; cnt.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + ' / ' + pics.length; } }, pics.length ? pics.map((u) => pic(u, '', s.name)) : E('div', { class: 'ban-ph' }));
   const share = async () => { const u = linkFor(''); try { if (navigator.share) { await navigator.share({ title: s.name, url: u }); return; } } catch (e) { return; } try { await navigator.clipboard.writeText(u); toast('Link copied'); } catch (e) { toast(u); } };
-  let qr = ''; try { const q = qrcode(0, 'M'); q.addData(linkFor('')); q.make(); qr = q.createDataURL(5, 2); } catch (e) { /* no QR library */ }
-  const info = E('details', { class: 'info' }, E('summary', {}, E('span', {}, E('b', {}, 'Store info & QR'), E('small', {}, s.hours || s.address || 'Tap to open')), E('i', {}, '⌄')),
-    E('div', { class: 'in' }, s.about ? E('p', {}, s.about) : null, s.address ? E('div', {}, E('b', {}, 'Address '), s.address) : null, s.hours ? E('div', {}, E('b', {}, 'Open '), s.hours) : null, s.phone ? E('div', {}, E('b', {}, 'Call '), E('a', { href: 'tel:' + String(s.phone).replace(/[^0-9+]/g, '') }, s.phone)) : null,
-      qr ? E('div', { class: 'qr' }, E('img', { src: qr, alt: 'QR code for this catalogue' }), E('small', {}, 'Scan to open this catalogue')) : null));
+  const info = E('section', { class: 'info' }, E('div', { class: 'in' }, E('b', { class: 'ih' }, 'Store info'), s.about ? E('p', {}, s.about) : null, s.address ? E('div', {}, E('b', {}, 'Address '), s.address) : null, s.hours ? E('div', {}, E('b', {}, 'Open '), s.hours) : null, s.phone ? E('div', {}, E('b', {}, 'Call '), E('a', { href: 'tel:' + String(s.phone).replace(/[^0-9+]/g, '') }, s.phone)) : null));
   const act = (k, label, fn, href) => (href ? E('a', { class: 'ib', href, target: href.startsWith('tel:') ? null : '_blank', rel: 'noopener', 'aria-label': label }, ic(k)) : E('button', { class: 'ib', type: 'button', 'aria-label': label, onclick: fn }, ic(k)));
   return E('section', { class: 'hd' },
     E('div', { class: 'banwrap' }, strip, cnt, s.logoUrl ? pic(s.logoUrl, 'logo', s.name) : E('div', { class: 'logo' }, (s.name || 'S').slice(0, 1).toUpperCase())),
     E('div', { class: 'ttl' }, E('h1', {}, s.name), CTL().welcome ? E('p', { class: 'wel' }, CTL().welcome) : null, E('p', {}, [cats.slice(0, 3).map((c) => c.name).join(' · '), (s.address || '').split(',').slice(-2)[0]].filter(Boolean).join(' · '))),
     s.hours ? E('div', { class: 'open' }, E('b', {}, 'Open'), ' · ' + s.hours) : null,
     E('div', { class: 'acts' }, E('button', { class: 'follow', type: 'button', onclick: () => { toggleSave('shop'); render(); toast(SAVED.includes('shop') ? 'Shop saved on this phone' : 'Removed'); } }, SAVED.includes('shop') ? 'Saved' : 'Save shop'),
-      act('share', 'Share', share), s.map ? act('pin', 'Directions', null, s.map) : null, s.phone ? act('phone', 'Call', null, 'tel:' + String(s.phone).replace(/[^0-9+]/g, '')) : null),
+      act('share', 'Share', share), num ? act('chat', 'WhatsApp', () => openWa('Hi ' + s.name + ', I saw your catalogue and have a question.')) : null, s.map ? act('pin', 'Directions', null, s.map) : null, s.phone ? act('phone', 'Call', null, 'tel:' + String(s.phone).replace(/[^0-9+]/g, '')) : null),
     info);
 }
 

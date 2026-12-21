@@ -92,3 +92,5 @@ select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px
 .foot2 small{color:var(--mute);margin-top:6px}
 .fg{display:grid;gap:6px}.fg>b{font-size:12px}.fl.wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fbody{display:grid;gap:14px}.sheet .row .btn{flex:1}
+
+.info .in{padding:14px 16px;gap:6px}.info .ih{font-size:14px}
