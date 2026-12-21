@@ -141,11 +141,7 @@ function render() {
       search,
       E('div', { class: 'fl' }, sort, chip('Offers', ONLY === 'off', () => { ONLY = ONLY === 'off' ? '' : 'off'; SHOWN = 6; render(); }), chip('In stock', ONLY === 'stock', () => { ONLY = ONLY === 'stock' ? '' : 'stock'; SHOWN = 6; render(); }), cats.length > 1 ? cats.map((c) => chip(c.name, CAT === c.name, () => { CAT = CAT === c.name ? '' : c.name; SHOWN = 6; render(); })) : null),
       list.length ? grid : E('div', { class: 'empty' }, 'Nothing matches. Try another search or filter.'),
-      list.length ? E('div', { class: 'more' }, E('span', {}, 'Showing ' + Math.min(SHOWN, list.length) + ' of ' + list.length + ' products'), SHOWN < list.length ? E('button', { class: 'chip', type: 'button', onclick: () => { SHOWN += 6; render(); } }, 'See more ⌄') : null) : null),
-    E('nav', { class: 'pill', 'aria-label': 'Catalogue' }, E('button', { type: 'button', 'aria-label': 'Top', onclick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) }, ic('home')),
-      E('button', { type: 'button', 'aria-label': 'Categories', onclick: () => { const c = document.getElementById('cats') || document.getElementById('list'); c.scrollIntoView({ behavior: 'smooth' }); } }, ic('grid')),
-      E('button', { type: 'button', 'aria-label': 'Your enquiry', onclick: enquirySheet }, ic('bag')),
-      E('button', { type: 'button', 'aria-label': 'WhatsApp the shop', onclick: () => openWa('Hi ' + D.shop.name + ', I saw your catalogue and have a question.') }, ic('chat'))));
+      list.length ? E('div', { class: 'more' }, E('span', {}, 'Showing ' + Math.min(SHOWN, list.length) + ' of ' + list.length + ' products'), SHOWN < list.length ? E('button', { class: 'chip', type: 'button', onclick: () => { SHOWN += 6; render(); } }, 'See more ⌄') : null) : null));
   paintBar();
 }
 
