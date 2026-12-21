@@ -942,3 +942,7 @@ html:root .login2-form .card h1{color:#f3f1ee}
 html:root .login2-form .btn.fill{background:linear-gradient(180deg,#f1efea 0%,#dfdcd5 100%);color:#111113}
 html:root .login2-form .btn.fill:disabled{opacity:.6}
 html:root .login2-form a.forgot,html:root .login2-form .card a[href*="forgot"],html:root .login2-form .card button.linklike{color:#f3f1ee}
+
+/* Style sheet details card: description and spec rows stack in one column (was a 2-column grid that squeezed the specs) */
+.stk>.card.kvs.pv-kvs,.pv-kvs.kvs{grid-template-columns:minmax(0,1fr)}
+.stk>.card.kvs .kv.pv-kv{grid-template-columns:110px minmax(0,1fr)}
