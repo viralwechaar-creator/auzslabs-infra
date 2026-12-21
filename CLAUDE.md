@@ -3697,3 +3697,6 @@ Admin -> Staff access now shows each staff name with their username (PIN is stor
 
 ## AUZsStyle zero-value receive + role editing (db/582)
 `sty_post_journal` now returns null (no error) when there is nothing to post, so receiving stock with no cost no longer fails with "journal needs at least two lines". `sty_role_save` lets the owner rename a role / change its AUZsStyle access any time (People -> Staff -> Roles and access). Other apps' keys in the role are kept.
+
+## AUZsStyle role tabs (db/583)
+A role can have tabs switched off (`roles.permissions.tabs_off`); `sty_perms()` returns it, `shell.js` `tabOff()` hides the tab and blocks the route. UI only: data rights stay the six sty_ keys. Edit in People -> Staff -> Roles and access.
