@@ -83,3 +83,4 @@ select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px
 .closed{text-align:center;padding:80px 20px;color:#fff}.closed h1{font-size:22px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;z-index:40;font-weight:600;font-size:13px}
 @media (prefers-reduced-motion:no-preference){.card .ph,.cat{transition:transform .15s}.card .ph:active,.cat:active{transform:scale(.98)}}
+.wel{color:var(--mute);font-size:12px;margin:2px 0 0}
