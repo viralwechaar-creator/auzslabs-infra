@@ -128,3 +128,5 @@ select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px
 .opt{display:grid;gap:5px}.opt>b{font-size:11px;color:var(--mute);font-weight:600}
 .chip.sm{padding:5px 12px;min-height:30px;font-size:11px}
 .sheet .btn{min-height:38px;padding:8px 14px;font-size:12px}
+.ihead{display:flex;justify-content:space-between;align-items:center;gap:8px}.icons{display:flex;gap:6px}
+.icons .ib{width:36px;min-height:36px;border-radius:12px}.icons .ib svg{width:18px;height:18px}
