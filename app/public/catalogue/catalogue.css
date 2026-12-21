@@ -111,3 +111,4 @@ select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px
 #list,#cats{scroll-margin-top:84px}
 .ib.wa,.ib.phone{border:0;background:linear-gradient(#6fe583,#2fc24a);border-radius:14px}.ib.ig{border:0;border-radius:14px;background:radial-gradient(circle at 30% 107%,#fdf497 0,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)}
 .follow{white-space:nowrap;padding:0 6px;font-size:12px}.acts{gap:6px}
+.infoshare{justify-self:start;margin-top:6px;min-height:40px;padding:8px 16px;gap:6px}.infoshare svg{width:16px;height:16px}
