@@ -340,9 +340,11 @@ function styleForm(s, done, scannedBarcode = '', draft = null) {
     card(t('In-store'), field(t('Product code'), f.code, t('Used to find the style and as the start of each size barcode label. Leave empty to skip.'))));
   // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
   let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
+  const spics = photoEditor('', [], one);
   const sf = { name: input({ placeholder: t('Product name') }), variant: input({ placeholder: t('e.g. M, 32 or Blue (leave empty if none)') }), price: input({ type: 'number', mode: 'decimal' }), qty: input({ type: 'number', mode: 'numeric' }), mrp: input({ type: 'number', mode: 'decimal', placeholder: t('Same as selling price') }), cost: input({ type: 'number', mode: 'decimal' }) };
   const simpleBody = h('div', { class: 'grid pv-simplegrid pv-form' }, field(t('Item name'), sf.name), field(t('Variant (optional)'), sf.variant), h('div', { class: 'two pv-two' }, field(t('Selling price'), sf.price), field(t('Stock quantity'), sf.qty)),
     h('div', { class: 'two pv-two' }, field(t('Compare-at price (MRP)'), sf.mrp), seeCost ? field(t('Cost per item'), sf.cost) : null),
+    field(t('Pictures'), spics),
     h('div', { class: 'hint pv-hint' }, t('Each variant gets its own barcode. You can add pictures, sizes and more later by editing the style.')));
   const modeBtns = h('div', { class: 'seg pv-viewtabs pv-mode pv-seg pv-tabs', role: 'tablist' });
   const paintMode = () => { simpleBody.style.display = simple ? '' : 'none'; body.style.display = simple ? 'none' : ''; clear(modeBtns).append(...[[false, t('Full entry')], [true, t('Simple entry')]].map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(simple === k), class: simple === k ? 'on' : '', onclick: () => { simple = k; try { localStorage.setItem('sty.simpleNew', k ? '1' : '0'); } catch (e) {} paintMode(); } }, l))); };
@@ -358,7 +360,7 @@ function styleForm(s, done, scannedBarcode = '', draft = null) {
       if (!N(f.price.value)) { toast(t('Enter the selling price'), { err: true }); return false; }
       const colours = simple && isNew ? [] : cols.get(), sizes = simple && isNew ? [sf.variant.value.trim()] : szs.get();
       /* variants are optional: a product may be a single item with none */
-      const p = { id: s && s.id, name: f.name.value, category: cat.value || 'General', brand: f.brand.value, gender: f.gender.value, code: f.code.value, photoUrl: pics.get().main || null, photos: pics.get().extra, subcategory: f.type.value, fabric: f.fabric.value, collection: f.collection.value, weightG: f.weight.value === '' ? null : N(f.weight.value), washcare: f.wash.value, description: f.desc.value, details: f.det.value, season: f.season.value, hsn: f.hsn.value, 
+      const p = { id: s && s.id, name: f.name.value, category: cat.value || 'General', brand: f.brand.value, gender: f.gender.value, code: f.code.value, photoUrl: (isNew && simple ? spics : pics).get().main || null, photos: (isNew && simple ? spics : pics).get().extra, subcategory: f.type.value, fabric: f.fabric.value, collection: f.collection.value, weightG: f.weight.value === '' ? null : N(f.weight.value), washcare: f.wash.value, description: f.desc.value, details: f.det.value, season: f.season.value, hsn: f.hsn.value, 
         price: N(f.price.value), mrp: N(f.mrp.value) || N(f.price.value), taxPct: f.tax.value === '' ? null : N(f.tax.value), colours, sizes };
       if (seeCost && f.cost.value !== '') p.cost = N(f.cost.value);
       if (isNew && N(f.qty.value) > 0) p.opening = { qty: Math.round(N(f.qty.value)), unitCost: N(f.cost.value), branchId: S.branch };
