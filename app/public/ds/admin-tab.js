@@ -257,7 +257,7 @@
         }
         list.append(el('div', { class: 'li', style: 'padding:10px 12px;display:grid;gap:8px' }, [
           el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px' }, [
-            el('div', { style: 'min-width:0' }, [el('div', { text: p.email || p.username || 'Staff', style: 'font-weight:600;overflow-wrap:anywhere' }), el('div', { class: 'muted small', text: p.role + (p.loginOff ? ' · login off' : '') })]), sw]),
+            el('div', { style: 'min-width:0' }, [el('div', { text: p.name || (p.username ? '' : p.email) || p.username || 'Staff', style: 'font-weight:600;overflow-wrap:anywhere' }), el('div', { class: 'muted small', text: p.role + (p.loginOff ? ' · login off' : '') }), p.username ? el('div', { class: 'small', text: 'Username: ' + p.username + '   PIN: hidden (tap Reset PIN to get a new one)', style: 'overflow-wrap:anywhere' }) : (p.name && p.email ? el('div', { class: 'muted small', text: p.email }) : null)]), sw]),
           extra.length ? el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, extra) : null, pm]));
       });
       var nm = el('input', { class: 'input', placeholder: 'Name', autocomplete: 'off' }), ph = el('input', { class: 'input', placeholder: 'Phone (optional)', autocomplete: 'off' }), mg = el('label', { class: 'small', style: 'display:flex;gap:8px;align-items:center' }, [el('input', { type: 'checkbox' }), el('span', { text: 'Manager (6-digit PIN)' })]);

@@ -3691,3 +3691,6 @@ Staff list shows each person's role name and what the role allows (sty_staff_lis
 
 ## AUZsStyle attendance (db/580)
 People -> Attendance: clock in/out (`sty_clock`), month totals per person and entries for managers (`sty_attendance_list`), managers correct or add a missed day (`sty_attendance_set`). Own table `sty_attendance`; not linked to AUZsPay payroll. Only checked as SQL creation on a scratch DB, not run in a browser.
+
+## Admin tab staff login (db/581)
+Admin -> Staff access now shows each staff name with their username (PIN is stored hashed so it cannot be shown again: Reset PIN gives a new one once). `admin_tab_staff` returns `name`.
