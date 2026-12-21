@@ -3906,6 +3906,11 @@ VIEWS.apps=function(){
    [{label:'Change niche',icon:'compass',fn:'go:plan'},{label:'Admin (separate app)',icon:'crown',fn:'openWired:admin'}]);
  h+=summary(n.app+' · '+n.label,inr(n.rev),
    n.usage+' · 30 days','go:revenue');
+ h+=secHead('Your apps');
+ if(window.LIVE_APPS&&window.LIVE_APPS.length){
+  h+=window.LIVE_APPS.map(function(a,i){
+   return lrow(a.icon,a.name,a.sub,pill(a.tag,'grey'),isStaff()?'toast:Ask the owner to open this app':'openLiveApp:'+i)}).join('');
+ }else{h+='<p style="color:var(--mut);font-size:13px;margin:6px 0 12px">No apps are switched on for this business yet.</p>'}
  h+=secHead('Software');
  h+='<div class="panel cur" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:11px">'
   +'<span class="tile" style="width:38px;height:38px;border-radius:11px;background:var(--icon-tile);display:grid;place-items:center;color:var(--icon-sec)">'+ic(n.icon,'lg')+'</span>'
@@ -5470,6 +5475,7 @@ $('askPlus').innerHTML=ic('plus','sm');
 $('askMic').innerHTML=ic('mic','sm');
 /* One delegated listener for every tap/click in the app. */
 var ACTIONS={
+ openLiveApp:function(el,a){var x=(window.LIVE_APPS||[])[+a];if(!x)return;var u=window.auzHandoffUrl?window.auzHandoffUrl(x.url):x.url;try{localStorage.setItem('auz.lastApp',x.name)}catch(e){}window.open(u,'_blank','noopener')},
  go:function(el,a){go(a)},
  groupGo:function(el,a){groupGo(a)},
  toggleGroup:function(el,a){toggleGroup(a)},
