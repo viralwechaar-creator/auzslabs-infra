@@ -527,7 +527,13 @@ function header(o, root) {
   t_.textContent = o.title || '';
   document.title = (o.title ? o.title + ' · ' : '') + 'AUZsStyle';
   if (o.back) l.append(h('button', { class: 'btn plain', type: 'button', 'aria-label': 'Back', onclick: () => go(o.back) }, icon('chevL', 22)));
-  // No brand pill here: it duplicated the tab bar's More button.
+  // classic look on a phone: the shop's logo and name at the left of the header (the new look has its own header)
+  if (!o.back && !isDesk() && !(window.nlOn && window.nlOn())) {
+    const st = S.ctx && S.ctx.settings || {}, nm = st.shopName || (S.dash && S.dash.tenant && S.dash.tenant.name) || 'AUZsStyle';
+    l.append(h('div', { class: 'hdr-brand', style: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 } },
+      st.logoUrl ? h('img', { src: st.logoUrl, alt: '', style: { width: '28px', height: '28px', borderRadius: '8px', objectFit: 'cover', flex: 'none' } }) : icon('shirt', 26),
+      h('b', { style: { fontSize: '14px', maxWidth: '38vw', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, nm)));
+  }
   const desk = isDesk();
   let acts = (o.actions || []).filter(Boolean);
   // On a phone keep the header short: at most two buttons, the rest go behind a "more" button.
