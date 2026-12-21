@@ -146,7 +146,7 @@ const RECEIPT_TEMPLATES = [
       sale.balance > 0 ? row(t('Due'), inr(sale.balance), 'big') : null,
       returnLine(sh), h('div', { class: 'rc-f' }, sh.footer || 'Thank you, visit again'), poweredBy()) },
   { id: 'formal', name: 'Formal tax invoice (GSTIN, item-wise tax, signatory line)', build: (sale, sh, d, row) => { const gstSplit = (sale.cgst > 0 || sale.sgst > 0 || sale.igst > 0); return h('div', { class: 'receipt rc-formal' },
-      h('div', { class: 'rc-h' }, (S.ctx.settings && S.ctx.settings.logoUrl) ? h('img', { class: 'rc-logo', src: S.ctx.settings.logoUrl, alt: '' }) : null, h('b', null, sh.name), sh.address ? h('div', null, sh.address) : null, sh.phone ? h('div', null, sh.phone) : null, (sale.sellerGstin || sh.gstin) ? h('div', null, 'GSTIN: ' + (sale.sellerGstin || sh.gstin)) : null, h('div', { class: 'rc-tag' }, t('Tax invoice'))),
+      h('div', { class: 'rc-h' }, (S.ctx.settings && S.ctx.settings.logoUrl) ? h('img', { class: 'rc-logo', src: S.ctx.settings.logoUrl, alt: '' }) : null, h('b', null, sh.name), sh.address ? h('div', null, sh.address) : null, sh.phone ? h('div', null, sh.phone) : null, (sale.billKind !== 'local' && (sale.sellerGstin || sh.gstin)) ? h('div', null, 'GSTIN: ' + (sale.sellerGstin || sh.gstin)) : null, h('div', { class: 'rc-tag' }, sale.billKind === 'local' ? t('Bill') : t('Tax invoice'))),
       h('div', { class: 'rc-sep' }),
       row(t('Invoice no.'), sale.number || '—'), row(t('Date'), d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })),
       sale.placeOfSupply ? row(t('Place of supply'), sale.placeOfSupply) : null,
