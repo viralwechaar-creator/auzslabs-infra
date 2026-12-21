@@ -751,6 +751,12 @@ function paySheet(c, done) {
     p.lines.forEach((l, i) => { const vv = allVariants().find((x) => x.id === l.variantId); if (vv && Math.abs(vv.price - l.price) < .005) delete l.price; });
     if (BILL.lines.some((l, i) => p.lines[i].price != null) && !can('sty_manage') && !(typeof APV !== 'undefined' && APV.on)) { ok.disabled = false; return toast(t('Changing a price needs a manager'), { err: true }); }
     if (netDown()) p.offline = true, p.at = new Date().toISOString();
+    // a cart holding both GST and local (no GST) styles is made as two separate bills, each in its own series
+    const kindOf = (l) => (((S.cat || []).find((x) => x.id === l.styleId) || {}).gstType === 'non_gst' ? 'local' : 'gst');
+    if (BILL.lines.some((l) => kindOf(l) === 'gst') && BILL.lines.some((l) => kindOf(l) === 'local')) {
+      try { await sellSplit(p, kindOf, sh, done, redeemVal); } catch (e) { ok.disabled = false; fail(e); }
+      return;
+    }
     try {
       const r = await sendWithApproval('sty_sell', { p });
       const snapshot = r.done ? r.data : provisional(p, c);
@@ -761,6 +767,47 @@ function paySheet(c, done) {
       done(); successSheet(snapshot, !r.done);
     } catch (e) { ok.disabled = false; fail(e); }
   };
+}
+
+// Mixed cart: GST styles and local (no GST) styles are billed separately. Fixed-amount discounts are shared by value,
+// the coupon and loyalty points go on the GST bill, payments fill the GST bill first and the rest goes to the local bill.
+async function sellSplit(p, kindOf, sh, done, redeemVal) {
+  const lines = BILL.lines.map((l, i) => ({ l, pl: p.lines[i], kind: kindOf(l) }));
+  const gross = (arr) => arr.reduce((a, x) => a + x.l.price * x.l.qty, 0);
+  const all = gross(lines) || 1;
+  const parts = ['gst', 'local'].map((kind) => {
+    const mine = lines.filter((x) => x.kind === kind), share = gross(mine) / all;
+    const calc = calcBill(mine.map((x) => ({ unit: x.l.price, qty: x.l.qty, discPct: x.l.discPct, discAmt: x.l.discAmt, taxPct: kind === 'local' ? 0 : x.l.taxPct })), { billDiscPct: BILL.billDiscPct, billDiscAmt: r2((BILL.billDiscAmt || 0) * share), extraAmt: kind === 'gst' ? BILL.couponDiscount : 0 });
+    return { kind, mine, share, due: Math.max(0, r2(calc.total - (kind === 'gst' ? redeemVal : 0))) };
+  });
+  let left = (p.payments || []).map((x) => ({ ...x, denoms: undefined, tendered: undefined, changeDenoms: undefined }));
+  const results = [];
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i], last = i === parts.length - 1;
+    const pays = []; let need = part.due;
+    for (const x of left) {
+      if (x.amount <= 0) continue;
+      const take = last ? x.amount : Math.min(x.amount, need);
+      if (take > 0) { pays.push({ mode: x.mode, amount: r2(take) }); x.amount = r2(x.amount - take); need = r2(need - take); }
+    }
+    const q = { ...p, id: uid(), payments: pays, lines: part.mine.map((x) => x.pl), billDiscAmt: BILL.billDiscAmt ? r2(BILL.billDiscAmt * part.share) || undefined : undefined,
+      coupon: part.kind === 'gst' ? p.coupon : undefined, redeemPoints: part.kind === 'gst' ? p.redeemPoints : 0, holdId: part.kind === 'gst' ? p.holdId : undefined };
+    try {
+      const r = await sendWithApproval('sty_sell', { p: q });
+      results.push({ r, q, kind: part.kind });
+      BILL.lines = BILL.lines.filter((l) => !part.mine.some((x) => x.l === l));
+    } catch (e) {
+      if (results.length) { sh.close(); toast(t('The first bill was made. The remaining items are still in the cart.'), { err: true }); await loadCatalog(true).catch(() => {}); done(); }
+      throw e;
+    }
+  }
+  sh.close(); newBill(); S.catAt = 0;
+  await loadCatalog(true).catch(() => {});
+  done();
+  const snaps = results.map((x) => (x.r.done ? x.r.data : { number: 'WAITING', at: new Date().toISOString(), customer: BILL.customer, lines: [], total: 0, payments: x.q.payments }));
+  if (snaps[1]) successSheet(snaps[1], !results[1].r.done);
+  successSheet(snaps[0], !results[0].r.done);
+  toast(t('Two bills made') + ': ' + snaps.map((x) => x.number).join(' + '));
 }
 // Keep business billing details on the draft until the customer is linked.
 // price lists (new look): a customer on a list is billed at the list price. A line a manager has priced by hand is left alone.
