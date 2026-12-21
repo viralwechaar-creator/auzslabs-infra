@@ -86,7 +86,7 @@
     redir @oldCart /cart.html permanent
     @oldKit path /nav-kit.html
     redir @oldKit / permanent
-    @sfx path /storefront.html /storefront/* /store.html /store/* /theme-dev.html /ds/mydata.js /ds/admin-tab.js /ds/auz.css /ds/legacy.css /manifest-storefront.json /icon-storefront* /config.js /tenant.js /site-kiln.html /site-june.html /salon/index.html /salon/menu/* /salon/assets/* /salon/preview/*
+    @sfx path /storefront.html /storefront/* /store.html /store/* /catalogue.html /catalogue/* /theme-dev.html /ds/mydata.js /ds/admin-tab.js /ds/auz.css /ds/legacy.css /manifest-storefront.json /icon-storefront* /config.js /tenant.js /site-kiln.html /site-june.html /salon/index.html /salon/menu/* /salon/assets/* /salon/preview/*
     handle @sfx {
         root * /srv/app
         file_server
@@ -339,7 +339,7 @@
             handle @iconPages {
                 reverse_proxy api:3000
             }
-            @web path /site.html /site-kiln.html /site-june.html /store.html /store/* /style/* /site-edit.html /site-schemas.js /salon/* /custom.html /chapterone/* /bailamos/* /radz/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /order.html /w.html /terms.html /privacy.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /app-manifest.json /app-icon/*
+            @web path /site.html /site-kiln.html /site-june.html /store.html /store/* /catalogue.html /catalogue/* /style/* /site-edit.html /site-schemas.js /salon/* /custom.html /chapterone/* /bailamos/* /radz/* /stybill.html /stybill.js /bill.html /mobbill.html /i.html /order.html /w.html /terms.html /privacy.html /mob/receipt* /accounts/bill.js /accounts/invoice-templates.js /accounts/taxinv.js /accounts/accounts.css /app-manifest.json /app-icon/*
             handle @web {
                 file_server
             }
