@@ -1489,6 +1489,15 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
         <label>Services entitled</label>
         <div id="editFeatures" style="display:flex;flex-wrap:wrap;gap:10px"></div>
       </div>
+      <div class="field" id="editTrialField">
+        <label>Free trial</label>
+        <div id="editTrialState" class="muted" style="font-size:13px;margin-bottom:8px">Loading...</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <input id="editTrialDays" type="number" min="1" max="90" value="10" style="width:90px">
+          <button class="btn btn-ghost" id="editTrialStart" type="button">Start or restart trial</button>
+          <button class="btn btn-ghost" id="editTrialEnd" type="button">Mark as paid (end trial)</button>
+        </div>
+      </div>
       <div class="field" id="editCapsField">
         <label>Plan and limits</label>
         <select id="editPlan"><option value="full">Full access (no limits)</option><option value="base">Base plan: no online store, one picture per style, no WhatsApp automation</option><option value="pro">Pro plan: online store and pictures, no WhatsApp automation</option><option value="custom">Custom (tick below)</option></select>
@@ -2846,9 +2855,27 @@ function openEditModal(id) {
   const APPROVAL_CAPS = ['gst_lookup', 'whatsapp', 'ai_connector', 'catalogue']; // off unless the admin explicitly ticks it, unlike the others below (on unless explicitly unticked)
   document.querySelectorAll('#editCaps [data-cap]').forEach((cb) => { cb.checked = APPROVAL_CAPS.includes(cb.dataset.cap) ? caps0[cb.dataset.cap] === true : caps0[cb.dataset.cap] !== false; });
   syncPlanSelect();
+  loadTrialInfo(id);
   document.getElementById('editErr').textContent = '';
   document.getElementById('editOverlay').classList.add('open');
 }
+async function loadTrialInfo(id) {
+  const el = document.getElementById('editTrialState'); el.textContent = 'Loading...';
+  const { data, error } = await sb.rpc('admin_trial_info', { p_tenant: id });
+  if (document.getElementById('editModal').dataset.id !== id) return;
+  if (error || !data) { el.textContent = error ? error.message : ''; return; }
+  const when = data.ends ? new Date(data.ends).toLocaleString() : '';
+  el.textContent = data.state === 'active' ? 'Trial running. Ends ' + when + '.' : data.state === 'locked' ? 'Trial ended ' + when + '. Access is paused until you confirm payment.' : data.state === 'paid' ? 'Paid. No trial.' : 'No trial.';
+  document.getElementById('editTrialEnd').hidden = !(data.state === 'active' || data.state === 'locked');
+}
+async function trialAct(fn, args) {
+  const id = document.getElementById('editModal').dataset.id, err = document.getElementById('editErr'); err.textContent = '';
+  const { error } = await sb.rpc(fn, Object.assign({ p_tenant: id }, args || {}));
+  if (error) { err.textContent = error.message; return; }
+  await loadTrialInfo(id); loadClients();
+}
+document.getElementById('editTrialStart').onclick = () => { const d = parseInt(document.getElementById('editTrialDays').value, 10); if (!(d >= 1 && d <= 90)) { document.getElementById('editErr').textContent = 'Enter 1 to 90 days.'; return; } if (confirm('Start a ' + d + '-day free trial with everything switched on?')) trialAct('admin_start_trial', { p_days: d }); };
+document.getElementById('editTrialEnd').onclick = () => { if (confirm('Mark this client as paid and end the trial? Anything paused comes back.')) trialAct('admin_end_trial'); };
 const PLAN_PRESETS = { full: { online_store: true, images: true, whatsapp: true, multi_pictures: true, gst_lookup: false, ai_connector: false, catalogue: false }, base: { online_store: false, images: true, whatsapp: false, multi_pictures: false, gst_lookup: false, ai_connector: false, catalogue: false }, pro: { online_store: true, images: true, whatsapp: false, gst_lookup: false, multi_pictures: true, ai_connector: false, catalogue: false } };
 function readCaps() { const o = {}; document.querySelectorAll('#editCaps [data-cap]').forEach((cb) => { o[cb.dataset.cap] = cb.checked; }); return o; }
 function syncPlanSelect() { const cur = readCaps(); const hit = Object.keys(PLAN_PRESETS).find((k) => Object.keys(cur).every((c) => PLAN_PRESETS[k][c] === cur[c])); document.getElementById('editPlan').value = hit || 'custom'; }
@@ -3165,7 +3192,7 @@ function renderOrder() {
   ${(o.products || []).length ? `<p class="p"><b>Picked:</b> ${(o.products || []).map((k) => esc(PROD_NAME[k] || k)).join(', ')}</p>` : ''}
   ${locked ? '' : `<div class="row-actions" style="margin-top:8px"><button class="btn btn-ghost" id="odSave" type="button">Save details</button></div>`}
   ${['requested', 'verifying', 'confirmed', 'link_sent', 'payment_submitted'].includes(o.status) ? `
-  <div class="row-actions" style="margin-top:14px"><button class="btn btn-ghost" id="odApprove" type="button">Activate without payment (collect later)</button></div>
+  <div class="row-actions" style="margin-top:14px"><button class="btn btn-ghost" id="odApprove" type="button">Activate without payment (collect later)</button> <button class="btn btn-ghost" id="odTrial" type="button">Start free trial</button></div>
   <p class="p" style="font-size:12px;color:var(--ink-faint);margin-top:4px">Switches on the picked products for this client right away. No bill is made here -- collect payment yourself &amp; bills (or build a formal GST bill below any time).</p>` : ''}
   ${o.status === 'active' ? `<p class="p" style="margin-top:14px;color:var(--ink-faint)">Active since ${esc(String(o.updated_at || '').slice(0, 10))}${o.tenant_slug ? ' &middot; access: <b>' + esc(o.tenant_slug) + '.auzslab.in</b>' : ''}. Collect the payment yourself, or build a formal GST bill below.</p>` : ''}
   ${o.status === 'rejected' ? '' : `
@@ -3236,6 +3263,13 @@ function wireOrder() {
   if (g('odApprove')) g('odApprove').onclick = async () => {
     if (!confirm('Switch on ' + (PROD_NAME[(o.products || [])[0]] ? (o.products || []).map((k) => PROD_NAME[k] || k).join(', ') : 'these products') + ' for ' + (o.business_name || 'this client') + ' right now?\n\nNo bill is made here. Collect payment yourself and log it under Client payments & bills.')) return;
     const r = await ordAct('admin_approve_order', { p_id: o.id }, reloadOrder);
+    if (r) { sectionLoadedAt.clientPay = 0; refreshOrdersBadge(); }
+  };
+  if (g('odTrial')) g('odTrial').onclick = async () => {
+    const v = prompt('Free trial for ' + (o.business_name || 'this client') + '. How many days?', '10'); if (v === null) return;
+    const days = parseInt(v, 10); if (!(days >= 1 && days <= 90)) { alert('Enter a number of days from 1 to 90.'); return; }
+    if (!confirm('Switch everything on for ' + days + ' days, then pause it until you confirm their payment?')) return;
+    const r = await ordAct('admin_approve_order', { p_id: o.id, p_trial_days: days }, reloadOrder);
     if (r) { sectionLoadedAt.clientPay = 0; refreshOrdersBadge(); }
   };
   if (g('odSave')) g('odSave').onclick = () => ordAct('admin_update_client_order', { p_id: o.id, p: { contact_name: g('odName').value, phone: g('odPhone').value, email: g('odEmail').value, business_name: g('odBiz').value, gstin: g('odGstin').value, state_code: g('odState').value, niche: g('odNiche').value, slug: g('odSlug') ? g('odSlug').value : undefined, address: g('odAddr').value } }, reloadOrder);
