@@ -24,15 +24,15 @@ page('catalogue', {
     const saveBtn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
       try { C = await api('sty_catalogue_save', { p: { on: on.checked, about: about.value, hours: hours.value, wa: wa.value, map: map.value } }); toast(t('Saved')); }
       catch (e) { fail(e); } } }, t('Save'));
-    v.root.append(h('div', { class: 'grid pv-page' },
-      h('div', { class: 'card pv-card', style: { padding: '14px', display: 'grid', gap: '12px' } },
+    v.root.append(h('div', { class: 'pv-page', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: '12px', alignItems: 'stretch' } },
+      h('div', { class: 'card pv-card', style: { padding: '14px', display: 'grid', gap: '10px', alignContent: 'start' } },
         h('div', {}, h('b', {}, t('Local catalogue')), h('div', { class: 'muted small' }, t('A simple page your customers open from a link or QR code. They see your shop details, your categories and products, add what they like to an enquiry list and send it to you on WhatsApp. No online payment.'))),
         h('label', { class: 'row', for: 'cat-on', style: { display: 'flex', gap: '8px', alignItems: 'center' } }, on, h('span', {}, t('Catalogue is open to customers'))),
         field(t('About your shop'), about), field(t('Opening hours'), hours),
         field(t('WhatsApp number for enquiries'), wa, t('With country code, numbers only. If empty, your shop phone is used.')),
         field(t('Map link (optional)'), map),
         mgr ? saveBtn : h('div', { class: 'muted small' }, t('Only a manager can change these.'))),
-      h('div', { class: 'card pv-card', style: { padding: '14px', display: 'grid', gap: '10px', justifyItems: 'start' } },
+      h('div', { class: 'card pv-card', style: { padding: '14px', display: 'grid', gap: '10px', justifyItems: 'start', alignContent: 'start' } },
         h('b', {}, t('Share it')),
         field(t('Catalogue link'), linkIn),
         h('div', { class: 'row', style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
