@@ -337,14 +337,18 @@ function styleForm(s, done, scannedBarcode = '', draft = null) {
     card(t('Search listing'), field(t('Page title'), f.seoTitle), field(t('URL handle'), f.handle), spanOf(field(t('Search description'), f.seoDesc))),
     card(t('Status'), field(t('Website status'), f.webStatus, t('Draft keeps this style off the website. The till is not affected.')), spanOf(badgeField)),
     card(t('Variants and stock'), field(t('Kind of product'), optType), field(t('First option is called'), optA), field(t('Second option is called'), optB), spanOf(cols), spanOf(szs), isNew ? field(t('Opening stock per variant'), f.qty) : null),
-    card(t('In-store'), field(t('Product code'), f.code, t('Used to find the style and as the start of each size barcode label. Leave empty to skip.'))));
+    card(t('In-store'), field(t('Bill under'), gstSel, gstHint), field(t('Product code'), f.code, t('Used to find the style and as the start of each size barcode label. Leave empty to skip.'))));
   // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
   let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
   const spics = photoEditor('', [], one);
+  const gstOpts = [['gst', t('GST bill')], ['non_gst', t('Local bill (no GST)')]];
+  const gstSel = selectEl(gstOpts, s ? s.gstType || 'gst' : 'gst'), gstSelS = selectEl(gstOpts, 'gst');
+  const gstHint = t('GST bills keep one continuous GST series and go into the GST files. A bill with only local items gets its own separate series, with no GST.');
   const sf = { name: input({ placeholder: t('Product name') }), variant: input({ placeholder: t('e.g. M, 32 or Blue (leave empty if none)') }), price: input({ type: 'number', mode: 'decimal' }), qty: input({ type: 'number', mode: 'numeric' }), mrp: input({ type: 'number', mode: 'decimal', placeholder: t('Same as selling price') }), cost: input({ type: 'number', mode: 'decimal' }) };
   const simpleBody = h('div', { class: 'grid pv-simplegrid pv-form' }, field(t('Item name'), sf.name), field(t('Variant (optional)'), sf.variant), h('div', { class: 'two pv-two' }, field(t('Selling price'), sf.price), field(t('Stock quantity'), sf.qty)),
     h('div', { class: 'two pv-two' }, field(t('Compare-at price (MRP)'), sf.mrp), seeCost ? field(t('Cost per item'), sf.cost) : null),
     field(t('Pictures'), spics),
+    field(t('Bill under'), gstSelS, gstHint),
     h('div', { class: 'hint pv-hint' }, t('Each variant gets its own barcode. You can add pictures, sizes and more later by editing the style.')));
   const modeBtns = h('div', { class: 'seg pv-viewtabs pv-mode pv-seg pv-tabs', role: 'tablist' });
   const paintMode = () => { simpleBody.style.display = simple ? '' : 'none'; body.style.display = simple ? 'none' : ''; clear(modeBtns).append(...[[false, t('Full entry')], [true, t('Simple entry')]].map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(simple === k), class: simple === k ? 'on' : '', onclick: () => { simple = k; try { localStorage.setItem('sty.simpleNew', k ? '1' : '0'); } catch (e) {} paintMode(); } }, l))); };
@@ -378,6 +382,7 @@ function styleForm(s, done, scannedBarcode = '', draft = null) {
         if (codes) { p.barcodes = {}; keys.forEach((k, i) => { p.barcodes[k] = codes[i]; }); }
       }
       const r = await api('sty_save_style', { p });
+      { const gv = (isNew && simple ? gstSelS : gstSel).value; if (gv !== ((s && s.gstType) || 'gst') || (isNew && gv !== 'gst')) await api('sty_set_gst_type', { p_ids: [r.id], p_type: gv }); }
       const cp = {}; cols.peek().forEach((c) => { const g = colPics[c] && colPics[c].get(); if (g && g.main) cp[c] = [g.main, ...g.extra]; });
       if (Object.keys(cp).length || Object.keys(colInit).length) await api('sty_set_colour_photos', { p_id: r.id, p: cp });
       { const want = JSON.stringify(Object.keys(use).sort().map((k) => [k, use[k]])), had = JSON.stringify(Object.keys((s && s.photoUse) || {}).sort().map((k) => [k, s.photoUse[k]])); if (want !== had) await api('sty_set_photo_use', { p_id: r.id, p: { card: use.card || '', hero: use.hero || '', banner: use.banner || '' } }); }

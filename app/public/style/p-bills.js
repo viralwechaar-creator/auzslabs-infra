@@ -1,6 +1,6 @@
 /* AUZsStyle: Bills. Find a bill, reprint, share, take a return or exchange back, or cancel it (manager). */
 'use strict';
-const BU = { k: 'today', from: null, to: null, q: '', status: '', src: 'shop' };
+const BU = { k: 'today', from: null, to: null, q: '', status: '', src: 'shop', kind: '' };
 page('bills', {
   title: 'Bills', perm: 'sty_view',
   async render(v) {
@@ -95,13 +95,13 @@ page('bills', {
       if (BU.src === 'requests') return loadRequests(ticket);
       if (BU.src === 'returns') return loadReturns(ticket);
       if (BU.src === 'quotes') return loadQuotes(ticket);
-      let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, customerId: custId, limit: 200 } }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); if(isNl && hasRows){toast(t('Refresh failed · showing last data'));}else clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
+      let rows = []; try { rows = await api('sty_list_sales', { p: { from: custId ? '' : BU.from, to: custId ? '' : BU.to, q: BU.q, status: BU.status, billKind: BU.kind, customerId: custId, limit: 200 } }) || []; } catch (e) { if (active(ticket)) { list.removeAttribute('aria-busy'); if(isNl && hasRows){toast(t('Refresh failed · showing last data'));}else clear(list).append(empty('cloudOff', t('Could not load'), e.message)); } return; }
       if (!active(ticket)) return; list.removeAttribute('aria-busy');
       const live = rows.filter((r) => r.status !== 'void'), tot = live.reduce((a, r) => a + r.total, 0);
       clear(kp).append(kpi(t('Sales'), inr(tot, 0), live.length + ' ' + t('Bills')), kpi(t('Due'), inr(live.reduce((a, r) => a + Math.max(r.total - r.paid, 0), 0), 0), '', null, ''), ...(window.nlOn && window.nlOn() ? [kpi(t('Average bill'), inr(live.length ? tot / live.length : 0, 0), t('per bill'))] : []));
       if (isNl) { lastRows = rows; hasRows=true; paintShop(); return; }
       clear(list).append(...(rows.length ? rows.map((r) => liRow({ icon: r.status === 'void' ? 'x' : 'tag', title: r.number + (r.customer ? ' · ' + r.customer : ''),
-        sub: fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
+        sub: (r.billKind === 'local' ? t('Local bill') + ' · ' : '') + fmtDT(r.at) + ' · ' + r.units + ' ' + t('Units') + (r.staff ? ' · ' + r.staff : '') + (r.returned ? ' · ' + (r.exchanged ? t('Exchanged') : t('Returned')) + ' ' + inr(r.refunded, 0) : ''),
         value: inr(r.total), valueSub: r.status === 'void' ? t('Cancelled') : r.status === 'due' ? h('span', { class: 'duehl' }, t('Short') + ' ' + inr(r.total - r.paid) + ' · ' + t('paid') + ' ' + inr(r.paid)) : (r.returned ? (r.exchanged ? t('Exchanged') : t('Returned')) : payLabel(r)),
         chevron: !r.waiting, onclick: () => (r.waiting ? toast(t('This bill is saved on this device and will be sent when the connection is back.')) : billSheet(r.id, load)) })) : [empty('tag', t('No bills'), t('Bills show here as you sell.'))]));
     }
@@ -170,9 +170,10 @@ page('bills', {
     }
     const srcSeg = seg([['shop', t('Shop bills')], ['quotes', t('Quotations')], ['returns', t('Returns & exchanges')]].concat(storefrontOn() ? [] : [['web', t('Website orders')], ['requests', t('Return requests')]]), BU.src, (x) => { BU.src = x; v.refresh(); }, { full: true }); srcSeg.classList.add('pv-seg', 'pv-tabs');
     const rangeNode = custId ? banner('', 'user', t('Bills of one customer'), ' ', h('button', { class: 'btn plain sm', onclick: () => go('bills') }, t('Show all'))) : (BU.src === 'web' || BU.src === 'requests' || BU.src === 'quotes' ? null : rangePicker(BU, isNl && trend ? () => {load();loadTrend();} : load));
+    const kindSeg = BU.src === 'shop' && !custId ? seg([['', t('All bills')], ['gst', t('GST bills')], ['local', t('Local bills')]], BU.kind, (x) => { BU.kind = x; v.refresh(); }) : null;
     const searchNode = BU.src === 'requests' || BU.src === 'returns' || BU.src === 'quotes' ? null : searchField(t('Bill number, customer, phone'), debounce((x) => { BU.q = x; load(); }, 250), BU.q);
     if (isNl) { srcSeg.classList.add('nl-pt'); v.root.append(srcSeg); list.classList.add('nl-bill-list'); }
-    v.root.append(h('div', { class: 'grid pv-page pv-bills' }, isNl ? null : h('div', { class: 'pv-toolbar pv-chiprow pv-tabs' }, srcSeg), kp, trend,
+    v.root.append(h('div', { class: 'grid pv-page pv-bills' }, isNl ? null : h('div', { class: 'pv-toolbar pv-chiprow pv-tabs' }, srcSeg), kindSeg ? h('div', { class: 'pv-toolbar pv-chiprow pv-tabs' }, kindSeg) : null, kp, trend,
       searchNode || rangeNode ? h('div', { class: 'pv-searchrow' }, searchNode, rangeNode) : null, shopTools, list));
     load(); loadTrend();
   },
