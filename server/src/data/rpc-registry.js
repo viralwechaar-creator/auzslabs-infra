@@ -258,6 +258,7 @@ export const RPC = {
 
   // --- Client dashboard: own account, staff, feature toggles ---
   my_dashboard: { params: [], auth: true },
+  dash_overview: { params: ['p_days'], auth: true, defaults: { p_days: 30 } },
   admin_tab_status: { params: [], auth: true },
   admin_tab_staff: { params: [], auth: true },
   admin_tab_set: { params: ['p_user', 'p_on'], auth: true },

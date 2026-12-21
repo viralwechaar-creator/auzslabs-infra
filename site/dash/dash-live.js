@@ -33,11 +33,12 @@
     var sess = await sb.auth.getSession();
     if (!sess.data || !sess.data.session) { location.replace('/signup.html'); return; }
 
-    var res = await Promise.allSettled([rpc('my_dashboard'), rpc('my_profile'), rpc('my_businesses'), sb.from('profiles').select('*')]);
+    var res = await Promise.allSettled([rpc('my_dashboard'), rpc('my_profile'), rpc('my_businesses'), sb.from('profiles').select('*'), rpc('dash_overview', { p_days: 30 })]);
     var dash = res[0].status === 'fulfilled' ? res[0].value : null;
     var prof = res[1].status === 'fulfilled' ? (res[1].value || {}) : {};
     var biz = res[2].status === 'fulfilled' ? (res[2].value || []) : [];
     var staffRows = res[3].status === 'fulfilled' && res[3].value && res[3].value.data ? res[3].value.data : [];
+    var ov = res[4].status === 'fulfilled' ? res[4].value : null;
     if (!dash) { location.replace('/account.html'); return; }   // signed in but no business yet: the old page handles that
 
     var t = dash.tenant || {}, f = dash.features || {};
@@ -50,7 +51,7 @@
     S.bizDone = { name: !!S.biz.name, type: !!S.biz.type, gstin: false, address: !!S.biz.address, city: !!S.biz.city, upi: false, hours: false };
     S.plan = 'software';
     S.softwareTier = (t.plan || 'Starter').replace(/^./, function (c) { return c.toUpperCase(); });
-    S.renewDate = fmtDate(t.renewal_date) || '—';
+    S.renewDate = fmtDate(t.renewal_date) || '—'; S.shareNext = S.renewDate;
     S.renews = t.renewal_date ? new Date(t.renewal_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '—';
     S.autopay = false;
     S.paused = !!t.suspended_at;
@@ -61,7 +62,8 @@
     S.leaveReqs = [];
     S.corrections = [];
     S.attEvents = [];
-    S.rev = 0; S.unitCount = 0; S.usage = ''; S.siteRev = 0; S.siteOrders = 0; S.siteVisitors = 0;
+    window.LIVE = ov;
+    S.rev = ov ? Math.round(+ov.total) : 0; S.unitCount = ov ? +ov.bills : 0; S.usage = ov ? (+ov.bills + ' bills · 30 days') : ''; S.siteRev = 0; S.siteOrders = 0; S.siteVisitors = 0;
     S.custTotal = 0; S.custNew = 0; S.custRepeat = '—'; S.rating = '—'; S.reviewsCount = 0;
     S.waWallet = 0; S.waUtility = 0; S.waPromo = 0;
     S.staff = staffRows.map(function (r) {
