@@ -21,7 +21,7 @@ function vbars(rows, o = {}) {
 }
 const delta = (a, b) => { const d = pct(a, b); return h('span', { class: 'dl pv-delta ' + (d >= 0 ? 'up' : 'dn') }, (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%'); };
 // Preview v39 info card: small label, tiny B/W icon top-right (pv-kpi-icon), value, delta pill in .d, sparkline appended by nlSparks.
-function pvKpi(ic, label, value, sub, tone) { const n = kpi(label, value, sub, null, tone); n.classList.add('pv-kpi'); const kl = n.querySelector('.k'), kv = n.querySelector('.n'), kd = n.querySelector('.d'); if (kl) kl.classList.add('pv-kpi-label'); if (kv) kv.classList.add('pv-kpi-value'); if (kd) kd.classList.add('pv-kpi-sub'); n.prepend(h('span', { class: 'pv-kpi-icon', 'aria-hidden': 'true' }, icon(ic, 14))); return n; }
+function pvKpi(ic, label, value, sub, tone) { const n = kpi(label, value, sub, null, tone); n.classList.add('pv-kpi'); const kl = n.querySelector('.k'), kv = n.querySelector('.n'), kd = n.querySelector('.d'); if (kl) kl.classList.add('pv-kpi-label'); if (kv) kv.classList.add('pv-kpi-value'); if (kd) kd.classList.add('pv-kpi-sub'); if (window.nlOn && window.nlOn()) n.prepend(h('span', { class: 'pv-kpi-icon', 'aria-hidden': 'true' }, icon(ic, 14))); return n; }
 function pvCard(title, body) { if (body && body.classList) body.classList.add('pv-cardbody'); return h('div', { class: 'card ov-card pv-card' }, h('div', { class: 'pv-cardhead pv-card-h' }, h('b', { class: 'pv-cardtitle' }, title)), body); }
 // Preview v39 structure wrappers: same core components/handlers, pv-* classes for the parent CSS pass.
 function pvSegOf(...a) { const n = seg(...a); n.classList.add('pv-tabs', 'pv-seg'); return n; }
