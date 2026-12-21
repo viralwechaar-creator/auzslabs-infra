@@ -921,3 +921,12 @@ html:not(.nl) .pv-gstperiod .kpis.pv-kpis{grid-template-columns:repeat(auto-fit,
 .pv-ledger>.pv-toolbar input,.pv-trialbalance>.pv-toolbar input,.pv-balancesheet>.pv-toolbar input{width:140px;min-width:0;flex:0 0 auto}
 .pv-ledger>.pv-toolbar .btn,.pv-trialbalance>.pv-toolbar .btn,.pv-balancesheet>.pv-toolbar .btn{width:auto;min-width:0;flex:none;padding-left:16px;padding-right:16px}
 @media (max-width:600px){.pv-ledger>.pv-toolbar{justify-content:flex-start}.pv-ledger>.pv-toolbar select{flex:1 1 100%;max-width:none}}
+
+/* Style stock sheet: one column, details as clean label / value rows (the generic .grid was spreading the cards sideways) */
+.stk.grid,.stk.pv-page{grid-template-columns:minmax(0,1fr);align-items:start}
+.stk>.card.kvs{display:grid;gap:8px}
+.stk>.card.kvs p{margin:0;overflow-wrap:anywhere}
+.stk>.card.kvs .kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;border-top:.5px solid var(--sep)}
+.stk>.card.kvs .kv>span{font-size:13px}
+.stk>.card.kvs .kv>b{font-weight:600;font-size:14px;text-align:left;overflow-wrap:anywhere;word-break:normal}
+.stk .mxw{overflow-x:auto}
