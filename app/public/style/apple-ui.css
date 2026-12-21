@@ -3607,3 +3607,54 @@ html.apple-ui.nl .nl-receive-fields .input{width:100%!important;max-width:100%;m
  html.apple-ui.nl .nl-account-actions,html.apple-ui.nl .nl-account-form .two{grid-template-columns:minmax(0,1fr)}
  html.apple-ui.nl .nl-account-dialog .sheet-f .btn{flex-basis:100%}
 }
+
+/* Phase 16: financial reporting. One responsive table retains all columns and
+   real amounts at every viewport; filter sheets own staged dates. */
+html.apple-ui.nl .nl-fin-range{min-width:0;display:grid;gap:8px}
+html.apple-ui.nl .nl-fin-range-options{display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:thin;padding:2px 0}
+html.apple-ui.nl .nl-fin-range-options>.chip{flex:none;min-height:38px;white-space:nowrap}
+html.apple-ui.nl .nl-fin-range-options>.chip[aria-pressed=true]{font-weight:700;background:var(--fill);color:var(--label)}
+html.apple-ui.nl .nl-fin-range-date{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--sec);font-size:13px;min-width:0}
+html.apple-ui.nl .nl-fin-range-date>.num{overflow-wrap:anywhere}
+html.apple-ui.nl .nl-fin-range-date>.btn{flex:none;min-width:44px;min-height:44px}
+html.apple-ui.nl .nl-fin-period{display:flex;min-width:0}
+html.apple-ui.nl .nl-fin-period-button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;max-width:100%;min-width:0;height:auto;white-space:normal;line-height:1.3;text-align:left;padding:10px 14px}
+html.apple-ui.nl .nl-fin-period-button>.nl-fin-period-label{min-width:0;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-fin-period-button>.ic{flex:none}
+html.apple-ui.nl .nl-fin-filter-form{min-width:0;gap:14px}
+html.apple-ui.nl .nl-fin-filter-form .field{min-width:0}
+html.apple-ui.nl .nl-fin-filter-form :is(.input,.select){width:100%;min-width:0;min-height:44px}
+html.apple-ui.nl .nl-fin-filter-form [role=alert]:empty{display:none}
+html.apple-ui.nl .nl-fin-ledger-filter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;min-width:0;padding:0 0 12px}
+html.apple-ui.nl .nl-fin-ledger-filter .field{min-width:0}
+html.apple-ui.nl .nl-fin-ledger-filter .select{width:100%;min-width:0;min-height:44px}
+html.apple-ui.nl .nl-fin-asof{align-items:end;min-width:0;padding:0 0 10px}
+html.apple-ui.nl .nl-fin-asof .field{flex:1;min-width:0}
+html.apple-ui.nl .nl-fin-asof .input{min-width:0;width:100%;min-height:44px}
+html.apple-ui.nl .nl-fin-asof>.btn{min-height:44px}
+html.apple-ui.nl .nl-fin-tabs:not(.in-sidebar){flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin}
+html.apple-ui.nl .nl-fin-tabs:not(.in-sidebar)>button{flex:none;white-space:nowrap;min-height:36px}
+html.apple-ui.nl .nl-fin-tablewrap{border:1px solid var(--hair);border-radius:14px;background:var(--card);overflow:auto;min-width:0;max-width:100%}
+html.apple-ui.nl .nl-fin-table{border-collapse:collapse;width:100%;font-size:13px;table-layout:auto;text-align:left}
+html.apple-ui.nl .nl-fin-table :is(th,td){padding:12px 14px;border-bottom:1px solid var(--hair);vertical-align:top;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-fin-table th{color:var(--sec);font-weight:650;background:var(--fill3)}
+html.apple-ui.nl .nl-fin-table tbody tr:last-child td{border-bottom:none}
+html.apple-ui.nl .nl-fin-table :is(th,td).num{text-align:right;font-variant-numeric:tabular-nums}
+html.apple-ui.nl .nl-fin-cell-label{display:none}
+html.apple-ui.nl .nl-fin-register>.li .grow{min-width:0;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-fin-register>.li .v{min-width:0;max-width:45%;overflow-wrap:anywhere}
+html.apple-ui.nl .nl-fin-register>.li :is(.t,.s){white-space:normal}
+@media(max-width:899px){
+ html.apple-ui.nl .nl-fin-ledger-filter{grid-template-columns:minmax(0,1fr)}
+ html.apple-ui.nl :is(.nl-fin-filter-form,.nl-fin-ledger-filter,.nl-fin-asof) :is(.input,.select){font-size:16px}
+ html.apple-ui.nl .nl-fin-period-button{width:100%}
+ html.apple-ui.nl .nl-fin-table{display:block;width:100%}
+ html.apple-ui.nl .nl-fin-table thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ html.apple-ui.nl .nl-fin-table tbody{display:block}
+ html.apple-ui.nl .nl-fin-table tbody tr{display:grid;gap:7px;padding:13px 12px;border-bottom:1px solid var(--hair);min-width:0}
+ html.apple-ui.nl .nl-fin-table tbody tr:last-child{border-bottom:0}
+ html.apple-ui.nl .nl-fin-table tbody td{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0;border:0;text-align:left;min-width:0;align-items:start}
+ html.apple-ui.nl .nl-fin-table tbody td.num{text-align:left}
+ html.apple-ui.nl .nl-fin-cell-label{display:block;color:var(--sec);font-size:12px;text-align:left;font-variant-numeric:normal}
+ html.apple-ui.nl .nl-fin-cell-value{display:block;text-align:right;font-weight:600;min-width:0;overflow-wrap:anywhere}
+}
