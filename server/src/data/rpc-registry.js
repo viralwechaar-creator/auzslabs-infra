@@ -758,6 +758,8 @@ export const RPC = {
   sty_customer_detail: { params: ['p_id'], auth: true },
   sty_list_customers: { params: ['p_q', 'p_limit'], defaults: { p_q: null, p_limit: 200 }, auth: true },
   sty_staff_list: { params: [], auth: true },
+  sty_roles_list: { params: [], auth: true },
+  sty_staff_set_role: { params: ['p_user', 'p_role'], auth: true },
   sty_sell: { params: ['p'], jsonb: ['p'], auth: true },
   sty_get_sale: { params: ['p_id'], auth: true },
   sty_find_sale: { params: ['p_number'], auth: true },
