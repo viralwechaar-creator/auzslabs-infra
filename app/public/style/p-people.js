@@ -245,10 +245,26 @@ async function staffTab(host, v) {
   let staff = [], an = null;
   try { staff = await api('sty_staff_list') || []; an = await api('sty_analytics', { p: { from: rangeFor('month').from, to: rangeFor('month').to, branchId: null } }); } catch (e) { return fail(e); }
   const by = Object.fromEntries((an.staff || []).map((x) => [x.id, x]));
-  clear(host).append(h('div', { class: 'grid pv-page' }, h('div', { class: 'cap pv-card-h' }, t('This month')), h('div', { class: 'list pv-list' }, staff.map((u) => { const a = by[u.id] || {}; return liRow({ icon: 'user', title: u.name || '—', sub: u.role + ' · ' + (a.bills || 0) + ' ' + t('Bills') + (a.target ? ' · ' + t('Target') + ' ' + inr(a.target, 0) : ''), value: inr(a.revenue || 0, 0), valueSub: a.commission ? t('Commission') + ' ' + inr(a.commission) : '', chevron: can('sty_manage'), onclick: can('sty_manage') ? () => targetSheet(u, a, () => v.refresh()) : null }); }))));
+  clear(host).append(h('div', { class: 'grid pv-page' }, h('div', { class: 'cap pv-card-h' }, t('This month')), h('div', { class: 'list pv-list' }, staff.map((u) => { const a = by[u.id] || {}; return liRow({ icon: 'user', title: u.name || '—', sub: (u.roleName || u.role) + ' · ' + (a.bills || 0) + ' ' + t('Bills') + (a.target ? ' · ' + t('Target') + ' ' + inr(a.target, 0) : ''), value: inr(a.revenue || 0, 0), valueSub: a.commission ? t('Commission') + ' ' + inr(a.commission) : '', chevron: true, onclick: () => targetSheet(u, a, () => v.refresh()) }); }))));
 }
-function targetSheet(u, a, done) {
+const ACCESS_LABELS = [['sty_view', 'See shop data'], ['sty_sell', 'Sell and take returns'], ['sty_stock', 'Adjust and move stock'], ['sty_purchase', 'Buy stock, suppliers'], ['sty_reports', 'Reports and analytics'], ['sty_manage', 'Styles, prices, settings, cancel bills']];
+function accessList(access) {
+  return h('div', { class: 'list pv-list' }, ACCESS_LABELS.map(([k, l]) => liRow({ icon: access && access[k] ? 'check' : 'lock', title: t(l), value: access && access[k] ? t('Allowed') : t('Not allowed') })));
+}
+async function targetSheet(u, a, done) {
   const tg = input({ type: 'number', mode: 'decimal', value: a.target || '', placeholder: '0' }), cm = input({ type: 'number', mode: 'decimal', value: a.commission_pct || '', placeholder: '0' });
-  sheet({ title: u.name, body: h('div', { class: 'grid pv-sheet' }, field(t('Monthly target') + ' ₹', tg), field(t('Commission') + ' %', cm)),
-    actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_set_target', { p: { userId: u.id, target: N(tg.value), commissionPct: N(cm.value) } }); close(); toast(t('Saved')); done(); } }] });
+  const owner = S.user.role === 'owner' && u.role !== 'owner';
+  let roleSel = null;
+  if (owner) {
+    let roles = []; try { roles = await api('sty_roles_list') || []; } catch { roles = []; }
+    const cur = u.roleId || (u.role === 'manager' ? 'manager' : 'staff');
+    roleSel = selectEl([['staff', t('Staff (everyday access)')], ['manager', t('Manager')], ...roles.map((r) => [r.id, r.name])], cur, { label: t('Role') });
+  }
+  sheet({ title: u.name, body: h('div', { class: 'grid pv-sheet' },
+      field(t('Role'), owner ? roleSel : h('div', { class: 'pv-card-h' }, u.roleName || u.role)),
+      h('div', { class: 'cap pv-card-h' }, t('What this role can do')), accessList(u.access),
+      field(t('Monthly target') + ' ₹', tg), field(t('Commission') + ' %', cm)),
+    actions: !can('sty_manage') ? [] : [{ label: t('Save'), primary: true, onclick: async (close) => {
+      if (roleSel && roleSel.value !== (u.roleId || (u.role === 'manager' ? 'manager' : 'staff'))) await api('sty_staff_set_role', { p_user: u.id, p_role: roleSel.value });
+      await api('sty_set_target', { p: { userId: u.id, target: N(tg.value), commissionPct: N(cm.value) } }); close(); toast(t('Saved')); done(); } }] });
 }

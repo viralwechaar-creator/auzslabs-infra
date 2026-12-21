@@ -3685,3 +3685,6 @@ Catalogue Instagram button (db/577): the shop's handle is saved in catCtl.instag
 
 ## Admin free trial (db/578): 10 days, then paid by the normal payment confirmation
 Admin -> Client requests -> **Start free trial** (asks the days, default 10) approves the request with everything on for N days (`admin_approve_order(id, days)`). Admin -> Clients -> Edit -> **Free trial** starts or restarts a trial on any business (`admin_start_trial`), or **Mark as paid** (`admin_end_trial`). It uses the same lock as the self-serve trial (db/262): when time runs out `trial_lock_run()` puts the features aside (data stays), tells the client and the admin. Confirming payment (`admin_confirm_order_payment`) switches the paid products back on and ends the trial. A trial given by the admin has `trial.admin = true`; the client's "Subscribe" answers "contact AUZslab". Deploy: `bash tools/migrate.sh apply` (db/578), `docker compose up -d --build api`, `git pull`.
+
+## AUZsStyle staff roles (db/579)
+Staff list shows each person's role name and what the role allows (sty_staff_list now returns roleName, roleId, access); tap a person for the access list; the owner can change the role there (sty_staff_set_role, sty_roles_list). Roles themselves are still made in the client dashboard. Deploy: migrate.sh apply, docker compose up -d --build api.
