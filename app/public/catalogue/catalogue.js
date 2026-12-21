@@ -34,19 +34,22 @@ function addToEnquiry(s, colour, size) {
 
 function productSheet(s) {
   const sh = SH(), ph = photosOf(s), cs = s.colours || [], sz = sh.sizes && s.sizes && s.sizes.length ? s.sizes : [];
-  const cSel = cs.length ? E('select', { 'aria-label': 'Colour' }, E('option', { value: '' }, 'Colour (any)'), cs.map((c) => E('option', { value: c }, c))) : null;
-  const sSel = sz.length ? E('select', { 'aria-label': 'Size' }, E('option', { value: '' }, 'Size (any)'), sz.map((c) => E('option', { value: c }, c))) : null;
+  let pc = '', pz = '';
+  const chips = (title, list, get, set) => { const box = E('div', { class: 'opt' }, E('b', {}, title)), row = E('div', { class: 'fl wrap' }); box.append(row);
+    const paint = () => row.replaceChildren(...list.map((v) => E('button', { class: 'chip sm' + (get() === v ? ' on' : ''), type: 'button', onclick: () => { set(get() === v ? '' : v); paint(); } }, v))); paint(); return box; };
+  const cSel = cs.length ? chips('Colour', cs, () => pc, (v) => { pc = v; }) : null;
+  const sSel = sz.length ? chips('Size', sz, () => pz, (v) => { pz = v; }) : null;
   const rows = [['Brand', s.brand], ['Fabric', s.fabric], ['Details', s.details]].filter((r) => r[1]);
   openSheet(
     ph.length ? E('div', { class: 'pics' }, ph.slice(0, 8).map((u) => pic(u, '', s.name))) : null,
     E('h3', {}, s.name),
     sh.price ? E('div', { class: 'price' }, rs(s.price), sh.mrp && s.mrp > s.price ? E('s', {}, rs(s.mrp)) : null, sh.mrp && pctOff(s) ? E('span', { class: 'off' }, pctOff(s) + '% off') : null) : null,
-    s.description ? E('p', { style: 'margin:0' }, s.description) : null,
+    s.description ? E('p', { class: 'pd' }, s.description) : null,
     rows.map((r) => E('div', { class: 'mini' }, E('b', {}, r[0] + ': '), r[1])),
     sh.stock && s.inStock === false ? E('div', { class: 'mini' }, 'Ask us about availability.') : null,
     cSel, sSel,
     E('div', { class: 'row' },
-      E('button', { class: 'btn pri', type: 'button', onclick: () => { addToEnquiry(s, cSel ? cSel.value : '', sSel ? sSel.value : ''); closeSheet(); } }, 'Add to enquiry' + (sh.price ? ' · ' + rs(s.price) : '')),
+      E('button', { class: 'btn pri', type: 'button', onclick: () => { addToEnquiry(s, pc, pz); closeSheet(); } }, 'Add to enquiry' + (sh.price ? ' · ' + rs(s.price) : '')),
       E('button', { class: 'btn', type: 'button', onclick: () => openWa('Hi ' + D.shop.name + ', I would like to know more about:\n' + s.name + (sh.price ? ' (' + rs(s.price) + ')' : '') + '\n' + linkFor(s.id)) }, 'Ask on WhatsApp')));
 }
 
