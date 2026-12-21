@@ -3688,3 +3688,6 @@ Admin -> Client requests -> **Start free trial** (asks the days, default 10) app
 
 ## AUZsStyle staff roles (db/579)
 Staff list shows each person's role name and what the role allows (sty_staff_list now returns roleName, roleId, access); tap a person for the access list; the owner can change the role there (sty_staff_set_role, sty_roles_list). Roles themselves are still made in the client dashboard. Deploy: migrate.sh apply, docker compose up -d --build api.
+
+## AUZsStyle attendance (db/580)
+People -> Attendance: clock in/out (`sty_clock`), month totals per person and entries for managers (`sty_attendance_list`), managers correct or add a missed day (`sty_attendance_set`). Own table `sty_attendance`; not linked to AUZsPay payroll. Only checked as SQL creation on a scratch DB, not run in a browser.

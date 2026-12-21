@@ -7,6 +7,7 @@ page('people', {
       ...(can('sty_view') ? [['customers', t('Customers')], ['dues', t('Dues')], ['followups', t('Follow-ups')]] : []),
       ...(allowed(PAGES.requests) ? [['requests', t('Requests')]] : []),
       ...(can('sty_view') && can('sty_reports') ? [['staff', t('Staff')]] : []),
+      ...(can('sty_view') ? [['attendance', t('Attendance')]] : []),
       ...(window.nlOn && window.nlOn() && can('sty_view') ? [['team', t('Team')]] : []),
     ];
     const requested = v.q.get('tab');
@@ -20,6 +21,7 @@ page('people', {
       { label: t('Reminders'), icon: 'share', run: () => go('people?tab=followups') },
     ] });
     const host = h('div', { class: 'pv-page' }); root.append(host); host.append(h('div', { class: 'spin', style: { color: 'var(--tint)', margin: '24px auto' } }));
+    if (tab === 'attendance') return attendanceTab(host, v);
     if (tab === 'team') return teamTab(host, v);
     if (tab === 'staff' && can('sty_reports')) return staffTab(host, v);
     if (tab === 'followups') return followTab(host, v);
@@ -267,4 +269,27 @@ async function targetSheet(u, a, done) {
     actions: !can('sty_manage') ? [] : [{ label: t('Save'), primary: true, onclick: async (close) => {
       if (roleSel && roleSel.value !== (u.roleId || (u.role === 'manager' ? 'manager' : 'staff'))) await api('sty_staff_set_role', { p_user: u.id, p_role: roleSel.value });
       await api('sty_set_target', { p: { userId: u.id, target: N(tg.value), commissionPct: N(cm.value) } }); close(); toast(t('Saved')); done(); } }] });
+}
+
+const hm = (s) => s ? new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
+const dur = (m) => Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+const isoDay = (d) => d.toISOString().slice(0, 10);
+async function attendanceTab(host, v) {
+  const now = new Date(), from = isoDay(new Date(now.getFullYear(), now.getMonth(), 1)), to = isoDay(now);
+  let d; try { d = await api('sty_attendance_list', { p_from: from, p_to: to }); } catch (e) { return fail(e); }
+  const open = d.mine && d.mine.open;
+  const clockBtn = h('button', { class: 'btn primary', type: 'button', onclick: async () => { try { await api('sty_clock', { p_op: open ? 'out' : 'in' }); toast(open ? t('Clocked out') : t('Clocked in')); v.refresh(); } catch (e) { toast(e.message, { err: true }); } } }, open ? t('Clock out') : t('Clock in'));
+  const byUser = {};
+  d.rows.forEach((r) => { (byUser[r.name] = byUser[r.name] || { days: new Set(), mins: 0 }); byUser[r.name].days.add(new Date(r.in).toDateString()); byUser[r.name].mins += r.mins; });
+  clear(host).append(h('div', { class: 'grid pv-page' },
+    h('div', { class: 'list pv-list' }, liRow({ icon: 'clock', title: open ? t('You are clocked in') : t('You are clocked out'), sub: open ? t('Since') + ' ' + hm(d.mine.in_at) : '', right: clockBtn })),
+    d.all ? h('div', null, h('div', { class: 'cap pv-card-h' }, t('This month')), h('div', { class: 'list pv-list' }, Object.entries(byUser).map(([n, x]) => liRow({ icon: 'user', title: n, sub: x.days.size + ' ' + t('days'), value: dur(x.mins) })))) : null,
+    h('div', { class: 'cap pv-card-h' }, t('Entries')),
+    h('div', { class: 'list pv-list' }, d.rows.length ? d.rows.map((r) => liRow({ icon: 'clock', title: (d.all ? r.name + ' · ' : '') + new Date(r.in).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), sub: hm(r.in) + ' – ' + (r.out ? hm(r.out) : t('working')), value: dur(r.mins), chevron: can('sty_manage'), onclick: can('sty_manage') ? () => attEdit(r, () => v.refresh()) : null })) : [liRow({ title: t('No entries yet') })])));
+}
+function attEdit(r, done) {
+  const loc = (s) => { if (!s) return ''; const d = new Date(s); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+  const i = input({ type: 'datetime-local', value: loc(r.in) }), o = input({ type: 'datetime-local', value: loc(r.out) }), n = input({ value: r.note || '' });
+  sheet({ title: r.name, body: h('div', { class: 'grid pv-sheet' }, field(t('Clock in'), i), field(t('Clock out'), o), field(t('Note'), n)),
+    actions: [{ label: t('Save'), primary: true, onclick: async (close) => { await api('sty_attendance_set', { p: { id: r.id, in: i.value ? new Date(i.value).toISOString() : null, out: o.value ? new Date(o.value).toISOString() : null, note: n.value } }); close(); toast(t('Saved')); done(); } }] });
 }
