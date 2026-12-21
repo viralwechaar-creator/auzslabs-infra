@@ -3680,3 +3680,5 @@ Two kinds of online presence for a shop: the **online store** (`store.html`, web
 
 ### AUZsStyle catalogue controls (db/576)
 The shop controls its catalogue from AUZsStyle -> Catalogue: profile picture (upload; else shop logo), up to 5 banner pictures, accent colour, welcome line, what a card shows (price, MRP and % off, sizes, In stock filter, labels), category order / hide / picture, and per product hide or feature (star, max 12, shown first). Stored in `sty_store.config.catCtl` (validated by `sty_cat_ctl_clean`; saved through `sty_catalogue_save` key `ctl`). `public_sty_catalogue` drops hidden products on the server and returns `ctl` without the hidden list. Hiding a category hides its products from browsing on the page. The demo catalogue grant (db/575) is also in place. Deploy: `bash tools/migrate.sh apply` (db/576), `git pull`; no API rebuild.
+
+Catalogue Instagram button (db/577): the shop's handle is saved in catCtl.instagram (Look section on the owner page) and shows an Instagram icon on the customer page. Deploy: bash tools/migrate.sh apply.

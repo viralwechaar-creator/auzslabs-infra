@@ -32,6 +32,7 @@ page('catalogue', {
     paintBan();
     // look
     const accent = h('input', { type: 'color', value: ctl.accent || '#111111', 'aria-label': t('Accent colour'), style: { width: '44px', height: '34px', padding: '0' }, oninput: () => { ctl.accent = accent.value; } });
+    const ig = input({ value: ctl.instagram || '', placeholder: 'your.instagram', max: 60 }); ig.oninput = () => { ctl.instagram = ig.value; };
     const welcome = input({ value: ctl.welcome || '', placeholder: t('A short line under your shop name'), max: 140 }); welcome.oninput = () => { ctl.welcome = welcome.value; };
     const tick = (key, label) => { const c = h('input', { type: 'checkbox', checked: ctl.show[key] !== false, onchange: () => { ctl.show[key] = c.checked; } }); return h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, c, h('span', {}, label)); };
     // categories: order, hide, picture
@@ -94,7 +95,7 @@ page('catalogue', {
       h('div', { style: { display: 'grid', gap: '12px', alignContent: 'start' } },
         fold(t('Profile picture'), t('The round picture at the top of your catalogue'), logoBox, h('div', { class: 'muted small' }, t('Square pictures look best. If you upload none, your shop logo is used.'))),
         fold(t('Banner pictures'), t('Up to 5 wide pictures at the top. If none, your first products are shown'), banBox),
-        fold(t('Look'), t('Colour, welcome line, what customers see'), field(t('Accent colour'), accent), field(t('Welcome line'), welcome),
+        fold(t('Look'), t('Colour, welcome line, what customers see'), field(t('Accent colour'), accent), field(t('Welcome line'), welcome), field(t('Instagram'), ig, t('Your handle or profile link. Shows an Instagram button.')),
           tick('price', t('Show prices')), tick('mrp', t('Show MRP and % off')), tick('sizes', t('Show sizes')), tick('stock', t('Show the In stock filter and availability')), tick('badge', t('Show labels (Sold out, Limited)'))),
         fold(t('Categories'), t('Order, hide, and a picture for each'), catBox),
         fold(t('Products'), t('Hide a product or feature it at the top (star)'), q, prodBox),
