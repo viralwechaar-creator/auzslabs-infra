@@ -269,7 +269,7 @@
           am.textContent = 'Added. Username: ' + d.username + '  PIN: ' + d.pin + '. They sign in with the Staff option. Write the PIN down now, it is shown once.'; nm.value = ''; ph.value = '';
         }).catch(function (e) { am.textContent = e.message || 'Could not add.'; }).then(function () { ab.disabled = false; });
       };
-      host.replaceChildren(el('p', { class: 'muted small', text: 'Staff can open this Admin tab only if you switch it on for them. The owner always can.' }), list, card([el('h3', { text: 'Add staff' }), nm, ph, mg, ab, am]));
+      host.replaceChildren(el('p', { class: 'muted small', text: 'Staff can open this Admin tab only if you switch it on for them. The owner always can.' }), list, card([el('h3', { text: 'Add staff' }), nm, ph, mg, ab, am]), o.staffExtra ? o.staffExtra() : null);
 
     }).catch(function (e) { host.replaceChildren(el('p', { class: 'muted small', text: e.message || 'Could not load.' })); });
   }
