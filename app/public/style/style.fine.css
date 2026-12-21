@@ -897,3 +897,14 @@ html:not(.nl) .pv-kpi-icon{display:none}
 @media(max-width:899px){
   .sgrid.sv-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Stock summary card, classic look: roomy, stats in a 2-column grid so nothing is squeezed or clipped */
+html:not(.nl) .pv-stock .pv-summary{display:block;padding:18px 20px;overflow:visible}
+html:not(.nl) .pv-stock .pv-summary-row{display:grid;gap:16px;align-items:start}
+html:not(.nl) .pv-stock .pv-summary-hero{display:grid;gap:4px;text-align:left}
+html:not(.nl) .pv-stock .pv-summary-big{font-size:32px;font-weight:750;letter-spacing:-.02em;text-align:left}
+html:not(.nl) .pv-stock .pv-summary-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin:0;padding-top:14px;border-top:.5px solid var(--sep)}
+html:not(.nl) .pv-stock .pv-summary-stat{display:grid;gap:3px;min-width:0;text-align:left}
+html:not(.nl) .pv-stock .pv-summary-label{font-size:12.5px}
+html:not(.nl) .pv-stock .pv-summary-value{font-size:18px;font-weight:700;text-align:left;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+@media (min-width:760px){html:not(.nl) .pv-stock .pv-summary-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
