@@ -302,6 +302,9 @@ function rolesCard(v) {
 function roleEdit(r, done) {
   const nm = input({ value: r ? r.name : '', placeholder: t('Role name') });
   const boxes = ACCESS_LABELS.map(([k, l]) => { const c = h('input', { type: 'checkbox' }); c.checked = r ? !!(r.access && r.access[k]) : (k === 'sty_view' || k === 'sty_sell'); return [k, l, c]; });
-  sheet({ title: r ? r.name : t('New role'), body: h('div', { class: 'grid pv-sheet' }, field(t('Role name'), nm), ...boxes.map(([, l, c]) => h('label', { class: 'li', style: { gap: '10px' } }, c, h('span', null, t(l))))),
-    actions: [{ label: t('Save'), primary: true, onclick: async (close) => { const access = {}; boxes.forEach(([k, , c]) => { access[k] = c.checked; }); await api('sty_role_save', { p: { id: r ? r.id : null, name: nm.value, access } }); close(); toast(t('Saved')); done(); } }] });
+  const off = new Set((r && r.tabsOff) || []);
+  const tabBoxes = flatNav().filter(([id]) => id !== 'sell').map(([id, l]) => { const c = h('input', { type: 'checkbox' }); c.checked = !off.has(id); return [id, l, c]; });
+  sheet({ title: r ? r.name : t('New role'), body: h('div', { class: 'grid pv-sheet' }, field(t('Role name'), nm), ...boxes.map(([, l, c]) => h('label', { class: 'li', style: { gap: '10px' } }, c, h('span', null, t(l)))),
+      h('div', { class: 'cap pv-card-h' }, t('Tabs this role can open')), ...tabBoxes.map(([, l, c]) => h('label', { class: 'li', style: { gap: '10px' } }, c, h('span', null, t(l))))),
+    actions: [{ label: t('Save'), primary: true, onclick: async (close) => { const access = {}; boxes.forEach(([k, , c]) => { access[k] = c.checked; }); await api('sty_role_save', { p: { id: r ? r.id : null, name: nm.value, access, tabsOff: tabBoxes.filter(([, , c]) => !c.checked).map(([id]) => id) } }); close(); toast(t('Saved')); done(); } }] });
 }

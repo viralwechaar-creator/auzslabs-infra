@@ -39,7 +39,8 @@ const storefrontOn = () => !!(S.dash && S.dash.features && S.dash.features.store
 const capOff = (k) => !!(S.ctx && S.ctx.caps && S.ctx.caps[k] === false);
 // A business that also has the Storefront edits its website there. AUZsStyle is then only the till: no website or design pages, just a way across.
 const legacyStoreOff = () => capOff('online_store') || storefrontOn();
-const navList = () => flatNav().filter(([id]) => allowed(PAGES[id]) && !(id === 'store' && legacyStoreOff()) && !(id === 'catalogue' && !(S.ctx && S.ctx.caps && S.ctx.caps.catalogue === true)) && !(id === 'tools' && !(window.nlOn && window.nlOn())));
+const tabOff = (id) => ((S.perms && S.perms.tabs_off) || []).includes(id);
+const navList = () => flatNav().filter(([id]) => allowed(PAGES[id]) && !tabOff(id) && !(id === 'store' && legacyStoreOff()) && !(id === 'catalogue' && !(S.ctx && S.ctx.caps && S.ctx.caps.catalogue === true)) && !(id === 'tools' && !(window.nlOn && window.nlOn())));
 const tabsFor = () => navList().slice(0, 4).map((x) => x[0]);
 
 function showLogin(msg) {
@@ -416,7 +417,7 @@ async function route_() {
   cleanup.forEach((f) => { try { f(); } catch { /* ignore */ } }); cleanup = [];
   route = parseHash();
   let def = PAGES[route.id];
-  if (!def || !allowed(def) || (route.id === 'store' && legacyStoreOff())) { route = { id: 'sell', args: [], q: new URLSearchParams() }; def = PAGES.sell; }
+  if (!def || !allowed(def) || tabOff(route.id) || (route.id === 'store' && legacyStoreOff())) { route = { id: 'sell', args: [], q: new URLSearchParams() }; def = PAGES.sell; }
   const main = $('#main'); if (!main) return;
   const root = h('div', { class: 'page' + (def.pos ? ' pos-page' : '') + (window.nlOn && window.nlOn() ? ' page-enter' : ''), 'data-p': route.id });
   clear(main).append(root);
