@@ -48,6 +48,16 @@ page('buy', {
 });
 // A formal GST purchase bill: fetched fresh from sty_purchase_detail so the HSN/tax breakup is always
 // correct, even from a list row (sty_list_purchases/sty_purchase_register) that only carries a summary.
+function editPurchaseSheet(p, done) {
+  const day = (p.at ? new Date(p.at) : new Date()); day.setMinutes(day.getMinutes() - day.getTimezoneOffset());
+  const no = input({ value: p.invoiceNo || '', placeholder: t('Supplier invoice no.') }), at = input({ type: 'date', value: day.toISOString().slice(0, 10) }), note = input({ value: p.note || '', placeholder: t('Optional') });
+  sheet({ title: t('Edit invoice details'), body: h('div', { class: 'grid pv-sheet pv-form' }, field(t('Supplier invoice no.'), no), field(t('Invoice date'), at), field(t('Note'), note),
+    h('div', { class: 'hint pv-hint' }, t('Items, prices and payments are not changed here. Use Correct items or amounts for those.'))),
+    actions: [{ label: t('Save'), primary: true, onclick: async (close) => {
+      try { await api('sty_purchase_update', { p: { id: p.id, invoiceNo: no.value, at: at.value ? at.value + 'T12:00:00+05:30' : null, note: note.value } }); } catch (e) { fail(e); return false; }
+      close(); toast(t('Saved')); done && done();
+    } }] });
+}
 async function purchaseSheet(p0, done) {
   let p;
   try {
@@ -70,6 +80,13 @@ async function purchaseSheet(p0, done) {
     gstSplit && p.igst <= 0 ? h('div', { class: 'kv pv-row' }, h('span', null, 'SGST'), h('b', { class: 'num' }, inr(p.sgst))) : null,
     gstSplit && p.igst > 0 ? h('div', { class: 'kv pv-row' }, h('span', null, 'IGST'), h('b', { class: 'num' }, inr(p.igst))) : null,
     h('div', { class: 'kv pv-row' }, h('span', null, t('Total')), h('b', { class: 'num' }, inr(p.total))), h('div', { class: 'kv pv-row' }, h('span', null, t('Paid')), h('b', { class: 'num' }, inr(p.paid))),
+    !cancelled && can('sty_purchase') ? h('button', { class: 'btn', type: 'button', onclick: () => editPurchaseSheet(p, async () => { s.close(); await purchaseSheet({ id: p.id }, done); done && done(); }) }, icon('edit', 18), t('Edit invoice details')) : null,
+    !cancelled && can('sty_manage') ? h('button', { class: 'btn', type: 'button', onclick: async () => {
+      if (p.paid > 0) { toast(t('This purchase has payments recorded against it; record a refund or adjust the payment first'), { err: true }); return; }
+      if (!await confirmBox(t('Correct items or amounts'), t('This cancels this purchase and takes its stock back out. Then enter the receipt again with the right items and prices.'), t('Cancel and enter again'), true)) return;
+      try { await api('sty_cancel_purchase', { p_id: p.id, p_reason: t('Corrected'), p_restock: true }); } catch (e) { return fail(e); }
+      s.close(); done && done(); receiveForm({ supplierId: p.supplier && p.supplier.id }, done);
+    } }, icon('swap', 18), t('Correct items or amounts')) : null,
     !cancelled && can('sty_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => {
       if (p.paid > 0) { toast(t('This purchase has payments recorded against it; record a refund or adjust the payment first'), { err: true }); return; }
       const r = await cancelPurchaseSheet(); if (!r) return;
@@ -266,7 +283,7 @@ async function renderSupplierAccount(host, supplier, active) {
       sub: fmtDT(invoice.at) + ' · ' + invoice.units + ' ' + t('Units'), value: inr(invoice.total),
       valueSub: balance ? t('Due') + ' ' + inr(balance) : t('Paid'), chevron: true,
       onclick: () => sample ? openRecord(t('Sample purchase'), [['Invoice', invoice.reference], ['Item', invoice.item],
-        ['Units', invoice.units], ['Total', inr(invoice.total)], ['Paid', inr(invoice.paid)]]) : purchaseSheet(invoice) });
+        ['Units', invoice.units], ['Total', inr(invoice.total)], ['Paid', inr(invoice.paid)]]) : purchaseSheet(invoice, () => renderSupplierAccount(host, supplier, active)) });
   };
   const openRecord = (title, fields, purchaseId) => sheet({ title, closeLabel: t('Done'),
     body: h('div', { class: 'grid pv-sheet' }, h('dl', { class: 'style-party-fields pv-grid' }, fields

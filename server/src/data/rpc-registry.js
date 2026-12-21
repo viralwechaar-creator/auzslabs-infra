@@ -745,6 +745,7 @@ export const RPC = {
   sty_save_supplier_note: { params: ['p'], jsonb: ['p'], auth: true },
   sty_save_customer_note: { params: ['p'], jsonb: ['p'], auth: true },
   sty_pay_supplier: { params: ['p'], jsonb: ['p'], auth: true },
+  sty_purchase_update: { params: ['p'], jsonb: ['p'], auth: true },
   sty_cancel_purchase: { params: ['p_id', 'p_reason', 'p_restock'], defaults: { p_reason: null, p_restock: true }, auth: true },
   sty_list_purchases: { params: ['p_limit'], defaults: { p_limit: 60 }, auth: true },
   sty_purchase_detail: { params: ['p_id'], auth: true },
