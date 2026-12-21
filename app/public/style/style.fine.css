@@ -935,3 +935,10 @@ html:not(.nl) .pv-gstperiod .kpis.pv-kpis{grid-template-columns:repeat(auto-fit,
 html .topbar .r{display:flex;align-items:center}
 html .topbar .r .btn.primary-action{order:9;height:32px!important;min-height:32px!important;padding:0 13px!important;font-size:13px!important;line-height:1;border-radius:999px;margin-left:6px;flex:none;white-space:nowrap}
 html .topbar .r .btn.primary-action svg{width:16px;height:16px}
+
+/* Sign-in card: the shared card rule (ds/rules.css) painted the form pane white, so the light text and the pale button vanished. Keep it on the dark pane. */
+html:root .login2-form .card{background:none;box-shadow:none;border-radius:0;padding:0}
+html:root .login2-form .card h1{color:#f3f1ee}
+html:root .login2-form .btn.fill{background:linear-gradient(180deg,#f1efea 0%,#dfdcd5 100%);color:#111113}
+html:root .login2-form .btn.fill:disabled{opacity:.6}
+html:root .login2-form a.forgot,html:root .login2-form .card a[href*="forgot"],html:root .login2-form .card button.linklike{color:#f3f1ee}
