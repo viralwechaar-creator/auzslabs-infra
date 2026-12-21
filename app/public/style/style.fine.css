@@ -930,3 +930,8 @@ html:not(.nl) .pv-gstperiod .kpis.pv-kpis{grid-template-columns:repeat(auto-fit,
 .stk>.card.kvs .kv>span{font-size:13px}
 .stk>.card.kvs .kv>b{font-weight:600;font-size:14px;text-align:left;overflow-wrap:anywhere;word-break:normal}
 .stk .mxw{overflow-x:auto}
+
+/* Header action button (New style, Receive stock ...): a bit smaller, centred in the bar, always the right-most item */
+html .topbar .r{display:flex;align-items:center}
+html .topbar .r .btn.primary-action{order:9;height:32px!important;min-height:32px!important;padding:0 13px!important;font-size:13px!important;line-height:1;border-radius:999px;margin-left:6px;flex:none;white-space:nowrap}
+html .topbar .r .btn.primary-action svg{width:16px;height:16px}
