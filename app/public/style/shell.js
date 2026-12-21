@@ -31,7 +31,7 @@ const NAV = [
   { group: 'Reports & accounts', items: [['analytics', 'Reports', 'chart'], ['gst', 'GST', 'percent'], ['accounts', 'Accounts', 'book'], ['intel', 'Buying intelligence', 'bolt']] },
   { group: 'Buying & money', items: [['buy', 'Buy', 'truck'], ['receipts', 'Money received', 'moneyIn'], ['drawer', 'Cash drawer', 'drawer'], ['expenses', 'Expenses', 'wallet']] },
   { group: 'People', items: [['people', 'People', 'users']] },
-  { group: 'Online & tools', items: [['store', 'Online store', 'storefront'], ['tools', 'Tools', 'gear'], ['ai', 'AI connector', 'chip']] },
+  { group: 'Online & tools', items: [['store', 'Online store', 'storefront'], ['catalogue', 'Catalogue', 'storefront'], ['tools', 'Tools', 'gear'], ['ai', 'AI connector', 'chip']] },
   { group: 'Settings', items: [['admin', 'Admin', 'shieldUser'], ['settings', 'Settings', 'gear']] },
 ];
 const flatNav = () => NAV.flatMap((g) => g.items);
