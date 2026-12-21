@@ -124,14 +124,12 @@ function shopHead(cats) {
 
 function footer(cats) {
   const s = D.shop, num = String(s.wa || '').replace(/[^0-9]/g, ''), tel = s.phone ? 'tel:' + String(s.phone).replace(/[^0-9+]/g, '') : '';
-  const btn = (label, k, props) => E(props.href ? 'a' : 'button', Object.assign({ class: 'fb', type: props.href ? null : 'button' }, props), ic(k), E('span', {}, label));
   const row = (k, label, v) => E('div', { class: 'fr' }, ic(k), E('div', {}, E('small', {}, label), v));
   return E('footer', { class: 'foot2' },
     E('div', { class: 'fh' }, s.logoUrl ? pic(s.logoUrl, 'fl2', s.name) : E('span', { class: 'fl2 ph0' }, (s.name || 'S').slice(0, 1).toUpperCase()), E('div', {}, E('b', {}, s.name), s.about ? E('p', {}, s.about) : null)),
-    E('div', { class: 'fbs' }, num ? btn('WhatsApp', 'chat', { onclick: () => openWa('Hi ' + s.name + ', I saw your catalogue and have a question.') }) : null, tel ? btn('Call', 'phone', { href: tel }) : null, s.map ? btn('Directions', 'pin', { href: s.map, target: '_blank', rel: 'noopener' }) : null),
     E('div', { class: 'frs' }, s.address ? row('pin', 'Visit us', s.address) : null, s.hours ? row('home', 'Open', s.hours) : null, s.phone ? row('phone', 'Call', E('a', { href: tel }, s.phone)) : null),
     cats.length > 1 ? E('div', { class: 'fcats' }, cats.slice(0, 8).map((c) => E('button', { type: 'button', onclick: () => { CAT = c.name; SHOWN = 6; render(); const l = document.getElementById('list'); if (l) l.scrollIntoView(); } }, c.name))) : null,
-    E('a', { class: 'pw', href: 'https://auzslab.in', target: '_blank', rel: 'noopener' }, E('span', {}, 'Powered by'), E('img', { src: '/logo.png', alt: 'AUZslab', width: '86', height: '22' })),
+    E('div', { class: 'pw' }, 'Powered by ', E('a', { href: 'https://auzslab.in', target: '_blank', rel: 'noopener' }, 'AUZslab')),
     E('small', {}, '© ' + new Date().getFullYear() + ' ' + s.name));
 }
 
