@@ -113,8 +113,9 @@ page('stock', {
     // reference), not retail -- a genuinely different number, so this only applies
     // when nlOn(); classic keeps its original "Retail value" headline and 4 stats
     // (including "At cost", which new look drops since cost is already the headline).
-    const heroLabel = isNl ? t('Stock value (at cost)') : t('Retail value'), heroValue = isNl ? cost : retail;
-    const summaryStats = isNl
+    const seeC = !!S.ctx.canSeeCost;
+    const heroLabel = isNl && seeC ? t('Stock value (at cost)') : t('Retail value'), heroValue = isNl && seeC ? cost : retail;
+    const summaryStats = !seeC ? [pvStat(t('Units'), nf0.format(units)), pvStat(t('Styles'), S.cat.length)] : isNl
       ? [pvStat(t('Units'), nf0.format(units)), pvStat(t('Products'), S.cat.length), pvStat(t('Margin in stock'), inr(retail - cost, 0))]
       : [pvStat(t('Units'), nf0.format(units)), pvStat(t('Styles'), S.cat.length), pvStat(t('At cost'), inr(cost, 0)), pvStat(t('Margin in stock'), inr(retail - cost, 0))];
     clear(root).append(h('div', { class: 'pv-page pv-stock' },

@@ -2,7 +2,7 @@
 'use strict';
 const BR = { k: '30', from: null, to: null };
 page('buy', {
-  title: 'Buy', perm: () => can('sty_purchase') || allowed(PAGES.parties),
+  title: 'Buy', perm: () => can('sty_purchase'),
   async render(v) {
     const buying = can('sty_purchase');
     const parties = allowed(PAGES.parties);
