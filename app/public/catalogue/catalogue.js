@@ -84,7 +84,7 @@ const SAVEK = 'cat.saved.' + SLUG;
 let SAVED = []; try { SAVED = JSON.parse(localStorage.getItem(SAVEK) || '[]'); if (!Array.isArray(SAVED)) SAVED = []; } catch (e) { SAVED = []; }
 const toggleSave = (id) => { const i = SAVED.indexOf(id); if (i >= 0) SAVED.splice(i, 1); else SAVED.push(id); try { localStorage.setItem(SAVEK, JSON.stringify(SAVED)); } catch (e) { /* private mode */ } };
 const pctOff = (s) => (s.mrp > s.price ? Math.round((1 - s.price / s.mrp) * 100) : 0);
-const I = { bag: 'M6 8h12l-1 12H7L6 8zm3 0V6a3 3 0 016 0v2', save: 'M7 4h10v16l-5-4-5 4z', share: 'M12 4v11M8 8l4-4 4 4M5 14v6h14v-6', pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zm0-8a3 3 0 100-6 3 3 0 000 6z', phone: 'M8 3h8v18H8zM11 18h2', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', filter: 'M4 6h16M7 12h10M10 18h4', chat: 'M5 5h14v10H10l-5 4z' };
+const I = { bag: 'M6 8h12l-1 12H7L6 8zm3 0V6a3 3 0 016 0v2', save: 'M7 4h10v16l-5-4-5 4z', share: 'M12 4v11M8 8l4-4 4 4M5 14v6h14v-6', pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zm0-8a3 3 0 100-6 3 3 0 000 6z', phone: 'M8 3h8v18H8zM11 18h2', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', filter: 'M4 6h16M7 12h10M10 18h4', wa: 'M12 3a9 9 0 00-7.7 13.6L3 21l4.5-1.2A9 9 0 1012 3zM9.2 8.2c0 3.3 2.9 6.3 6.3 6.3l.9-1.4-1.9-1-.9.8c-.9-.4-1.8-1.3-2.2-2.3l.8-.9-1-1.9z', chat: 'M5 5h14v10H10l-5 4z' };
 const ic = (k, fill) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('width', '22'); n.setAttribute('height', '22'); n.setAttribute('fill', fill ? 'currentColor' : 'none'); n.setAttribute('stroke', 'currentColor'); n.setAttribute('stroke-width', '1.8'); n.setAttribute('stroke-linecap', 'round'); n.setAttribute('stroke-linejoin', 'round'); const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pth.setAttribute('d', I[k]); n.append(pth); return n; };
 let SHOWN = 6, SORT = 'new', ONLY = '', Q = '', FSIZE = '', FCOL = '', PMIN = 0, PMAX = 0;
 const nFilters = () => (FSIZE ? 1 : 0) + (FCOL ? 1 : 0) + (PMIN ? 1 : 0) + (PMAX ? 1 : 0) + (ONLY ? 1 : 0) + (CAT ? 1 : 0) + (SORT !== 'new' ? 1 : 0);
@@ -112,13 +112,13 @@ function shopHead(cats) {
   const strip = E('div', { class: 'ban', onscroll: (e) => { const el = e.target; cnt.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + ' / ' + pics.length; } }, pics.length ? pics.map((u) => pic(u, '', s.name)) : E('div', { class: 'ban-ph' }));
   const share = async () => { const u = linkFor(''); try { if (navigator.share) { await navigator.share({ title: s.name, url: u }); return; } } catch (e) { return; } try { await navigator.clipboard.writeText(u); toast('Link copied'); } catch (e) { toast(u); } };
   const info = E('section', { class: 'info' }, E('div', { class: 'in' }, E('b', { class: 'ih' }, 'Store info'), s.about ? E('p', {}, s.about) : null, s.address ? E('div', {}, E('b', {}, 'Address '), s.address) : null, s.hours ? E('div', {}, E('b', {}, 'Open '), s.hours) : null, s.phone ? E('div', {}, E('b', {}, 'Call '), E('a', { href: 'tel:' + String(s.phone).replace(/[^0-9+]/g, '') }, s.phone)) : null));
-  const act = (k, label, fn, href) => (href ? E('a', { class: 'ib', href, target: href.startsWith('tel:') ? null : '_blank', rel: 'noopener', 'aria-label': label }, ic(k)) : E('button', { class: 'ib', type: 'button', 'aria-label': label, onclick: fn }, ic(k)));
+  const act = (k, label, fn, href) => (href ? E('a', { class: 'ib ' + k, href, target: href.startsWith('tel:') ? null : '_blank', rel: 'noopener', 'aria-label': label }, ic(k)) : E('button', { class: 'ib ' + k, type: 'button', 'aria-label': label, onclick: fn }, ic(k)));
   return E('section', { class: 'hd' },
     E('div', { class: 'banwrap' }, strip, cnt, s.logoUrl ? pic(s.logoUrl, 'logo', s.name) : E('div', { class: 'logo' }, (s.name || 'S').slice(0, 1).toUpperCase())),
     E('div', { class: 'ttl' }, E('h1', {}, s.name), CTL().welcome ? E('p', { class: 'wel' }, CTL().welcome) : null, E('p', {}, [cats.slice(0, 3).map((c) => c.name).join(' · '), (s.address || '').split(',').slice(-2)[0]].filter(Boolean).join(' · '))),
     s.hours ? E('div', { class: 'open' }, E('b', {}, 'Open'), ' · ' + s.hours) : null,
     E('div', { class: 'acts' }, E('button', { class: 'follow', type: 'button', onclick: () => { toggleSave('shop'); render(); toast(SAVED.includes('shop') ? 'Shop saved on this phone' : 'Removed'); } }, SAVED.includes('shop') ? 'Saved' : 'Save shop'),
-      act('share', 'Share', share), num ? act('chat', 'WhatsApp', () => openWa('Hi ' + s.name + ', I saw your catalogue and have a question.')) : null, s.map ? act('pin', 'Directions', null, s.map) : null, s.phone ? act('phone', 'Call', null, 'tel:' + String(s.phone).replace(/[^0-9+]/g, '')) : null),
+      act('share', 'Share', share), num ? act('wa', 'WhatsApp', () => openWa('Hi ' + s.name + ', I saw your catalogue and have a question.')) : null, s.map ? act('pin', 'Directions', null, s.map) : null, s.phone ? act('phone', 'Call', null, 'tel:' + String(s.phone).replace(/[^0-9+]/g, '')) : null),
     info);
 }
 
@@ -177,7 +177,7 @@ function render() {
   document.title = D.shop.name + ' · Catalogue';
   const sort = E('select', { class: 'chip sel', 'aria-label': 'Sort', onchange: (e) => { SORT = e.target.value; SHOWN = 6; render(); } }, [['new', 'Sort: Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map((o) => E('option', { value: o[0], selected: SORT === o[0] }, o[1])));
   const search = E('input', { class: 'search', type: 'search', placeholder: 'Search this catalogue', value: Q, 'aria-label': 'Search', onchange: (e) => { Q = e.target.value.trim().toLowerCase(); SHOWN = 6; render(); } });
-  const om = $app.querySelector('main'), keep = om ? om.scrollTop : 0;
+  const keep = window.scrollY;
   $app.replaceChildren(
     E('header', { class: 'top' }, E('b', {}, D.shop.name), E('button', { class: 'bagbtn', id: 'enqbtn', type: 'button', 'aria-label': 'Your enquiry', onclick: enquirySheet }, ic('bag'), E('span', { class: 'cnt', id: 'cnt', hidden: true }, '0'))),
     E('main', { class: 'sheetmain' }, shopHead(cats),
@@ -188,7 +188,7 @@ function render() {
       list.length ? grid : E('div', { class: 'empty' }, 'Nothing matches. Try another search or filter.'),
       list.length ? E('div', { class: 'more' }, E('span', {}, 'Showing ' + Math.min(SHOWN, list.length) + ' of ' + list.length + ' products'), SHOWN < list.length ? E('button', { class: 'chip', type: 'button', onclick: () => { SHOWN += 6; render(); } }, 'See more ⌄') : null) : null,
       footer(cats)));
-  const nm = $app.querySelector('main'); if (nm && keep) nm.scrollTop = keep;
+  if (keep) window.scrollTo(0, keep);
   paintBar();
 }
 
