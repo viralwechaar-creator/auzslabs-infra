@@ -327,6 +327,9 @@ function styleForm(s, done, scannedBarcode = '', draft = null) {
   f.seoDesc = h('textarea', { class: 'textarea', rows: 2, placeholder: t('Shown in search results') }, w0.seoDescription || '');
   f.origin = input({ value: w0.origin || '', placeholder: 'India' });
   f.webStatus = selectEl([['active', t('Active')], ['draft', t('Draft, hidden on the website')]], w0.webStatus === 'draft' ? 'draft' : 'active');
+  const gstOpts = [['gst', t('GST bill')], ['non_gst', t('Local bill (no GST)')]];
+  const gstSel = selectEl(gstOpts, s ? s.gstType || 'gst' : 'gst'), gstSelS = selectEl(gstOpts, 'gst');
+  const gstHint = t('GST bills keep one continuous GST series and go into the GST files. A bill with only local items gets its own separate series, with no GST.');
   const card = (title, ...kids) => h('section', { class: 'card grid edgrid ed-card pv-card pv-editorcard pv-form' }, h('div', { class: 'ed-h span pv-editorcardhead pv-card-h' }, title), ...kids);
   const body = h('div', { class: 'grid ed-cards pv-editorgrid pv-form' },
     card(t('Product information'), spanOf(field(t('Title'), f.name)), spanOf(field(t('Description'), f.desc)), spanOf(field(t('Details'), f.det)), spanOf(Object.assign(field(t('Care instructions'), f.wash), { className: 'field span cloth-only pv-field' }))),
@@ -341,9 +344,6 @@ function styleForm(s, done, scannedBarcode = '', draft = null) {
   // simple entry (new styles only): name, optional variant, selling price, stock. Everything else keeps its default.
   let simple = false; try { simple = isNew && localStorage.getItem('sty.simpleNew') === '1'; } catch (e) {}
   const spics = photoEditor('', [], one);
-  const gstOpts = [['gst', t('GST bill')], ['non_gst', t('Local bill (no GST)')]];
-  const gstSel = selectEl(gstOpts, s ? s.gstType || 'gst' : 'gst'), gstSelS = selectEl(gstOpts, 'gst');
-  const gstHint = t('GST bills keep one continuous GST series and go into the GST files. A bill with only local items gets its own separate series, with no GST.');
   const sf = { name: input({ placeholder: t('Product name') }), variant: input({ placeholder: t('e.g. M, 32 or Blue (leave empty if none)') }), price: input({ type: 'number', mode: 'decimal' }), qty: input({ type: 'number', mode: 'numeric' }), mrp: input({ type: 'number', mode: 'decimal', placeholder: t('Same as selling price') }), cost: input({ type: 'number', mode: 'decimal' }) };
   const simpleBody = h('div', { class: 'grid pv-simplegrid pv-form' }, field(t('Item name'), sf.name), field(t('Variant (optional)'), sf.variant), h('div', { class: 'two pv-two' }, field(t('Selling price'), sf.price), field(t('Stock quantity'), sf.qty)),
     h('div', { class: 'two pv-two' }, field(t('Compare-at price (MRP)'), sf.mrp), seeCost ? field(t('Cost per item'), sf.cost) : null),
