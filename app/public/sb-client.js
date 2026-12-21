@@ -202,6 +202,7 @@
     // trigger this server-side, but routing through the same helper is harmless.)
     function applySignInResult(data, error) {
       if (error) return { data: { session: null }, error };
+      if (!data) return { data: { session: null }, error: { message: 'Could not sign in. Please try again.' } };
       if (data.requires2fa) return { data: { session: null, requires2fa: true, challenge: data.challenge }, error: null };
       session = { access_token: data.access_token, user: data.user };
       saveSession(session);
