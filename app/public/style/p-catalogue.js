@@ -7,6 +7,7 @@ page('catalogue', {
   async render(v) {
     v.header({ title: t('Catalogue') });
     let C; try { C = await api('sty_catalogue_get'); } catch (e) { return v.root.append(empty('cloudOff', t('Could not load'), e.message)); }
+    if (!C.allowed) return v.root.append(empty('storefront', t('Catalogue is not part of your plan'), t('Ask AUZslab to switch on the local catalogue for your business.')));
     const mgr = can('sty_manage');
     const on = h('input', { type: 'checkbox', checked: !!C.on, disabled: !mgr, id: 'cat-on' });
     const about = h('textarea', { class: 'input', rows: 3, maxlength: 600, placeholder: t('A line or two about your shop'), disabled: !mgr }, C.about || '');
