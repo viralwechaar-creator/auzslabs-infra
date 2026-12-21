@@ -43,6 +43,20 @@
 
     var t = dash.tenant || {}, f = dash.features || {};
     var nid = nicheOf(t, f);
+
+    var en = dash.enabled_features || {}, on = function (k) { return f[k] === true && en[k] !== false; }, slug = t.slug;
+    var AL = [];
+    if (on('storefront')) AL.push({ name: 'Online store', sub: 'Products, orders, themes and domains', tag: 'Website', icon: 'globe', url: 'https://auzslab.in/storefront.html' });
+    if (on('pos')) AL.push({ name: 'AUZsPOS', sub: 'Billing, kitchen tickets and tables', tag: 'Till', icon: 'cart', url: 'https://auzspos.auzslab.in/index.html' });
+    if (on('style')) AL.push({ name: 'AUZsStyle', sub: 'Billing, stock and shop analytics', tag: 'Shop till', icon: 'store', url: 'https://auzsstyle.auzslab.in/style.html' });
+    if (on('accounting')) AL.push({ name: 'AUZsLedger', sub: 'Accounting and GST books', tag: 'Books', icon: 'doc', url: 'https://auzsledger.auzslab.in/accounts.html' });
+    if (on('mobile')) AL.push({ name: 'AUZsMob', sub: 'Sales, repairs, stock and dues', tag: 'Mobile shop', icon: 'phone', url: 'https://auzsmob.auzslab.in/mob.html' });
+    if (on('dance')) AL.push({ name: 'AUZsDance', sub: 'Classes, batches and event choreography', tag: 'Studio', icon: 'cal', url: 'https://auzsdance.auzslab.in/dance.html' });
+    if (on('reviews')) AL.push({ name: 'AUZsReviews', sub: 'Customer reviews, AI replies and feedback', tag: 'App', icon: 'star', url: 'https://auzsreviews.auzslab.in/reviews.html' });
+    if (on('salon')) AL.push({ name: 'Salon console', sub: 'Bookings, billing and your salon website', tag: 'Salon', icon: 'scissors', url: 'https://' + slug + '.auzslab.in/salon/admin/' });
+    var last = ''; try { last = localStorage.getItem('auz.lastApp') || ''; } catch (e) {}
+    AL.sort(function (a, b) { return (b.name === last) - (a.name === last); });
+    window.LIVE_APPS = AL;
     var owner = dash.my_role === 'owner';
 
     S.niche = nid;
