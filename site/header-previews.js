@@ -4,7 +4,7 @@
   const previews = {
     'themes.html': {
       items: [
-        ['Bailamos', 'https://auzslab.in/store.html?demo=bailamos', 'theme-previews/bailamos.jpg'],
+        ['Bailamos', 'bailamos-preview/index.html', 'theme-previews/bailamos.jpg'],
         ['Kaarigari', 'kaarigari-preview/index.html', 'theme-previews/kaarigari.jpg?v=2'],
         ['Vishwakarma', 'vishwakarma-preview/index.html', 'theme-previews/vishwakarma.jpg'],
         ['Outpace', 'outpace-preview/index.html', 'theme-previews/outpace.jpg'],
