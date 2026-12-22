@@ -178,24 +178,7 @@ async function rpc(fn, args) {
       // simpler than that: Minimal should show exactly what Classic already correctly shows (the real,
       // live demo account's hero image, products and collections), not a separately-maintained copy that
       // can drift out of sync with it. Minimal now takes the identical live-data path as every other theme.
-      try {
-        const r = await sb.rpc('public_sty_store', { p_slug: 'demo' });
-        if (r && r.data) {
-          // The demo account itself being switched to "closed" (Online store > Open the online store, off) is a real,
-          // deliberate state, not a fetch failure -- show that plainly instead of silently swapping in the built-in
-          // sample catalogue, which used to make a closed demo account look like a real (if odd) live product.
-          if (r.data.closed) return { closed: true, name: r.data.name || 'Live demo' };
-          if (r.data.styles && r.data.styles.length) return window.StoreDemo.live(r.data, tpl);
-        }
-        // public_sty_store returns plain NULL (not {closed:true}) once a tenant has moved onto the newer
-        // sfx_* storefront platform (see sfx_storefront_on() in the DB) -- a real, deliberate "ask the other
-        // table instead" signal, not a fetch failure, but indistinguishable from one by the catch block
-        // below. The demo account moved onto sfx_* while this file still only ever asked the old table, so
-        // every non-Minimal demo (Classic/Studs/Kaarigari) silently fell back to the fake sample catalogue
-        // even while the real demo account was open and fully stocked. Ask the new table before giving up.
-        const sfx = await sb.rpc('public_sfx_store', { p_slug: 'demo' });
-        if (sfx && sfx.data && sfx.data.styles && sfx.data.styles.length) return window.StoreDemo.live(sfx.data, tpl);
-      } catch (e) { /* genuine fetch failure: fall back to the sample catalogue below so the template can still be previewed */ }
+      // Theme previews are standalone: each shows its own built-in sample catalogue, never the AUZsStyle demo account's live products.
       return window.StoreDemo.build(tpl);
     } if (/_(track|notify_me|cart_save|reviews|coupon_check)$/.test(fn)) return null; throw new Error('This is a preview template. Ordering is switched off.'); }
   const { data, error } = await sb.rpc(fn, args || {}); if (error) { const e = new Error(error.message || 'Something went wrong'); e.status = error.status; throw e; } return data; }
