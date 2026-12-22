@@ -1,0 +1,254 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bailamos website theme preview</title><meta name="robots" content="noindex"><style>/* Bailamos Cafe & Bistro storefront theme CSS. Runs inside a shadow root (see bailamos.js), so variables live on body.
+   Palette from the supplied Bailamos theme: warm cream surface, espresso text, bronze accent, deep-brown panels. */
+@font-face{font-family:'Bailamos Script';src:url('/store/bailamos/font-hero-script.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Bailamos Label';src:url('/store/bailamos/font-hero-serif-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Bailamos Display';src:url('/store/bailamos/font-hero-sans-700.woff2') format('woff2');font-weight:700;font-display:swap}
+body{--surface:#f6f2eb;--surface2:#e8dfd2;--on:#1f1610;--on2:#6d5f52;--accent:#8a5a2e;--dark:#3b2716;--dark-on:#f6f2eb;--line:#d8cdbd;--page:1280px;
+  --sans:'Instrument Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;--serif:'Playfair Display',Georgia,'Times New Roman',serif;
+  display:block;background:var(--surface);color:var(--on);font-family:var(--sans);line-height:1.5}
+*{box-sizing:border-box}body{margin:0}a{color:inherit}img{display:block;max-width:100%}button,input,select{font:inherit}
+.bailamos-root{min-height:100vh;display:flex;flex-direction:column;background:var(--surface);overflow-x:clip}.bailamos-root>#main{flex:1 0 auto}
+.sr-only,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+em{font-family:var(--serif);font-style:italic;font-weight:400}
+h1,h2,h3{font-family:var(--sans);font-weight:500;letter-spacing:-.03em;line-height:1.05;margin:0}
+.wrap{width:100%;max-width:var(--page);margin:0 auto;padding-inline:clamp(18px,3vw,32px)}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0}
+.muted{color:var(--on2)}
+/* header */
+.header{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding:10px clamp(18px,3vw,40px);background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
+.header.scrolled{border-color:var(--line);background:color-mix(in srgb,var(--surface) 94%,transparent)}
+.brand img{height:46px;width:auto}
+.nav{display:flex;gap:6px;justify-content:center}.nav a{padding:8px 14px;border-radius:999px;text-decoration:none;font-size:14px}.nav a:hover{background:var(--surface2)}
+.tools{display:flex;align-items:center;gap:8px}
+.cta{background:var(--dark);color:var(--dark-on);padding:10px 18px;border-radius:999px;font-size:14px;text-decoration:none}.cta:hover{opacity:.88}
+.bag,.menu-toggle{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--on);display:grid;place-items:center;cursor:pointer}
+.bag:hover,.menu-toggle:hover{background:var(--surface2)}
+.bag span{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px}
+.menu-toggle{display:none}
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:12px;height:44px;padding:0 6px 0 20px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:500;border:0;cursor:pointer}
+.pill b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+.pill.dark{background:var(--dark);color:var(--dark-on)}.pill.dark b{background:var(--surface);color:var(--on)}
+.pill.light{background:var(--surface);color:var(--on)}.pill.light b{background:var(--dark);color:var(--dark-on)}
+.pill.wide{width:100%;justify-content:space-between}.pill[disabled]{opacity:.5;cursor:not-allowed}
+/* hero */
+.hero-stage{position:relative}
+.hero-intro{position:relative;max-width:var(--page);margin:0 auto;padding:clamp(24px,4vw,48px) clamp(18px,3vw,32px) 32px;display:grid;gap:36px;grid-template-columns:1fr;align-items:center}
+.hero-title{display:flex;flex-direction:column}
+.hero-label{font-family:'Bailamos Label',var(--serif),serif;font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-size:clamp(12px,1.4vw,16px);padding-left:4px}
+.hero-script{font-family:'Bailamos Script','Snell Roundhand',cursive;font-weight:400;font-size:clamp(3.4rem,10vw,8.5rem);line-height:1.05;margin-top:-4px}
+.hero-display{font-family:'Bailamos Display',var(--sans);font-weight:700;letter-spacing:-.05em;line-height:.92;font-size:clamp(3.1rem,9vw,7.5rem)}
+.hero-side{display:flex;flex-direction:column;gap:22px}
+.small-links{display:flex;gap:24px}.small-links a{font-size:14px;text-decoration:none}.small-links a:hover{opacity:.65}
+.proof{display:flex;align-items:center;gap:12px}.avatars{display:flex}.avatars img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--surface);margin-left:-8px}.avatars img:first-child{margin-left:0}
+.proof p{margin:0;display:flex;align-items:baseline;gap:8px}.proof b{font-size:24px;font-weight:500;letter-spacing:-.02em}.proof span{font-size:12px;color:var(--on2)}
+.lede{margin:0;max-width:320px;color:var(--on2);font-size:14px}
+@media(min-width:860px){.hero-intro{grid-template-columns:7fr 4fr;gap:48px}}
+.hero-card{position:relative;max-width:var(--page);margin:0 auto;padding:0 clamp(12px,2vw,16px);}
+.hero-card{aspect-ratio:16/11;border-radius:0}
+.hero-card .hero-img{position:absolute;inset:0 clamp(12px,2vw,16px);width:calc(100% - 2 * clamp(12px,2vw,16px));height:100%;object-fit:cover;border-radius:32px}
+.hero-shade{position:absolute;inset:auto clamp(12px,2vw,16px) 0;height:55%;border-radius:0 0 32px 32px;background:linear-gradient(to top,rgba(31,22,16,.6),transparent)}
+.chips{position:absolute;top:22px;left:calc(clamp(12px,2vw,16px) + 22px);display:flex;flex-wrap:wrap;gap:8px;max-width:340px}
+.chip{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:999px;background:rgba(59,39,22,.45);color:var(--dark-on);backdrop-filter:blur(10px);text-decoration:none;font-size:12px}.chip.round{width:32px;padding:0}
+.chip:hover{background:rgba(59,39,22,.7)}
+.insta{position:absolute;left:calc(clamp(12px,2vw,16px) + 22px);bottom:84px;width:44px;height:44px;border-radius:50%;background:rgba(59,39,22,.45);color:var(--dark-on);display:none;place-items:center;backdrop-filter:blur(10px)}
+.feature{position:absolute;right:calc(clamp(12px,2vw,16px) + 22px);bottom:78px;width:min(23rem,70%);display:none;gap:12px;padding:10px;border-radius:20px;background:rgba(59,39,22,.55);color:var(--dark-on);text-decoration:none;backdrop-filter:blur(12px)}
+.f-img{width:104px;height:104px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.12);flex:none}.f-img img{width:100%;height:100%;object-fit:contain}
+.f-txt{display:flex;flex-direction:column;gap:4px;min-width:0;padding:2px}.f-txt b{font-weight:500}.f-txt small{font-size:11px;line-height:1.35;opacity:.85}
+.f-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center}.f-foot i{font-style:normal;font-weight:500}.f-foot em{width:24px;height:24px;border-radius:50%;background:var(--surface);color:var(--on);display:grid;place-items:center}
+.hero-links{position:absolute;left:clamp(12px,2vw,16px);right:clamp(12px,2vw,16px);bottom:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding:10px 22px;background:rgba(59,39,22,.45);backdrop-filter:blur(10px);border-radius:0 0 32px 32px;color:var(--dark-on)}
+.hero-links a{text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:8px}.hero-links a:hover{opacity:.75}
+@media(min-width:760px){.insta{display:grid}.feature{display:flex}}
+@media(max-width:759px){.hero-card{aspect-ratio:4/5}.chips{max-width:80%}}
+/* discover */
+.discover{padding-top:clamp(56px,9vw,112px);display:flex;flex-direction:column;gap:clamp(36px,6vw,64px)}
+.discover h2,.menu-sec h2,.story h2,.page h1,.menu-top h1{font-weight:500}
+.discover h2{font-size:clamp(2.2rem,5.6vw,4rem);display:flex;flex-direction:column;letter-spacing:-.04em}
+.discover h2 .indent,.indent2{padding-left:12%;display:block}
+.two{display:grid;gap:28px}@media(min-width:760px){.two{grid-template-columns:7fr 4fr;align-items:start;gap:56px}.two.mid{grid-template-columns:1fr 4fr 4fr;}.two.mid .tiles{grid-column:2}.two.mid .side-copy{grid-column:3}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tiles>span,.tiles figure{margin:0;aspect-ratio:1;border-radius:18px;overflow:hidden;background:var(--surface2);position:relative}.tiles img{width:100%;height:100%;object-fit:cover}
+.tiles figcaption{position:absolute;inset:0;display:grid;place-items:center;background:rgba(31,22,16,.35);color:var(--dark-on);font-size:12px}
+.side-copy h3{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.03em}.side-copy p{font-size:12px;color:var(--on2);max-width:260px;margin:12px 0 0}
+.three{display:grid;gap:22px}@media(min-width:760px){.three{grid-template-columns:2fr 4fr 5fr;gap:32px;align-items:start}}
+.three .num{font-size:20px;margin:0}.three h3{font-size:1.7rem}.three .big{font-size:1.1rem;line-height:1.5;margin:0 0 28px}
+.arrows{display:flex;justify-content:flex-end;gap:10px}.round2{width:48px;height:48px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;text-decoration:none}.round2.dark{background:var(--dark);color:var(--dark-on)}
+/* experience panel */
+.panel-wrap{padding-top:clamp(56px,9vw,96px)}
+.experience{display:grid;gap:14px;padding:12px;border-radius:32px;background:var(--dark);color:var(--dark-on)}@media(min-width:800px){.experience{grid-template-columns:1fr 1fr;padding:16px}}
+.exp-photo{position:relative;min-height:34rem;border-radius:24px;overflow:hidden;background:var(--surface);color:var(--on);display:flex;align-items:flex-end}
+.exp-photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.call{position:absolute;max-width:84px;font-size:11px;line-height:1.2;color:var(--dark-on);text-align:center;background:rgba(59,39,22,.55);padding:4px 8px;border-radius:999px;backdrop-filter:blur(8px)}
+.c1{top:14%;left:16px}.c2{top:30%;right:16px}.c3{top:45%;left:16px}.c4{top:60%;right:16px}.c5{top:76%;left:16px}
+.note{position:relative;z-index:1;margin:16px;width:calc(100% - 32px);display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;background:var(--dark);color:var(--dark-on)}
+.note b{flex:none;width:48px;height:48px;border-radius:12px;background:var(--surface);color:var(--on);display:grid;place-items:center}.note p{margin:0;font-size:14px;line-height:1.35}
+.exp-copy{padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.exp-copy h2{font-size:clamp(2rem,4.2vw,3.2rem);line-height:1.05}
+.exp-bottom{display:grid;gap:22px;align-items:end}@media(min-width:620px){.exp-bottom{grid-template-columns:1fr 1fr}}
+.exp-bottom h3{font-size:1.5rem;max-width:12rem}.exp-bottom p{font-size:12px;opacity:.85;max-width:13rem}
+.explore{display:flex;align-items:flex-end;gap:16px;margin-top:28px}.round3{width:84px;height:84px;border-radius:50%;background:var(--surface);color:var(--on);display:grid;place-items:center}.explore span{font-size:12px;max-width:6rem}
+.exp-bottom figure{margin:0;border-radius:16px;overflow:hidden;background:var(--surface);color:var(--on)}.fig{position:relative;aspect-ratio:4/5}.fig img{width:100%;height:100%;object-fit:cover}
+.glass{position:absolute;top:33%;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(246,242,235,.3);color:var(--dark-on);backdrop-filter:blur(10px);padding:3px 12px;border-radius:999px;font-size:12px}
+.exp-bottom figcaption{text-align:center;font-size:12px;padding:10px}
+/* menu cards */
+.menu-sec{padding-top:clamp(64px,10vw,128px);display:flex;flex-direction:column;gap:clamp(28px,4vw,44px)}
+.menu-sec h2{font-size:clamp(2.2rem,5.6vw,4rem);display:flex;flex-direction:column;letter-spacing:-.04em}
+.cards{display:grid;gap:16px}@media(min-width:760px){.cards{grid-template-columns:1fr 1fr 1fr}}
+.dish{display:flex;flex-direction:column;aspect-ratio:4/5;border-radius:20px;background:var(--surface2);padding:20px;text-decoration:none}.dish.dark{background:var(--dark);color:var(--dark-on)}
+.dish h3{font-size:1.25rem;font-weight:500}.dish-img{flex:1;min-height:0;padding:12px 0}.dish-img img{width:100%;height:100%;object-fit:contain;transition:transform .5s}.dish:hover .dish-img img{transform:scale(1.05) rotate(-2deg)}
+.dish-foot{display:flex;justify-content:space-between;align-items:center;font-weight:500}.dish-foot b{width:36px;height:36px;border-radius:50%;background:var(--dark);color:var(--dark-on);display:grid;place-items:center}.dish.dark .dish-foot b{background:var(--surface);color:var(--on)}
+.menu-note{display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:8px 0}.menu-note h3{font-size:1.9rem;max-width:20rem}.menu-note ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:20px}
+.menu-note li{display:flex;justify-content:space-between;gap:20px;font-size:12px;color:var(--on2)}.menu-note li p{margin:0;max-width:13rem}
+.cards2{display:grid;gap:16px}@media(min-width:760px){.cards2{grid-template-columns:4fr 8fr}}
+.ritual{display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:8px 0}.ritual h3{font-size:1.9rem;max-width:20rem}.ritual p{font-size:12px;color:var(--on2);max-width:20rem;margin:0 0 22px}
+.cards-inner{display:grid;gap:16px}@media(min-width:560px){.cards-inner{grid-template-columns:1fr 1fr}}
+/* tradition */
+.tradition{position:relative;isolation:isolate;overflow:hidden;border-radius:32px;background:var(--dark);color:var(--dark-on);min-height:46rem;padding:clamp(28px,5vw,56px) clamp(22px,4vw,40px) 32px;display:flex;flex-direction:column;justify-content:space-between}
+.trad-img{position:absolute;inset:22% 0 0;width:100%;height:78%;object-fit:cover;object-position:60% center;z-index:-2}.trad-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,var(--dark),transparent 40%,rgba(59,39,22,.82))}
+.trad-head{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}.trad-head h2{font-size:clamp(2rem,5.2vw,3.8rem);display:flex;flex-direction:column}
+.co{position:absolute;display:none;max-width:9rem;font-size:1.5rem;line-height:1.15;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.35)}@media(min-width:760px){.co{display:block}}
+.k1{top:40%;left:8%;transform:rotate(-6deg)}.k2{top:34%;right:10%;transform:rotate(6deg)}.k3{top:60%;left:14%;transform:rotate(3deg)}.k4{top:58%;right:4%;transform:rotate(-3deg)}
+.trad-foot{max-width:30rem;display:flex;flex-direction:column;gap:18px}.trad-foot h3{font-size:1.9rem}.trad-foot ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.trad-foot li{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:rgba(246,242,235,.12);padding:6px 12px;font-size:12px}.trad-foot li:nth-child(n+4){display:none}@media(min-width:760px){.trad-foot li:nth-child(n+4){display:inline-flex}}
+/* story */
+.story{padding-block:clamp(56px,9vw,112px) clamp(48px,7vw,88px);display:flex;flex-direction:column;gap:32px}
+.story-head{display:grid}.story-head h2{font-size:clamp(2.2rem,4.6vw,3.4rem)}@media(min-width:760px){.story-head{padding-left:25%}}.story-head hr{border:0;border-top:1px solid var(--line);margin:22px 0 0;width:100%}
+.story-grid{display:grid;gap:28px}@media(min-width:760px){.story-grid{grid-template-columns:3fr 9fr;gap:36px}}
+.arch{aspect-ratio:3/4;max-width:18rem;border-radius:999px 999px 24px 24px;overflow:hidden;background:var(--surface2)}.arch img{width:100%;height:100%;object-fit:cover}
+.story-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.story-track::-webkit-scrollbar{display:none}
+.story-track figure{flex:0 0 100%;scroll-snap-align:start;margin:0;display:flex;flex-direction:column;gap:22px;padding-right:12px}
+.story-track .q{font-family:var(--serif);font-size:72px;line-height:.5;color:var(--dark)}.story-track .eyebrow{letter-spacing:.18em}
+.story-track blockquote{margin:0;font-size:clamp(1.35rem,3vw,2.2rem);line-height:1.3;letter-spacing:-.02em;color:color-mix(in srgb,var(--on) 80%,transparent)}
+.story-track figcaption{display:flex;flex-direction:column}.story-track figcaption small{color:var(--on2);font-size:12px}
+/* menu page */
+.menu-hero{padding-top:clamp(16px,3vw,28px)}.menu-top{background:var(--dark);color:var(--dark-on);border-radius:32px;padding:clamp(32px,6vw,64px) clamp(22px,5vw,56px);display:flex;flex-direction:column;gap:20px}
+.menu-top .eyebrow{color:var(--dark-on);opacity:.75}.menu-top h1{font-size:clamp(3rem,8vw,6rem);line-height:.92;letter-spacing:-.04em}.intro{max-width:34rem;margin:0;font-size:clamp(.95rem,1.4vw,1.05rem);opacity:.9}
+.page .intro{opacity:1;color:var(--on2)}.facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.facts li{border-radius:999px;background:rgba(246,242,235,.12);padding:8px 16px;font-size:12px}
+.rail-wrap{position:sticky;top:64px;z-index:15;max-width:var(--page);margin:0 auto;padding:12px clamp(12px,2vw,16px) 6px}
+.rail{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);border-radius:28px;padding:6px}@media(min-width:760px){.rail{flex-direction:row;align-items:center;border-radius:999px}}
+.search{position:relative;display:flex;align-items:center;flex:none}@media(min-width:760px){.search{width:288px}}
+.search .ic{position:absolute;left:16px;color:var(--on2)}.search input{width:100%;height:44px;border:0;border-radius:999px;background:var(--surface2);padding:0 16px 0 42px;color:var(--on)}.search input:focus{outline:2px solid var(--accent)}
+.cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}.cats a{flex:none;height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;text-decoration:none;font-size:14px;white-space:nowrap}.cats a:hover{background:var(--surface2)}.cats a[aria-current]{background:var(--dark);color:var(--dark-on)}
+.menu-list{padding-block:24px 56px;display:flex;flex-direction:column;gap:clamp(40px,7vw,72px)}
+.msec-head{display:grid;gap:8px 28px;align-items:end;border-bottom:1px solid var(--on);padding-bottom:18px}@media(min-width:760px){.msec-head{grid-template-columns:1fr 7fr 4fr}}
+.msec-head span{font-size:12px;color:var(--accent)}.msec-head h2{font-size:clamp(2.2rem,5vw,3.6rem);line-height:1}.msec-head small{font-size:12px;justify-self:end}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:0 48px}@media(min-width:900px){.rows{grid-template-columns:1fr 1fr}}
+.row{display:flex;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}.row[hidden],.msec[hidden]{display:none}
+.row-img{flex:none;width:84px;height:84px;border-radius:16px;background:var(--surface2);overflow:hidden}.row-img img{width:100%;height:100%;object-fit:contain;padding:6px}
+.row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.row-top{display:flex;align-items:baseline;gap:8px}.row-top h3{font-size:1.2rem;letter-spacing:-.02em}.row-top a{text-decoration:none}.row-top a:hover{color:var(--accent)}
+.leader{flex:1;min-width:24px;border-bottom:2px dotted var(--line);align-self:center;height:8px}.price{font-weight:600;color:var(--accent);flex:none}
+.row-main p{margin:0;font-size:13px;color:var(--on2)}.row-act{margin-top:2px}
+.add{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--dark);background:transparent;color:var(--on);font-size:13px;text-decoration:none;cursor:pointer}.add:hover,.add.done{background:var(--dark);color:var(--dark-on)}.sold{font-size:12px;color:var(--on2)}
+.no-hit{text-align:center;color:var(--on2)}.allergy{border-radius:24px;background:var(--surface2);padding:28px;max-width:34rem}.allergy h3{font-size:1.7rem}.allergy p{margin:10px 0 0;color:var(--on2);font-size:14px}
+/* plain pages, product, bag */
+.page{padding-block:clamp(32px,6vw,72px);display:flex;flex-direction:column;gap:22px}.page h1{font-size:clamp(2.4rem,6vw,4.6rem);line-height:1}
+.gal{display:grid;gap:12px}@media(min-width:700px){.gal{grid-template-columns:1fr 1fr}}.gal img{width:100%;border-radius:24px;aspect-ratio:4/3;object-fit:cover}
+.tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.tags li{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:var(--surface2);padding:8px 14px;font-size:13px}
+.crumb{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;color:var(--on2)}
+.pdp{padding-block:24px 48px;display:flex;flex-direction:column;gap:22px}.pdp-grid{display:grid;gap:28px}@media(min-width:800px){.pdp-grid{grid-template-columns:1fr 1fr;gap:56px;align-items:start}}
+.pdp-photo{border-radius:28px;background:var(--surface2);aspect-ratio:1;display:grid;place-items:center;overflow:hidden}.pdp-photo img{width:100%;height:100%;object-fit:contain;padding:18px}
+.pdp-info{display:flex;flex-direction:column;gap:14px}.pdp-info h1{font-size:clamp(2rem,4.5vw,3.2rem)}.pdp-price{font-size:1.5rem;font-weight:600;color:var(--accent);margin:0}.pdp-price del{color:var(--on2);font-weight:400;font-size:1rem}
+.pdp-desc{margin:0;color:var(--on2);max-width:34rem}fieldset{border:0;padding:0;margin:0}legend{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--on2);margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{cursor:pointer}.opts input{position:absolute;opacity:0;pointer-events:none}.opts span{display:inline-block;padding:9px 16px;border-radius:999px;border:1px solid var(--line);font-size:14px}.opts input:checked+span{background:var(--dark);color:var(--dark-on);border-color:var(--dark)}.opts input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+#b-add{display:flex;flex-direction:column;gap:16px;max-width:26rem}.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;width:fit-content}.qty button{width:42px;height:42px;border:0;background:transparent;font-size:18px;cursor:pointer}.qty input{width:44px;text-align:center;border:0;background:transparent;font-size:15px}
+.more{padding-block:24px 56px}.more h2{font-size:1.9rem;margin-bottom:18px}.more-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.cart-layout{display:grid;gap:28px}@media(min-width:860px){.cart-layout{grid-template-columns:1fr 340px;gap:48px;align-items:start}}
+.cart-row{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.cart-row img,.cart-row .ph{width:72px;height:72px;border-radius:14px;object-fit:contain;background:var(--surface2)}.cart-row p{margin:2px 0;font-size:13px;color:var(--on2)}
+.quantity{display:flex;align-items:center;gap:10px;margin-top:6px}.quantity button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer}.quantity .remove{width:auto;padding:0 12px;border-radius:999px;font-size:12px}
+.summary{border-radius:24px;background:var(--surface2);padding:22px;display:flex;flex-direction:column;gap:14px}.summary h2{font-size:1.3rem}.summary dl{margin:0}.summary dl div{display:flex;justify-content:space-between}.summary dt{color:var(--on2)}.summary dd{margin:0;font-weight:600}
+/* footer */
+.footer{margin-top:clamp(28px,5vw,56px);padding:0 clamp(12px,2vw,16px) 24px}
+.foot-panel{max-width:var(--page);margin:0 auto;border-radius:32px;background:var(--dark);color:var(--dark-on);padding:clamp(36px,6vw,72px) clamp(24px,5vw,56px);display:flex;flex-direction:column;align-items:flex-start;gap:28px}.foot-panel h2{font-size:clamp(2rem,5vw,3.6rem);max-width:16ch}
+.foot-cols{max-width:var(--page);margin:0 auto;padding:40px clamp(8px,2vw,24px) 8px;display:grid;gap:28px;grid-template-columns:repeat(2,1fr)}@media(min-width:860px){.foot-cols{grid-template-columns:2fr 1fr 1fr 1fr}}
+.foot-logo{height:56px;width:auto;margin-bottom:12px}.foot-cols p{margin:0;font-size:13px;color:var(--on2);max-width:16rem}
+.foot-cols h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}.foot-cols nav{display:flex;flex-direction:column;gap:8px}.foot-cols nav a{text-decoration:none;font-size:14px}.foot-cols nav a:hover{color:var(--accent)}
+.foot-bottom{max-width:var(--page);margin:12px auto 0;padding-inline:clamp(8px,2vw,24px);font-size:12px;color:var(--on2)}
+/* dialogs */
+dialog{border:0;padding:0;color:var(--on);background:var(--surface)}dialog::backdrop{background:rgba(31,22,16,.5)}
+dialog:not([open]){display:none!important}
+#menu-drawer{margin:0 auto 0 0;height:100dvh;max-height:none;width:min(88vw,380px);padding:22px;display:flex;flex-direction:column;gap:18px}
+.dr-close{align-self:flex-end;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer}
+.dr-nav,.dr-cats{display:flex;flex-direction:column}.dr-nav a{font-size:2rem;letter-spacing:-.03em;text-decoration:none;padding:6px 0}.dr-cats a{font-size:1.1rem;text-decoration:none;padding:6px 0;color:var(--on2)}
+.dr-insta{margin-top:auto;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+@media(max-width:859px){.nav,.cta{display:none}.menu-toggle{display:grid}.header{grid-template-columns:1fr auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.toast,.preview-note{display:none}</style></head><body><div class="bailamos-root">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="header home" id="hdr">
+      <a class="brand" href="#" aria-label="Bailamos home"><img src="/store/bailamos/logo-mark.webp" alt="Bailamos Cafe &amp; Bistro"></a>
+      <nav class="nav" aria-label="Main navigation"><a href="#">The Menu</a><a href="#">Gatherings</a><a href="#">Our Story</a></nav>
+      <div class="tools">
+        <a class="cta" href="#">See Menu</a>
+        <button class="bag" type="button" data-dialog="bag" aria-label="Bag"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg><span id="bag-count" hidden="">0</span></button>
+        <button class="menu-toggle" type="button" data-dialog="menu" aria-label="Open menu"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 16h16"></path></svg></button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+    <section class="hero-stage">
+      <div class="hero-intro">
+        <h1 class="hero-title"><span class="hero-label">Bailamos Café &amp; Bistro</span><span class="hero-script">Good food.</span><span class="hero-display">Your people.</span></h1>
+        <div class="hero-side">
+          <nav class="small-links"><a href="#">Our Story</a><a href="#">Gatherings</a></nav>
+          <div class="proof"><div class="avatars" aria-hidden="true"><img src="/store/bailamos/owner.webp" alt=""><img src="/store/bailamos/arch-table.webp" alt=""><img src="/store/bailamos/table-spread.webp" alt=""></div><p><b>Jodhpur</b><span>Café &amp; Bistro</span></p></div>
+          <p class="lede">Glowing arches, soft sofas and a kitchen that cooks Jodhpur’s monsoon cravings and café classics with the same care. Not just a café.</p>
+        </div>
+      </div>
+      <div class="hero-card"><img class="hero-img" src="/store/bailamos/dining-room.webp" alt="The Bailamos dining room with glowing arched niches" fetchpriority="high">
+        <div class="hero-shade"></div>
+        <div class="chips"><a class="chip" href="#">Masala Chai</a><a class="chip" href="#">Hazelnut Cappuccino</a><a class="chip" href="#">Cold Coffee</a><a class="chip" href="#">Hot Biscoff</a><a class="chip" href="#">Mocktails</a><a class="chip round" href="#" aria-label="See the full menu"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg></a></div>
+        <a class="insta" href="https://www.instagram.com/bailamosjodhpur/" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17" cy="7" r=".6"></circle></svg></a>
+        <a class="feature" href="#"><span class="f-img"><img loading="lazy" src="/store/bailamos/masala-chai.webp" alt="Masala Chai"></span><span class="f-txt"><b>Masala Chai</b><small>Cutting chai brewed strong with ginger and cardamom.</small><span class="f-foot"><i>₹90</i><em><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></em></span></span></a>
+        <div class="hero-links"><a href="#">Food <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a><a href="#">Drinks <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a><a href="#">Gatherings <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></div>
+      </div>
+    </section>
+
+    <section class="wrap discover">
+      <div class="two"><h2><span>Discover Bailamos</span><span class="indent"><em>For Every Craving</em></span></h2>
+        <div class="tiles"><span><img src="/store/bailamos/masala-chai.webp" alt="A glass of masala chai"></span><span><img src="/store/bailamos/soya-chaap.webp" alt="Chargrilled soya chaap"></span></div></div>
+      <div class="two mid"><div class="tiles cap"><figure><img src="/store/bailamos/table-spread.webp" alt="Cutting Chai"><figcaption>Cutting Chai</figcaption></figure><figure><img src="/store/bailamos/dining-room.webp" alt="Monsoon Snacks"><figcaption>Monsoon Snacks</figcaption></figure></div>
+        <div class="side-copy"><h3>Made For Long <em>Conversations</em></h3><p>Warm lit arches, walnut chairs and white tables, designed for staying a little longer.</p></div></div>
+      <div class="three"><p class="num">(01)</p><h3>Not Just <em>A Café</em></h3><div><p class="big">From street-side favourites to café classics, every plate and glass is made with the same care, for friends, family and everyone in between.</p>
+        <div class="arrows"><a class="round2" href="#" aria-label="All collections"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a><a class="round2 dark" href="#" aria-label="View all"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div></div></div>
+    </section>
+
+    <section class="wrap panel-wrap"><div class="experience">
+      <div class="exp-photo"><img src="/store/bailamos/vada-pav.webp" alt="Bailamos Moments">
+        <span class="call c1">Soft Buttered Pav</span><span class="call c2">Spiced Potato Vada</span><span class="call c3">Green Chutney</span><span class="call c4">Dry Garlic Chutney</span><span class="call c5">Fried Green Chillies</span>
+        <div class="note"><b><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"></path><path d="M17 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"></path></svg></b><p>Our vada pav is built layer by layer, made hot to order, the way Jodhpur likes it.</p></div></div>
+      <div class="exp-copy"><h2>The OG Monsoon Snack, <em>Refined</em></h2>
+        <div class="exp-bottom"><div><h3>Made For Long Evenings</h3><p>Chai that turns into dinner, and dinner that turns into one more cup of coffee.</p>
+          <div class="explore"><a class="round3" href="#" aria-label="Explore The Menu"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg></a><span>Explore The Menu</span></div></div>
+          <figure><div class="fig"><img src="/store/bailamos/arch-table.webp" alt="Bailamos Moments"><span class="glass">Bailamos Moments</span></div><figcaption>Jodhpur</figcaption></figure></div></div>
+    </div></section>
+
+    <section class="wrap menu-sec"><h2 class="stack"><span>Discover Our</span><span class="indent2">Menu <em>For Every Craving</em></span></h2>
+      <div class="cards">
+        <a class="dish " href="#" aria-label="View Masala Chai"><h3>Masala Chai</h3><div class="dish-img"><img loading="lazy" src="/store/bailamos/masala-chai.webp" alt="Masala Chai"></div><div class="dish-foot"><span>₹90</span><b><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></b></div></a><a class="dish dark" href="#" aria-label="View Hazelnut Cappuccino"><h3>Hazelnut Cappuccino</h3><div class="dish-img"><img loading="lazy" src="/store/bailamos/hazelnut-cappuccino.webp" alt="Hazelnut Cappuccino"></div><div class="dish-foot"><span>₹180</span><b><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></b></div></a>
+        <div class="menu-note"><h3>Made For The Whole Table</h3><ul><li><p>Monsoon snacks and street-side favourites, made hot to order.</p><span>Jodhpur</span></li><li><p>Chargrilled plates and café classics for sharing.</p><span>Jodhpur</span></li><li><p>Slow coffee, cutting chai and bright mocktails.</p><span>Jodhpur</span></li></ul></div>
+      </div>
+      <div class="cards2"><div class="ritual"><h3>Every Visit, A Little Celebration</h3><div><p>Bailamos means “we dance” in Spanish. Come for a chai, stay for the conversation.</p><a class="pill dark" href="#"><span>See the Menu</span><b><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></b></a></div></div>
+        <div class="cards-inner"><a class="dish " href="#" aria-label="View Cold Coffee"><h3>Cold Coffee</h3><div class="dish-img"><img loading="lazy" src="/store/bailamos/cold-coffee.webp" alt="Cold Coffee"></div><div class="dish-foot"><span>₹170</span><b><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></b></div></a><a class="dish " href="#" aria-label="View Hot Biscoff"><h3>Hot Biscoff</h3><div class="dish-img"><img loading="lazy" src="/store/bailamos/hot-biscoff.webp" alt="Hot Biscoff"></div><div class="dish-foot"><span>₹210</span><b><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></b></div></a></div></div>
+    </section>
+
+    <section class="wrap panel-wrap"><div class="tradition"><img class="trad-img" src="/store/bailamos/table-spread.webp" alt="A Bailamos table spread from above"><div class="trad-shade"></div>
+      <div class="trad-head"><h2><span>Cooked With Care.</span><span>Shared With <em>Love.</em></span></h2><a class="pill light" href="#"><span>Plan a Gathering</span><b><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></b></a></div>
+      <span class="co k1">Kitty Parties</span><span class="co k2">Friends’ Get-togethers</span><span class="co k3">Special Gatherings</span><span class="co k4">Long Conversations</span>
+      <div class="trad-foot"><h3>Made For Every <em>Get-together</em></h3><ul><li><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Group Tables</li><li><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Monsoon Snacks</li><li><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Coffee &amp; Chai Bar</li><li><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Mocktails</li><li><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Lit Arched Niches</li><li><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Sofa Corners</li><li><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Warm Light</li></ul></div></div></section>
+    <section class="wrap story" id="story"><div class="story-head"><h2>The Founder’s <em>Story</em></h2><hr></div>
+      <div class="story-grid"><div class="story-left"><div class="arch"><img src="/store/bailamos/owner.webp" alt="The founder"></div></div>
+      <div class="story-track" id="story-track"><figure><span class="q">“</span><p class="eyebrow">01 · The idea</p><blockquote>“Bailamos is not just a café. I wanted a place in Jodhpur where an evening could stretch, where chai turns into dinner and dinner turns into one more cup of coffee.”</blockquote><figcaption><b>The founder</b><small>Bailamos Café &amp; Bistro, Jodhpur</small></figcaption></figure><figure><span class="q">“</span><p class="eyebrow">02 · The room</p><blockquote>“Every corner was planned around that feeling: warm arches instead of harsh lights, sofas you can sink into, walnut chairs and white tables made for staying longer.”</blockquote><figcaption><b>The founder</b><small>Bailamos Café &amp; Bistro, Jodhpur</small></figcaption></figure><figure><span class="q">“</span><p class="eyebrow">03 · The table</p><blockquote>“Our kitchen cooks street-side favourites and café classics with the same care, from the OG vada pav to a hot biscoff on a winter evening.”</blockquote><figcaption><b>The founder</b><small>Bailamos Café &amp; Bistro, Jodhpur</small></figcaption></figure><figure><span class="q">“</span><p class="eyebrow">04 · The name</p><blockquote>“Bailamos means ‘we dance’ in Spanish. That’s the mood I wanted at every table: good food, your favourite people and a table full of memories.”</blockquote><figcaption><b>The founder</b><small>Bailamos Café &amp; Bistro, Jodhpur</small></figcaption></figure></div></div></section></main>
+    <footer class="footer">
+      <div class="foot-panel">
+        <h2>Good Food. Your People. <em>One More Cup.</em></h2>
+        <a class="pill light" href="#"><span>See the Menu</span><b><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></b></a>
+      </div>
+      <div class="foot-cols">
+        <div><img class="foot-logo" src="/store/bailamos/logo-mark.webp" alt="Bailamos"><p>Bailamos Café &amp; Bistro, Jodhpur, Rajasthan</p></div>
+        <nav aria-label="Menu"><h3>Menu</h3><a href="#">The Menu</a><a href="#">Gatherings</a><a href="#">Our Story</a></nav>
+        <nav aria-label="Help"><h3>Help</h3><a href="#">Shipping &amp; returns</a><a href="#">Privacy Policy</a><a href="#">Terms &amp; Conditions</a></nav>
+        <nav aria-label="Find us"><h3>Find Us</h3><a href="https://www.instagram.com/bailamosjodhpur/" target="_blank" rel="noopener">@bailamosjodhpur</a></nav>
+      </div>
+      <p class="foot-bottom">© 2026 Bailamos Café &amp; Bistro, Jodhpur. All Rights Reserved.</p>
+    </footer>
+    
+    </div><script>document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.getAttribute('href')==='#')e.preventDefault()})</script></body></html>
