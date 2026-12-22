@@ -39,6 +39,7 @@
   const img = (p, w) => (p.files[0] ? `<img loading="lazy" src="${esc(H.thumb(p.files[0], w || 480))}" alt="${esc(p.name)}">` : '');
 
   // ---------- shadow root ----------
+  const FONTS = "@font-face{font-family:'Bailamos Script';src:url('/store/bailamos/font-hero-script.woff2') format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'Bailamos Label';src:url('/store/bailamos/font-hero-serif-700.woff2') format('woff2');font-weight:700;font-display:swap}@font-face{font-family:'Bailamos Display';src:url('/store/bailamos/font-hero-sans-700.woff2') format('woff2');font-weight:700;font-display:swap}";
   let host = null, root = null, drawer = null, menuDrawer = null, main = null, cssText = null, ready = null, lastPath = [];
   const $ = (s) => root.querySelector(s);
   const $$ = (s) => [...root.querySelectorAll(s)];
@@ -51,7 +52,7 @@
         document.head.append(g);
       }
       // Bump this whenever bailamos.css changes -- see store.js's loadBespokeChrome for why.
-      cssText = await (await fetch('/store/bailamos.css?v=2')).text();
+      cssText = await (await fetch('/store/bailamos.css?v=3')).text();
     })();
     return ready;
   }
@@ -66,11 +67,12 @@
   const SHELL = () => `
     <a class="skip" href="#main">Skip to content</a>
     <header class="header" id="hdr">
-      <a class="brand" href="#/" aria-label="Bailamos home"><img src="${A('logo-mark.webp')}" alt="Bailamos Cafe &amp; Bistro"></a>
-      <nav class="nav" aria-label="Main navigation"><a href="#/shop">The Menu</a><a href="#/gatherings">Gatherings</a><a href="#/our-story">Our Story</a></nav>
+      <nav class="nav" aria-label="Main navigation"><a href="#/">Home</a><a href="#/shop">Menu</a><a href="#/gatherings">Gatherings</a><a href="#/our-story">Our Story</a></nav>
+      <a class="brand" href="#/" aria-label="Bailamos home"><img src="${A('logo-mark.webp')}" alt=""><span>BAILAMOS</span></a>
       <div class="tools">
-        <a class="cta" href="#/shop">See Menu</a>
+        <a class="tool-ic" href="#/shop" aria-label="Search the menu">${I.search}</a>
         <button class="bag" type="button" data-dialog="bag" aria-label="Bag">${I.bag}<span id="bag-count">0</span></button>
+        <a class="cta" href="#/shop">See Menu <b>${I.arrow}</b></a>
         <button class="menu-toggle" type="button" data-dialog="menu" aria-label="Open menu">${I.menu}</button>
       </div>
     </header>
@@ -96,6 +98,7 @@
     host = document.createElement('div'); host.id = 'bailamos-host'; document.body.append(host);
     root = host.attachShadow({ mode: 'open' });
     const wrap = document.createElement('div'); wrap.className = 'bailamos-root';
+    if (!document.getElementById('bailamos-fonts')) { const f = document.createElement('style'); f.id = 'bailamos-fonts'; f.textContent = FONTS; document.head.append(f); }
     const st = document.createElement('style'); st.textContent = cssText;
     root.append(st, wrap);
     wrap.innerHTML = SHELL();
