@@ -172,6 +172,7 @@ async function rpc(fn, args) {
       // An id that is not a real, known theme at all falls back to the default template explicitly ('1'),
       // which is never a silent stand-in for a DIFFERENT real theme.
       const tpl = templateFor(DEMO) || '1';
+      if (DEMO === 'bailamos') return window.StoreDemo.bailamos(tpl);
       // Minimal previously read a one-time frozen snapshot of the demo account (db/472) instead of the
       // live account every other theme's demo uses -- the owner's actual, repeatedly-confirmed ask is
       // simpler than that: Minimal should show exactly what Classic already correctly shows (the real,
