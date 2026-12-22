@@ -4120,9 +4120,9 @@ VIEWS.staff=function(){
  h+='<div class="st-wrap">';
  h+=stMetrics([
    stMetric('users','Members',String(S.staff.length),'With staff logins',''),
-   stMetric('clock','In now',inn+' of '+S.staff.length,brk?brk+' on break':'First in 9:58 AM','go:clockin'),
-   stMetric('chart','Attendance','92%','December 2026','go:clockin'),
-   stMetric('doc','Documents',(S.staff.length*5-pend)+' of '+(S.staff.length*5),pend?pend+' pending':'All verified','go:documents')]);
+   stMetric('clock','In now',window.TEAM_LIVE?'—':inn+' of '+S.staff.length,window.TEAM_LIVE?'Attendance not set up yet':(brk?brk+' on break':'First in 9:58 AM'),'go:clockin'),
+   stMetric('chart','Attendance',window.TEAM_LIVE?'—':'92%',window.TEAM_LIVE?'Not set up yet':'December 2026','go:clockin'),
+   stMetric('doc','Documents',window.TEAM_LIVE?'—':(S.staff.length*5-pend)+' of '+(S.staff.length*5),window.TEAM_LIVE?'Not set up yet':(pend?pend+' pending':'All verified'),'go:documents')]);
  h+='<div class="st-grid">';
  h+=stCard('users','Members & login credentials',
    toolbar('Search and filter',['All','In','Out','Manager','Cashier'])
@@ -4141,7 +4141,9 @@ VIEWS.staff=function(){
    +stLink('key','Roles & access','Sections + app tabs per role',pill(S.roles.length+' roles','grey'),'go:roles')
    +'</div><p class="st-note bottom">Staff see only their role sections and app tabs. Plans, invoices, Autopay and Admin stay owner-only.</p>',
    'third');
- h+='</div><div class="st-grid">';
+ h+='</div>';
+ if(window.TEAM_LIVE){h+='<p class="st-note">Attendance, documents and payslips are not connected yet.</p></div>';return h}
+ h+='<div class="st-grid">';
  h+=stCard('chart','Attendance this week',
    '<div class="ov-valrow"><span class="ov-big2">92%</span><span class="ov-delta">Present vs roster</span></div>'
    +barChart([4,4,3,4,4,2,0],['Mon','Tue','Wed','Thu','Fri','Sat','Sun']),
