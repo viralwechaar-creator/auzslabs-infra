@@ -5477,6 +5477,7 @@ $('askPlus').innerHTML=ic('plus','sm');
 $('askMic').innerHTML=ic('mic','sm');
 /* One delegated listener for every tap/click in the app. */
 var ACTIONS={
+ openOldSettings:function(el,a){window.openOldSettings(el,a)},
  openLiveApp:function(el,a){var x=(window.LIVE_APPS||[])[+a];if(!x)return;var u=window.auzHandoffUrl?window.auzHandoffUrl(x.url):x.url;try{localStorage.setItem('auz.lastApp',x.name)}catch(e){}window.open(u,'_blank','noopener')},
  go:function(el,a){go(a)},
  groupGo:function(el,a){groupGo(a)},

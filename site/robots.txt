@@ -3,6 +3,7 @@ Allow: /
 Disallow: /admin.html
 Disallow: /post-studio.html
 Disallow: /account.html
+Disallow: /account-settings.html
 Disallow: /account-preview.html
 Disallow: /signup.html
 Disallow: /cart.html

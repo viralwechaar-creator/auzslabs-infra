@@ -75,7 +75,7 @@ export default async function run({ browser, stack }) {
     assert(await p.locator('#pick input[data-k=accounting]').isChecked(), 'AUZsLedger was not preselected on cart.html');
     assert(!errs10.some((x) => /JS error/.test(x)), errs10.join(' | ')); await c10.close();
   }, 'critical');
-  await s.check('Path A end to end (corrected design): request through cart.html, admin quotes and confirms a cash payment, the new owner is tagged onboarding_path=\'basic\' and signing in sends them STRAIGHT into AUZsLedger -- never account.html\'s dashboard', async () => {
+  await s.check('Path A end to end (corrected design): request through cart.html, admin quotes and confirms a cash payment, the new owner is tagged onboarding_path=\'basic\' and signing in opens their dashboard (account.html) first, not the app straight away', async () => {
     const pathAEmail = 'patha-' + Date.now() + '@test.local';
     const su = await (await fetch(stack.apiBase + '/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: pathAEmail, password: PASSWORD }) })).json();
     const tok = su.access_token;
@@ -113,8 +113,8 @@ export default async function run({ browser, stack }) {
       await route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>app</title>' });
     });
     await p11.goto(stack.url('', '/signup.html')); await p11.waitForTimeout(500); await p11.click('#modeLogin'); await p11.fill('#email', pathAEmail); await p11.fill('#password', PASSWORD); await p11.click('#submitBtn');
-    await p11.waitForURL((u) => /auzsledger\.auzslab\.in/.test(String(u)), { timeout: 10000 }).catch(() => {});
-        assert(hits11.some((h) => /auzsledger\.auzslab\.in\/accounts\.html/.test(h)), 'did not redirect straight into AUZsLedger; went to ' + (hits11.join(', ') || p11.url()));
+    await p11.waitForURL((u) => /\/account\.html/.test(String(u)), { timeout: 10000 }).catch(() => {});
+    assert(/\/account\.html/.test(p11.url()) && !hits11.some((h) => /auzsledger\.auzslab\.in/.test(h)), 'owner should open the dashboard (account.html) first; went to ' + (hits11.join(', ') || p11.url()));
     await c11.close();
   }, 'critical');
   await s.check('Account page for a customer without a business (but who already made some kind of choice) shows the profile form and a cart link', async () => {
@@ -127,7 +127,7 @@ export default async function run({ browser, stack }) {
     await q("insert into signup_requests (user_id, business_name, slug, features, status) values ($1, 'Declined Co', 'declinedco' || substr(md5(random()::text),1,6), '{}'::jsonb, 'declined') on conflict do nothing", [plainId]);
     const c9 = await newCtx(browser, stack); const p = await c9.newPage();
     await p.goto(stack.url('', '/signup.html')); await p.waitForTimeout(500); await p.click('#modeLogin'); await p.fill('#email', USERS.plain); await p.fill('#password', PASSWORD); await p.click('#submitBtn'); await p.waitForTimeout(2500);
-    await p.goto(stack.url('', '/account.html')); await p.waitForTimeout(2500);
+    await p.goto(stack.url('', '/account-settings.html')); await p.waitForTimeout(2500);
     // :visible disambiguates from a pre-existing hidden duplicate: account.html's own light-DOM
     // #pane-profile (built by renderProfile(), still host-appended for the old slot mechanism) keeps an
     // unassigned, unrendered #pfName of its own now that ac5-views.js's V.profile renders the real,

@@ -643,7 +643,7 @@ export default async function run({ browser, stack }) {
     await q('delete from auth_users where id = $1', [sd.user.id]);
     const c6 = await newCtx(browser, stack, { w: 390, h: 844, mobile: true }); const p6 = await c6.newPage();
     await p6.addInitScript((v) => { try { localStorage.setItem('auz_session', v); } catch (e) {} }, JSON.stringify({ access_token: sd.access_token, user: sd.user }));
-    await p6.goto(stack.url('', '/account.html')); await p6.waitForURL(/\/signup\.html/, { timeout: 15000 });
+    await p6.goto(stack.url('', '/account-settings.html')); await p6.waitForURL(/\/signup\.html/, { timeout: 15000 });
     await c6.close();
   }, 'critical');
   await s.check('Integrity still holds at the very end', integrity, 'critical');

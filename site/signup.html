@@ -372,7 +372,6 @@ async function afterSignIn(user) {
   // a platform admin with no business of their own goes straight to the admin panel (asking for a business dashboard would only fail)
   const adm = await isPlatformAdmin(), own = !!(user && await hasOwnTenant(user.id));
   if (adm && !own) { window.location.href = 'admin.html'; return; }
-  if (await routeToApp()) return;
   if (own) { window.location.href = 'account.html'; return; }
   if (adm) { window.location.href = 'admin.html'; return; }
   // Two-path onboarding gate: a brand-new signup with no business yet must

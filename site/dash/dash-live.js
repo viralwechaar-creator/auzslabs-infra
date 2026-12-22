@@ -34,7 +34,9 @@
     var sess = await sb.auth.getSession();
     if (!sess.data || !sess.data.session) { location.replace('/signup.html'); return; }
 
-    var res = await Promise.allSettled([rpc('my_dashboard'), rpc('my_profile'), rpc('my_businesses'), sb.from('profiles').select('*'), rpc('dash_overview', { p_days: 30 }), rpc('dash_invoices'), sb.from('roles').select('*')]);
+    var first = await Promise.allSettled([rpc('my_dashboard')]);
+    if (first[0].status !== 'fulfilled' || !first[0].value) { location.replace('/account-settings.html'); return; }   // signed in but no business yet: that page handles first-time customers
+    var res = (await Promise.allSettled([Promise.resolve(first[0].value), rpc('my_profile'), rpc('my_businesses'), sb.from('profiles').select('*'), rpc('dash_overview', { p_days: 30 }), rpc('dash_invoices'), sb.from('roles').select('*')])).map(function (x) { return x; });
     var dash = res[0].status === 'fulfilled' ? res[0].value : null;
     var prof = res[1].status === 'fulfilled' ? (res[1].value || {}) : {};
     var biz = res[2].status === 'fulfilled' ? (res[2].value || []) : [];
@@ -43,7 +45,7 @@
     var roleRows = res[6].status === 'fulfilled' && res[6].value && res[6].value.data ? res[6].value.data : [];
     ROLE_ROWS = roleRows;
     var inv = res[5].status === 'fulfilled' ? (res[5].value || []) : [];
-    if (!dash) { location.replace('/account.html'); return; }   // signed in but no business yet: the old page handles that
+    if (!dash) { location.replace('/account-settings.html'); return; }   // signed in but no business yet: that page handles first-time customers
 
     var t = dash.tenant || {}, f = dash.features || {};
     var nid = nicheOf(t, f);
@@ -171,6 +173,16 @@
   // role permissions are edited on the account page for now
   ['addRole', 'roleToggle', 'deleteRole'].forEach(function (f) {
     window[f] = function () { toast('Role permissions are edited on your account page for now'); window.open('/account.html', '_blank', 'noopener'); };
+  });
+
+  // security, privacy and account deletion still live on the full settings page until they are moved here
+  window.openOldSettings = function (el, a) { window.open('/account-settings.html' + (a ? '#' + a : ''), '_blank', 'noopener'); };
+  ['security', 'privacy'].forEach(function (k) {
+    var orig = VIEWS[k];
+    VIEWS[k] = function () {
+      var h = orig();
+      return h.replace(/(<div class="sec-head"><h2>)/, lrow('shield', 'Password, two-step, devices, privacy requests and account deletion', 'Opens your full account settings', pill('Open', 'blue'), 'openOldSettings:' + (k === 'privacy' ? 'privacy' : '')) + '$1');
+    };
   });
 
   load().then(function () { if (window.__dashBoot) window.__dashBoot(); })

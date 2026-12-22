@@ -9,7 +9,7 @@ export default async function run({ browser, stack }) {
     await page.goto(stack.url('', '/privacy.html'), { waitUntil: 'load' }); await page.waitForTimeout(500);
     const r = await page.evaluate(async ([e, p]) => { const c = window.supabase.createClient(CFG.url, CFG.key); const x = await c.auth.signInWithPassword({ email: e, password: p }); return x.error ? x.error.message : 'ok'; }, [email, PASSWORD]);
     assert(r === 'ok', 'sign in: ' + r);
-    await page.goto(stack.url('', '/account.html#whatsapp'), { waitUntil: 'load' }); await page.waitForTimeout(3500);
+    await page.goto(stack.url('', '/account-settings.html#whatsapp'), { waitUntil: 'load' }); await page.waitForTimeout(3500);
     const intro = page.getByRole('button', { name: 'Explore your account' }); if (await intro.count()) { await intro.first().click(); await page.waitForTimeout(1200); }
   };
   const ctx = await newCtx(browser, stack, { w: 1280, h: 900 }); const page = await ctx.newPage(); const errs = watch(page);
