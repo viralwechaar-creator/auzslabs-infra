@@ -14,6 +14,36 @@
       out.config = { ...(out.config || {}), template: template || '1', announce: 'Template preview: ordering is switched off' };
       return out;
     },
+    // Bailamos is its own preview: its own dishes and photos, never the AUZsStyle demo account's catalogue.
+    bailamos(template) {
+      const D = [
+        ['Masala Chai', 'Hot drinks', 90, 'masala-chai', 'Cutting chai brewed strong with ginger and cardamom.'],
+        ['Hazelnut Cappuccino', 'Hot drinks', 180, 'hazelnut-cappuccino', 'Slow espresso, steamed milk and a hazelnut finish.'],
+        ['Cold Coffee', 'Cold drinks', 170, 'cold-coffee', 'Thick, chilled and just sweet enough.'],
+        ['Hot Biscoff', 'Hot drinks', 210, 'hot-biscoff', 'Biscoff-spiced hot chocolate, made to order.'],
+        ['Mocktails', 'Cold drinks', 160, 'mocktails', 'Fresh, fizzy and fruity, made to share.'],
+        ['Vada Pav', 'Monsoon snacks', 70, 'vada-pav', 'Our OG monsoon snack, made hot with green chutney.'],
+        ['Peri Peri Fries', 'Monsoon snacks', 150, 'peri-peri-fries', 'Crisp fries tossed in house peri peri.'],
+        ['Cheese Maggi', 'Monsoon snacks', 130, 'cheese-maggi', 'Comfort in a bowl, loaded with cheese.'],
+        ['Paneer Tikka Sandwich', 'Cafe plates', 220, 'paneer-tikka-sandwich', 'Chargrilled paneer tikka, grilled to a crunch.'],
+        ['Penne Arrabbiata', 'Cafe plates', 280, 'penne-arrabbiata', 'Penne in a spicy tomato and garlic sauce.'],
+        ['Soya Chaap', 'Cafe plates', 260, 'soya-chaap', 'Smoky soya chaap with mint chutney.'],
+        ['Sizzling Brownie', 'Desserts', 240, 'sizzling-brownie', 'A warm brownie on a hot plate with ice cream.'],
+      ];
+      const img = (f) => '/store/bailamos/' + f + '.webp';
+      const styles = D.map(([name, category, price, f, description]) => ({
+        id: slug(name), name, category, brand: 'Bailamos', gender: '', fabric: '', season: '', collection: category, code: slug(name), description, details: '', washcare: '',
+        price, mrp: price, badge: '', photoUrl: img(f), photos: [img(f)], colourPhotos: {},
+        variants: [{ id: slug(name) + '-r', colour: '', size: 'Regular', price, left: 20 }],
+      }));
+      const cats = [...new Set(D.map((d) => d[1]))];
+      const collections = cats.map((n) => ({ id: slug(n), name: n, image: '', imageUrl: '', styleIds: styles.filter((x) => x.category === n).map((x) => x.id) }));
+      return {
+        name: 'Bailamos Café & Bistro', shop: { name: 'Bailamos Café & Bistro', logoUrl: '/store/bailamos/logo.webp', address: 'Jodhpur, Rajasthan', phone: '' },
+        styles, collections,
+        config: { template: template || 'bailamos', brandName: 'Bailamos Café & Bistro', tagline: 'Good food. Your people. One more cup.', announce: 'Template preview: ordering is switched off', heroImages: [], stores: [], shipping: { fee: 0, freeOver: 0 }, pay: { cod: true }, policies: {}, faqs: [], founders: [] },
+      };
+    },
     async build(template) {
       const rows = await (await fetch('/studs-preview/catalog.json')).json();
       const img = (f) => '/store/genx-studio/' + f;
