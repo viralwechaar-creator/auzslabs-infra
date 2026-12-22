@@ -52,7 +52,7 @@
         document.head.append(g);
       }
       // Bump this whenever bailamos.css changes -- see store.js's loadBespokeChrome for why.
-      cssText = await (await fetch('/store/bailamos.css?v=3')).text();
+      cssText = await (await fetch('/store/bailamos.css?v=4')).text();
     })();
     return ready;
   }
@@ -291,7 +291,34 @@
     else main.innerHTML = `<section class="wrap page"><a class="crumb" href="#/shop">${I.left} The Menu</a></section>`;
     window.scrollTo(0, 0); paintBagCount();
     const h = $('#hdr'); if (h) h.classList.toggle('home', key === 'home');
+    motion(key === 'home');
   }
+
+  // ---------- scroll motion: the hero stays put while the page slides over it, and blocks fade in as they arrive ----------
+  let io = null;
+  const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pinHero() {
+    const st = main && main.querySelector('.hero-stage'); if (!st) return;
+    main.style.setProperty('--hero-top', Math.min(0, window.innerHeight - st.offsetHeight) + 'px');
+  }
+  function motion(isHome) {
+    if (io) { io.disconnect(); io = null; }
+    if (still() || !main) return;
+    if (isHome) {
+      const st = main.querySelector('.hero-stage');
+      if (st && !main.querySelector('.over')) {
+        const over = document.createElement('div'); over.className = 'over';
+        while (st.nextSibling) over.append(st.nextSibling);
+        main.append(over);
+      }
+      main.classList.add('pinned'); pinHero();
+      main.querySelectorAll('.hero-card img').forEach((im) => { if (!im.complete) im.addEventListener('load', pinHero, { once: true }); });
+    } else main.classList.remove('pinned');
+    const items = [...main.querySelectorAll('section.wrap > *, .panel-wrap > *')].filter((e) => !e.closest('.hero-stage'));
+    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+    items.forEach((e, i) => { e.classList.add('rv'); e.style.setProperty('--d', Math.min((i % 4) * 80, 240) + 'ms'); io.observe(e); });
+  }
+  window.addEventListener('resize', () => { if (main && main.classList.contains('pinned')) pinHero(); });
 
   // ---------- routing: checkout, account, orders and policies stay with the shared flow, framed in this header and footer ----------
   const OWN = new Set(['home', 'shop', 'gatherings', 'our-story', 'p', 'cart', 'bag']);

@@ -183,3 +183,15 @@ dialog:not([open]){display:none!important}
 .cta{display:inline-flex;align-items:center;gap:12px;padding:5px 5px 5px 20px;height:46px;font-weight:600}
 .cta b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--surface);color:var(--dark)}
 @media(max-width:859px){.header{grid-template-columns:auto 1fr auto;padding:8px 10px 8px 14px}.nav{display:none}.brand{justify-self:start}.tool-ic,.cta{display:none}.menu-toggle{display:grid}.hero-label{font-size:11px}}
+
+/* scroll motion: hero stays put and the page slides over it */
+#main.pinned .hero-stage{position:sticky;top:var(--hero-top,0);z-index:0}
+#main.pinned .over{position:relative;z-index:1;background:var(--surface);border-radius:32px 32px 0 0;margin-top:-28px;padding-top:28px;box-shadow:0 -14px 40px rgba(31,22,16,.08)}
+.footer{position:relative;z-index:1}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0ms)}
+.rv.in{opacity:1;transform:none}
+@supports (animation-timeline: scroll()){
+  @keyframes heroOut{to{opacity:.25;transform:scale(.965)}}
+  #main.pinned .hero-intro,#main.pinned .hero-card{animation:heroOut linear both;animation-timeline:scroll(root block);animation-range:0 85vh}
+}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
