@@ -248,7 +248,7 @@ function openMore(){
   kids.push(h('div',{class:'mgrp'},...acc),h('div',{class:'mdev'},...appearanceBits()));
   body.replaceChildren(...kids)};
  paint();
- const sheet=h('div',{class:'mwrap more-sheet'},h('div',{class:'msheet'},h('div',{class:'mtop'},h('button',{type:'button',class:'mdone',onclick:close},'Done'),h('b',{},'More'),h('a',{class:'mbell',href:'https://auzslab.in/account.html#notifications','aria-label':'Notifications'},ic('bell',18))),body));
+ const sheet=h('div',{class:'mwrap more-sheet'},h('div',{class:'msheet'},h('div',{class:'mtop'},h('button',{type:'button',class:'mdone',onclick:close},'Done'),h('b',{},'More'),h('a',{class:'mbell',href:'https://auzslab.in/account-settings.html#notifications','aria-label':'Notifications'},ic('bell',18))),body));
  document.body.append(sheet);S.closeMore=close}
 function tabBar(){const inTabs=TABS_NEW.some(t=>t[0]==S.page);
  return h('nav',{class:'ctab','aria-label':'Main'},...TABS_NEW.map(([pid,t,i])=>h('button',{type:'button','aria-label':t,class:S.page==pid?'on':'','aria-current':S.page==pid?'page':null,onclick:()=>go(pid)},ic(i,20),h('span',{class:'tl'},t))),
@@ -308,7 +308,7 @@ function topBar(){
   h('button',{class:'outlet',onclick:outletModal},ic('store',18),h('span',{},on),ic('chd',16)),
   h('button',{class:'open-p'+(storeOpen()?'':' closed'),title:storeOpen()?'Restaurant is open. Tap to close.':'Restaurant is closed. Tap to open.',onclick:()=>setStoreOpen(!storeOpen())},h('i'),storeOpen()?'Open':'Closed'),h('div',{class:'sp'}),
   h('button',{class:'ib',title:'Device mapping',onclick:()=>go('mgmt/devices')},ic('dev',19)),
-  h('a',{class:'ib',href:'https://auzslab.in/account.html#notifications',title:'Notifications'},ic('bell',19),h('i',{class:'dot'})),
+  h('a',{class:'ib',href:'https://auzslab.in/account-settings.html#notifications',title:'Notifications'},ic('bell',19),h('i',{class:'dot'})),
   h('button',{class:'ib',title:'Configuration',onclick:()=>go('mgmt/config')},ic('gear',19)),
   h('a',{class:'disc',href:'https://auzslab.in/products.html'},ic('store',18),h('span',{},'Discover Apps')))}
 function sidebar(){

@@ -108,7 +108,7 @@
 
   function accountPane(host, o) {
     var sb = o.sb;
-    if (!sb || !sb.auth) { simple(host, [card([el('p', { class: 'muted small', text: 'Account security is not available in this app yet. Open auzslab.in/account.html?stay=1 to manage your password and sign-in.' })])]); return; }
+    if (!sb || !sb.auth) { simple(host, [card([el('p', { class: 'muted small', text: 'Account security is not available in this app yet. Open auzslab.in/account-settings.html?stay=1 to manage your password and sign-in.' })])]); return; }
     var out = el('button', { class: 'btn', type: 'button', text: 'Sign out' });
     out.onclick = function () { out.disabled = true; signOutNow(o); };
 

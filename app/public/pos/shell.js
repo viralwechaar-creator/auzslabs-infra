@@ -106,7 +106,7 @@ function notifSheet() {
     secs.push(notifSec('Returns & exchanges', h('div', { class: 'list' }, rows)));
   }
   const acctBody = platformNotifCount
-    ? h('div', { class: 'list' }, liRow({ ic: 'bell', tone: 'blue', title: plural(platformNotifCount, 'unread notice'), sub: 'Renewals, requests and other account updates', chev: true, onclick: () => { s.close(); location.href = 'https://auzslab.in/account.html#notifications'; } }))
+    ? h('div', { class: 'list' }, liRow({ ic: 'bell', tone: 'blue', title: plural(platformNotifCount, 'unread notice'), sub: 'Renewals, requests and other account updates', chev: true, onclick: () => { s.close(); location.href = 'https://auzslab.in/account-settings.html#notifications'; } }))
     : h('p', { class: 'muted', style: { padding: '4px 4px 8px' } }, 'Nothing new.');
   secs.push(notifSec('Account notices', acctBody));
   const s = sheet({ title: 'Notifications', body: h('div', { class: 'stack s16' }, secs) });
