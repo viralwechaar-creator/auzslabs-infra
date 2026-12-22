@@ -1492,7 +1492,7 @@ VIEWS.overview=function(){
   +'<div class="ov-valrow">'+pill(planName(),'black')
   +pill(due?'Payment due':'Active',due?'amber':'green')+'</div>'
   +'<div class="ov-big" style="margin-top:10px">'+(due?inr(due.amt):'All clear')+'</div>'
-  +'<div class="ov-sub">'+(due?('Invoice '+due.id+' · due '+due.due+' · locks on day 3 late') :('Next invoice '+S.shareNext))+'</div>'
+  +'<div class="ov-sub">'+(due?('Invoice '+due.id+' · due '+due.due+'') :('Next invoice '+S.shareNext))+'</div>'
   +'<div class="ov-rows" style="margin-top:8px">'
   +'<div class="ov-kv"><span>Razorpay Autopay</span><b>'+(S.autopay?'Active':'Off')+'</b></div>'
   +(pkg?'<div class="ov-kv"><span>Revenue share</span><b>'+S.sharePct+'% · every '+S.shareDays+' days</b></div>'
@@ -1883,7 +1883,7 @@ function invoiceDetail(id){
   :[[i.period+' · '+i.kind,inr(i.amt)],
     ['Software, team & support included','—']];
  var body='<div class="paytotal"><div class="ptl"><span class="a">'+esc(i.kind)+'</span>'
-  +'<span class="b">'+(paid?'Paid · receipt on WhatsApp':'Due '+i.due+' · locks on day 3 late')+'</span></div>'
+  +'<span class="b">'+(paid?'Paid · receipt on WhatsApp':'Due '+i.due+'')+'</span></div>'
   +'<div class="ptamt">'+inr(i.amt)+'</div></div>'
   +secHead('Billed to')
   +kv('Business',esc(S.biz.name)+' · '+niche().label)

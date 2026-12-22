@@ -33,12 +33,13 @@
     var sess = await sb.auth.getSession();
     if (!sess.data || !sess.data.session) { location.replace('/signup.html'); return; }
 
-    var res = await Promise.allSettled([rpc('my_dashboard'), rpc('my_profile'), rpc('my_businesses'), sb.from('profiles').select('*'), rpc('dash_overview', { p_days: 30 })]);
+    var res = await Promise.allSettled([rpc('my_dashboard'), rpc('my_profile'), rpc('my_businesses'), sb.from('profiles').select('*'), rpc('dash_overview', { p_days: 30 }), rpc('dash_invoices')]);
     var dash = res[0].status === 'fulfilled' ? res[0].value : null;
     var prof = res[1].status === 'fulfilled' ? (res[1].value || {}) : {};
     var biz = res[2].status === 'fulfilled' ? (res[2].value || []) : [];
     var staffRows = res[3].status === 'fulfilled' && res[3].value && res[3].value.data ? res[3].value.data : [];
     var ov = res[4].status === 'fulfilled' ? res[4].value : null;
+    var inv = res[5].status === 'fulfilled' ? (res[5].value || []) : [];
     if (!dash) { location.replace('/account.html'); return; }   // signed in but no business yet: the old page handles that
 
     var t = dash.tenant || {}, f = dash.features || {};
@@ -69,7 +70,9 @@
     S.renews = t.renewal_date ? new Date(t.renewal_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '—';
     S.autopay = false;
     S.paused = !!t.suspended_at;
-    S.invoices = [];
+    S.invoices = inv.map(function (x) {
+      return { id: x.id, kind: x.kind, period: (x.products || '') + (x.date ? ' · ' + fmtDate(x.date) : ''), rev: 0, pct: 0, amt: +x.amt, due: fmtDate(x.due), status: x.status, token: x.token };
+    });
     S.cart = [];
     S.customers = [];
     S.campaigns = [];
@@ -93,6 +96,15 @@
     if (!BUSINESSES.length) BUSINESSES.push({ id: 'b-' + (t.id || 'x'), tenantId: t.id, builder: null, data: tenantFromS() });
     window.__activeBiz = BUSINESSES.filter(function (b) { return b.tenantId === t.id; })[0] || BUSINESSES[0];
   }
+
+  // pay and view go to the real payment page and the real bill
+  function tokenOf(id) { var i = S.invoices.filter(function (x) { return x.id === id; })[0]; return i && i.token; }
+  window.payInvoice = function (id) { var t = tokenOf(id); if (!t) return; closeSheet(); window.open('/pay.html?t=' + encodeURIComponent(t), '_blank', 'noopener'); };
+  window.downloadInvoice = function (id) { var t = tokenOf(id); if (!t) return; window.open('/inv.html?t=' + encodeURIComponent(t), '_blank', 'noopener'); };
+  window.copyPayLink = function (id) {
+    var t = tokenOf(id); if (!t) return; var u = location.origin + '/pay.html?t=' + encodeURIComponent(t);
+    if (navigator.clipboard) navigator.clipboard.writeText(u).catch(function () {}); toast('Pay link copied');
+  };
 
   load().then(function () { if (window.__dashBoot) window.__dashBoot(); })
     .catch(function (e) { show('We could not load your dashboard. ' + (e && e.message ? e.message : '')); });
