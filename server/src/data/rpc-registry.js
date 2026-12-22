@@ -1174,6 +1174,7 @@ export const RPC = {
   sfx_kaarigari_publish: { params: ['p_install_id'], auth: true },
   sfx_outpace_publish: { params: ['p_install_id'], auth: true },
   sfx_vishwakarma_publish: { params: ['p_install_id'], auth: true },
+  sfx_bailamos_publish: { params: ['p_install_id'], auth: true },
   sfx_vishwakarma_settings_save: { params: ['p_install_id', 'p'], jsonb: ['p'], auth: true },
   sfx_catalogue_mode_save: { params: ['p_on'], auth: true },
   sfx_enquiry_list: { params: [], auth: true },
