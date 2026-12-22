@@ -539,7 +539,7 @@ async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { window.location.href = 'signup.html'; return; }
   const { data, error } = await sb.rpc('my_dashboard');
-  if (!error && !/[?&]stay=1/.test(location.search) && window.auzRouteOwner && window.auzRouteOwner(data)) return;
+  // account.html always shows the dashboard; only the sign-in page sends owners straight into their app
   if (error) {
     // A login that no longer exists (account removed) or an expired session: clear it and start again at sign-in,
     // instead of leaving a dead page. Sign out always works, even when the account could not load.
