@@ -120,6 +120,7 @@ let THEME_REGISTRY = new Map([
   // first paint instead of a wrong one that self-corrects via a reload a moment later.
   ['outpace', { slug: 'outpace', kind: 'bespoke', template: 'outpace', isBespoke: true, capabilities: { checkoutOwnership: 'header_footer' } }],
   ['vishwakarma', { slug: 'vishwakarma', kind: 'bespoke', template: 'vishwakarma', isBespoke: true, capabilities: { checkoutOwnership: 'header_footer', catalogueOnly: true } }],
+  ['bailamos', { slug: 'bailamos', kind: 'bespoke', template: 'bailamos', isBespoke: true, capabilities: { checkoutOwnership: 'header_footer' } }],
 ]);
 let BESPOKE = new Set([...THEME_REGISTRY.values()].filter((t) => t.isBespoke).map((t) => t.slug));
 let BESPOKE_CAPS = Object.fromEntries([...THEME_REGISTRY.values()].filter((t) => t.isBespoke).map((t) => [t.slug, t.capabilities]));
@@ -154,7 +155,7 @@ function loadBespokeChrome(slug) {
     // bespoke theme once caches this exact URL -- the same stale-cache bug class as theme-previews/*.jpg
     // (see CLAUDE.md) -- so without bumping this, an edit to studs.js/kaarigari.js/outpace.js is invisible to
     // anyone who has already visited that theme, no matter how many times the server file is redeployed.
-    const sc = document.createElement('script'); sc.src = '/store/' + slug + '.js?v=5';
+    const sc = document.createElement('script'); sc.src = '/store/' + slug + '.js?v=6';
     sc.onload = () => resolve(window[g] ? window[g].ready() : null); sc.onerror = () => resolve(null);
     document.head.append(sc);
   });
