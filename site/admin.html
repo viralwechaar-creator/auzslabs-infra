@@ -1804,7 +1804,6 @@ async function markAdminNotifsRead(type) {
 
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { errEl.textContent = 'Session expired. Sign in again, then retry the owner login for this tenant.'; resultEl.innerHTML = ''; doneBusy(); loadClients(); return; }
   if (!session) return;
   document.getElementById('loginSection').style.display = 'none';
   document.getElementById('signOutBtn').style.display = 'flex';
@@ -2655,6 +2654,34 @@ async function loadCostReport() {
 }
 
 
+// Create / repair the owner login for a tenant. Safe to re-run: the server
+// links an existing login with no profile, or resets the existing owner.
+async function provisionOwnerLogin(tenantId, email, name) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Session expired. Sign in again, then tap Create owner login.');
+  let res;
+  try {
+    res = await fetch(CFG.url + '/admin/provision-owner', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+      body: JSON.stringify({ tenant_id: tenantId, email: String(email || '').trim().toLowerCase(), name: name || '' })
+    });
+  } catch (e) { throw new Error('Could not reach the server. Check connection and retry Create owner login.'); }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || ('Owner login failed (server ' + res.status + '). Retry Create owner login.'));
+  return body;
+}
+async function createOwnerLoginFlow(c, presetEmail) {
+  const email = (prompt('Owner email for "' + c.name + '" (their login):', presetEmail || '') || '').trim().toLowerCase();
+  if (!email) return;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Enter a valid owner email.'); return; }
+  try {
+    const body = await provisionOwnerLogin(c.id, email, c.name);
+    alert('Owner login ready for ' + c.name + ':\n\nEmail: ' + email + '\nTemporary password: ' + body.temp_password + '\n\nShare this with them directly (e.g. WhatsApp) -- it won\'t be shown again. Reset password works from now on.');
+    loadClients();
+  } catch (e) { alert(e.message); }
+}
+
 let clientsCache = [];
 
 async function loadClients(preFetched) {
@@ -2704,6 +2731,7 @@ async function loadClients(preFetched) {
         <button data-edit>Edit</button>
         <select data-openas class="cc-openas" aria-label="Open as owner"><option value="">Open as owner…</option>${[['style', 'AUZsStyle app'], ['accounting', 'AUZsLedger app'], ['storefront', 'Online store hub'], ['salon', 'Salon console'], ['account', 'Account page']].filter(([k]) => k === 'account' || (c.features || {})[k] === true).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
         <button data-toggle-pause>${c.suspended_at ? 'Resume access' : 'Pause access'}</button>
+        <button data-create-owner>Create owner login</button>
         <button data-reset-pw>Reset password</button>
         <button data-message>Message</button>
         <button data-delete class="cc-danger">Delete</button>
@@ -2764,13 +2792,19 @@ async function loadClients(preFetched) {
       loadClients();
     };
   });
+  listEl.querySelectorAll('[data-create-owner]').forEach((btn) => {
+    btn.onclick = () => createOwnerLoginFlow(clientsCache.find((x) => x.id === btn.closest('[data-id]').dataset.id));
+  });
   listEl.querySelectorAll('[data-reset-pw]').forEach((btn) => {
     btn.onclick = async () => {
       const id = btn.closest('[data-id]').dataset.id;
       const c = clientsCache.find((x) => x.id === id);
       if (!confirm(`Reset the owner password for "${c.name}"? Their current password will stop working immediately.`)) return;
       const { data, error } = await sb.rpc('admin_reset_client_password', { p_tenant_id: id });
-      if (error) { alert(error.message); return; }
+      if (error) {
+        if (/no owner login/i.test(error.message)) { await createOwnerLoginFlow(c); return; }
+        alert(error.message); return;
+      }
       alert(`New password for ${data.email}:\n\n${data.temp_password}\n\nShare this with them directly (e.g. WhatsApp) -- it won't be shown again.`);
     };
   });
@@ -2998,7 +3032,7 @@ function renderClientPage(d) {
         ${kv('Monthly fee', d.monthly_fee != null ? '₹' + d.monthly_fee : '')}
         ${kv('Notes', d.notes)}
       </div>
-      <div class="cp-row"><button class="btn btn-ghost" id="cpEdit" type="button">Edit details</button></div>
+      <div class="cp-row"><button class="btn btn-primary" id="cpCreateOwner" type="button">Create owner login</button><button class="btn btn-ghost" id="cpResetPw" type="button">Reset password</button><button class="btn btn-ghost" id="cpEdit" type="button">Edit details</button></div>
       <div id="cpErr" class="err"></div>
     </div>
   </div>`;
@@ -3023,6 +3057,16 @@ function renderClientPage(d) {
     revSave.disabled = false;
     if (error) { document.getElementById('cpErr').textContent = error.message; return; }
     await loadClients(); openClientPage(d.id);
+  };
+  document.getElementById('cpCreateOwner').onclick = () => createOwnerLoginFlow({ id: d.id, name: d.name }, d.owner_email || '');
+  document.getElementById('cpResetPw').onclick = async () => {
+    if (!confirm('Reset the owner password for "' + (d.name || 'this client') + '"?')) return;
+    const { data, error } = await sb.rpc('admin_reset_client_password', { p_tenant_id: d.id });
+    if (error) {
+      if (/no owner login/i.test(error.message)) { await createOwnerLoginFlow({ id: d.id, name: d.name }, d.owner_email || ''); return; }
+      document.getElementById('cpErr').textContent = error.message; return;
+    }
+    alert('New password for ' + data.email + ':\n\n' + data.temp_password);
   };
   document.getElementById('cpEdit').onclick = () => {
     document.getElementById('clientPageOverlay').classList.remove('open');
@@ -3167,6 +3211,9 @@ document.getElementById('form').onsubmit = async (e) => {
   const errEl = document.getElementById('formErr');
   const resultEl = document.getElementById('result');
   errEl.textContent = '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) { errEl.textContent = 'Enter a valid owner email first -- no client was created.'; doneBusy(); return; }
+  const { data: { session: preSession } } = await sb.auth.getSession();
+  if (!preSession) { errEl.textContent = 'Session expired. Sign in again first -- no client was created.'; doneBusy(); return; }
   resultEl.innerHTML = '<p class="p">Creating tenant&hellip;</p>';
 
   const { data: tenantId, error: rpcErr } = isCustom
@@ -3180,23 +3227,25 @@ document.getElementById('form').onsubmit = async (e) => {
   }
 
   resultEl.innerHTML = '<p class="p">Tenant created &mdash; creating owner login&hellip;</p>';
-  const { data: { session } } = await sb.auth.getSession();
-  const res = await fetch(CFG.url + '/admin/provision-owner', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + session.access_token
-    },
-    body: JSON.stringify({ tenant_id: tenantId, email: ownerEmail, name })
-  });
-  const body = await res.json();
-  if (!res.ok) {
-    errEl.textContent = body.error || 'owner creation failed';
-    resultEl.innerHTML = `<div class="ok-box">Tenant "<b>${esc(name)}</b>" was created (slug: ${esc(slug)}), but the owner login failed &mdash; you can retry just that step from Clients.</div>`;
+  let body;
+  try {
+    body = await provisionOwnerLogin(tenantId, ownerEmail, name);
+  } catch (e) {
+    errEl.textContent = e.message;
+    resultEl.innerHTML = `<div class="ok-box">Tenant "<b>${esc(name)}</b>" was created (slug: ${esc(slug)}), but the owner login is not ready yet. Tap retry -- it creates/links the login without creating the client again.<br><br><button type="button" class="btn btn-primary" id="retryOwnerBtn">Retry owner login</button></div>`;
+    const rb = document.getElementById('retryOwnerBtn');
+    if (rb) rb.onclick = async () => {
+      rb.disabled = true;
+      try {
+        const b2 = await provisionOwnerLogin(tenantId, ownerEmail, name);
+        errEl.textContent = '';
+        resultEl.innerHTML = `<div class="ok-box"><b>${esc(name)}</b> owner login is ready.<br><br>Email: <b>${esc(ownerEmail)}</b><br>Temporary password: <b>${esc(b2.temp_password)}</b></div>`;
+        loadClients();
+      } catch (e2) { errEl.textContent = e2.message; rb.disabled = false; }
+    };
     doneBusy(); loadClients();
     return;
   }
-
   let accessWarn = '';
   if (!isCustom) {
     const picked = onbPickedFeatures();
