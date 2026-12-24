@@ -458,6 +458,10 @@
       async googleReply(id, text) { return request('/reviews/google/reply', { method: 'POST', body: { id, text }, auth: true }); },
       async publicDraft(code, taps) { return request('/reviews/public/draft', { method: 'POST', body: { code, taps }, auth: false }); },
       async background(blob) { return request('/reviews/background', { method: 'POST', body: blob, auth: true, raw: true }); },
+      // Own API plan: the key goes to the server once (stored encrypted); only last-4 comes back
+      async aiKeySave(key) { return request('/reviews/ai/key', { method: 'POST', body: { key }, auth: true }); },
+      async aiKeyTest(key) { return request('/reviews/ai/key/test', { method: 'POST', body: { key: key || '' }, auth: true }); },
+      async aiKeyRemove() { return request('/reviews/ai/key/remove', { method: 'POST', body: {}, auth: true }); },
     };
 
     // One request for a whole queue (POST /sync): see server/src/index.js. Resolves {data:{results:[{id,ok,data|status,error|skipped}]}}.

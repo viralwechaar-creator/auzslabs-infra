@@ -99,6 +99,7 @@ async function renderDetail(v) {
   try { r = await api('rev_get', { p_id: id }); } catch (e) { v.header({ title: 'Review', back: 'inbox' }); v.root.append(empty('alert', 'Could not load', e.message)); return; }
   v.header({ title: r.reviewer || 'Review', back: 'inbox' });
   const canReply = can('rev_reply');
+  const hasAi = ((S.ctx.settings || {}).aiMode || 'none') !== 'none'; // Without AI plan: simple system, template replies only
   const draft = h('textarea', { class: 'input', rows: 7, placeholder: canReply ? 'Write a reply' : '', value: r.reply || r.draft || '' });
   draft.value = r.reply || r.draft || '';
   const msg = h('div', { class: 'small muted', style: { minHeight: '18px' } });
@@ -108,7 +109,7 @@ async function renderDetail(v) {
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
     genBtn.disabled = true; msg.textContent = 'Writing a draft…';
     try { const out = await sb.reviews.reply(id, '', replyTone); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : 'Draft — personalise it.'; }
-    catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false; } }, icon('spark', 18), ' Write with AI');
+    catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false; } }, icon('spark', 18), hasAi ? ' Write with AI' : ' Write reply');
   const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(draft.value); toast('Copied. Paste it as your reply.'); } catch { draft.select(); toast('Select and copy the text'); } } }, icon('share', 18), ' Copy');
   const saveBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_draft', { p_id: id, p_text: draft.value }); toast('Draft saved'); } }, 'Save draft');
   const doneBtn = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
@@ -123,10 +124,10 @@ async function renderDetail(v) {
     r.source === 'link' ? feedbackCard(r) : null,
     r.source === 'link' ? h('div', { id: 'thread' }) : null,
     canReply ? h('div', { class: 'card pad' }, h('h3', null, replied ? 'Your reply' : 'Reply'), draft, msg, replied ? h('div', { class: 'muted small' }, 'Replied ' + fmtDT(r.repliedAt)) : null,
-      replied ? null : h('div', { style: { marginTop: '10px' } }, toneSeg),
+      replied || !hasAi ? null : h('div', { style: { marginTop: '10px' } }, toneSeg),
       h('div', { class: 'row actions', style: { marginTop: '10px' } }, replied ? null : genBtn, copyBtn, replied ? null : saveBtn, replied ? null : doneBtn)) : null,
     h('div', { class: 'row actions', style: { marginTop: '12px' } },
-      !r.analysedAt && r.text && canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await analyseIds([id]); v.refresh(); } }, icon('spark', 18), ' Analyse') : null,
+      hasAi && !r.analysedAt && r.text && canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await analyseIds([id]); v.refresh(); } }, icon('spark', 18), ' Analyse') : null,
       canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_status', { p_id: id, p_flagged: !r.flagged }); toast(r.flagged ? 'Flag removed' : 'Flagged'); v.refresh(); } }, r.flagged ? 'Remove flag' : 'Flag') : null,
       can('rev_data') ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_task_save', { p: { reviewId: id, title: 'Follow up: ' + (r.reviewer || 'review') + ' (' + r.rating + ' stars)', notes: r.summary || (r.text || '').slice(0, 200), priority: r.rating <= 2 ? 'high' : 'normal' } }); toast('Task added'); v.refresh(); } }, icon('task', 18), ' Task') : null,
       canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_status', { p_id: id, p_status: r.status === 'archived' ? 'new' : 'archived' }); go('inbox'); } }, r.status === 'archived' ? 'Restore' : 'Archive') : null,
@@ -156,6 +157,7 @@ function feedbackCard(r) {
 async function loadThread(v, r) {
   const box = document.getElementById('thread'); if (!box) return;
   const canReply = can('rev_reply');
+  const hasAi = ((S.ctx.settings || {}).aiMode || 'none') !== 'none';
   const msgs = await api('rev_thread', { p_id: r.id }).catch(() => []);
   const sent = msgs.filter((m) => !m.draft), aiCust = msgs.find((m) => m.draft && m.visibility === 'customer'), aiSteps = msgs.find((m) => m.draft && m.visibility === 'internal');
   const compose = h('textarea', { class: 'input', rows: 4, placeholder: 'Message customer' }); compose.value = aiCust ? aiCust.body : '';
@@ -163,7 +165,7 @@ async function loadThread(v, r) {
     sent.length ? h('div', { class: 'thread' }, sent.map((m) => h('div', { class: 'msg ' + (m.from === 'customer' ? 'them' : 'me') }, h('b', null, m.from === 'customer' ? (r.reviewer || 'Customer') : m.from === 'ai' ? 'AI assistant (asked automatically)' : 'You'), h('p', null, m.body)))) : h('p', { class: 'muted small' }, 'No messages yet.'),
     aiSteps ? h('div', { class: 'ai-steps' }, h('b', null, 'Suggested steps (AI)'), h('pre', null, aiSteps.body)) : null,
     canReply ? [compose, h('div', { class: 'row actions', style: { marginTop: '10px' } },
-      h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { const o = await sb.reviews.resolve(r.id); if (o.error) throw o.error; toast(o.data.ai ? 'AI suggestions ready. Read and edit them.' : 'Basic suggestions ready.'); v.refresh(); } catch (er) { fail(er); } } }, icon('spark', 18), ' Ask AI'),
+      hasAi ? h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { const o = await sb.reviews.resolve(r.id); if (o.error) throw o.error; toast(o.data.ai ? 'AI suggestions ready. Read and edit them.' : 'Basic suggestions ready.'); v.refresh(); } catch (er) { fail(er); } } }, icon('spark', 18), ' Ask AI') : null,
       h('button', { class: 'btn fill', type: 'button', onclick: async () => { if (!compose.value.trim()) { toast('Write a message first', { err: true }); return; } await api('rev_message_send', { p_id: r.id, p_body: compose.value, p_draft_id: aiCust ? aiCust.id : null }); toast('Sent'); v.refresh(); } }, 'Send'),
       r.resolution === 'open' ? h('button', { class: 'btn', type: 'button', onclick: async () => { const note = await promptBox('What was done? (shown to the customer)', 'e.g. We spoke to the customer and fixed the issue'); if (note === null) return; await api('rev_resolve', { p_id: r.id, p_note: note }); toast('Marked as resolved'); v.refresh(); } }, icon('check', 18), ' Resolved') : null,
       r.publishState === 'scheduled' && r.consent ? h('button', { class: 'btn', type: 'button', onclick: async () => { if (await confirmBox('Publish now?', 'It goes live on your review page right away.', 'Publish now')) { await api('rev_publish_now', { p_id: r.id }); toast('Live'); v.refresh(); } } }, 'Publish now') : null)] : null);

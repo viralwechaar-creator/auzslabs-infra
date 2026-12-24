@@ -1,6 +1,6 @@
 import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
-import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider } from '../ai.js';
+import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
 import { googleConfigured, authUrl, signState, readState, exchangeCode, encryptToken, listAccounts, listLocations, sendReply, syncTenant } from '../google-bp.js';
 
@@ -9,6 +9,16 @@ import { googleConfigured, authUrl, signState, readState, exchangeCode, encryptT
 const GOOD = new Set(['food', 'service', 'staff', 'place', 'price', 'speed', 'cleanliness', 'quality', 'ambience', 'location']);
 const ASPECTS = new Set(['staff', 'infrastructure', 'service', 'food', 'price', 'cleanliness', 'speed', 'other']);
 const LANG = new Set(['en', 'hi', 'hinglish']);
+
+// AI plan (db/598): the database gate decides the mode and counts usage; the server only fetches a
+// tenant's own key (encrypted) when the mode is own_key. The key never goes to a browser or a log.
+async function ownKeyFor(tid, mode) {
+  if (mode !== 'own_key' || !tid) return '';
+  try {
+    const enc = (await pool.query('select rev_sys_ai_key($1) as k', [tid])).rows[0].k;
+    return enc ? decryptAiKey(enc) : '';
+  } catch { return ''; }
+}
 
 export async function handle(ctx) {
   const { req, url, user, reply } = ctx;
@@ -31,9 +41,9 @@ export async function handle(ctx) {
       rating: Math.min(5, Math.max(1, parseInt(t.rating, 10) || 5)),
       lang: LANG.has(t.lang) ? t.lang : 'en',
     };
-    const g = (await pool.query('select rev_public_ai_gate($1) as g', [code])).rows[0].g;
+    const g = (await pool.query('select rev_public_ai_gate($1, $2) as g', [code, aiConfigured()])).rows[0].g;
     if (!g || !g.ok) throw new HttpError(404, 'This link is not active.');
-    const r = await customerDrafts({ business: g.business, description: g.description }, taps, g.ai);
+    const r = await customerDrafts({ business: g.business, description: g.description }, taps, g.ai, { key: await ownKeyFor(g.tenantId, g.mode) });
     return reply(200, { drafts: r.drafts });
   }
 
@@ -54,9 +64,9 @@ export async function handle(ctx) {
     if (rateLimited('revfu:' + clientIp(req), 10, 10 * 60_000)) throw new HttpError(429, 'Please wait a little.');
     const body = await readJsonBody(req, 5_000);
     const token = String(body.token || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40);
-    const g = (await pool.query('select rev_public_followup_gate($1) as g', [token])).rows[0].g;
+    const g = (await pool.query('select rev_public_followup_gate($1, $2) as g', [token, aiConfigured()])).rows[0].g;
     if (!g || !g.ok) return reply(200, { sent: false });
-    const m = await followupQuestion(g, g.ai);
+    const m = await followupQuestion(g, g.ai, { key: await ownKeyFor(g.tenantId, g.mode) });
     const ok = (await pool.query('select rev_public_ai_message($1, $2) as ok', [token, m.text])).rows[0].ok;
     return reply(200, { sent: !!ok });
   }
@@ -125,16 +135,16 @@ export async function handle(ctx) {
     const body = await readJsonBody(req, 20_000);
     const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 20);
     if (!ids.length) throw new HttpError(400, 'Nothing to analyse.');
-    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1) as u', [aiConfigured() ? ids.length : 0])).rows[0].u);
+    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [ids.length, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') return reply(200, { done: 0, stopped: 'limit' });
     let done = 0;
     for (const id of ids) {
       const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
-      const a = await analyse(rev, use.ok);
+      const a = await analyse(rev, use.ok, { key: await ownKeyFor(use.tenantId, use.mode) });
       await withAuth(user.id, (c) => c.query('select rev_set_analysis($1::uuid, $2::jsonb)', [id, JSON.stringify(a)]));
       done++;
     }
-    return reply(200, { done, ai: aiConfigured() });
+    return reply(200, { done, ai: !!use.ok, mode: use.mode || 'none' });
   }
 
   if (url.pathname === '/reviews/ai/reply' && req.method === 'POST') {
@@ -142,14 +152,14 @@ export async function handle(ctx) {
     const body = await readJsonBody(req, 20_000);
     const id = String(body.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'Pick a review first.');
-    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1) as u', [aiConfigured() ? 1 : 0])).rows[0].u);
+    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up. You can still write the reply yourself.");
     const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
     const s = use.settings || {};
     const tone = ['warm', 'brief', 'formal'].includes(body.tone) ? body.tone : '';
-    const r = await draftReply(rev, s, String(body.hint || ''), use.ok, tone);
+    const r = await draftReply(rev, s, String(body.hint || ''), use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode) });
     await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r.text]));
-    return reply(200, { draft: r.text, ai: r.ai && use.ok });
+    return reply(200, { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none' });
   }
 
   // the AI suggests how to resolve an unhappy customer's feedback: steps for the owner and a message the owner may edit and send
@@ -158,14 +168,46 @@ export async function handle(ctx) {
     const body = await readJsonBody(req, 5_000);
     const id = String(body.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'Pick a review first.');
-    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1) as u', [aiConfigured() ? 1 : 0])).rows[0].u);
+    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up.");
     const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
     const thread = await withAuth(user.id, async (c) => (await c.query('select rev_thread($1::uuid) as t', [id])).rows[0].t);
-    const plan = await resolutionPlan(rev, thread, use.settings || {}, use.ok);
+    const plan = await resolutionPlan(rev, thread, use.settings || {}, use.ok, { key: await ownKeyFor(use.tenantId, use.mode) });
     await withAuth(user.id, (c) => c.query('select rev_message_draft($1::uuid, $2, $3)', [id, plan.message, 'customer']));
     await withAuth(user.id, (c) => c.query('select rev_message_draft($1::uuid, $2, $3)', [id, plan.steps.map((x, i) => (i + 1) + '. ' + x).join('\n'), 'internal']));
-    return reply(200, { steps: plan.steps, message: plan.message, ai: plan.ai && use.ok });
+    return reply(200, { steps: plan.steps, message: plan.message, ai: plan.ai && use.ok, mode: use.mode || 'none' });
+  }
+  // the business's own Gemini key (Own API plan): save / test / remove. Owner only (rev_manage),
+  // tenant comes from the guard, the key is stored encrypted and only its last 4 ever come back.
+  if (url.pathname.startsWith('/reviews/ai/key') && req.method === 'POST') {
+    if (rateLimited('revaikey:' + user.id, 20, 10 * 60_000)) throw new HttpError(429, 'Too many tries. Wait a few minutes.');
+    const tid = await withAuth(user.id, async (c) => (await c.query("select rev_guard('rev_manage') as t")).rows[0].t);
+    const demo = (await pool.query('select is_demo from tenants where id = $1', [tid])).rows[0]?.is_demo;
+    if (demo) throw new HttpError(403, 'Adding your own key is off in the demo.');
+    const body = await readJsonBody(req, 5_000).catch(() => ({}));
+    if (url.pathname === '/reviews/ai/key/remove') {
+      await pool.query('select rev_sys_ai_key_clear($1)', [tid]);
+      return reply(200, { ok: true, hasKey: false, keyLast4: null });
+    }
+    if (url.pathname === '/reviews/ai/key/test') {
+      const given = String(body.key || '').trim();
+      const key = given || await ownKeyFor(tid, 'own_key');
+      if (!key) return reply(200, { ok: false, error: 'Add your key first, then test.' });
+      if (!aiKeyLooksValid(key)) return reply(200, { ok: false, error: 'That does not look like a Gemini key.' });
+      try { await testAiKey(key); return reply(200, { ok: true }); }
+      catch (e) {
+        const msg = e.status === 400 || e.status === 403 ? 'Google refused this key. Check it and billing.'
+          : e.status === 429 ? 'Google rate limit. Try again in a minute.'
+          : 'Could not reach Google. Try again.';
+        return reply(200, { ok: false, error: msg });
+      }
+    }
+    if (url.pathname === '/reviews/ai/key') {
+      const key = String(body.key || '').trim();
+      if (!aiKeyLooksValid(key)) throw new HttpError(400, 'That does not look like a Gemini key.');
+      await pool.query('select rev_sys_ai_key_save($1, $2, $3)', [tid, encryptAiKey(key), aiKeyLast4(key)]);
+      return reply(200, { ok: true, hasKey: true, keyLast4: aiKeyLast4(key) });
+    }
   }
   return false;
 }
