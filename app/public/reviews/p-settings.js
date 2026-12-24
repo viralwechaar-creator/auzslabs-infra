@@ -21,6 +21,7 @@ page('settings', {
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
       await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: ask.checked, askReminder: remind.checked, askDelayHours: askH.value } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');
+    api('rev_ai_usage').then((u) => { const el = document.getElementById('ai-usage'); if (el && u) el.textContent = 'AI this month: ' + u.used + ' / ' + u.limit; }).catch(() => {});
     v.root.append(h('div', { class: 'g1' },
       section('Business type', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business type', packSel),
         ed ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_apply_pack', { p_key: packSel.value, p_auto: null }); S.ctx = await api('rev_context'); toast('Applied'); route_(); } }, 'Apply to my business') : null,
@@ -28,7 +29,7 @@ page('settings', {
       section('Your reply voice', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business name', biz), field('Owner / manager WhatsApp', wa), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), field('Language', lang),
         h('div', { class: 'two' }, field('Greeting', greet), field('Sign-off', sign)), field('Words to avoid', avoid), field('Complaint guidelines', guide),
         h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'Use AI to analyse reviews and write reply drafts'),
-        h('p', { class: 'muted small' }, 'AI drafts only. You approve.'), ed ? save : h('p', { class: 'muted small' }, 'Only the owner can change settings.'))),
+        h('p', { class: 'muted small' }, 'AI drafts only. You approve.'), h('p', { class: 'muted small', id: 'ai-usage' }, ''), ed ? save : h('p', { class: 'muted small' }, 'Only the owner can change settings.'))),
       section('Feedback from your link', h('div', { class: 'card pad grid', style: { gap: '10px' } },
         h('label', { class: 'row', for: 'wl', style: { gap: '8px' } }, wall, 'Show reviews on my review page'),
         field('Hours before a happy review goes live', delay, 'It is never shown instantly. Only reviews the customer agreed to share.'),
