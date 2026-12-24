@@ -415,3 +415,22 @@ img,svg,video{max-width:100%}
 .banner .grow>div:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .banner .btn.sm{min-height:32px;padding:5px 14px;font-size:13px;border-radius:999px;flex:none}
 @media (max-width:899px){.banner{padding:8px 10px;font-size:13px}.banner .btn.sm{min-height:36px}}
+
+/* Tone/segmented selector fix: explicit track/pill/label colours in both
+   themes (no variable or mask dependence). The mask fade + near-black dark
+   card pill rendered as a solid black bar obscuring Warm/Brief/Formal. */
+.seg{-webkit-mask-image:none!important;mask-image:none!important;background:#ececee!important;isolation:isolate}
+.seg-pill{z-index:0;background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.05)}
+.seg>button{position:relative;z-index:1;color:#55565a!important;background:none!important}
+.seg>button[aria-selected=true]{color:#111!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg{background:#2c2c2e!important}:root:not([data-theme=light]) .seg-pill{background:#636366!important}:root:not([data-theme=light]) .seg>button{color:rgba(245,245,247,.72)!important}:root:not([data-theme=light]) .seg>button[aria-selected=true]{color:#fff!important}}
+:root[data-theme=dark] .seg{background:#2c2c2e!important}
+:root[data-theme=dark] .seg-pill{background:#636366!important}
+:root[data-theme=dark] .seg>button{color:rgba(245,245,247,.72)!important}
+:root[data-theme=dark] .seg>button[aria-selected=true]{color:#fff!important}
+:root[data-theme=light] .seg{background:#ececee!important}
+:root[data-theme=light] .seg-pill{background:#fff!important}
+:root[data-theme=light] .seg>button{color:#55565a!important}
+:root[data-theme=light] .seg>button[aria-selected=true]{color:#111!important}
+.login2-form .seg{background:#19191b!important}.login2-form .seg-pill{background:#2d2d30!important}
+.login2-form .seg>button{color:#b8b2ac!important}.login2-form .seg>button[aria-selected=true]{color:#f3f1ee!important}
