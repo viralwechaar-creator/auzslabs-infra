@@ -61,14 +61,16 @@ export async function listLocations(at, account) {
   return (j.locations || []).map((l) => ({ name: l.name, title: l.title, address: [l.storefrontAddress?.addressLines?.[0], l.storefrontAddress?.locality].filter(Boolean).join(', '), reviewUrl: l.metadata?.newReviewUri || null }));
 }
 const STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+export const googleErrorReason = (e) => e?.status === 403 ? 'approval' : e?.status === 429 ? 'quota' : 'failed';
 export async function fetchReviews(at, account, location) {
-  const out = []; let page = '';
+  const out = []; let page = ''; let averageRating = null, totalReviewCount = null;
   for (let i = 0; i < 5; i++) {
     const j = await gget(`${BASE()}/v4/${account}/${location}/reviews?pageSize=50&orderBy=updateTime desc${page ? '&pageToken=' + encodeURIComponent(page) : ''}`, at);
+    if (j.averageRating != null) averageRating = j.averageRating; if (j.totalReviewCount != null) totalReviewCount = j.totalReviewCount;
     for (const r of j.reviews || []) out.push({ id: r.reviewId, reviewer: r.reviewer?.displayName, rating: STARS[r.starRating] || null, text: r.comment, date: (r.createTime || '').slice(0, 10) || null, reply: r.reviewReply?.comment || null });
     page = j.nextPageToken; if (!page) break;
   }
-  return out;
+  out.averageRating = averageRating; out.totalReviewCount = totalReviewCount; return out;
 }
 export async function postReply(at, account, location, reviewId, comment) {
   const r = await fetch(`${BASE()}/v4/${account}/${location}/reviews/${reviewId}/reply`, { method: 'PUT', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' }, body: JSON.stringify({ comment }) });
@@ -103,7 +105,7 @@ export async function syncTenant(tid, opts = {}) {
   try {
     const locs = await q('select rev_sys_locations($1) as r', [tid]);
     for (const l of locs || []) {
-      const rows = await fetchReviews(tok.at, tok.account, l.google);
+      const rows = await fetchReviews(tok.at, tok.account, l.google); out.averageRating = rows.averageRating; out.totalReviewCount = rows.totalReviewCount;
       const r = await q('select rev_sys_import($1,$2,$3::jsonb) as r', [tid, l.id, JSON.stringify(rows)]);
       out.added += r.added; out.updated += r.updated;
     }

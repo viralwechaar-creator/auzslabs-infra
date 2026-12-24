@@ -7,7 +7,7 @@ page('google', {
     v.header({ title: 'Google reviews', noLarge: false });
     const st = await api('rev_google_status');
     const q = new URLSearchParams((location.hash.split('?')[1]) || '');
-    const msgs = { denied: 'Google sign-in was cancelled.', norefresh: 'Google did not give long-term access. Try again and allow everything.', noaccount: 'No Google Business account was found for that login.', failed: 'Could not connect. Try again.' };
+    const msgs = { approval: 'Google has not approved AUZslab API access yet. Your link still works; try Connect again after approval.', quota: 'Google limit reached. Try again later.', denied: 'Google sign-in was cancelled.', norefresh: 'Google did not give long-term access. Try again and allow everything.', noaccount: 'No Google Business account was found for that login.', failed: 'Could not connect. Try again.' };
     const note = q.get('ok') ? h('div', { class: 'banner ok' }, 'Connected.') : (q.get('e') ? h('div', { class: 'banner', role: 'alert' }, msgs[q.get('e')] || 'Could not connect.') : null);
     const box = h('div', { class: 'setup' });
     if (note) box.append(note);
@@ -24,7 +24,7 @@ page('google', {
     } else {
       const s = S.ctx.settings || {};
       box.append(h('div', { class: 'card pad' }, h('h3', null, st.status === 'connected' ? 'Connected' : 'Needs attention'),
-        h('p', { class: 'muted small' }, (st.email ? st.email + ' · ' : '') + (st.lastSync ? 'last checked ' + new Date(st.lastSync).toLocaleString() : 'not checked yet')),
+        h('p', { class: 'muted small' }, ((S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => l.name).join(', ') ? (S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => l.name).join(', ') + ' · ' : '') + (st.email ? st.email + ' · ' : '') + (st.lastSync ? 'last checked ' + new Date(st.lastSync).toLocaleString() : 'not checked yet')),
         st.error ? h('p', { class: 'small', style: { color: 'var(--red)' } }, st.error) : null,
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true;

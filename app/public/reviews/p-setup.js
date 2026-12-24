@@ -35,8 +35,12 @@ page('setup', {
         h('label', { class: 'row', for: 'pk-auto', style: { gap: '8px', margin: '8px 0' } }, autoBox, 'Ask every customer for a review on WhatsApp after their bill (needs WhatsApp on)'),
         packBtn),
       h('div', { class: 'card pad' }, h('div', { class: 'step-n' }, '1'), h('h3', null, 'Connect your Google Business account'),
-        h('p', { class: 'muted small' }, 'Not open yet — Google approval pending.'),
-        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn', type: 'button', disabled: true }, 'Connect Google (coming soon)'), askBtn)),
+        h('p', { class: 'muted small' }, 'Login with your Google account, pick your location. Reviews sync in; replies post from here.'),
+        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn fill', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true;
+          try { const r = await sb.reviews.googleStart(); const d = r.data || r;
+            if (!d.configured) { msg.textContent = 'Google connect is being switched on. Add your review link below for now.'; e.currentTarget.disabled = false; return; }
+            location.href = d.url;
+          } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Connect Google'), askBtn)),
       h('div', { class: 'card pad' }, h('div', { class: 'step-n' }, '2'), h('h3', null, 'Add your Google review link'),
         h('ol', { class: 'small muted', style: { paddingLeft: '18px', margin: '4px 0 10px' } },
           h('li', null, 'Open Google Maps and search for your business (or open your Google Business Profile).'),

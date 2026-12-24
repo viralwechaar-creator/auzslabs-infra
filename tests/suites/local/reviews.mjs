@@ -338,7 +338,7 @@ export default async function run({ browser, stack }) {
     await pg.locator('button.btn.fill.wide').first().click(); await pg.waitForSelector('.shell', { timeout: 15000 });
     await pg.waitForSelector('text=Connect your Google Business account', { timeout: 10000 });
     assert(/#\/setup/.test(pg.url()), 'not on the setup page: ' + pg.url());
-    assert(await pg.getByRole('button', { name: /Connect Google \(coming soon\)/ }).isDisabled(), 'Connect Google must say it is not open yet');
+    assert(await pg.getByRole('button', { name: /^Connect Google$/ }).isEnabled(), 'Connect Google must be live in setup');
     await pg.locator('.setup input[placeholder^="https"]').first().fill('https://g.page/r/abc123/review'); await pg.getByRole('button', { name: 'Save and continue' }).click();
     await pg.waitForSelector('.link-box', { timeout: 10000 }); assert(/#\/collect/.test(pg.url()), 'did not continue to Get reviews');
     assert((await q('select google_review_url u from rev_locations where id=$1', [loc.id]))[0].u === 'https://g.page/r/abc123/review', 'link not saved');
