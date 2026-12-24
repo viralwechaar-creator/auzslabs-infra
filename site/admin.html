@@ -1266,7 +1266,15 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
                   <div class="field">
                     <label>Standard products</label>
                     <div id="onbProducts"></div>
-                    <small style="color:var(--ink-faint)">Leave all unticked to use the defaults for the niche.</small>
+                    <small style="color:var(--ink-faint)">Leave all unticked to use the defaults for the niche. AUZsReviews is not in niche defaults &mdash; tick it for a reviews client.</small>
+                    <div class="field" id="onbRevPlanWrap" hidden style="margin-top:8px">
+                      <label for="onbRevPlan">AUZsReviews plan</label>
+                      <select id="onbRevPlan">
+                        <option value="none">Without AI &mdash; &#8377;1,500/year</option>
+                        <option value="own_key">Own API &mdash; &#8377;2,200/year</option>
+                        <option value="auzslab">AUZslab AI &mdash; &#8377;3,000/year</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
                 <div id="customFields" hidden>
@@ -3137,6 +3145,10 @@ function initOnboardChoice() {
     <label class="svc-row"><input type="checkbox" data-prod="${esc(p.id)}"><span><b>${esc(p.label)}</b><small>${esc(p.note)}</small></span></label>`).join('');
   const apply = () => { const c = onbType() === 'custom'; document.getElementById('stdFields').hidden = c; document.getElementById('customFields').hidden = !c; };
   document.querySelectorAll('input[name=buildType]').forEach((r) => r.addEventListener('change', apply));
+  const revCb = document.querySelector('#onbProducts [data-prod="reviews"]');
+  const syncRevPlan = () => { document.getElementById('onbRevPlanWrap').hidden = !(revCb && revCb.checked); };
+  if (revCb) revCb.addEventListener('change', syncRevPlan);
+  document.getElementById('form').addEventListener('reset', () => setTimeout(syncRevPlan, 0));
   document.getElementById('form').addEventListener('reset', () => setTimeout(apply, 0));
   apply();
 }
@@ -3185,19 +3197,26 @@ document.getElementById('form').onsubmit = async (e) => {
     return;
   }
 
+  let accessWarn = '';
   if (!isCustom) {
     const picked = onbPickedFeatures();
     if (picked) {
       const { error: fe } = await sb.rpc('admin_set_tenant_features', { p_tenant_id: tenantId, p_features: picked });
-      if (fe) { errEl.textContent = 'Client created, but choosing products failed: ' + fe.message + ' (set them from Clients -> Edit).'; }
+      if (fe) accessWarn = 'Products were NOT switched on (' + fe.message + '). Open Clients -> this client -> Grant access before sharing the login.';
+      else if (picked.reviews) {
+        const { error: pe } = await sb.rpc('admin_set_reviews_ai_mode', { p_tenant: tenantId, p_mode: document.getElementById('onbRevPlan').value });
+        if (pe) accessWarn = 'AUZsReviews access is on, but setting its plan failed (' + pe.message + '). Set the plan from Clients -> this client.';
+      }
     }
   }
+  if (accessWarn) errEl.textContent = accessWarn;
   resultEl.innerHTML = `
     <div class="ok-box">
       <b>${esc(name)}</b> (${isCustom ? 'custom-built' : 'standard'}) is live at <b>${esc(slug)}.auzslab.in</b><br><br>
       Share these with the owner directly (e.g. over WhatsApp) so they can sign in and change it:<br>
       Email: <b>${esc(ownerEmail)}</b><br>
       Temporary password: <b>${esc(body.temp_password)}</b>
+      ${accessWarn ? '<br><br><b>Warning:</b> ' + esc(accessWarn) : ''}
     </div>`;
   e.target.reset();
   doneBusy();
