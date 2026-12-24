@@ -19,7 +19,7 @@ page('settings', {
     const packSel = selectEl((S.ctx.packs || []).map((k) => [k.key, k.label]), s.niche || S.ctx.nicheSuggested || 'general');
     [remind, packSel, ask, askH, biz, wa, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
-      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: ask.checked, askReminder: remind.checked, askDelayHours: askH.value } });
+      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: false } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');
     v.root.append(h('div', { class: 'g1' },
       section('AI plan', aiPlanCard(ed, s)),
@@ -36,10 +36,6 @@ page('settings', {
         field('Days an unhappy review waits for you to resolve it', hold, 'Marked resolved sooner = goes live sooner. After this many days it goes live anyway, so nothing is hidden.'),
         h('label', { class: 'row', for: 'fu', style: { gap: '8px' } }, fu, (s.aiMode || 'none') !== 'none' ? 'AI asks an unhappy customer what went wrong' : 'Ask an unhappy customer what went wrong'),
         null)),
-      section('Ask customers automatically', h('div', { class: 'card pad grid', style: { gap: '10px' } },
-        h('label', { class: 'row', for: 'ask', style: { gap: '8px' } }, ask, 'After a customer gets their bill, ask for a review on WhatsApp'),
-        h('label', { class: 'row', for: 'rem', style: { gap: '8px' } }, remind, 'Send one gentle reminder after 3 days if they have not replied'),
-        field('Hours after the bill', askH, 'Also after a repair is marked ready. Every customer is asked, never only happy ones. At most once per customer every 30 days. Needs WhatsApp switched on for your business. Save with the button above.'))),
       section('Google Business Profile', h('div', { class: 'card pad grid', style: { gap: '8px' } },
         h('p', { class: 'muted small', id: 'gstat' }, 'Checking…'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
