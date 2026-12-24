@@ -21,20 +21,21 @@ page('setup', {
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async (e) => {
       msg.textContent = ''; const todo = inputs.filter((x) => x.el.value.trim());
       if (!todo.length) { msg.textContent = 'Paste your Google review link first.'; return; }
+      if (waNum.value.replace(/\D/g, '').length < 10) { msg.textContent = 'Add the owner / manager WhatsApp number — a customer who rates below 4 is shown it first, so you can sort the issue directly.'; waNum.focus(); return; }
       e.currentTarget.disabled = true;
       try { await api('rev_save_settings', { p: { businessName: bizName.value.trim(), ownerWhatsapp: waNum.value.trim() } }); for (const x of todo) await api('rev_location_save', { p: { id: x.l.id, name: x.l.name, address: x.l.address, googleReviewUrl: x.el.value.trim() } });
         S.ctx = await api('rev_context'); toast('Saved. Your review link is ready.'); go('collect');
       } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Save and continue');
     v.root.append(h('div', { class: 'setup' },
-      h('p', { class: 'muted' }, 'Two quick steps so customers can review you on Google. You can change this later in Settings.'),
-      h('div', { class: 'card pad' }, h('h3', null, 'Your business details'), h('p', { class: 'muted small' }, 'Your name shows on the customer review page. Your WhatsApp number is shown first to a customer who rates below 4, so you can sort it directly with them.'), field('Business name', bizName), field('Owner / manager WhatsApp', waNum)),
+      null,
+      h('div', { class: 'card pad' }, h('h3', null, 'Your business details'), null, field('Business name', bizName), field('Owner / manager WhatsApp (required)', waNum)),
       h('div', { class: 'card pad' }, h('h3', null, 'What kind of business is it?'),
-        h('p', { class: 'muted small' }, 'We set up the questions your customers see, the tone of your replies and when to ask for a review. You can change any of it later.'),
+        null,
         tiles,
         h('label', { class: 'row', for: 'pk-auto', style: { gap: '8px', margin: '8px 0' } }, autoBox, 'Ask every customer for a review on WhatsApp after their bill (needs WhatsApp on)'),
         packBtn),
       h('div', { class: 'card pad' }, h('div', { class: 'step-n' }, '1'), h('h3', null, 'Connect your Google Business account'),
-        h('p', { class: 'muted small' }, 'Connecting lets AUZsReviews read the reviews on your Google profile for you. Google has to approve this for AUZslab first, so it is not open yet. Until then, step 2 is all you need.'),
+        h('p', { class: 'muted small' }, 'Not open yet — Google approval pending.'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn', type: 'button', disabled: true }, 'Connect Google (coming soon)'), askBtn)),
       h('div', { class: 'card pad' }, h('div', { class: 'step-n' }, '2'), h('h3', null, 'Add your Google review link'),
         h('ol', { class: 'small muted', style: { paddingLeft: '18px', margin: '4px 0 10px' } },

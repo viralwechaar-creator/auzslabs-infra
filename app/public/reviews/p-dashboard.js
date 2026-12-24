@@ -56,9 +56,9 @@ page('dashboard', {
     const weekly = d.weekly.map((w) => w.count);
     const cards = [
       section('Ratings', bars(rate)),
-      section('How customers feel', Object.keys(d.bySentiment).length ? bars(sent) : h('p', { class: 'muted' }, 'Appears after reviews are analysed.')),
+      section('How customers feel', Object.keys(d.bySentiment).length ? bars(sent) : h('p', { class: 'muted' }, 'No data yet.')),
       section('Reviews per week', weekly.length > 1 ? h('div', { class: 'spark-wrap' }, sparkline(weekly), h('div', { class: 'muted small' }, weekly.reduce((a, b) => a + b, 0) + ' in total')) : h('p', { class: 'muted' }, 'Not enough weeks yet.')),
-      section('What customers talk about', d.topics.length ? h('div', { class: 'list' }, d.topics.slice(0, 6).map((t) => liRow({ title: topicName(t.topic), sub: t.count + ' mention' + (t.count === 1 ? '' : 's') + (t.negative ? ' · ' + t.negative + ' unhappy' : ''), value: t.avg != null ? t.avg + ' ★' : '', noChev: true }))) : h('p', { class: 'muted' }, 'Appears after reviews are analysed.')),
+      section('What customers talk about', d.topics.length ? h('div', { class: 'list' }, d.topics.slice(0, 6).map((t) => liRow({ title: topicName(t.topic), sub: t.count + ' mention' + (t.count === 1 ? '' : 's') + (t.negative ? ' · ' + t.negative + ' unhappy' : ''), value: t.avg != null ? t.avg + ' ★' : '', noChev: true }))) : h('p', { class: 'muted' }, 'No data yet.')),
     ];
     if (d.urgent.length) cards.unshift(section('Needs attention', h('div', { class: 'list' }, d.urgent.map((r) => reviewRow(r, () => go('inbox/' + r.id))))));
     const col = d.collection || {};
@@ -67,7 +67,7 @@ page('dashboard', {
       liRow({ title: 'Copied a draft', value: String(col.copied || 0), noChev: true }),
       liRow({ title: 'Tapped “Write on Google”', value: String(col.google || 0), noChev: true }),
       liRow({ title: 'Sent you private feedback', value: String(col.private || 0), noChev: true })),
-      h('p', { class: 'muted small' }, 'We can see these taps only. We cannot see what a customer finally posts on Google.')));
+      null));
     root.append(h('div', { class: 'g1' }, cards));
   },
 });
