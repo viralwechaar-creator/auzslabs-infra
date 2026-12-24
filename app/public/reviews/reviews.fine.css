@@ -299,3 +299,8 @@ textarea.input{padding:8px 12px!important}
 
 /* Settings fields must shrink inside the card on phones (inputs have a large intrinsic min-width). */
 .field,.two>*,.card.grid>*{min-width:0}.input,.select,.textarea{max-width:100%;box-sizing:border-box}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* sign-in card is always dark: keep its text readable in both OS themes */
+.login2-form{color:#f3f1ee}.login2-form .card h1,.login2-form h1{color:#f3f1ee}.login2-form .muted,.login2-form .small{color:rgba(243,241,238,.72)}
+.login2-form .seg>button{background:#19191b!important;color:#b8b2ac;border-bottom:0;margin-bottom:0}.login2-form .seg>button[aria-selected=true]{background:#2d2d30!important;color:#f3f1ee;border-bottom:0}
+.login2-form a{color:#f3f1ee}

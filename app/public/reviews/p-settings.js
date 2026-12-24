@@ -8,7 +8,7 @@ page('settings', {
     const tone = selectEl([['friendly', 'Friendly'], ['warm', 'Warm'], ['professional', 'Professional'], ['formal', 'Formal'], ['casual', 'Casual'], ['luxury', 'Luxury']], s.tone);
     const len = selectEl([['short', 'Short (1-2 sentences)'], ['medium', 'Medium'], ['long', 'Long']], s.replyLength);
     const lang = selectEl([['auto', 'Same language as the review'], ['English', 'English'], ['Hindi', 'Hindi'], ['Hinglish', 'Hinglish']], s.language);
-    const greet = input({ value: s.greeting, placeholder: 'e.g. Hi {name},' }), sign = input({ value: s.signoff, placeholder: 'e.g. Team ' + (s.businessName || '') });
+    const wa = input({ value: s.ownerWhatsapp || '', placeholder: 'Owner / manager WhatsApp, e.g. 98XXXXXXXX', inputmode: 'tel' }), greet = input({ value: s.greeting, placeholder: 'e.g. Hi {name},' }), sign = input({ value: s.signoff, placeholder: 'e.g. Team ' + (s.businessName || '') });
     const avoid = input({ value: s.avoidWords, placeholder: 'Words the AI must not use' });
     const guide = h('textarea', { class: 'input', rows: 3, placeholder: 'How to handle complaints, e.g. "Invite them to call 98xxxxxx. Never promise refunds."' }); guide.value = s.guidelines || '';
     const ai = h('input', { type: 'checkbox', checked: s.aiOn !== false, id: 'aion' });
@@ -19,13 +19,13 @@ page('settings', {
     const packSel = selectEl((S.ctx.packs || []).map((k) => [k.key, k.label]), s.niche || S.ctx.nicheSuggested || 'general');
     [remind, packSel, ask, askH, biz, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
-      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: ask.checked, askReminder: remind.checked, askDelayHours: askH.value } });
+      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: ask.checked, askReminder: remind.checked, askDelayHours: askH.value } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');
     v.root.append(h('div', { class: 'g1' },
       section('Business type', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('We fit the review questions, reply tone and ask timing to this', packSel),
         ed ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_apply_pack', { p_key: packSel.value, p_auto: null }); S.ctx = await api('rev_context'); toast('Applied'); route_(); } }, 'Apply to my business') : null,
         h('p', { class: 'muted small' }, 'Applying changes the questions customers see, the tone and the ask timing. It fills your business description only if it is empty.'))),
-      section('Your reply voice', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business name', biz), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), field('Language', lang),
+      section('Your reply voice', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business name', biz), field('Owner / manager WhatsApp', wa, 'Shown to a customer who rates below 4, so they can reach you first. Posting on Google stays open to them.'), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), field('Language', lang),
         h('div', { class: 'two' }, field('Greeting', greet), field('Sign-off', sign)), field('Words to avoid', avoid), field('Complaint guidelines', guide),
         h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'Use AI to analyse reviews and write reply drafts'),
         h('p', { class: 'muted small' }, 'AI only drafts. It never posts, and it is told not to invent refunds, offers or facts. You read and approve every reply.'), ed ? save : h('p', { class: 'muted small' }, 'Only the owner can change settings.'))),
