@@ -319,7 +319,7 @@ function dataView(columns, rows, o = {}) {
   window.addEventListener('resize', wrap._rs = debounce(() => { if (wrap.isConnected) paint(); else window.removeEventListener('resize', wrap._rs); }, 150));
   return wrap;
 }
-function banner(tone, ic, ...kids) { return h('div', { class: 'banner ' + (tone || '') }, icon(ic || 'info', 20), h('div', { class: 'grow' }, ...kids)); }
+function banner(tone, ic, ...kids) { return h('div', { class: 'banner ' + (tone || '') }, h('span', { class: 'banner-ic' }, icon(ic || 'info', 16)), h('div', { class: 'grow' }, ...kids)); }
 function csvDownload(filename, rows) {
   const esc1 = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const csv = rows.map((r) => r.map(esc1).join(',')).join('\n');
