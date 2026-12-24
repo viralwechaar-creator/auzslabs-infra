@@ -26,6 +26,18 @@
     S.info = data; paint();
   }
   const msgOf = (e) => (e && e.message) || 'Something went wrong. Please try again.';
+  /* Owner/manager private-complaint card: shown first to a customer rating below 4,
+     both before they send feedback and again on the thank-you screen. The Google
+     option always stays visible below it (no review gating). */
+  function waCard(i) {
+    const wa = String((S.info && S.info.ownerWhatsapp) || '').replace(/\D/g, '');
+    if (!wa) return null;
+    const demo = wa === '919999999999';
+    const issue = 'Hi ' + i.business + ', I rated my visit ' + S.rating + ' star' + (S.rating === 1 ? '' : 's') + ' and would like to sort it out directly with the owner or manager.' + (S.text ? ' My feedback: ' + S.text : '');
+    return h('div', { class: 'card' }, h('h2', null, 'Let us sort this first'),
+      h('p', { class: 'small' }, 'Sorry it was not a good experience. Message the owner or manager privately on WhatsApp and we will try to fix it directly with you. You can still post on Google below, any time.' + (demo ? ' (Demo number — sample only.)' : '')),
+      h('a', { class: 'btn', href: 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent(issue), target: '_blank', rel: 'noopener' }, 'Message owner / manager on WhatsApp' + (demo ? ' (demo)' : '')));
+  }
   function paint() {
     const i = S.info, r = S.rating; clear(app);
     app.append(h('div', { class: 'hero' }, h('div', { class: 'mark', 'aria-hidden': 'true' }, (i.business || '?').trim().charAt(0).toUpperCase()),
@@ -52,9 +64,7 @@
       h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show my review on ' + i.business + "'s review page once it has been checked. Only my first name and initial are shown.")),
       msg));
     const g = !!(S.info && S.info.googleUrl);
-    const wa = String((S.info && S.info.ownerWhatsapp) || '').replace(/\D/g, '');
-    if (r < 4 && wa) app.append(h('div', { class: 'card' }, h('h2', null, 'Let us sort this first'), h('p', { class: 'small' }, 'Sorry it was not a good experience. Message the owner or manager on WhatsApp and we will try to fix it directly with you. You can still post on Google below, any time.'),
-      h('a', { class: 'btn', href: 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent('Hi ' + i.business + ', I had a problem during my visit and would like to sort it out.'), target: '_blank', rel: 'noopener' }, 'Message us on WhatsApp')));
+    if (r < 4) { const wc = waCard(i); if (wc) app.append(wc); }
     app.append(h('div', { class: 'bar' }, g && r >= 4
       ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, true) }, 'Send and post on Google'),
         h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, false) }, 'Send feedback only')]
@@ -116,6 +126,7 @@
     const i = S.info, own = location.origin + location.pathname + '?t=' + d.token;
     clear(app).append(h('div', { class: 'ok' }, CHECK(), h('h1', null, 'Thank you'), h('p', null, 'Your feedback has reached ' + i.business + '.' + (d.negative ? ' We are sorry it was not a good experience. The team will look into it.' : ''))));
     if (copied) app.append(h('div', { class: 'card hint' }, h('b', null, 'Your text is copied.'), h('p', { class: 'small' }, opened ? 'Google opened in a new tab. Press and hold in the review box, then tap Paste, then Post.' : 'Tap the button below, then press and hold in the review box, tap Paste, then Post.')));
+    if (d.negative) { const wc = waCard(i); if (wc) app.append(wc); }
     if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, d.negative ? 'Post on Google anyway' : copied ? 'Post it on Google' : 'Share it on Google too'), h('p', { class: 'small' }, 'If you would like, you can post your review on Google as well. It is your choice and does not change anything above.'),
       S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy my text') : null,
       h('a', { class: 'btn', href: d.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google reviews')));

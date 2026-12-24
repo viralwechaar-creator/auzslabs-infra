@@ -21,13 +21,14 @@ page('setup', {
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async (e) => {
       msg.textContent = ''; const todo = inputs.filter((x) => x.el.value.trim());
       if (!todo.length) { msg.textContent = 'Paste your Google review link first.'; return; }
+      if (waNum.value.replace(/\D/g, '').length < 10) { msg.textContent = 'Add the owner / manager WhatsApp number — a customer who rates below 4 is shown it first, so you can sort the issue directly.'; waNum.focus(); return; }
       e.currentTarget.disabled = true;
       try { await api('rev_save_settings', { p: { businessName: bizName.value.trim(), ownerWhatsapp: waNum.value.trim() } }); for (const x of todo) await api('rev_location_save', { p: { id: x.l.id, name: x.l.name, address: x.l.address, googleReviewUrl: x.el.value.trim() } });
         S.ctx = await api('rev_context'); toast('Saved. Your review link is ready.'); go('collect');
       } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Save and continue');
     v.root.append(h('div', { class: 'setup' },
       h('p', { class: 'muted' }, 'Two quick steps so customers can review you on Google. You can change this later in Settings.'),
-      h('div', { class: 'card pad' }, h('h3', null, 'Your business details'), h('p', { class: 'muted small' }, 'Your name shows on the customer review page. Your WhatsApp number is shown first to a customer who rates below 4, so you can sort it directly with them.'), field('Business name', bizName), field('Owner / manager WhatsApp', waNum)),
+      h('div', { class: 'card pad' }, h('h3', null, 'Your business details'), h('p', { class: 'muted small' }, 'Your name shows on the customer review page. Your WhatsApp number is shown first to a customer who rates below 4, so you can sort it directly with them.'), field('Business name', bizName), field('Owner / manager WhatsApp (required)', waNum)),
       h('div', { class: 'card pad' }, h('h3', null, 'What kind of business is it?'),
         h('p', { class: 'muted small' }, 'We set up the questions your customers see, the tone of your replies and when to ask for a review. You can change any of it later.'),
         tiles,
