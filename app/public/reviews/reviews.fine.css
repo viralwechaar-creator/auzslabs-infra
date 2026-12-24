@@ -379,3 +379,23 @@ img,svg,video{max-width:100%}
   .dock{bottom:calc(74px + var(--safe-b))}
 }
 @media (min-width:900px){.page{padding-bottom:40px}.seg{-webkit-mask-image:none;mask-image:none}}
+
+/* Balance pass (Muse-chat proportions): primary blue gradient, secondary
+   grey fill, buttons sized to text (36 desktop / 44-48 mobile, 14-15px
+   semibold), cards with balanced label/value rows and hairline edges. */
+.btn{border-radius:12px!important;font-weight:600;letter-spacing:-.01em}
+.btn.fill{background:linear-gradient(180deg,#2b6bff,#4f46e5)!important;color:#fff!important;box-shadow:none}
+.btn.fill:hover{opacity:.92}
+.btn:not(.fill):not(.plain):not(.danger){background:var(--fill);color:var(--label)}
+.btn.danger:not(.fill){background:var(--fill)}
+.btn.plain{color:var(--tint-text)}
+.login2-form .btn.fill{background:linear-gradient(180deg,#2b6bff,#4f46e5);color:#fff}
+.login2-form .btn{min-height:44px;font-size:15px;border-radius:12px}
+.card{border-radius:16px}
+.alert .acts button{min-height:44px;font-size:15px}
+@media (max-width:899px){
+  .btn{min-height:44px!important;font-size:15px!important}
+  .actions>.btn.fill,.sheet-f .btn.fill{min-height:48px!important}
+  .btn.sm{font-size:14px!important}
+}
+@media (min-width:900px){.btn{min-height:36px!important}}
