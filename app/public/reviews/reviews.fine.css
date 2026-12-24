@@ -334,3 +334,68 @@ textarea.input{padding:8px 12px!important}
 .search-cancel{display:none;flex:none;border:0;background:none;color:var(--tint-text);font:inherit;font-size:15px;padding:0 2px;cursor:pointer;min-height:44px}
 .search:focus-within .search-cancel{display:block}
 @media (max-width:899px){.search{min-height:44px;border-radius:14px}.search input.input{min-height:42px!important}}
+
+/* Overlap/edges pass: no horizontal overflow, clean edges, nav clearance.
+   Root causes fixed: base .search .ic was absolutely positioned over the
+   placeholder in the flex search bar; filter row never wrapped; seg cut
+   tabs at the edge with no scroll affordance; list card corners clipped;
+   floating nav covered the last row; bell badge clipped by header scroll. */
+html,body{overflow-x:clip;max-width:100%}
+.page,.page>*,.card,.list,.row,.toolbar,.filters{min-width:0;max-width:100%}
+img,svg,video{max-width:100%}
+/* search: icon in flow, placeholder clear of it */
+.search{position:relative}
+.search .ic{position:static;flex:none;display:grid;place-items:center;color:var(--label3);pointer-events:none}
+.search input.input,.search input{padding:0!important}
+.search .clear{position:static;flex:none}
+/* filters wrap cleanly, never cut at the right edge */
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.filters .search{flex:1 1 170px;min-width:0}
+.filters .select,.filters select{flex:1 1 140px;width:auto;min-width:0}
+.filters label.row{flex:none;white-space:nowrap;min-height:44px;align-items:center}
+/* segmented: fits or scrolls with fade edge + end padding, selected kept visible */
+.seg{max-width:100%;scroll-padding:0 28px;padding-right:3px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+.seg.full{-webkit-mask-image:none;mask-image:none}
+.seg>button{scroll-snap-align:start}
+.seg{scroll-snap-type:x proximity}
+/* list card: fully rounded, hairline edge, no clipped corners */
+.list{background:var(--card);border:.5px solid var(--sep);border-radius:18px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.list>.li,.list>button.li{background:none;border-top:0;padding:12px 14px;min-height:58px;gap:10px}
+.list>.li:first-child,.list>button.li:first-child{border-top:0}
+.list>.li:last-child,.list>button.li:last-child{border-bottom:0}
+.li .grow{flex:1;min-width:0}
+.li .t,.li .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-r{flex:none;display:grid;justify-items:end;gap:5px;min-width:0}
+.rv-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:46vw}
+.rv-b .badge{font-size:11px;padding:2px 8px}
+@media (max-width:899px){
+  .page{padding-left:14px;padding-right:14px;padding-bottom:44px}
+  .shell{padding-bottom:calc(112px + var(--safe-b))}
+  .topbar .r{overflow:visible}
+  .topbar .l{min-width:0;flex:1 1 auto}
+  .brandpill{max-width:100%}
+  .auzb i{top:-4px;right:-4px}
+  .sheet{max-width:100vw}
+  .dock{bottom:calc(74px + var(--safe-b))}
+}
+@media (min-width:900px){.page{padding-bottom:40px}.seg{-webkit-mask-image:none;mask-image:none}}
+
+/* Balance pass (Muse-chat proportions): primary blue gradient, secondary
+   grey fill, buttons sized to text (36 desktop / 44-48 mobile, 14-15px
+   semibold), cards with balanced label/value rows and hairline edges. */
+.btn{border-radius:12px!important;font-weight:600;letter-spacing:-.01em}
+.btn.fill{background:linear-gradient(180deg,#2b6bff,#4f46e5)!important;color:#fff!important;box-shadow:none}
+.btn.fill:hover{opacity:.92}
+.btn:not(.fill):not(.plain):not(.danger){background:var(--fill);color:var(--label)}
+.btn.danger:not(.fill){background:var(--fill)}
+.btn.plain{color:var(--tint-text)}
+.login2-form .btn.fill{background:linear-gradient(180deg,#2b6bff,#4f46e5);color:#fff}
+.login2-form .btn{min-height:44px;font-size:15px;border-radius:12px}
+.card{border-radius:16px}
+.alert .acts button{min-height:44px;font-size:15px}
+@media (max-width:899px){
+  .btn{min-height:44px!important;font-size:15px!important}
+  .actions>.btn.fill,.sheet-f .btn.fill{min-height:48px!important}
+  .btn.sm{font-size:14px!important}
+}
+@media (min-width:900px){.btn{min-height:36px!important}}

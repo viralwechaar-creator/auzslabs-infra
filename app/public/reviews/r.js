@@ -26,7 +26,7 @@
     S.info = data; paintBg(data); paint();
   }
   const msgOf = (e) => (e && e.message) || 'Something went wrong. Please try again.';
-  /* Owner/manager private-complaint card: shown first to a customer rating below 4,
+  /* Owner/manager direct-message card: shown first to a customer rating below 4,
      both before they send feedback and again on the thank-you screen. The Google
      option always stays visible below it (no review gating). */
   function waCard(i) {
@@ -34,9 +34,9 @@
     if (!wa) return null;
     const demo = wa === '919999999999';
     const issue = 'Hi ' + i.business + ', I rated my visit ' + S.rating + ' star' + (S.rating === 1 ? '' : 's') + ' and would like to sort it out directly with the owner or manager.' + (S.text ? ' My feedback: ' + S.text : '');
-    return h('div', { class: 'card' }, h('h2', null, 'Let us sort this first'),
-      h('p', { class: 'small' }, 'Message us privately. Google stays open below.' + (demo ? ' Demo number.' : '')),
-      h('a', { class: 'btn', href: 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent(issue), target: '_blank', rel: 'noopener' }, 'WhatsApp owner / manager' + (demo ? ' (demo)' : '')));
+    return h('div', { class: 'card' }, h('h2', null, 'Message owner directly'),
+      demo ? h('p', { class: 'small' }, 'Demo number.') : null,
+      h('a', { class: 'btn wa', href: 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent(issue), target: '_blank', rel: 'noopener' }, 'WhatsApp owner' + (demo ? ' (demo)' : '')));
   }
 
   /* Faded background media behind the customer page. Picture for owners; the demo
