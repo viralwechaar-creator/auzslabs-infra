@@ -88,31 +88,40 @@ export async function handle(ctx) {
     // step must never leave it orphaned. Re-running it (retry button,
     // Create owner login on an existing client) links an existing login
     // that has no profile, or resets the existing owner's password.
-    const { rows: tRows } = await pool.query('select id, name from tenants where id = $1', [tenantId]);
-    if (!tRows.length) throw new HttpError(404, 'client not found');
-    const { rows: owners } = await pool.query(
-      "select p.id, lower(p.email) as email from profiles p where p.tenant_id = $1 and p.role = 'owner' order by p.id limit 1", [tenantId]);
+    // tenants + profiles have RLS (admin_all / owner policies keyed on
+    // app.uid): a bare pool.query has no app.uid set, so the tenant row
+    // is invisible and this 404s 'client not found' for a client that
+    // was just created. Every lookup/link below must run withAuth.
+    const { tRows, owners, existing } = await withAuth(user.id, async (client) => {
+      const t = await client.query('select id, name from tenants where id = $1', [tenantId]);
+      const o = await client.query(
+        "select p.id, lower(p.email) as email from profiles p where p.tenant_id = $1 and p.role = 'owner' order by p.id limit 1", [tenantId]);
+      const e = o.rows.length ? { rows: [] } : await client.query(
+        `select au.id, p.tenant_id, p.role from auth_users au
+         left join profiles p on p.id = au.id
+         where lower(au.email) = $1 and au.deleted_at is null limit 1`, [email]);
+      return { tRows: t.rows, owners: o.rows, existing: e.rows };
+    });
+    if (!tRows.length) throw new HttpError(404, 'client not found -- refresh Clients and use Create owner login on that client');
     let userId;
     if (owners.length) {
       if (owners[0].email !== email) throw new HttpError(409, 'this client already has an owner login (' + owners[0].email + ') -- use Reset password for that login');
       userId = owners[0].id;
     } else {
-      const { rows: existing } = await pool.query(
-        `select au.id, p.tenant_id, p.role from auth_users au
-         left join profiles p on p.id = au.id
-         where lower(au.email) = $1 and au.deleted_at is null limit 1`, [email]);
       if (existing.length && existing[0].tenant_id) {
         throw new HttpError(409, 'that email already belongs to another business -- use a different owner email');
       }
       if (existing.length) {
         userId = existing[0].id;
-        await pool.query(
-          `update auth_users set email = $2, app_metadata = coalesce(app_metadata,'{}'::jsonb) || $3::jsonb,
-             email_verified_at = coalesce(email_verified_at, now()) where id = $1`,
-          [userId, email, JSON.stringify({ tenant_id: tenantId, role: 'owner' })]);
-        await pool.query(
-          "insert into profiles (id, tenant_id, email, role) values ($1,$2,$3,'owner') on conflict (id) do update set tenant_id = excluded.tenant_id, email = excluded.email, role = 'owner'",
-          [userId, tenantId, email]);
+        await withAuth(user.id, async (client) => {
+          await client.query(
+            `update auth_users set email = $2, app_metadata = coalesce(app_metadata,'{}'::jsonb) || $3::jsonb,
+               email_verified_at = coalesce(email_verified_at, now()) where id = $1`,
+            [userId, email, JSON.stringify({ tenant_id: tenantId, role: 'owner' })]);
+          await client.query(
+            "insert into profiles (id, tenant_id, email, role) values ($1,$2,$3,'owner') on conflict (id) do update set tenant_id = excluded.tenant_id, email = excluded.email, role = 'owner'",
+            [userId, tenantId, email]);
+        });
       } else {
         try {
           const createdUser = await createUser({
