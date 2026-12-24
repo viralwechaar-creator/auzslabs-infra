@@ -22,7 +22,7 @@
 
   function el(tag, css, text) { var n = document.createElement(tag); if (css) n.style.cssText = css; if (text != null) n.textContent = text; return n; }
   var BTN = 'display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;min-height:48px;line-height:48px;margin:10px 0 0;border-radius:14px;border:1px solid var(--sep,#d8d8d8);background:var(--fill,#f2f2f2);color:inherit;font:600 16px system-ui,sans-serif;cursor:pointer';
-  var PRI = BTN.replace('background:var(--fill,#f2f2f2);color:inherit', 'background:var(--accent,#800020);color:#fff;border-color:transparent');
+  var PRI = BTN.replace('background:var(--fill,#f2f2f2);color:inherit', 'background:var(--accent,#800020);color:var(--on-accent,#fff);border-color:transparent');
 
   // Shrinks a chosen screenshot (max 1600px, JPEG) so the email stays small.
   function shrink(file) {

@@ -110,6 +110,7 @@
               <label class="tl-opt"><input type="checkbox" data-k="accounting"><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.7 2.7L10 3.5"/></svg></span><span><b>AUZsLedger</b><small>Invoices, bills, GST and full accounts. Available offline on one device, or as Cloud Software.</small></span></label>
               <label class="tl-opt"><input type="checkbox" data-k="mobile"><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.7 2.7L10 3.5"/></svg></span><span><b>AUZsMob</b><small>For mobile phone shops: sales, repairs, stock, dues. Available offline on one device, or as Cloud Software.</small></span></label>
               <label class="tl-opt"><input type="checkbox" data-k="style"><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.7 2.7L10 3.5"/></svg></span><span><b>AUZsStyle</b><small>Clothing and footwear: sizes, colours, tags. Available offline on one device, or as Cloud Software, with an optional storefront website.</small></span></label>
+              <label class="tl-opt"><input type="checkbox" data-k="reviews"><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.7 2.7L10 3.5"/></svg></span><span><b>AUZsReviews</b><small>Customer reviews: Google and direct feedback, AI reply drafts, QR and WhatsApp asks. Priced in your quote.</small></span></label>
               <label class="tl-opt"><input type="checkbox" data-k="salon"><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.7 2.7L10 3.5"/></svg></span><span><b>AUZslab Salon</b><small>Salon bookings, billing and clients. Available offline on one device, or as Cloud Software, with an optional website.</small></span></label>
             </div>
             <div class="tl-notice" id="yearNote"></div>
@@ -180,7 +181,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // only the restaurant POS (and its QR ordering) can be bought monthly; every other service is a yearly plan
 const MONTHLY_OK = ['pos', 'self_order'];
-const NAME = { pos: 'AUZsPOS', self_order: 'AUZsPOS QR', payroll: 'AUZsPay', accounting: 'AUZsLedger', scan: 'AUZsScan', mobile: 'AUZsMob', style: 'AUZsStyle', finance: 'AUZsFinance', salon: 'AUZslab Salon', dance: 'AUZsDance' };
+const NAME = { pos: 'AUZsPOS', self_order: 'AUZsPOS QR', payroll: 'AUZsPay', accounting: 'AUZsLedger', scan: 'AUZsScan', mobile: 'AUZsMob', style: 'AUZsStyle', finance: 'AUZsFinance', salon: 'AUZslab Salon', dance: 'AUZsDance', reviews: 'AUZsReviews' };
 const KEY = 'auz_cart';
 const getSel = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
 const setSel = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} };

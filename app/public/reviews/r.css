@@ -1,4 +1,4 @@
-:root{--bg:#f3f3f4;--card:#fff;--ink:#111;--mute:rgba(17,17,17,.62);--line:rgba(40,40,40,.16);--gold:#c98a00;--fill:rgba(120,120,120,.12)}
+:root{color-scheme:light dark;--bg:#f3f3f4;--card:#fff;--ink:#111;--mute:rgba(17,17,17,.62);--line:rgba(40,40,40,.16);--gold:#c98a00;--fill:rgba(120,120,120,.12)}
 @media(prefers-color-scheme:dark){:root{--bg:#18181a;--card:#242426;--ink:#f5f5f5;--mute:rgba(245,245,245,.64);--line:rgba(150,150,150,.3);--fill:rgba(140,140,140,.2)}}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
@@ -47,3 +47,6 @@ textarea,input{border-radius:16px;background:var(--bg);border-color:transparent}
 
 .bar .link{display:block;width:100%;max-width:488px;margin:6px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:14px;padding:8px;cursor:pointer;text-decoration:underline}
 .hint{text-align:center}.hint p{margin:4px 0 0}
+
+/* Public pages follow the OS scheme only; color-scheme above stops browser forced-dark inverting them. */
+.biz,h1,.sub{color:var(--ink)}.biz{color:var(--mute)}
