@@ -42,7 +42,7 @@ function showLogin(msg) {
   };
   btn.onclick = async (ev) => {
     ev.preventDefault(); btn.disabled = true; m.textContent = '';
-    let r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
+    let r = await sb.auth.signInWithPassword({ email: e.value.trim().toLowerCase(), password: p.value });
     if (window.auz2fa) r = await auz2fa.resolve(sb, r);
     btn.disabled = false;
     if (r.error) { m.style.color = 'var(--red)'; m.textContent = r.error.message; } else boot();
@@ -133,7 +133,8 @@ async function boot() {
   const slug = window.TENANT_SLUG;
   if (slug && dash.tenant && dash.tenant.slug !== slug) { await sb.auth.signOut(); return showLogin('This login belongs to a different business (' + dash.tenant.slug + '.auzslab.in).'); }
   if (dash.tenant && dash.tenant.suspended_at) return blockedScreen('Subscription paused', 'This account has an outstanding balance. Please contact AUZslab to clear it and restore access.', AUZ_CONTACT);
-  if (!(dash.features || {}).reviews || (dash.enabled_features || {}).reviews === false) return blocked('AUZsReviews', 'AUZsReviews is not part of your plan. Ask us to add it.');
+  if (!(dash.features || {}).reviews) return blockedScreen('AUZsReviews not added yet', 'This login (' + (dash.my_email || '') + ') is for ' + ((dash.tenant && dash.tenant.name) || 'your business') + ', but AUZsReviews is not switched on for it. Ask AUZslab to grant AUZsReviews access in the admin panel, then sign in again.', AUZ_CONTACT);
+  if ((dash.enabled_features || {}).reviews === false) return blockedScreen('AUZsReviews is switched off', 'AUZsReviews is in your plan but switched off for this business. Ask AUZslab to switch it on, then sign in again.', AUZ_CONTACT);
   S.dash = dash; S.user = { email: dash.my_email, role: dash.my_role };
   try { S.ctx = await api('rev_context'); S.perms = S.ctx.perms || {}; } catch (e) { return blocked('Could not open AUZsReviews', e.message); }
   buildShell();
