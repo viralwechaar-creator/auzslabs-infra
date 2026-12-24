@@ -80,6 +80,17 @@ export async function handle(ctx) {
 
   if (!user) throw new HttpError(401, 'Sign in first.');
 
+  // owner uploads the customer-page background picture: same storage/validation as customer photos,
+  // tenant folder comes from the signed-in guard, never from the request
+  if (url.pathname === '/reviews/background' && req.method === 'POST') {
+    if (rateLimited('revbg:' + user.id, 20, 60 * 60_000)) throw new HttpError(429, 'Too many uploads. Please try again later.');
+    const tid = await withAuth(user.id, async (c) => (await c.query("select rev_guard('rev_manage') as t")).rows[0].t);
+    const buffer = await readRawBody(req, 6_000_000);
+    const saved = await saveReviewPhoto({ tenantId: tid, buffer });
+    await pool.query('insert into rev_settings (tenant_id, bg_image) values ($1, $2) on conflict (tenant_id) do update set bg_image = excluded.bg_image, updated_at = now()', [tid, saved.path]);
+    return reply(200, { path: saved.path });
+  }
+
   if (url.pathname === '/reviews/google/start' && req.method === 'POST') {
     if (!googleConfigured()) return reply(200, { configured: false });
     const tid = await withAuth(user.id, async (c) => (await c.query("select rev_guard('rev_manage') as t")).rows[0].t);

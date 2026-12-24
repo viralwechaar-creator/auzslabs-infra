@@ -23,7 +23,7 @@
     if (!code) return note('This link is not active.');
     const { data, error } = await sb.rpc('public_rev_page', { p_code: code });
     if (error || !data || !data.ok) return note('This link is not active.');
-    S.info = data; paint();
+    S.info = data; paintBg(data); paint();
   }
   const msgOf = (e) => (e && e.message) || 'Something went wrong. Please try again.';
   /* Owner/manager private-complaint card: shown first to a customer rating below 4,
@@ -37,6 +37,23 @@
     return h('div', { class: 'card' }, h('h2', null, 'Let us sort this first'),
       h('p', { class: 'small' }, 'Message us privately. Google stays open below.' + (demo ? ' Demo number.' : '')),
       h('a', { class: 'btn', href: 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent(issue), target: '_blank', rel: 'noopener' }, 'WhatsApp owner / manager' + (demo ? ' (demo)' : '')));
+  }
+
+  /* Faded background media behind the customer page. Picture for owners; the demo
+     tenant also has a video (poster first, video only when the device allows it). */
+  function paintBg(info) {
+    if (!info || document.querySelector('.bg-media')) return;
+    const img = info.bgImage || info.bgPoster;
+    if (!img && !info.bgVideo) return;
+    const box = h('div', { class: 'bg-media', 'aria-hidden': 'true' });
+    if (img) box.append(h('img', { src: fileUrl(img), alt: '' }));
+    document.body.prepend(box);
+    const conn = navigator.connection || {};
+    const allowVideo = info.bgVideo && !matchMedia('(prefers-reduced-motion: reduce)').matches && !conn.saveData && !/2g/.test(conn.effectiveType || '');
+    if (allowVideo) {
+      const v = h('video', { src: fileUrl(info.bgVideo), poster: info.bgPoster ? fileUrl(info.bgPoster) : null, muted: true, loop: true, playsinline: true, preload: 'metadata' });
+      v.muted = true; v.addEventListener('canplay', () => { box.append(v); v.play().catch(() => {}); }, { once: true });
+    }
   }
   function paint() {
     const i = S.info, r = S.rating; clear(app);

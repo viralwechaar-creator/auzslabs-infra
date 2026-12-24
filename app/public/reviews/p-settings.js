@@ -42,6 +42,7 @@ page('settings', {
       section('Locations and Google links', h('div', { class: 'list' }, locs.map((l) => liRow({ icon: 'building', title: l.name, sub: l.googleReviewUrl ? 'Google link added' : 'No Google link yet', badge: l.googleReviewUrl ? badge('Ready', 'green') : badge('Add link', 'orange'), onclick: ed ? () => locSheet(l) : null, chevron: ed }))),
         ed ? h('button', { class: 'btn', type: 'button', style: { marginTop: '10px' }, onclick: () => locSheet(null) }, icon('plus', 18), ' Add a location') : null,
         h('p', { class: 'muted small' }, 'Google Maps → Ask for reviews → copy link.')),
+      section('Customer page background', bgCard(ed)),
       section('Data', h('p', { class: 'muted small' }, 'Google review text: kept 30 days. Yours: kept until deleted.'))));
   },
 });
@@ -49,4 +50,26 @@ function locSheet(l) {
   const s = l || {}, name = input({ value: s.name, placeholder: 'Name, e.g. Main road shop' }), addr = input({ value: s.address, placeholder: 'Address (optional)' }), url = input({ value: s.googleReviewUrl, placeholder: 'https://g.page/r/…/review' });
   sheet({ title: l ? 'Edit location' : 'Add a location', closeLabel: 'Cancel', body: h('div', { class: 'grid', style: { gap: '10px' } }, field('Name', name), field('Address', addr), field('Google review link', url, 'Must start with https://')),
     actions: [{ label: 'Save', primary: true, onclick: async (close) => { await api('rev_location_save', { p: { id: s.id, name: name.value, address: addr.value, googleReviewUrl: url.value } }); S.ctx = await api('rev_context'); close(); toast('Saved'); route_(); } }] });
+}
+
+function bgCard(ed) {
+  const s = S.ctx.settings || {};
+  const url = (p) => (p ? (/^https?:/.test(p) ? p : String(CFG.url || '').replace(/\/$/, '') + p) : null);
+  const cur = s.bgImage || s.bgPoster || null;
+  const img = cur ? h('img', { src: url(cur), alt: '', style: { width: '100%', height: '110px', objectFit: 'cover', borderRadius: '14px', display: 'block' } }) : null;
+  const file = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true, onchange: async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { toast('Use a JPG, PNG or WebP picture.', { err: true }); return; }
+    if (f.size > 8_000_000) { toast('Picture is too big (max 8 MB).', { err: true }); return; }
+    try {
+      const blob = window.auzCompressImage ? await window.auzCompressImage(f, { maxW: 1600 }) : f;
+      const r = await sb.reviews.background(blob); const d = r.data || r;
+      if (!d.path) throw new Error('Upload failed.');
+      S.ctx = await api('rev_context'); toast('Saved'); route_();
+    } catch (er) { fail(er); }
+  } });
+  return h('div', { class: 'card pad grid', style: { gap: '10px' } }, img, file,
+    ed ? h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+      h('button', { class: 'btn', type: 'button', onclick: () => file.click() }, cur ? 'Replace' : 'Upload'),
+      s.bgImage ? h('button', { class: 'btn plain', type: 'button', onclick: async () => { await api('rev_save_settings', { p: { bgImage: '' } }); S.ctx = await api('rev_context'); toast('Removed'); route_(); } }, 'Remove') : null) : null);
 }

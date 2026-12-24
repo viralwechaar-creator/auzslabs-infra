@@ -457,6 +457,7 @@
       async googleSync() { return request('/reviews/google/sync', { method: 'POST', body: {}, auth: true }); },
       async googleReply(id, text) { return request('/reviews/google/reply', { method: 'POST', body: { id, text }, auth: true }); },
       async publicDraft(code, taps) { return request('/reviews/public/draft', { method: 'POST', body: { code, taps }, auth: false }); },
+      async background(blob) { return request('/reviews/background', { method: 'POST', body: blob, auth: true, raw: true }); },
     };
 
     // One request for a whole queue (POST /sync): see server/src/index.js. Resolves {data:{results:[{id,ok,data|status,error|skipped}]}}.
