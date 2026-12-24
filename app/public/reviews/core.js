@@ -226,8 +226,26 @@ function closeMenus() { $$('.menu').forEach((m) => { m._off && m._off(); m.remov
 function badge(text, tone) { return h('span', { class: 'badge ' + (tone || '') }, text); }
 function seg(options, value, onChange, o = {}) {
   const el = h('div', { class: 'seg' + (o.full ? ' full' : ''), role: 'tablist', 'aria-label': o.label || 'View' });
-  const set = (v) => { $$('button', el).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === String(v)))); };
-  options.forEach(([v, label]) => el.append(h('button', { type: 'button', role: 'tab', 'data-v': v, 'aria-selected': String(v === value), onclick: () => { set(v); onChange(v); } }, label)));
+  const pill = h('span', { class: 'seg-pill', 'aria-hidden': 'true' });
+  el.append(pill);
+  let cur = String(value), dragging = false, moved = false;
+  const btns = () => $$('button', el);
+  const place = (b, instant) => { if (!b) return; pill.style.transition = instant ? 'none' : ''; pill.style.width = b.offsetWidth + 'px'; pill.style.transform = 'translateX(' + b.offsetLeft + 'px)'; };
+  const set = (v, instant) => { cur = String(v); btns().forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === cur))); place(btns().find((b) => b.dataset.v === cur), instant); };
+  const pick = (v) => { if (String(v) === cur) { set(v); return; } set(v); onChange(v); };
+  options.forEach(([v, label]) => el.append(h('button', { type: 'button', role: 'tab', 'data-v': v, 'aria-selected': String(v === value), onclick: () => { if (!moved) pick(v); } }, label)));
+  // tap-hold-drag-release: pill follows the finger, release snaps to nearest option
+  el.addEventListener('pointerdown', (e) => { dragging = true; moved = false; el.setPointerCapture && e.pointerId != null && el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', (e) => {
+    if (!dragging || !e.buttons) return;
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left + el.scrollLeft;
+    const b = btns().find((bb) => x >= bb.offsetLeft && x <= bb.offsetLeft + bb.offsetWidth) || btns()[x < 0 ? 0 : btns().length - 1];
+    if (b && b.dataset.v !== cur) { moved = true; set(b.dataset.v); }
+  });
+  const end = () => { if (dragging && moved) onChange(cur); dragging = false; setTimeout(() => { moved = false; }, 0); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  requestAnimationFrame(() => set(cur, true));
+  if (window.ResizeObserver) new ResizeObserver(() => place(btns().find((b) => b.dataset.v === cur), true)).observe(el);
   return el;
 }
 function field(label, control, hint) { const id = 'f' + Math.random().toString(36).slice(2, 8); if (control.setAttribute && !control.id) control.id = id; return h('div', { class: 'field' }, h('label', { for: control.id || id }, label), control, hint ? h('div', { class: 'hint' }, hint) : null); }

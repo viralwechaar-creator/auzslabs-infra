@@ -35,41 +35,40 @@
     const demo = wa === '919999999999';
     const issue = 'Hi ' + i.business + ', I rated my visit ' + S.rating + ' star' + (S.rating === 1 ? '' : 's') + ' and would like to sort it out directly with the owner or manager.' + (S.text ? ' My feedback: ' + S.text : '');
     return h('div', { class: 'card' }, h('h2', null, 'Let us sort this first'),
-      h('p', { class: 'small' }, 'Sorry it was not a good experience. Message the owner or manager privately on WhatsApp and we will try to fix it directly with you. You can still post on Google below, any time.' + (demo ? ' (Demo number — sample only.)' : '')),
-      h('a', { class: 'btn', href: 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent(issue), target: '_blank', rel: 'noopener' }, 'Message owner / manager on WhatsApp' + (demo ? ' (demo)' : '')));
+      h('p', { class: 'small' }, 'Message us privately. Google stays open below.' + (demo ? ' Demo number.' : '')),
+      h('a', { class: 'btn', href: 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent(issue), target: '_blank', rel: 'noopener' }, 'WhatsApp owner / manager' + (demo ? ' (demo)' : '')));
   }
   function paint() {
     const i = S.info, r = S.rating; clear(app);
     app.append(h('div', { class: 'hero' }, h('div', { class: 'mark', 'aria-hidden': 'true' }, (i.business || '?').trim().charAt(0).toUpperCase()),
-      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' · ' + i.location : '')), h('h1', null, 'How was your experience?'), h('p', { class: 'sub' }, 'It takes less than a minute.')));
+      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' · ' + i.location : '')), h('h1', null, 'How was your experience?'), null));
     app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; paint(); } }, STAR.cloneNode(true)))),
-      h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : 'Tap a star to rate')));
+      h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : '')));
     if (!r) return;
-    app.append(h('div', { class: 'card' }, h('h2', null, h('span', { class: 'n' }, '1'), 'What is it about?'), h('p', { class: 'small' }, 'Pick everything that applies.'),
+    app.append(h('div', { class: 'card' }, h('h2', null, 'What is it about?'),
       h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); paint(); } }, l)))));
     const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'What did you like?' : 'Tell us what happened', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; } }); ta.value = S.text;
     const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; paint(); } }, d))) : null;
-    app.append(h('div', { class: 'card' }, h('h2', null, h('span', { class: 'n' }, '2'), 'Your thoughts'), ta,
-      h('input', { placeholder: 'A dish, product or person you want to mention (optional)', maxlength: 60, value: S.item, oninput: (e) => { S.item = e.target.value; }, 'aria-label': 'Anything specific' }),
+    app.append(h('div', { class: 'card' }, h('h2', null, 'Your thoughts'), ta,
+      h('input', { placeholder: 'Mention a dish, product or person (optional)', maxlength: 60, value: S.item, oninput: (e) => { S.item = e.target.value; }, 'aria-label': 'Anything specific' }),
       h('div', { class: 'chips', style: 'margin-top:10px' }, [['en', 'English'], ['hi', 'हिन्दी'], ['hinglish', 'Hinglish']].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.lang === k ? ' on' : ''), onclick: () => { S.lang = k; paint(); } }, l))),
-      h('button', { type: 'button', class: 'btn ghost', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'Suggest different wording' : 'Help me put it in words'), drafts,
-      h('p', { class: 'small' }, 'Suggestions are made only from what you picked. Change them so they say what you really felt.')));
+      h('button', { type: 'button', class: 'btn ghost', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'New wording' : 'Help me write'), drafts));
     const pics = h('div', { class: 'pics' }, S.photos.map((p, n) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo ' + (n + 1) }), h('button', { type: 'button', 'aria-label': 'Remove photo', onclick: () => { S.photos.splice(n, 1); paint(); } }, '×'))));
     const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, id: 'ph', onchange: addPhotos });
-    app.append(h('div', { class: 'card' }, h('h2', null, h('span', { class: 'n' }, '3'), 'Add photos ', h('span', { class: 'opt' }, 'optional')), pics, file, S.photos.length < 3 ? h('button', { type: 'button', class: 'drop', onclick: () => file.click() }, h('b', null, '+'), 'Add a photo') : h('p', { class: 'small' }, 'Up to 3 photos.'), h('p', { class: 'small', id: 'phmsg' })));
+    app.append(h('div', { class: 'card' }, h('h2', null, 'Photos ', h('span', { class: 'opt' }, 'optional')), pics, file, S.photos.length < 3 ? h('button', { type: 'button', class: 'drop', onclick: () => file.click() }, h('b', null, '+'), 'Add a photo') : null, h('p', { class: 'small', id: 'phmsg' })));
     const f = (k, ph, type) => h('input', { type: type || 'text', placeholder: ph, value: S[k], maxlength: 120, oninput: (e) => { S[k] = e.target.value; }, 'aria-label': ph });
     const consent = h('input', { type: 'checkbox', id: 'cn', onchange: (e) => { S.consent = e.target.checked; } }); consent.checked = S.consent;
     const msg = h('p', { class: 'small err', role: 'alert' });
-    app.append(h('div', { class: 'card' }, h('h2', null, h('span', { class: 'n' }, '4'), 'About you ', h('span', { class: 'opt' }, 'optional')), f('name', 'Your name'), f('phone', 'Phone, so the business can reach you', 'tel'), f('email', 'Email', 'email'),
-      h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show my review on ' + i.business + "'s review page once it has been checked. Only my first name and initial are shown.")),
+    app.append(h('div', { class: 'card' }, h('h2', null, 'About you ', h('span', { class: 'opt' }, 'optional')), f('name', 'Your name'), f('phone', 'Phone (optional)', 'tel'), f('email', 'Email', 'email'),
+      h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show on ' + i.business + "'s review page (first name only)")),
       msg));
     const g = !!(S.info && S.info.googleUrl);
     if (r < 4) { const wc = waCard(i); if (wc) app.append(wc); }
     app.append(h('div', { class: 'bar' }, g && r >= 4
-      ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, true) }, 'Send and post on Google'),
-        h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, false) }, 'Send feedback only')]
+      ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, true) }, 'Send + post on Google'),
+        h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, false) }, 'Send only')]
       : g
-        ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send my feedback'),
+        ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send'),
           h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, true) }, 'Post on Google anyway')]
         : h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send my feedback')));
   }
@@ -111,7 +110,7 @@
     S.busy = true; b.disabled = true; b.textContent = 'Sending…';
     const { data, error } = await sb.rpc('public_rev_submit', { p_code: code, p: { rating: S.rating, aspects: [...S.aspects], text: S.text, name: S.name, phone: S.phone, email: S.email, consent: S.consent, photos: S.photos } });
     S.busy = false;
-    if (error || !data || !data.ok) { if (win) try { win.close(); } catch { /* ignore */ } b.disabled = false; b.textContent = toGoogle && S.rating >= 4 ? 'Send and post on Google' : 'Send my feedback'; msg.textContent = msgOf(error); return; }
+    if (error || !data || !data.ok) { if (win) try { win.close(); } catch { /* ignore */ } b.disabled = false; b.textContent = toGoogle && S.rating >= 4 ? 'Send + post on Google' : 'Send'; msg.textContent = msgOf(error); return; }
     try { localStorage.setItem('rev.t.' + data.token, '1'); } catch { /* private mode */ }
     if (data.negative && data.autoFollowup) fetch(String(CFG.url).replace(/\/$/, '') + '/reviews/public/followup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: data.token }) }).catch(() => {});
     let opened = false;
@@ -124,14 +123,14 @@
   }
   function done(d, copied, opened) {
     const i = S.info, own = location.origin + location.pathname + '?t=' + d.token;
-    clear(app).append(h('div', { class: 'ok' }, CHECK(), h('h1', null, 'Thank you'), h('p', null, 'Your feedback has reached ' + i.business + '.' + (d.negative ? ' We are sorry it was not a good experience. The team will look into it.' : ''))));
-    if (copied) app.append(h('div', { class: 'card hint' }, h('b', null, 'Your text is copied.'), h('p', { class: 'small' }, opened ? 'Google opened in a new tab. Press and hold in the review box, then tap Paste, then Post.' : 'Tap the button below, then press and hold in the review box, tap Paste, then Post.')));
+    clear(app).append(h('div', { class: 'ok' }, CHECK(), h('h1', null, 'Thank you'), h('p', null, d.negative ? 'Sorry about this. We will look into it.' : 'Sent to ' + i.business + '.')));
+    if (copied) app.append(h('div', { class: 'card hint' }, h('b', null, 'Text copied.'), h('p', { class: 'small' }, opened ? 'Paste in Google, then Post.' : 'Open Google, paste, Post.')));
     if (d.negative) { const wc = waCard(i); if (wc) app.append(wc); }
-    if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, d.negative ? 'Post on Google anyway' : copied ? 'Post it on Google' : 'Share it on Google too'), h('p', { class: 'small' }, 'If you would like, you can post your review on Google as well. It is your choice and does not change anything above.'),
-      S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy my text') : null,
-      h('a', { class: 'btn', href: d.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google reviews')));
-    if (d.negative) app.append(h('div', { class: 'card' }, h('h2', null, 'Follow what happens'), h('p', { class: 'small' }, 'Keep this link. You can read the business\'s reply and answer questions there.'), h('a', { class: 'btn', href: own }, 'Open my feedback page')));
-    else app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, 'You can follow your feedback here:'), h('a', { class: 'btn ghost', href: own }, 'Open my feedback page')));
+    if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, d.negative ? 'Post on Google anyway' : 'Post on Google'),
+      S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy text') : null,
+      h('a', { class: 'btn', href: d.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google')));
+    if (d.negative) app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: own }, 'Track my feedback')));
+    else app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: own }, 'Track my feedback')));
   }
   // ---- the customer's own page for one piece of feedback ----
   async function statusPage() {
@@ -140,15 +139,15 @@
     clear(app).append(h('div', { class: 'biz' }, data.business), h('h1', null, 'Your feedback'));
     app.append(h('div', { class: 'card' }, h('div', { class: 'stars ro' }, '★'.repeat(data.rating) + '☆'.repeat(5 - data.rating)), data.text ? h('p', { class: 'mine' }, data.text) : null,
       (data.photos || []).length ? h('div', { class: 'pics' }, data.photos.map((p) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo' })))) : null,
-      h('p', { class: 'small' }, data.resolution === 'resolved' ? 'The business has marked this as resolved.' : data.resolution === 'open' ? 'The business is looking into this.' : 'Thank you for your feedback.')));
+      h('p', { class: 'small' }, data.resolution === 'resolved' ? 'Resolved.' : data.resolution === 'open' ? 'Being looked into.' : 'Received.')));
     const thread = h('div', { class: 'thread' }, (data.messages || []).map((m) => h('div', { class: 'msg ' + (m.from === 'customer' ? 'me' : 'them') }, h('b', null, m.from === 'customer' ? 'You' : data.business), h('p', null, m.body))));
-    const box = h('textarea', { placeholder: 'Write a message to the business', 'aria-label': 'Your message' }); const m = h('p', { class: 'small err', role: 'alert' });
+    const box = h('textarea', { placeholder: 'Message', 'aria-label': 'Your message' }); const m = h('p', { class: 'small err', role: 'alert' });
     app.append(h('div', { class: 'card' }, h('h2', null, 'Messages'), (data.messages || []).length ? thread : h('p', { class: 'small' }, 'No messages yet.'), box,
       h('button', { type: 'button', class: 'btn', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const { error: er } = await sb.rpc('public_rev_reply', { p_token: token, p_body: box.value }); b.disabled = false; if (er) { m.textContent = msgOf(er); return; } statusPage(); } }, 'Send'), m));
     if (data.publishState === 'scheduled' || data.publishState === 'live')
-      app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, data.publishState === 'live' ? 'Your review is shown on the business\'s review page.' : 'Your review will be shown on the business\'s review page after it has been checked.'),
-        h('button', { type: 'button', class: 'btn ghost', onclick: async () => { await sb.rpc('public_rev_withdraw', { p_token: token }); statusPage(); } }, 'Do not show my review publicly')));
-    if (data.googleUrl) app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: data.googleUrl, target: '_blank', rel: 'noopener' }, 'Open Google reviews')));
+      app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, data.publishState === 'live' ? 'Shown on the review page.' : 'Shows after a check.'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: async () => { await sb.rpc('public_rev_withdraw', { p_token: token }); statusPage(); } }, 'Hide my review')));
+    if (data.googleUrl) app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: data.googleUrl, target: '_blank', rel: 'noopener' }, 'Open Google')));
   }
   boot();
 })();

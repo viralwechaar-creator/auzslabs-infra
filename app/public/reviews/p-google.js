@@ -14,7 +14,7 @@ page('google', {
     if (!st.connected) {
       const msg = h('div', { class: 'small', role: 'alert', style: { color: 'var(--red)', minHeight: '18px' } });
       box.append(h('div', { class: 'card pad' }, h('h3', null, 'Connect your Google Business account'),
-        h('p', { class: 'muted small' }, 'Sign in with the Google account that manages your business profile. New reviews appear here by themselves and you can reply from here. We never post anything you did not approve, except the autopilot you choose below.'),
+        h('p', { class: 'muted small' }, 'Use the Google account that manages your profile.'),
         h('button', { class: 'btn fill', type: 'button', onclick: async (e) => {
           e.currentTarget.disabled = true; msg.textContent = '';
           try { const r = await sb.reviews.googleStart(); const d = r.data || r;
@@ -36,7 +36,7 @@ page('google', {
         try {
           const r = await sb.reviews.googleLocations(); const gl = (r.data || r).locations || [];
           const mine = S.ctx.locations || [];
-          locsBox.replaceChildren(h('h3', null, 'Your locations'), h('p', { class: 'muted small' }, 'Pick which Google location each of your locations reads from.'),
+          locsBox.replaceChildren(h('h3', null, 'Your locations'), null,
             ...mine.map((l) => { const sel = h('select', { class: 'input', onchange: async () => { const g = gl.find((x) => x.name === sel.value);
                 await api('rev_location_google', { p_location: l.id, p_google: sel.value || null, p_url: g && g.reviewUrl || null }); S.ctx = await api('rev_context'); toast('Saved.'); } },
                 h('option', { value: '' }, 'Not linked'), ...gl.map((g) => h('option', { value: g.name, selected: g.name === l.googleLocation }, g.title + (g.address ? ' · ' + g.address : ''))));
@@ -46,7 +46,7 @@ page('google', {
       const ap = h('select', { class: 'input' }, ...[['off', 'Off: I reply myself'], ['approve', 'Drafts only: I approve each reply'], ['positive', 'Reply to 4-5 star reviews for me']].map(([k, t]) => h('option', { value: k, selected: (s.autopilot || 'off') === k }, t)));
       const dl = input({ type: 'number', value: s.autopilotDelayMinutes == null ? 30 : s.autopilotDelayMinutes, min: 0, max: 1440 });
       box.append(h('div', { class: 'card pad' }, h('h3', null, 'Autopilot'),
-        h('p', { class: 'muted small' }, 'With "Reply to 4-5 star reviews", the AI-written reply is posted after your waiting time. Lower ratings, safety concerns and anything unclear always wait for you.'),
+        h('p', { class: 'muted small' }, 'Below 4 stars always waits for you.'),
         field('Mode', ap), field('Wait before replying (minutes)', dl),
         h('button', { class: 'btn fill', type: 'button', onclick: async () => { try { S.ctx.settings = await api('rev_save_settings', { p: { autopilot: ap.value, autopilotDelayMinutes: parseInt(dl.value, 10) || 0 } }); toast('Saved.'); } catch (er) { fail(er); } } }, 'Save')));
     }

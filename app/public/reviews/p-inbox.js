@@ -105,7 +105,7 @@ async function renderDetail(v) {
   const replied = r.status === 'replied';
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
     genBtn.disabled = true; msg.textContent = 'Writing a draft…';
-    try { const out = await sb.reviews.reply(id); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft. Read it, change anything, then copy it.' : 'Basic draft (AI is not switched on). Please personalise it.'; }
+    try { const out = await sb.reviews.reply(id); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : 'Draft — personalise it.'; }
     catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false; } }, icon('spark', 18), ' Write with AI');
   const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(draft.value); toast('Copied. Paste it as your reply.'); } catch { draft.select(); toast('Select and copy the text'); } } }, icon('share', 18), ' Copy');
   const saveBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_draft', { p_id: id, p_text: draft.value }); toast('Draft saved'); } }, 'Save draft');
@@ -146,7 +146,7 @@ function feedbackCard(r) {
   return h('div', { class: 'card pad' }, h('h3', null, 'Customer feedback'),
     h('div', { class: 'rv-b' }, (r.aspects || []).map((a) => badge(ASPECT_LABEL[a] || cap1(a)))),
     (r.photos || []).length ? h('div', { class: 'pics' }, r.photos.map((p) => h('a', { href: img(p), target: '_blank', rel: 'noopener', class: 'pic' }, h('img', { src: img(p), alt: 'Customer photo', loading: 'lazy' })))) : null,
-    (r.phone || r.email) ? h('p', { class: 'small' }, 'Contact: ', r.phone ? h('a', { href: 'tel:' + r.phone }, r.phone) : null, r.phone && r.email ? ' · ' : null, r.email ? h('a', { href: 'mailto:' + r.email }, r.email) : null, r.phone ? ' · ' : null, r.phone ? h('a', { href: 'https://wa.me/' + String(r.phone).replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'), target: '_blank', rel: 'noopener' }, 'WhatsApp') : null) : h('p', { class: 'small muted' }, 'The customer left no phone or email. You can reach them on their feedback page only.'),
+    (r.phone || r.email) ? h('p', { class: 'small' }, 'Contact: ', r.phone ? h('a', { href: 'tel:' + r.phone }, r.phone) : null, r.phone && r.email ? ' · ' : null, r.email ? h('a', { href: 'mailto:' + r.email }, r.email) : null, r.phone ? ' · ' : null, r.phone ? h('a', { href: 'https://wa.me/' + String(r.phone).replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'), target: '_blank', rel: 'noopener' }, 'WhatsApp') : null) : h('p', { class: 'small muted' }, 'No contact shared.'),
     h('p', { class: 'small' }, publishLine(r)),
     r.resolution !== 'none' ? h('p', { class: 'small' }, r.resolution === 'open' ? 'Needs resolving.' : 'Resolved ' + fmtDT(r.resolvedAt) + (r.resolvedNote ? ': ' + r.resolvedNote : '.')) : null);
 }

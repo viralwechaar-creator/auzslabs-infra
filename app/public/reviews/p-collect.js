@@ -13,7 +13,7 @@ function qrCardSheet(loc) {
 function askSheet(loc) {
   const phone = input({ type: 'tel', placeholder: 'Customer WhatsApp number', mode: 'tel' }), name = input({ placeholder: 'Customer name (optional)' });
   const msg = (n) => 'Hi' + (n ? ' ' + n.split(' ')[0] : '') + ', thank you for visiting ' + (S.ctx.settings.businessName || 'us') + '. If you have a minute, we would love to hear how it went: ' + reviewLink(loc);
-  sheet({ title: 'Ask a customer for feedback', closeLabel: 'Cancel', body: h('div', { class: 'grid', style: { gap: '10px' } }, field('WhatsApp number', phone), field('Name', name), h('p', { class: 'muted small' }, 'This opens WhatsApp with a friendly message. Send it to anyone who visited, not only to happy customers.')),
+  sheet({ title: 'Ask a customer for feedback', closeLabel: 'Cancel', body: h('div', { class: 'grid', style: { gap: '10px' } }, field('WhatsApp number', phone), field('Name', name), null),
     actions: [{ label: 'Open WhatsApp', primary: true, onclick: async () => {
       const n = phone.value.replace(/\D/g, ''); if (n.length < 10) { toast('Enter a valid number', { err: true }); return false; }
       window.open('https://wa.me/' + (n.length === 10 ? '91' + n : n) + '?text=' + encodeURIComponent(msg(name.value.trim())), '_blank', 'noopener');
@@ -31,7 +31,7 @@ page('collect', {
     v.root.append(h('div', { class: 'g1' }, locs.map((l) => {
       const link = reviewLink(l);
       const wallLink = 'https://auzsreviews.auzslab.in/rw.html?c=' + l.code;
-      return h('div', { class: 'card pad' }, h('h3', null, l.name), h('div', { class: 'link-box' }, link), h('p', { class: 'muted small', style: { marginTop: '8px' } }, 'Your review page (live reviews): ', h('a', { href: wallLink, target: '_blank', rel: 'noopener' }, wallLink)),
+      return h('div', { class: 'card pad' }, h('h3', null, l.name), h('div', { class: 'link-box' }, link), h('p', { class: 'muted small', style: { marginTop: '8px' } }, 'Live reviews: ', h('a', { href: wallLink, target: '_blank', rel: 'noopener' }, wallLink)),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '10px' } },
           h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { toast(link); } } }, icon('link', 18), ' Copy link'),
           h('button', { class: 'btn', type: 'button', onclick: () => qrCardSheet(l) }, icon('qr', 18), ' QR card'),
