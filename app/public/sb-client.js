@@ -449,6 +449,7 @@
 
     // AUZsReviews AI steps (analyse reviews, draft a reply) and the customer page's own draft helper: the AI key stays on the server.
     const reviews = {
+      async config() { return request('/reviews/config', { auth: false }); },
       async analyse(ids) { return request('/reviews/ai/analyse', { method: 'POST', body: { ids }, auth: true }); },
       async resolve(id) { return request('/reviews/ai/resolve', { method: 'POST', body: { id }, auth: true }); },
       async reply(id, hint, tone) { return request('/reviews/ai/reply', { method: 'POST', body: { id, hint, tone }, auth: true }); },

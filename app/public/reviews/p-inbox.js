@@ -108,7 +108,7 @@ async function renderDetail(v) {
   const toneSeg = seg([['warm', 'Warm'], ['brief', 'Brief'], ['formal', 'Formal']], 'warm', (x) => { replyTone = x; }, { label: 'Reply tone' });
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
     genBtn.disabled = true; msg.textContent = 'Writing a draft…';
-    try { const out = await sb.reviews.reply(id, '', replyTone); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : 'Draft — personalise it.'; }
+    try { const out = await sb.reviews.reply(id, '', replyTone); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : 'Template draft — AI unavailable' + (out.data.reason ? ' (' + out.data.reason + ')' : '') + '. Personalise it.'; }
     catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false; } }, icon('spark', 18), hasAi ? ' Write with AI' : ' Write reply');
   const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(draft.value); toast('Copied. Paste it as your reply.'); } catch { draft.select(); toast('Select and copy the text'); } } }, icon('share', 18), ' Copy');
   const saveBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_draft', { p_id: id, p_text: draft.value }); toast('Draft saved'); } }, 'Save draft');
