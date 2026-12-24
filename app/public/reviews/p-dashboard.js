@@ -37,14 +37,14 @@ page('dashboard', {
         can('rev_data') ? h('button', { class: 'btn fill', onclick: () => addReviewSheet(() => v.refresh()) }, 'Add a review') : null, h('button', { class: 'btn', onclick: () => go('collect') }, 'Get your review link'))));
       return;
     }
-    if (d.unanalysed && can('rev_reply')) {
-      root.append(banner('', 'spark', h('div', null, d.unanalysed + ' review' + (d.unanalysed === 1 ? '' : 's') + ' not analysed yet. '),
-        h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; const all = await api('rev_list', { p: { limit: 300 } }); await analysePending(all.filter((x) => !x.analysedAt && x.text).map((x) => x.id)); toast('Done'); v.refresh(); } }, 'Analyse now')));
-    }
-    if (can('rev_manage') && (S.ctx.locations || []).some((l) => !l.googleReviewUrl)) root.append(banner('orange', 'alert', h('div', null, 'Your Google review link is missing, so customers cannot reach Google yet. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('setup') }, 'Add it')));
-    if (can('rev_manage') && !(S.ctx.settings && S.ctx.settings.ownerWhatsapp)) root.append(banner('orange', 'alert', h('div', null, 'Add your WhatsApp number so an unhappy customer can reach you first and you can sort it directly. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('setup') }, 'Add it')));
-    if (fc.resolve) root.append(banner('red', 'alert', h('div', null, fc.resolve + ' unhappy customer' + (fc.resolve === 1 ? '' : 's') + ' to resolve. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=resolve') }, 'Open')));
-    if (fc.scheduled) root.append(banner('', 'clock', h('div', null, fc.scheduled + ' review' + (fc.scheduled === 1 ? '' : 's') + ' going live on your review page soon. '), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=scheduled') }, 'See')));
+    const alerts = [];
+    if (d.unanalysed && can('rev_reply')) alerts.push(banner('', 'spark', h('div', null, d.unanalysed + ' review' + (d.unanalysed === 1 ? '' : 's') + ' not analysed'),
+      h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; const all = await api('rev_list', { p: { limit: 300 } }); await analysePending(all.filter((x) => !x.analysedAt && x.text).map((x) => x.id)); toast('Done'); v.refresh(); } }, 'Analyse')));
+    if (can('rev_manage') && (S.ctx.locations || []).some((l) => !l.googleReviewUrl)) alerts.push(banner('orange', 'alert', h('div', null, 'Google review link missing'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('setup') }, 'Add')));
+    if (can('rev_manage') && !(S.ctx.settings && S.ctx.settings.ownerWhatsapp)) alerts.push(banner('orange', 'alert', h('div', null, 'Add WhatsApp for unhappy customers'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('setup') }, 'Add')));
+    if (fc.resolve) alerts.push(banner('red', 'alert', h('div', null, fc.resolve + ' unhappy customer' + (fc.resolve === 1 ? '' : 's')), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=resolve') }, 'Open')));
+    if (fc.scheduled) alerts.push(banner('', 'clock', h('div', null, fc.scheduled + ' review' + (fc.scheduled === 1 ? '' : 's') + ' going live soon'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=scheduled') }, 'See')));
+    if (alerts.length) root.append(h('div', { class: 'alerts' }, alerts));
     root.append(figStrip([
       { label: 'Average rating', value: d.avg != null ? d.avg + ' / 5' : '-', hint: delta ? (delta > 0 ? '+' : '') + delta + ' vs the period before' : null },
       { label: 'Reviews', value: d.total },

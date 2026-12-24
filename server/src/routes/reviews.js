@@ -2,6 +2,9 @@ import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
 import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
+import { checkHint, checkItem, userDailyOk, reviewDailyOk, publicDailyOk, cacheGet, cacheSet, cacheKey, logAiBlock } from '../ai-guard.js';
+// Abuse/usage event: reason codes only, fire-and-forget (db/599). Never blocks the reply.
+const aiEvent = (tid, uid, feature, reason) => { if (tid) pool.query('select rev_sys_ai_event($1,$2,$3,$4)', [tid, uid || null, feature, reason]).catch(() => {}); };
 import { googleConfigured, googleErrorReason, authUrl, signState, readState, exchangeCode, encryptToken, listAccounts, listLocations, sendReply, syncTenant } from '../google-bp.js';
 
 // AUZsReviews AI routes. Signed-in: POST /reviews/ai/analyse {ids:[...]} and POST /reviews/ai/reply {id, hint}.
@@ -36,14 +39,23 @@ export async function handle(ctx) {
     const t = body.taps || {};
     const taps = {
       good: (Array.isArray(t.good) ? t.good : []).map(String).filter((x) => GOOD.has(x)).slice(0, 5),
-      item: String(t.item || '').replace(/[<>]/g, '').trim().slice(0, 60),
+      item: checkItem(t.item).text,
       aspects: (Array.isArray(t.aspects) ? t.aspects : []).map(String).filter((x) => ASPECTS.has(x)).slice(0, 6),
       rating: Math.min(5, Math.max(1, parseInt(t.rating, 10) || 5)),
       lang: LANG.has(t.lang) ? t.lang : 'en',
     };
+    if (!checkItem(t.item).ok) logAiBlock('public_draft', checkItem(t.item).reason, null);
     const g = (await pool.query('select rev_public_ai_gate($1, $2) as g', [code, aiConfigured()])).rows[0].g;
     if (!g || !g.ok) throw new HttpError(404, 'This link is not active.');
-    const r = await customerDrafts({ business: g.business, description: g.description }, taps, g.ai, { key: await ownKeyFor(g.tenantId, g.mode) });
+    // identical taps again = same drafts, no second AI cost; per IP+link daily cap on real AI
+    const ck = cacheKey('draft', code, taps.rating, taps.good.join(','), taps.item, taps.lang);
+    const hit = g.ai ? cacheGet(ck) : null;
+    if (hit) return reply(200, { drafts: hit });
+    const useAi = g.ai && publicDailyOk(ip, code, 20);
+    if (g.ai && !useAi) { logAiBlock('public_draft', 'public_daily_limit', g.tenantId); aiEvent(g.tenantId, null, 'public_draft', 'public_daily_limit'); }
+    const r = await customerDrafts({ business: g.business, description: g.description }, taps, useAi, { key: await ownKeyFor(g.tenantId, g.mode) });
+    if (r.ai) cacheSet(ck, r.drafts);
+    aiEvent(g.tenantId, null, 'public_draft', r.ai ? 'ok' : (g.ai ? 'fallback' : 'plan_' + (g.mode || 'none')));
     return reply(200, { drafts: r.drafts });
   }
 
@@ -67,6 +79,7 @@ export async function handle(ctx) {
     const g = (await pool.query('select rev_public_followup_gate($1, $2) as g', [token, aiConfigured()])).rows[0].g;
     if (!g || !g.ok) return reply(200, { sent: false });
     const m = await followupQuestion(g, g.ai, { key: await ownKeyFor(g.tenantId, g.mode) });
+    aiEvent(g.tenantId, null, 'followup', m.ai ? 'ok' : 'fallback');
     const ok = (await pool.query('select rev_public_ai_message($1, $2) as ok', [token, m.text])).rows[0].ok;
     return reply(200, { sent: !!ok });
   }
@@ -141,16 +154,24 @@ export async function handle(ctx) {
     const body = await readJsonBody(req, 20_000);
     const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 20);
     if (!ids.length) throw new HttpError(400, 'Nothing to analyse.');
-    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [ids.length, aiConfigured()])).rows[0].u);
+    // fetch first: already-analysed / no-text / not-your reviews never count or cost
+    const revs = [];
+    for (const id of ids) {
+      const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r).catch(() => null);
+      if (rev && rev.text && !rev.analysedAt) revs.push([id, rev]);
+    }
+    if (!revs.length) return reply(200, { done: 0, cached: ids.length, ai: false, mode: 'none' });
+    if (!userDailyOk(user.id, 100)) { logAiBlock('analyse', 'user_daily_limit', null); throw new HttpError(429, 'AI limit for today is used up.'); }
+    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [revs.length, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') return reply(200, { done: 0, stopped: 'limit' });
     let done = 0;
-    for (const id of ids) {
-      const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
+    for (const [id, rev] of revs) {
       const a = await analyse(rev, use.ok, { key: await ownKeyFor(use.tenantId, use.mode) });
       await withAuth(user.id, (c) => c.query('select rev_set_analysis($1::uuid, $2::jsonb)', [id, JSON.stringify(a)]));
       done++;
     }
-    return reply(200, { done, ai: !!use.ok, mode: use.mode || 'none' });
+    aiEvent(use.tenantId, user.id, 'analyse', use.ok ? 'ok' : 'plan_' + (use.mode || 'none'));
+    return reply(200, { done, cached: ids.length - revs.length, ai: !!use.ok, mode: use.mode || 'none' });
   }
 
   if (url.pathname === '/reviews/ai/reply' && req.method === 'POST') {
@@ -158,14 +179,33 @@ export async function handle(ctx) {
     const body = await readJsonBody(req, 20_000);
     const id = String(body.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'Pick a review first.');
+    const hint = checkHint(body.hint);
+    const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
+    if (!rev) throw new HttpError(404, 'Review not found.');
+    const tone = ['warm', 'brief', 'formal'].includes(body.tone) ? body.tone : '';
+    if (!hint.ok) {
+      // off-topic / oversized note: template draft, zero AI cost, reason logged
+      logAiBlock('reply', hint.reason, null);
+      const use0 = await withAuth(user.id, async (c) => (await c.query('select rev_ai_peek() as u')).rows[0].u).catch(() => ({}));
+      aiEvent(use0.tenantId, user.id, 'reply', hint.reason);
+      const r0 = await draftReply(rev, use0.settings || {}, '', false, tone, {});
+      await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r0.text]));
+      return reply(200, { draft: r0.text, ai: false, mode: use0.mode || 'none', reason: hint.reason });
+    }
+    const ck = cacheKey('reply', id, tone, hint.text);
+    const hit = cacheGet(ck);
+    if (hit) return reply(200, hit);
+    if (!reviewDailyOk('reply', id, 5)) { logAiBlock('reply', 'review_daily_limit', null); throw new HttpError(429, 'AI draft limit for this review today is used up. Edit the draft yourself.'); }
+    if (!userDailyOk(user.id, 100)) { logAiBlock('reply', 'user_daily_limit', null); throw new HttpError(429, 'AI limit for today is used up.'); }
     const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up. You can still write the reply yourself.");
-    const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
     const s = use.settings || {};
-    const tone = ['warm', 'brief', 'formal'].includes(body.tone) ? body.tone : '';
-    const r = await draftReply(rev, s, String(body.hint || ''), use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode) });
+    const r = await draftReply(rev, s, hint.text, use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode) });
+    aiEvent(use.tenantId, user.id, 'reply', r.ai ? 'ok' : (use.ok ? 'fallback' : 'plan_' + (use.mode || 'none')));
     await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r.text]));
-    return reply(200, { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none', reason: r.ai ? '' : (use.ok ? (r.reason || 'unavailable') : (use.reason || 'plan')) });
+    const out = { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none', reason: r.ai ? '' : (use.ok ? (r.reason || 'unavailable') : (use.reason || 'plan')) };
+    if (out.ai) cacheSet(ck, out, 2 * 60_000);
+    return reply(200, out);
   }
 
   // the AI suggests how to resolve an unhappy customer's feedback: steps for the owner and a message the owner may edit and send
@@ -174,14 +214,18 @@ export async function handle(ctx) {
     const body = await readJsonBody(req, 5_000);
     const id = String(body.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'Pick a review first.');
+    const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
+    if (!rev) throw new HttpError(404, 'Review not found.');
+    if (!reviewDailyOk('resolve', id, 5)) { logAiBlock('resolve', 'review_daily_limit', null); throw new HttpError(429, 'Ask AI limit for this review today is used up.'); }
+    if (!userDailyOk(user.id, 100)) { logAiBlock('resolve', 'user_daily_limit', null); throw new HttpError(429, 'AI limit for today is used up.'); }
     const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up.");
-    const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
     const thread = await withAuth(user.id, async (c) => (await c.query('select rev_thread($1::uuid) as t', [id])).rows[0].t);
     const plan = await resolutionPlan(rev, thread, use.settings || {}, use.ok, { key: await ownKeyFor(use.tenantId, use.mode) });
     await withAuth(user.id, (c) => c.query('select rev_message_draft($1::uuid, $2, $3)', [id, plan.message, 'customer']));
     await withAuth(user.id, (c) => c.query('select rev_message_draft($1::uuid, $2, $3)', [id, plan.steps.map((x, i) => (i + 1) + '. ' + x).join('\n'), 'internal']));
-    return reply(200, { steps: plan.steps, message: plan.message, ai: plan.ai && use.ok, mode: use.mode || 'none' });
+    aiEvent(use.tenantId, user.id, 'resolve', plan.ai ? 'ok' : (use.ok ? 'fallback' : 'plan_' + (use.mode || 'none')));
+    return reply(200, { steps: plan.steps, message: plan.message, ai: plan.ai && use.ok, mode: use.mode || 'none', reason: plan.ai ? '' : (use.ok ? 'unavailable' : (use.reason || 'plan')) });
   }
   // the business's own Gemini key (Own API plan): save / test / remove. Owner only (rev_manage),
   // tenant comes from the guard, the key is stored encrypted and only its last 4 ever come back.

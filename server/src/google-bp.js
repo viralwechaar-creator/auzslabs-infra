@@ -118,21 +118,30 @@ export async function syncTenant(tid, opts = {}) {
   const pending = (await q('select rev_sys_pending($1) as r', [tid])) || [];
   for (const p of pending) {
     let rev = { id: p.id, text: p.text, rating: p.rating, reviewer: p.reviewer };
-    // AI plan gate (db/598): none = rules/templates only, own_key = their key, auzslab = server key + cap
-    const gate = (await q('select rev_sys_ai_gate($1, $2) as r', [tid, aiConfigured()])) || {};
-    const useAi = !!gate.ok;
-    let ownKey = '';
-    if (useAi && gate.mode === 'own_key') {
-      try { const enc = await q('select rev_sys_ai_key($1) as r', [tid]); ownKey = enc ? decryptAiKey(enc) : ''; } catch { ownKey = ''; }
-    }
+    // AI plan gate (db/598) per real AI call: analyse and draft each count once,
+    // already-done work counts nothing. none = templates, own_key = their key, auzslab = cap.
+    let ownKey = ''; let useAi = false;
+    const gateFor = async () => {
+      const gate = (await q('select rev_sys_ai_gate($1, $2) as r', [tid, aiConfigured()])) || {};
+      if (gate.ok && gate.mode === 'own_key' && !ownKey) {
+        try { const enc = await q('select rev_sys_ai_key($1) as r', [tid]); ownKey = enc ? decryptAiKey(enc) : ''; } catch { ownKey = ''; }
+      }
+      return !!gate.ok;
+    };
     if (!p.analysed) {
+      useAi = await gateFor();
       const a = await analyse(rev, useAi, { key: ownKey });
       await pool.query('select rev_sys_set_analysis($1,$2,$3::jsonb)', [tid, p.id, JSON.stringify(a)]);
       p.safety = !!a.safety; p.sentiment = a.sentiment; p.urgency = a.urgency; out.analysed++;
     }
     if (!p.draft) {
+      useAi = await gateFor();
       const d = await draftReply({ ...rev, sentiment: p.sentiment, safety: p.safety }, s, '', useAi, '', { key: ownKey });
       p.draft = d.text; await pool.query('select rev_sys_set_draft($1,$2,$3)', [tid, p.id, d.text]); out.drafted++;
+    } else if (opts.autopilot === 'positive') {
+      // autopilot sends an existing draft: no AI call, but plan must still allow AI
+      const peek = (await q('select rev_sys_ai_peek($1) as r', [tid])) || {};
+      useAi = !!peek.ok;
     }
     // autopilot: only 4-5 star reviews with no safety/urgency flag, after the owner's waiting time. Everything else waits for a person.
     if (useAi && opts.autopilot === 'positive' && p.rating >= 4 && !p.safety && p.urgency !== 'high' && p.sentiment !== 'negative' && p.draft && p.seenMin >= (opts.delay ?? 30)) {
