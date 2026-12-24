@@ -259,7 +259,8 @@ function selectEl(options, value, o = {}) {
 function searchField(placeholder, onInput, value = '') {
   const i = h('input', { class: 'input', type: 'search', placeholder, value, 'aria-label': placeholder, autocomplete: 'off', oninput: () => { cl.classList.toggle('hidden', !i.value); onInput(i.value); } });
   const cl = h('button', { class: 'clear' + (value ? '' : ' hidden'), type: 'button', 'aria-label': 'Clear', onclick: () => { i.value = ''; cl.classList.add('hidden'); onInput(''); i.focus(); } }, icon('x', 16));
-  const wrap = h('div', { class: 'search' }, icon('search', 18), i, cl); wrap.input = i; return wrap;
+  const cancel = h('button', { class: 'search-cancel', type: 'button', onclick: () => { i.value = ''; cl.classList.add('hidden'); onInput(''); i.blur(); } }, 'Cancel');
+  const wrap = h('div', { class: 'search' }, icon('search', 18), i, cl, cancel); wrap.input = i; return wrap;
 }
 function empty(ic, title, text, action) { return h('div', { class: 'empty' }, h('div', { class: 'ic' }, icon(ic, 28)), h('h3', null, title), text ? h('p', null, text) : null, action || null); }
 // A small trailing-values line, the same recipe as the storefront dashboard's own summary-cell

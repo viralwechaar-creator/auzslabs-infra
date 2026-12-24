@@ -75,7 +75,7 @@ page('inbox', {
     const st = v.q.get('s') || 'open';
     const fc = can('rev_view') ? await api('rev_feedback_counts').catch(() => ({})) : {};
     const tabs = seg([['open', 'To reply'], ['resolve', 'Needs resolving' + (fc.resolve ? ' (' + fc.resolve + ')' : '')], ['scheduled', 'Going live' + (fc.scheduled ? ' (' + fc.scheduled + ')' : '')], ['live', 'Live' + (fc.live ? ' (' + fc.live + ')' : '')], ['replied', 'Replied'], ['archived', 'Archived'], ['all', 'All']], st, (x) => go('inbox?s=' + x), { label: 'Filter' });
-    const search = searchField('Search reviews', (q) => load(q));
+    const search = searchField('Search', (q) => load(q));
     const ratingSel = selectEl([['', 'Any rating'], ['5', '5 stars'], ['4', '4 stars'], ['3', '3 stars'], ['2', '2 stars'], ['1', '1 star']], '', { onchange: () => load(search.input.value) });
     const flag = h('label', { class: 'small row', style: { gap: '6px' } }, h('input', { type: 'checkbox', onchange: () => load(search.input.value) }), 'Needs attention');
     const list = h('div');
@@ -99,7 +99,7 @@ async function renderDetail(v) {
   try { r = await api('rev_get', { p_id: id }); } catch (e) { v.header({ title: 'Review', back: 'inbox' }); v.root.append(empty('alert', 'Could not load', e.message)); return; }
   v.header({ title: r.reviewer || 'Review', back: 'inbox' });
   const canReply = can('rev_reply');
-  const draft = h('textarea', { class: 'input', rows: 7, placeholder: canReply ? 'Write a reply, or let AI write a first draft' : '', value: r.reply || r.draft || '' });
+  const draft = h('textarea', { class: 'input', rows: 7, placeholder: canReply ? 'Write a reply' : '', value: r.reply || r.draft || '' });
   draft.value = r.reply || r.draft || '';
   const msg = h('div', { class: 'small muted', style: { minHeight: '18px' } });
   const replied = r.status === 'replied';
@@ -120,12 +120,12 @@ async function renderDetail(v) {
 
     r.source === 'link' ? feedbackCard(r) : null,
     r.source === 'link' ? h('div', { id: 'thread' }) : null,
-    canReply ? h('div', { class: 'card pad' }, h('h3', null, replied ? 'Your reply on Google or elsewhere' : 'Reply (to post on Google or elsewhere)'), draft, msg, replied ? h('div', { class: 'muted small' }, 'Replied ' + fmtDT(r.repliedAt)) : null,
-      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '10px' } }, replied ? null : genBtn, copyBtn, replied ? null : saveBtn, replied ? null : doneBtn)) : null,
-    h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '12px' } },
+    canReply ? h('div', { class: 'card pad' }, h('h3', null, replied ? 'Your reply' : 'Reply'), draft, msg, replied ? h('div', { class: 'muted small' }, 'Replied ' + fmtDT(r.repliedAt)) : null,
+      h('div', { class: 'row actions', style: { marginTop: '10px' } }, replied ? null : genBtn, copyBtn, replied ? null : saveBtn, replied ? null : doneBtn)) : null,
+    h('div', { class: 'row actions', style: { marginTop: '12px' } },
       !r.analysedAt && r.text && canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await analyseIds([id]); v.refresh(); } }, icon('spark', 18), ' Analyse') : null,
       canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_status', { p_id: id, p_flagged: !r.flagged }); toast(r.flagged ? 'Flag removed' : 'Flagged'); v.refresh(); } }, r.flagged ? 'Remove flag' : 'Flag') : null,
-      can('rev_data') ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_task_save', { p: { reviewId: id, title: 'Follow up: ' + (r.reviewer || 'review') + ' (' + r.rating + ' stars)', notes: r.summary || (r.text || '').slice(0, 200), priority: r.rating <= 2 ? 'high' : 'normal' } }); toast('Task added'); v.refresh(); } }, icon('task', 18), ' Make a task') : null,
+      can('rev_data') ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_task_save', { p: { reviewId: id, title: 'Follow up: ' + (r.reviewer || 'review') + ' (' + r.rating + ' stars)', notes: r.summary || (r.text || '').slice(0, 200), priority: r.rating <= 2 ? 'high' : 'normal' } }); toast('Task added'); v.refresh(); } }, icon('task', 18), ' Task') : null,
       canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_status', { p_id: id, p_status: r.status === 'archived' ? 'new' : 'archived' }); go('inbox'); } }, r.status === 'archived' ? 'Restore' : 'Archive') : null,
       can('rev_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { if (await confirmBox('Delete this review?', 'It is removed from your list for good.', 'Delete', true)) { await api('rev_delete_review', { p_id: id }); go('inbox'); } } }, 'Delete') : null),
     r.tasks && r.tasks.length ? section('Tasks', h('div', { class: 'list' }, r.tasks.map((t) => liRow({ icon: 'task', title: t.title, badge: badge(cap1(t.status), t.status === 'done' ? 'green' : 'orange'), onclick: () => go('tasks'), chevron: true })))) : null,
@@ -143,7 +143,7 @@ function publishLine(r) {
 }
 function feedbackCard(r) {
   const img = (p) => { const base = String((window.CFG || {}).url || '').replace(/\/$/, ''); return /^https?:/.test(p) ? p : base + p; };
-  return h('div', { class: 'card pad' }, h('h3', null, 'Customer feedback'),
+  return h('div', { class: 'card pad' }, h('h3', null, 'Feedback'),
     h('div', { class: 'rv-b' }, (r.aspects || []).map((a) => badge(ASPECT_LABEL[a] || cap1(a)))),
     (r.photos || []).length ? h('div', { class: 'pics' }, r.photos.map((p) => h('a', { href: img(p), target: '_blank', rel: 'noopener', class: 'pic' }, h('img', { src: img(p), alt: 'Customer photo', loading: 'lazy' })))) : null,
     (r.phone || r.email) ? h('p', { class: 'small' }, 'Contact: ', r.phone ? h('a', { href: 'tel:' + r.phone }, r.phone) : null, r.phone && r.email ? ' · ' : null, r.email ? h('a', { href: 'mailto:' + r.email }, r.email) : null, r.phone ? ' · ' : null, r.phone ? h('a', { href: 'https://wa.me/' + String(r.phone).replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'), target: '_blank', rel: 'noopener' }, 'WhatsApp') : null) : h('p', { class: 'small muted' }, 'No contact shared.'),
@@ -155,14 +155,14 @@ async function loadThread(v, r) {
   const canReply = can('rev_reply');
   const msgs = await api('rev_thread', { p_id: r.id }).catch(() => []);
   const sent = msgs.filter((m) => !m.draft), aiCust = msgs.find((m) => m.draft && m.visibility === 'customer'), aiSteps = msgs.find((m) => m.draft && m.visibility === 'internal');
-  const compose = h('textarea', { class: 'input', rows: 4, placeholder: 'Write to the customer (they see it on their feedback page)' }); compose.value = aiCust ? aiCust.body : '';
-  const out = h('div', { class: 'card pad' }, h('h3', null, 'Conversation with the customer'),
+  const compose = h('textarea', { class: 'input', rows: 4, placeholder: 'Message customer' }); compose.value = aiCust ? aiCust.body : '';
+  const out = h('div', { class: 'card pad' }, h('h3', null, 'Messages'),
     sent.length ? h('div', { class: 'thread' }, sent.map((m) => h('div', { class: 'msg ' + (m.from === 'customer' ? 'them' : 'me') }, h('b', null, m.from === 'customer' ? (r.reviewer || 'Customer') : m.from === 'ai' ? 'AI assistant (asked automatically)' : 'You'), h('p', null, m.body)))) : h('p', { class: 'muted small' }, 'No messages yet.'),
     aiSteps ? h('div', { class: 'ai-steps' }, h('b', null, 'Suggested steps (AI)'), h('pre', null, aiSteps.body)) : null,
-    canReply ? [compose, h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '10px' } },
-      h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { const o = await sb.reviews.resolve(r.id); if (o.error) throw o.error; toast(o.data.ai ? 'AI suggestions ready. Read and edit them.' : 'Basic suggestions ready.'); v.refresh(); } catch (er) { fail(er); } } }, icon('spark', 18), ' Ask AI how to resolve'),
-      h('button', { class: 'btn fill', type: 'button', onclick: async () => { if (!compose.value.trim()) { toast('Write a message first', { err: true }); return; } await api('rev_message_send', { p_id: r.id, p_body: compose.value, p_draft_id: aiCust ? aiCust.id : null }); toast('Sent'); v.refresh(); } }, 'Send to customer'),
-      r.resolution === 'open' ? h('button', { class: 'btn', type: 'button', onclick: async () => { const note = await promptBox('What was done? (shown to the customer)', 'e.g. We spoke to the customer and fixed the issue'); if (note === null) return; await api('rev_resolve', { p_id: r.id, p_note: note }); toast('Marked as resolved'); v.refresh(); } }, icon('check', 18), ' Mark as resolved') : null,
+    canReply ? [compose, h('div', { class: 'row actions', style: { marginTop: '10px' } },
+      h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { const o = await sb.reviews.resolve(r.id); if (o.error) throw o.error; toast(o.data.ai ? 'AI suggestions ready. Read and edit them.' : 'Basic suggestions ready.'); v.refresh(); } catch (er) { fail(er); } } }, icon('spark', 18), ' Ask AI'),
+      h('button', { class: 'btn fill', type: 'button', onclick: async () => { if (!compose.value.trim()) { toast('Write a message first', { err: true }); return; } await api('rev_message_send', { p_id: r.id, p_body: compose.value, p_draft_id: aiCust ? aiCust.id : null }); toast('Sent'); v.refresh(); } }, 'Send'),
+      r.resolution === 'open' ? h('button', { class: 'btn', type: 'button', onclick: async () => { const note = await promptBox('What was done? (shown to the customer)', 'e.g. We spoke to the customer and fixed the issue'); if (note === null) return; await api('rev_resolve', { p_id: r.id, p_note: note }); toast('Marked as resolved'); v.refresh(); } }, icon('check', 18), ' Resolved') : null,
       r.publishState === 'scheduled' && r.consent ? h('button', { class: 'btn', type: 'button', onclick: async () => { if (await confirmBox('Publish now?', 'It goes live on your review page right away.', 'Publish now')) { await api('rev_publish_now', { p_id: r.id }); toast('Live'); v.refresh(); } } }, 'Publish now') : null)] : null);
   clear(box).append(out);
 }

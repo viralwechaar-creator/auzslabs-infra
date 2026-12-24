@@ -118,3 +118,4 @@ begin
   insert into rev_events (tenant_id, location_id, kind) values (l.tenant_id, l.id, 'open');
   return jsonb_build_object('ok', true, 'business', coalesce(s.business_name, nm), 'location', l.name, 'googleUrl', l.google_review_url, 'ownerWhatsapp', s.owner_whatsapp,
     'aspects', (select jsonb_agg(jsonb_build_array(k, coalesce(lab->>k, k))) from unnest(array['staff', 'infrastructure', 'service', 'food', 'price', 'cleanliness', 'speed', 'other']) k));
+end $$;

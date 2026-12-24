@@ -8,7 +8,7 @@ page('settings', {
     const tone = selectEl([['friendly', 'Friendly'], ['warm', 'Warm'], ['professional', 'Professional'], ['formal', 'Formal'], ['casual', 'Casual'], ['luxury', 'Luxury']], s.tone);
     const len = selectEl([['short', 'Short (1-2 sentences)'], ['medium', 'Medium'], ['long', 'Long']], s.replyLength);
     const lang = selectEl([['auto', 'Same language as the review'], ['English', 'English'], ['Hindi', 'Hindi'], ['Hinglish', 'Hinglish']], s.language);
-    const wa = input({ value: s.ownerWhatsapp || '', placeholder: 'Owner / manager WhatsApp, e.g. 98XXXXXXXX', inputmode: 'tel' }), greet = input({ value: s.greeting, placeholder: 'e.g. Hi {name},' }), sign = input({ value: s.signoff, placeholder: 'e.g. Team ' + (s.businessName || '') });
+    const wa = input({ value: s.ownerWhatsapp || '', placeholder: '98XXXXXXXX', inputmode: 'tel' }), greet = input({ value: s.greeting, placeholder: 'e.g. Hi {name},' }), sign = input({ value: s.signoff, placeholder: 'e.g. Team ' + (s.businessName || '') });
     const avoid = input({ value: s.avoidWords, placeholder: 'Words the AI must not use' });
     const guide = h('textarea', { class: 'input', rows: 3, placeholder: 'How to handle complaints, e.g. "Invite them to call 98xxxxxx. Never promise refunds."' }); guide.value = s.guidelines || '';
     const ai = h('input', { type: 'checkbox', checked: s.aiOn !== false, id: 'aion' });
@@ -17,7 +17,7 @@ page('settings', {
     const ask = h('input', { type: 'checkbox', checked: !!s.autoAsk, id: 'ask' }), askH = input({ type: 'number', value: s.askDelayHours == null ? 2 : s.askDelayHours, min: 0 });
     const remind = h('input', { type: 'checkbox', checked: s.askReminder !== false, id: 'rem' });
     const packSel = selectEl((S.ctx.packs || []).map((k) => [k.key, k.label]), s.niche || S.ctx.nicheSuggested || 'general');
-    [remind, packSel, ask, askH, biz, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
+    [remind, packSel, ask, askH, biz, wa, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
       await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: ask.checked, askReminder: remind.checked, askDelayHours: askH.value } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');

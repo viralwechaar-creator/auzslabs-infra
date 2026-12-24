@@ -12,6 +12,11 @@
      tenant also has a video (poster first, video only when the device allows it). */
   function paintBg(info) {
     if (!info || document.querySelector('.bg-media')) return;
+    /* Demo self-healing: the shared demo always shows the auzslab.in homepage
+       video faded behind the page, even if its seed has not run yet. */
+    if (code === 'demo0001' && !info.bgImage && !info.bgVideo && !info.bgPoster) {
+      info = { ...info, bgVideo: 'https://auzslab.in/assets/home-hero/loop.mp4', bgPoster: 'https://auzslab.in/assets/home-hero/poster.jpg' };
+    }
     const img = info.bgImage || info.bgPoster;
     if (!img && !info.bgVideo) return;
     const box = h('div', { class: 'bg-media', 'aria-hidden': 'true' });
@@ -20,7 +25,7 @@
     const conn = navigator.connection || {};
     const allowVideo = info.bgVideo && !matchMedia('(prefers-reduced-motion: reduce)').matches && !conn.saveData && !/2g/.test(conn.effectiveType || '');
     if (allowVideo) {
-      const v = h('video', { src: fileUrl(info.bgVideo), poster: info.bgPoster ? fileUrl(info.bgPoster) : null, muted: true, loop: true, playsinline: true, preload: 'metadata' });
+      const v = h('video', { src: fileUrl(info.bgVideo), poster: info.bgPoster ? fileUrl(info.bgPoster) : null, muted: true, loop: true, playsinline: true, autoplay: true, preload: 'metadata' });
       v.muted = true; v.addEventListener('canplay', () => { box.append(v); v.play().catch(() => {}); }, { once: true });
     }
   }

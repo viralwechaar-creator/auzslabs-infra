@@ -310,3 +310,27 @@ textarea.input{padding:8px 12px!important}
 .login2-form{color:#f3f1ee}.login2-form .card h1,.login2-form h1{color:#f3f1ee}.login2-form .muted,.login2-form .small{color:rgba(243,241,238,.72)}
 .login2-form .seg{background:#19191b}.login2-form .seg-pill{background:#2d2d30}.login2-form .seg>button{color:#b8b2ac}.login2-form .seg>button[aria-selected=true]{color:#f3f1ee}
 .login2-form a{color:#f3f1ee}
+
+/* One button system (Apple HIG): capsule, one height per size, balanced rows.
+   Desktop compact 36px; mobile every button >=44px tap target. Action rows
+   fill the width evenly (equal flex, last row grows) -- no lone wrapped
+   button with empty right space. */
+.btn{border-radius:999px!important;min-height:36px!important;padding:0 16px!important;font-size:14px!important;white-space:nowrap}
+.btn.sm{min-height:32px!important;padding:0 12px!important;font-size:13px!important}
+.btn svg{width:16px;height:16px;flex:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.actions>.btn{flex:1 1 132px;justify-content:center;text-align:center}
+@media (max-width:899px){
+  .btn{min-height:44px!important;font-size:15px!important}
+  .btn.sm{min-height:44px!important}
+  .actions>.btn{flex:1 1 42%}
+}
+/* Apple search bar: grey rounded field, magnifier left, clear x, Cancel on focus. */
+.search{display:flex;align-items:center;gap:7px;background:var(--fill2,var(--fill));border-radius:12px;min-height:36px;padding:0 10px;flex:1;min-width:160px}
+.search>svg{flex:none;opacity:.55}
+.search input.input,.search input{flex:1;min-width:0;background:none!important;border:0!important;box-shadow:none!important;min-height:34px!important;padding:0!important;font-size:15px!important;outline:none}
+.search .clear{flex:none;width:22px;height:22px;border-radius:50%;border:0;background:var(--fill);display:grid;place-items:center;cursor:pointer;padding:0}
+.search .clear.hidden{display:none}
+.search-cancel{display:none;flex:none;border:0;background:none;color:var(--tint-text);font:inherit;font-size:15px;padding:0 2px;cursor:pointer;min-height:44px}
+.search:focus-within .search-cancel{display:block}
+@media (max-width:899px){.search{min-height:44px;border-radius:14px}.search input.input{min-height:42px!important}}
