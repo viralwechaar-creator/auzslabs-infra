@@ -1,6 +1,6 @@
 import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
-import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured } from '../ai.js';
+import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
 import { googleConfigured, authUrl, signState, readState, exchangeCode, encryptToken, listAccounts, listLocations, sendReply, syncTenant } from '../google-bp.js';
 
@@ -14,7 +14,7 @@ export async function handle(ctx) {
   const { req, url, user, reply } = ctx;
   if (!url.pathname.startsWith('/reviews/')) return false;
 
-  if (url.pathname === '/reviews/config' && req.method === 'GET') return reply(200, { ai: aiConfigured() });
+  if (url.pathname === '/reviews/config' && req.method === 'GET') return reply(200, { ai: aiConfigured(), provider: aiProvider() });
 
   if (url.pathname === '/reviews/public/draft' && req.method === 'POST') {
     const ip = clientIp(req);
@@ -143,10 +143,11 @@ export async function handle(ctx) {
     const id = String(body.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'Pick a review first.');
     const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1) as u', [aiConfigured() ? 1 : 0])).rows[0].u);
-    if (!use.ok && use.reason === 'limit') throw new HttpError(429, "Today's AI limit is used up. You can still write the reply yourself.");
+    if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up. You can still write the reply yourself.");
     const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
     const s = use.settings || {};
-    const r = await draftReply(rev, s, String(body.hint || ''), use.ok);
+    const tone = ['warm', 'brief', 'formal'].includes(body.tone) ? body.tone : '';
+    const r = await draftReply(rev, s, String(body.hint || ''), use.ok, tone);
     await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r.text]));
     return reply(200, { draft: r.text, ai: r.ai && use.ok });
   }
@@ -158,7 +159,7 @@ export async function handle(ctx) {
     const id = String(body.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'Pick a review first.');
     const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1) as u', [aiConfigured() ? 1 : 0])).rows[0].u);
-    if (!use.ok && use.reason === 'limit') throw new HttpError(429, "Today's AI limit is used up.");
+    if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up.");
     const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
     const thread = await withAuth(user.id, async (c) => (await c.query('select rev_thread($1::uuid) as t', [id])).rows[0].t);
     const plan = await resolutionPlan(rev, thread, use.settings || {}, use.ok);

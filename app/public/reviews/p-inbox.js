@@ -103,9 +103,11 @@ async function renderDetail(v) {
   draft.value = r.reply || r.draft || '';
   const msg = h('div', { class: 'small muted', style: { minHeight: '18px' } });
   const replied = r.status === 'replied';
+  let replyTone = 'warm';
+  const toneSeg = seg([['warm', 'Warm'], ['brief', 'Brief'], ['formal', 'Formal']], 'warm', (x) => { replyTone = x; }, { label: 'Reply tone' });
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
     genBtn.disabled = true; msg.textContent = 'Writing a draft…';
-    try { const out = await sb.reviews.reply(id); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : 'Draft — personalise it.'; }
+    try { const out = await sb.reviews.reply(id, '', replyTone); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : 'Draft — personalise it.'; }
     catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false; } }, icon('spark', 18), ' Write with AI');
   const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(draft.value); toast('Copied. Paste it as your reply.'); } catch { draft.select(); toast('Select and copy the text'); } } }, icon('share', 18), ' Copy');
   const saveBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_draft', { p_id: id, p_text: draft.value }); toast('Draft saved'); } }, 'Save draft');
@@ -121,6 +123,7 @@ async function renderDetail(v) {
     r.source === 'link' ? feedbackCard(r) : null,
     r.source === 'link' ? h('div', { id: 'thread' }) : null,
     canReply ? h('div', { class: 'card pad' }, h('h3', null, replied ? 'Your reply' : 'Reply'), draft, msg, replied ? h('div', { class: 'muted small' }, 'Replied ' + fmtDT(r.repliedAt)) : null,
+      replied ? null : h('div', { style: { marginTop: '10px' } }, toneSeg),
       h('div', { class: 'row actions', style: { marginTop: '10px' } }, replied ? null : genBtn, copyBtn, replied ? null : saveBtn, replied ? null : doneBtn)) : null,
     h('div', { class: 'row actions', style: { marginTop: '12px' } },
       !r.analysedAt && r.text && canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await analyseIds([id]); v.refresh(); } }, icon('spark', 18), ' Analyse') : null,
