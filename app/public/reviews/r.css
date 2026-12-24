@@ -58,3 +58,9 @@ textarea,input{border-radius:16px;background:var(--bg);border-color:transparent}
 .bg-media::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(244,244,245,.55),rgba(244,244,245,.88) 55%,var(--bg))}
 @media(prefers-color-scheme:dark){.bg-media img,.bg-media video{opacity:.22}.bg-media::after{background:linear-gradient(to bottom,rgba(24,24,26,.6),rgba(24,24,26,.9) 55%,var(--bg))}}
 @media(prefers-reduced-motion:reduce){.bg-media video{display:none}}
+
+/* Overlap/edges: no horizontal overflow on customer pages */
+html,body{overflow-x:clip;max-width:100%}
+.wrap,.card,.chips,.drafts{min-width:0;max-width:100%}
+.chip{max-width:100%;white-space:normal;text-align:center}
+.btn{white-space:normal;line-height:1.25}

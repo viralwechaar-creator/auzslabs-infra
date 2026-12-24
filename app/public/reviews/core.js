@@ -244,7 +244,7 @@ function seg(options, value, onChange, o = {}) {
   });
   const end = () => { if (dragging && moved) onChange(cur); dragging = false; setTimeout(() => { moved = false; }, 0); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-  requestAnimationFrame(() => set(cur, true));
+  requestAnimationFrame(() => { set(cur, true); const b = btns().find((x) => x.dataset.v === cur); if (b && el.scrollWidth > el.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   if (window.ResizeObserver) new ResizeObserver(() => place(btns().find((b) => b.dataset.v === cur), true)).observe(el);
   return el;
 }
