@@ -1160,7 +1160,27 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
   .print-only .idc-card{box-shadow:none;page-break-after:always;margin:24px auto}
   .print-only .idc-card:last-child{page-break-after:auto}
 }
-      </style>
+      
+/* client detail page: apps access left, business details right; stacks (apps first) on phones */
+.cp-grid{display:grid;grid-template-columns:1fr;gap:18px;margin-top:14px}
+@media (min-width:860px){.cp-grid{grid-template-columns:1.15fr .85fr;align-items:start}}
+.cp-h{font:700 12px var(--font-mono,monospace);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-faint);margin:0 0 8px}
+.cp-apps{display:flex;flex-direction:column;gap:8px}
+.cp-app{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card-bg,#fff)}
+.cp-app-top{display:flex;align-items:center;gap:10px}
+.cp-app-top b{font-size:15px}
+.cp-pill{margin-left:auto;font:700 11px var(--font-mono,monospace);padding:3px 9px;border-radius:999px;background:var(--bg-raised,#eee);color:var(--ink-faint)}
+.cp-pill.on{background:var(--sage-soft,rgba(47,122,82,.12));color:var(--sage,#2f7a52)}
+.cp-note{font-size:12.5px;color:var(--ink-faint);margin-top:4px;line-height:1.45}
+.cp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.cp-row select{flex:1;min-width:200px}
+.cp-rows{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card-bg,#fff)}
+.cp-kv{display:flex;gap:14px;padding:10px 12px;border-top:1px solid var(--line);font-size:13.5px}
+.cp-kv:first-child{border-top:none}
+.cp-kv span{flex:0 0 118px;color:var(--ink-faint)}
+.cp-kv b{font-weight:600;word-break:break-word}
+.cc-name{cursor:pointer}
+</style>
       <section class="a-page" id="idCardsSection" data-title="Staff ID cards" data-parent="more">
         <div class="label">AUZslab SalesOS</div>
         <h2 class="h-2">Staff ID cards</h2>
@@ -1489,6 +1509,19 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
         <label>Services entitled</label>
         <div id="editFeatures" style="display:flex;flex-wrap:wrap;gap:10px"></div>
       </div>
+      <div class="field" id="editRevAiField">
+        <label>AUZsReviews plan</label>
+        <div id="editRevAiState" class="muted" style="font-size:13px;margin-bottom:8px">Loading...</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <select id="editRevAiMode" style="flex:1;min-width:220px">
+            <option value="none">Without AI — ₹1,500/year + GST (simple review system)</option>
+            <option value="own_key">Own API — ₹2,200/year + GST (their Gemini key, they pay Google)</option>
+            <option value="auzslab">AUZslab AI — ₹3,000/year + GST (AI included, monthly cap)</option>
+          </select>
+          <button class="btn btn-ghost" id="editRevAiSave" type="button">Change plan now</button>
+        </div>
+        <small style="color:var(--ink-faint)">Applies at once on the client's next AI use. Their saved own key is kept when switching.</small>
+      </div>
       <div class="field" id="editTrialField">
         <label>Free trial</label>
         <div id="editTrialState" class="muted" style="font-size:13px;margin-bottom:8px">Loading...</div>
@@ -1577,6 +1610,17 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
       <button class="btn btn-primary" type="submit" style="margin-top:14px">Save payment</button>
       <div id="payErr" class="err"></div>
     </form>
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="clientPageOverlay">
+  <div class="modal" id="clientPageModal" style="width:min(980px,100%);max-width:calc(100vw - 16px)">
+    <button class="modal-close" id="clientPageClose" aria-label="Close">&times;</button>
+    <div class="label" style="margin-bottom:10px">Client</div>
+    <h3 class="h-2" id="clientPageName" style="font-size:22px"></h3>
+    <div id="clientPageSub" class="muted" style="font-size:13px;margin-top:2px"></div>
+    <div id="clientPageBody"></div>
   </div>
 </div>
 
@@ -2612,7 +2656,7 @@ async function loadClients(preFetched) {
     <div class="client-card" data-id="${c.id}">
       <div class="cc-head">
         <div>
-          <div class="cc-name">${esc(c.name)}</div>
+          <div class="cc-name" data-open-client title="Open client page">${esc(c.name)}</div>
           <div class="cc-sub">${esc(c.slug)}.auzslab.in &middot; ${niche}</div>
         </div>
         ${c.suspended_at ? `<span class="status-pill status-suspended" title="${esc(c.suspended_reason || 'No reason given')}">Paused</span>` : `<span class="status-pill status-${esc(c.status)}">${esc(c.status)}</span>`}
@@ -2628,6 +2672,7 @@ async function loadClients(preFetched) {
       ${svcEntries.length ? `<div class="cc-chips">${chips}</div>` : ''}
       ${c.notes ? `<div class="cc-notes">${esc(c.notes)}</div>` : ''}
       <div class="cc-actions">
+        <button data-open-client>Open</button>
         <button data-edit>Edit</button>
         <select data-openas class="cc-openas" aria-label="Open as owner"><option value="">Open as owner…</option>${[['style', 'AUZsStyle app'], ['accounting', 'AUZsLedger app'], ['storefront', 'Online store hub'], ['salon', 'Salon console'], ['account', 'Account page']].filter(([k]) => k === 'account' || (c.features || {})[k] === true).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
         <button data-toggle-pause>${c.suspended_at ? 'Resume access' : 'Pause access'}</button>
@@ -2670,6 +2715,9 @@ async function loadClients(preFetched) {
   });
   listEl.querySelectorAll('[data-edit]').forEach((btn) => {
     btn.onclick = () => openEditModal(btn.closest('[data-id]').dataset.id);
+  });
+  listEl.querySelectorAll('[data-open-client]').forEach((btn) => {
+    btn.onclick = () => openClientPage(btn.closest('[data-id]').dataset.id);
   });
   listEl.querySelectorAll('[data-toggle-pause]').forEach((btn) => {
     btn.onclick = async () => {
@@ -2820,7 +2868,7 @@ const SELLABLE = [
   { id: 'qr', label: 'QR ordering', keys: ['self_order'], note: 'Guests order from the table QR or the website (needs AUZsPOS)' },
   { id: 'ledger', label: 'AUZsLedger', keys: ['accounting'], note: 'Accounting and GST books' },
   { id: 'sty', label: 'AUZsStyle', keys: ['style'], note: 'Clothing and footwear shop: sizes, colours, billing, analytics' },
-  { id: 'reviews', label: 'AUZsReviews', keys: ['reviews'], note: 'Customer reviews inbox, AI-written reply drafts and review links' },
+  { id: 'reviews', label: 'AUZsReviews', keys: ['reviews'], note: 'Customer reviews inbox and review links. Plan (Without AI / Own API / AUZslab AI) is set below' },
   { id: 'dance', label: 'AUZsDance', keys: ['dance'], note: 'Dance studios: classes, batches, attendance, fees and event choreography' },
   { id: 'sfx', label: 'Online store (storefront)', keys: ['storefront'], note: 'Product catalogue, orders, themes and domains. Can be built from the AUZsStyle catalogue' },
   { id: 'salon', label: 'AUZslab Salon', keys: ['salon', 'booking', 'crm', 'billing'], note: 'Website, booking, customers (CRM) and billing are always included' },
@@ -2856,9 +2904,101 @@ function openEditModal(id) {
   document.querySelectorAll('#editCaps [data-cap]').forEach((cb) => { cb.checked = APPROVAL_CAPS.includes(cb.dataset.cap) ? caps0[cb.dataset.cap] === true : caps0[cb.dataset.cap] !== false; });
   syncPlanSelect();
   loadTrialInfo(id);
+  loadRevAiInfo(id);
   document.getElementById('editErr').textContent = '';
   document.getElementById('editOverlay').classList.add('open');
 }
+
+// ---------- client detail page: apps access (left) + business details (right) ----------
+let clientPageId = null;
+async function openClientPage(id) {
+  clientPageId = id;
+  const c = clientsCache.find((x) => x.id === id) || {};
+  document.getElementById('clientPageName').textContent = c.name || 'Client';
+  document.getElementById('clientPageSub').textContent = (c.slug ? c.slug + '.auzslab.in' : '') + (c.status ? ' · ' + c.status : '');
+  document.getElementById('clientPageBody').innerHTML = '<p class="p" style="margin-top:14px">Loading&hellip;</p>';
+  document.getElementById('clientPageOverlay').classList.add('open');
+  const { data, error } = await sb.rpc('admin_client_detail', { p_tenant: id });
+  if (clientPageId !== id) return;
+  if (error || !data) { document.getElementById('clientPageBody').innerHTML = `<div class="err">${esc(error ? error.message : 'Not found')}</div>`; return; }
+  renderClientPage(data);
+}
+function renderClientPage(d) {
+  const feats = d.features || {};
+  const rev = d.reviews_ai || {};
+  const appRow = (prod) => {
+    const on = feats[prod.keys[0]] === true;
+    const extra = prod.id === 'reviews' ? `
+      <div class="cp-note">Plan: <b>${esc(REV_AI_LABEL[rev.mode] || rev.mode || 'Without AI')}</b> · AI this month: ${rev.used || 0} / ${rev.limit || 2000}${rev.ownUsed ? ' · own-key calls: ' + rev.ownUsed : ''}${rev.hasKey ? ' · own key saved (····' + esc(rev.keyLast4 || '') + ')' : ''}</div>
+      <div class="cp-row">
+        <select id="cpRevMode" aria-label="AUZsReviews plan">
+          <option value="none" ${rev.mode === 'none' ? 'selected' : ''}>Without AI — ₹1,500/year</option>
+          <option value="own_key" ${rev.mode === 'own_key' ? 'selected' : ''}>Own API — ₹2,200/year</option>
+          <option value="auzslab" ${rev.mode === 'auzslab' ? 'selected' : ''}>AUZslab AI — ₹3,000/year</option>
+        </select>
+        <button class="btn btn-ghost" id="cpRevSave" type="button">Change plan</button>
+      </div>` : '';
+    return `<div class="cp-app">
+      <div class="cp-app-top"><b>${esc(prod.label)}</b><span class="cp-pill ${on ? 'on' : ''}">${on ? 'Active' : 'Inactive'}</span></div>
+      <div class="cp-note">${esc(prod.note)}</div>
+      ${extra}
+      <div class="cp-row"><button class="btn ${on ? 'btn-ghost' : 'btn-primary'}" type="button" data-cp-toggle="${esc(prod.id)}">${on ? 'Revoke access' : 'Grant access'}</button></div>
+    </div>`;
+  };
+  const kv = (k, v) => (v === null || v === undefined || v === '') ? '' : `<div class="cp-kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  const payLabel = { paid: 'Paid', active: 'Active (no bill yet)', link_sent: 'Quote sent, waiting for payment', payment_submitted: 'Payment to confirm', requested: 'New request', verifying: 'New request', confirmed: 'New request', rejected: 'Rejected' };
+  document.getElementById('clientPageName').textContent = d.name || 'Client';
+  document.getElementById('clientPageSub').textContent = (d.slug ? d.slug + '.auzslab.in' : '') + ' · ' + (d.suspended_at ? 'Paused' : d.status || '');
+  document.getElementById('clientPageBody').innerHTML = `
+  <div class="cp-grid">
+    <div>
+      <p class="cp-h">Apps access${d.renewal_date ? ' · renews ' + esc(String(d.renewal_date).slice(0, 10)) : ''}</p>
+      <div class="cp-apps">${SELLABLE.map(appRow).join('')}</div>
+    </div>
+    <div>
+      <p class="cp-h">Business details</p>
+      <div class="cp-rows">
+        ${kv('Business', d.name)}${kv('Owner', d.owner_name)}${kv('Phone', d.phone)}${kv('Email', d.owner_email)}
+        ${kv('City', d.city)}${kv('Address', d.address)}${kv('GSTIN', d.gstin)}
+        ${kv('Type', NICHE_LABEL[d.niche] || d.niche)}${kv('Address', d.slug ? d.slug + '.auzslab.in' : '')}
+        ${kv('Client since', d.created_at ? String(d.created_at).slice(0, 10) : '')}
+        ${kv('Status', d.suspended_at ? 'Paused' + (d.suspended_reason ? ' — ' + d.suspended_reason : '') : d.status)}
+        ${kv('Payment', d.payment_status ? (payLabel[d.payment_status] || d.payment_status) + (d.invoice_no ? ' · ' + d.invoice_no : '') : '')}
+        ${kv('Renewal date', d.renewal_date ? String(d.renewal_date).slice(0, 10) : '')}
+        ${kv('Monthly fee', d.monthly_fee != null ? '₹' + d.monthly_fee : '')}
+        ${kv('Notes', d.notes)}
+      </div>
+      <div class="cp-row"><button class="btn btn-ghost" id="cpEdit" type="button">Edit details</button></div>
+      <div id="cpErr" class="err"></div>
+    </div>
+  </div>`;
+  document.querySelectorAll('[data-cp-toggle]').forEach((btn) => {
+    btn.onclick = async () => {
+      const prod = SELLABLE.find((x) => x.id === btn.dataset.cpToggle);
+      const on = feats[prod.keys[0]] === true;
+      if (!confirm((on ? 'Revoke ' : 'Grant ') + prod.label + (on ? ' access for ' : ' access to ') + (d.name || 'this client') + '? It applies at once.')) return;
+      const features = {}; prod.keys.forEach((k) => { features[k] = !on; });
+      const { error } = await sb.rpc('admin_set_tenant_features', { p_tenant_id: d.id, p_features: features });
+      if (error) { document.getElementById('cpErr').textContent = error.message; return; }
+      await loadClients(); openClientPage(d.id);
+    };
+  });
+  const revSave = document.getElementById('cpRevSave');
+  if (revSave) revSave.onclick = async () => {
+    const mode = document.getElementById('cpRevMode').value;
+    const { error } = await sb.rpc('admin_set_reviews_ai_mode', { p_tenant: d.id, p_mode: mode });
+    if (error) { document.getElementById('cpErr').textContent = error.message; return; }
+    alert('AUZsReviews plan changed to ' + (REV_AI_LABEL[mode] || mode) + '. It applies at once.');
+    openClientPage(d.id);
+  };
+  document.getElementById('cpEdit').onclick = () => {
+    document.getElementById('clientPageOverlay').classList.remove('open');
+    openEditModal(d.id);
+  };
+}
+document.getElementById('clientPageClose').onclick = () => document.getElementById('clientPageOverlay').classList.remove('open');
+document.getElementById('clientPageOverlay').onclick = (e) => { if (e.target.id === 'clientPageOverlay') e.currentTarget.classList.remove('open'); };
+
 async function loadTrialInfo(id) {
   const el = document.getElementById('editTrialState'); el.textContent = 'Loading...';
   const { data, error } = await sb.rpc('admin_trial_info', { p_tenant: id });
@@ -2868,6 +3008,34 @@ async function loadTrialInfo(id) {
   el.textContent = data.state === 'active' ? 'Trial running. Ends ' + when + '.' : data.state === 'locked' ? 'Trial ended ' + when + '. Access is paused until you confirm payment.' : data.state === 'paid' ? 'Paid. No trial.' : 'No trial.';
   document.getElementById('editTrialEnd').hidden = !(data.state === 'active' || data.state === 'locked');
 }
+const REV_AI_LABEL = { none: 'Without AI (₹1,500/year)', own_key: 'Own API (₹2,200/year)', auzslab: 'AUZslab AI (₹3,000/year)' };
+function paintRevAiInfo(d) {
+  const el = document.getElementById('editRevAiState');
+  document.getElementById('editRevAiMode').value = d.mode || 'none';
+  el.textContent = 'Current plan: ' + (REV_AI_LABEL[d.mode] || d.mode)
+    + (d.reviewsOn ? '' : ' · AUZsReviews is not switched on for this client yet')
+    + (d.demo ? ' · demo business (always AUZslab AI)' : '')
+    + ' · AI this month: ' + d.used + ' / ' + d.limit
+    + (d.ownUsed ? ' · own-key calls: ' + d.ownUsed : '')
+    + (d.hasKey ? ' · own key saved (····' + d.keyLast4 + ')' : ' · no own key saved');
+}
+async function loadRevAiInfo(id) {
+  const el = document.getElementById('editRevAiState'); el.textContent = 'Loading...';
+  const { data, error } = await sb.rpc('admin_reviews_ai_info', { p_tenant: id });
+  if (document.getElementById('editModal').dataset.id !== id) return;
+  if (error || !data) { el.textContent = error ? error.message : ''; return; }
+  paintRevAiInfo(data);
+}
+document.getElementById('editRevAiSave').onclick = async () => {
+  const id = document.getElementById('editModal').dataset.id;
+  const mode = document.getElementById('editRevAiMode').value;
+  const err = document.getElementById('editErr'); err.textContent = '';
+  const { data, error } = await sb.rpc('admin_set_reviews_ai_mode', { p_tenant: id, p_mode: mode });
+  if (error) { err.textContent = error.message; return; }
+  if (data) paintRevAiInfo(data);
+  err.textContent = '';
+  alert('AUZsReviews plan changed to ' + (REV_AI_LABEL[mode] || mode) + '. It applies at once.');
+};
 async function trialAct(fn, args) {
   const id = document.getElementById('editModal').dataset.id, err = document.getElementById('editErr'); err.textContent = '';
   const { error } = await sb.rpc(fn, Object.assign({ p_tenant: id }, args || {}));
@@ -3112,7 +3280,8 @@ function calcQuote(Q, stateCode) {
 // never auto-priced here -- they stay custom/typed lines, same as before. Nothing here is GST-exempt
 // any more (quoted "+GST" across every tier); only some products can be billed monthly.
 const OFFLINE_CAPABLE = ['mobile', 'accounting', 'style', 'salon']; // AUZsMob, AUZsLedger, AUZsStyle, AUZslab Salon -- AUZsPOS is deliberately not here (cloud-only)
-const RATE_OFFLINE_YEAR = 5999, RATE_CLOUD_YEAR = 11599, RATE_CLOUD_YEAR_WITH_WEBSITE = 9999, RATE_REVIEWS_YEAR = 1500; // AUZsReviews: Rs 1,500 + GST/year flat (owner, 24 Dec 2026), add-on or standalone, never the cloud choose-one rate
+const RATE_OFFLINE_YEAR = 5999, RATE_CLOUD_YEAR = 11599, RATE_CLOUD_YEAR_WITH_WEBSITE = 9999;
+const REV_AI_TIERS = { none: { rate: 1500, label: 'Without AI' }, own_key: { rate: 2200, label: 'Own API' }, auzslab: { rate: 3000, label: 'AUZslab AI' } }; // AUZsReviews yearly + GST (owner, 24 Dec 2026), add-on or standalone, never the cloud choose-one rate
 const GST_EXEMPT = [], MONTHLY_OK = ['self_order']; // AUZsPOS itself now defaults to the yearly Cloud Software rate like every other product; only its QR-ordering add-on stays monthly-only
 const ADDON_NAME = { addon_hardware: 'Hardware integration', addon_website: 'Website', addon_whatsapp: 'WhatsApp automation' };
 async function ensurePrices() {
@@ -3127,9 +3296,10 @@ function defaultQuote(o, defGst) {
     if (ADDON_NAME[k]) custom.push({ label: ADDON_NAME[k], amount: 0, gst: g });
     else if (PROD_NAME[k]) {
       const offline = OFFLINE_CAPABLE.includes(k) && !MONTHLY_OK.includes(k);
-      const rate = k === 'reviews' ? RATE_REVIEWS_YEAR : MONTHLY_OK.includes(k) ? 0 : offline ? RATE_OFFLINE_YEAR : (hasWebsite ? RATE_CLOUD_YEAR_WITH_WEBSITE : RATE_CLOUD_YEAR);
-      const note = k === 'reviews' ? ' (yearly)' : MONTHLY_OK.includes(k) ? undefined : offline ? ' (Offline Billing, one device, yearly)' : (hasWebsite ? ' (Cloud Software, website rate, yearly)' : ' (Cloud Software, yearly)');
-      items.push({ key: k, plan: MONTHLY_OK.includes(k) ? 'month' : 'year', rate, discount: 0, gst: g, label: note ? PROD_NAME[k] + note : undefined });
+      const tier = k === 'reviews' ? (REV_AI_TIERS[o.reviews_ai_tier] ? o.reviews_ai_tier : 'none') : undefined;
+      const rate = k === 'reviews' ? REV_AI_TIERS[tier].rate : MONTHLY_OK.includes(k) ? 0 : offline ? RATE_OFFLINE_YEAR : (hasWebsite ? RATE_CLOUD_YEAR_WITH_WEBSITE : RATE_CLOUD_YEAR);
+      const note = k === 'reviews' ? ' (' + REV_AI_TIERS[tier].label + ', yearly)' : MONTHLY_OK.includes(k) ? undefined : offline ? ' (Offline Billing, one device, yearly)' : (hasWebsite ? ' (Cloud Software, website rate, yearly)' : ' (Cloud Software, yearly)');
+      items.push({ key: k, plan: MONTHLY_OK.includes(k) ? 'month' : 'year', rate, discount: 0, gst: g, label: note ? PROD_NAME[k] + note : undefined, ai_tier: tier });
     }
   });
   return { items,
@@ -3171,6 +3341,7 @@ function renderOrder() {
   const preview = calcQuote(ordQ, o.state_code);
   const prodRow = (it, i) => `<div class="ord-q" data-qi="${i}" data-lbl="${esc(it.label || '')}" data-lblkey="${esc(it.key)}">${it.label ? `<div style="grid-column:1/-1;font-size:12px;color:var(--ink-faint)">${esc(it.label)}</div>` : ''}
       ${sel('qk' + i, ORD_PRODUCTS, it.key)}
+      ${it.key === 'reviews' ? sel('qt' + i, [['none', 'Without AI ₹1,500'], ['own_key', 'Own API ₹2,200'], ['auzslab', 'AUZslab AI ₹3,000']], it.ai_tier || o.reviews_ai_tier || 'none') : ''}
       ${sel('qp' + i, [['month', 'Monthly'], ['year', 'Yearly']], it.plan)}
       <label class="lbl">Price<input class="inp" id="qr${i}" type="number" min="0" step="0.01" value="${it.rate}"></label>
       <label class="lbl">Discount<input class="inp" id="qd${i}" type="number" min="0" step="0.01" value="${it.discount || 0}"></label>
@@ -3189,7 +3360,7 @@ function renderOrder() {
     <label class="lbl">State${sel('odState', stOpts, o.state_code)}</label><label class="lbl">Business type${sel('odNiche', ORD_NICHES, o.niche)}</label>${o.kind === 'new' ? f('odSlug', 'Address (.auzslab.in)', o.slug) : ''}
     <label class="lbl" style="grid-column:1/-1">Address<input id="odAddr" class="inp" value="${esc(o.address || '')}" ${locked ? 'disabled' : ''}></label></div>
   ${o.requirement ? `<p class="p" style="margin-top:10px"><b>What they need:</b> ${esc(o.requirement)}</p>` : ''}${o.notes ? `<p class="p"><b>Notes:</b> ${esc(o.notes)}</p>` : ''}
-  ${(o.products || []).length ? `<p class="p"><b>Picked:</b> ${(o.products || []).map((k) => esc(PROD_NAME[k] || k)).join(', ')}</p>` : ''}
+  ${(o.products || []).length ? `<p class="p"><b>Picked:</b> ${(o.products || []).map((k) => esc(PROD_NAME[k] || k)).join(', ')}${(o.products || []).includes('reviews') ? ' · AUZsReviews plan: <b>' + esc((REV_AI_TIERS[o.reviews_ai_tier] || REV_AI_TIERS.none).label) + '</b>' : ''}</p>` : ''}
   ${locked ? '' : `<div class="row-actions" style="margin-top:8px"><button class="btn btn-ghost" id="odSave" type="button">Save details</button></div>`}
   ${['requested', 'verifying', 'confirmed', 'link_sent', 'payment_submitted'].includes(o.status) ? `
   <div class="row-actions" style="margin-top:14px"><button class="btn btn-ghost" id="odApprove" type="button">Activate without payment (collect later)</button> <button class="btn btn-ghost" id="odTrial" type="button">Start free trial</button></div>
@@ -3235,7 +3406,7 @@ function renderOrder() {
 
 function readQuote() {
   const g = (id) => document.getElementById(id);
-  const items = [...document.querySelectorAll('#qItems [data-qi]')].map((r) => { const i = r.dataset.qi; return { key: g('qk' + i).value, label: (r.dataset.lbl && r.dataset.lblkey === g('qk' + i).value) ? r.dataset.lbl : undefined, plan: g('qp' + i).value, rate: num(g('qr' + i).value), discount: num(g('qd' + i).value), gst: num(g('qg' + i).value) }; });
+  const items = [...document.querySelectorAll('#qItems [data-qi]')].map((r) => { const i = r.dataset.qi; const key = g('qk' + i).value; return { key, label: (r.dataset.lbl && r.dataset.lblkey === key) ? r.dataset.lbl : undefined, plan: g('qp' + i).value, rate: num(g('qr' + i).value), discount: num(g('qd' + i).value), gst: num(g('qg' + i).value), ai_tier: key === 'reviews' ? (g('qt' + i) ? g('qt' + i).value : 'none') : undefined }; });
   const custom = [...document.querySelectorAll('#qCustom [data-ci]')].map((r) => { const i = r.dataset.ci; return { label: g('cl' + i).value.trim(), amount: num(g('ca' + i).value), gst: num(g('cg' + i).value) }; });
   return { items,
     onboarding: { on: g('qOnbOn').checked, amount: num(g('qobA').value), gst: num(g('qobG').value) },
@@ -3280,12 +3451,18 @@ function wireOrder() {
     const again = () => { ordQ = readQuote(); renderOrder(); };
     document.getElementById('ordBody').addEventListener('input', (e) => { if (e.target.closest('.ord-q')) paintTotals(); });
     q.querySelectorAll('select').forEach((s) => s.addEventListener('change', (e) => {
-      const i = e.target.closest('[data-qi]').dataset.qi, key = g('qk' + i).value, plan = g('qp' + i).value, p = ordPrices[key] || {};
+      const row = e.target.closest('[data-qi]'), i = row.dataset.qi, key = g('qk' + i).value, plan = g('qp' + i).value, p = ordPrices[key] || {};
+      if (e.target.id === 'qt' + i) { // AUZsReviews plan changed: default price + bill label follow, still editable
+        const t = REV_AI_TIERS[e.target.value] || REV_AI_TIERS.none;
+        g('qr' + i).value = t.rate; row.dataset.lbl = 'AUZsReviews (' + t.label + ', yearly)'; row.dataset.lblkey = 'reviews';
+        paintTotals(); return;
+      }
+      if (key === 'reviews') { const t = REV_AI_TIERS[g('qt' + i) ? g('qt' + i).value : 'none']; g('qr' + i).value = t.rate; g('qp' + i).value = 'year'; g('qg' + i).value = num(o.default_gst); paintTotals(); return; }
       g('qr' + i).value = num(plan === 'year' ? p.yearly_price : p.monthly_price) || g('qr' + i).value; g('qg' + i).value = p.gst_exempt ? 0 : num(o.default_gst); paintTotals();
     }));
     document.querySelectorAll('[data-qdel]').forEach((b) => { b.onclick = () => { ordQ = readQuote(); ordQ.items.splice(Number(b.dataset.qdel), 1); renderOrder(); }; });
     document.querySelectorAll('[data-cdel]').forEach((b) => { b.onclick = () => { ordQ = readQuote(); ordQ.custom.splice(Number(b.dataset.cdel), 1); renderOrder(); }; });
-    g('qAdd').onclick = () => { ordQ = readQuote(); const used = ordQ.items.map((i) => i.key), k = (ORD_PRODUCTS.find(([x]) => !used.includes(x)) || ORD_PRODUCTS[0])[0], p = ordPrices[k] || {}; ordQ.items.push({ key: k, plan: 'month', rate: num(p.monthly_price), discount: 0, gst: p.gst_exempt ? 0 : num(o.default_gst) }); renderOrder(); };
+    g('qAdd').onclick = () => { ordQ = readQuote(); const used = ordQ.items.map((i) => i.key), k = (ORD_PRODUCTS.find(([x]) => !used.includes(x)) || ORD_PRODUCTS[0])[0], p = ordPrices[k] || {}; ordQ.items.push(k === 'reviews' ? { key: k, plan: 'year', rate: REV_AI_TIERS.none.rate, discount: 0, gst: num(o.default_gst), label: 'AUZsReviews (Without AI, yearly)', ai_tier: 'none' } : { key: k, plan: 'month', rate: num(p.monthly_price), discount: 0, gst: p.gst_exempt ? 0 : num(o.default_gst) }); renderOrder(); };
     g('qCAdd').onclick = () => { ordQ = readQuote(); ordQ.custom.push({ label: '', amount: 0, gst: num(o.default_gst) }); renderOrder(); };
     g('qBrand').onclick = () => { ordQ = readQuote(); ordQ.custom.push({ label: 'Customised branding setup', amount: 2910, gst: num(o.default_gst) }); renderOrder(); };
     g('qOnbOn').onchange = () => { g('qOnb').style.display = g('qOnbOn').checked ? '' : 'none'; paintTotals(); };

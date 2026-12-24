@@ -2,7 +2,7 @@ import { randomBytes, createCipheriv, createDecipheriv, hkdfSync } from 'node:cr
 import jwt from 'jsonwebtoken';
 import { pool } from './db.js';
 import { JWT_SECRET } from './auth/config.js';
-import { analyse, draftReply } from './ai.js';
+import { analyse, draftReply, aiConfigured, decryptAiKey } from './ai.js';
 
 // AUZsReviews <-> Google Business Profile (db/540). Dormant until GOOGLE_BP_CLIENT_ID / GOOGLE_BP_CLIENT_SECRET are set.
 // The Business Profile APIs also need Google's approval of the project; without it Google answers 403 and the connection
@@ -116,18 +116,24 @@ export async function syncTenant(tid, opts = {}) {
   const pending = (await q('select rev_sys_pending($1) as r', [tid])) || [];
   for (const p of pending) {
     let rev = { id: p.id, text: p.text, rating: p.rating, reviewer: p.reviewer };
-    const useAi = await q('select rev_sys_ai_use($1) as r', [tid]);
+    // AI plan gate (db/598): none = rules/templates only, own_key = their key, auzslab = server key + cap
+    const gate = (await q('select rev_sys_ai_gate($1, $2) as r', [tid, aiConfigured()])) || {};
+    const useAi = !!gate.ok;
+    let ownKey = '';
+    if (useAi && gate.mode === 'own_key') {
+      try { const enc = await q('select rev_sys_ai_key($1) as r', [tid]); ownKey = enc ? decryptAiKey(enc) : ''; } catch { ownKey = ''; }
+    }
     if (!p.analysed) {
-      const a = await analyse(rev, !!useAi);
+      const a = await analyse(rev, useAi, { key: ownKey });
       await pool.query('select rev_sys_set_analysis($1,$2,$3::jsonb)', [tid, p.id, JSON.stringify(a)]);
       p.safety = !!a.safety; p.sentiment = a.sentiment; p.urgency = a.urgency; out.analysed++;
     }
     if (!p.draft) {
-      const d = await draftReply({ ...rev, sentiment: p.sentiment, safety: p.safety }, s, '', !!useAi);
+      const d = await draftReply({ ...rev, sentiment: p.sentiment, safety: p.safety }, s, '', useAi, '', { key: ownKey });
       p.draft = d.text; await pool.query('select rev_sys_set_draft($1,$2,$3)', [tid, p.id, d.text]); out.drafted++;
     }
     // autopilot: only 4-5 star reviews with no safety/urgency flag, after the owner's waiting time. Everything else waits for a person.
-    if (opts.autopilot === 'positive' && p.rating >= 4 && !p.safety && p.urgency !== 'high' && p.sentiment !== 'negative' && p.draft && p.seenMin >= (opts.delay ?? 30)) {
+    if (useAi && opts.autopilot === 'positive' && p.rating >= 4 && !p.safety && p.urgency !== 'high' && p.sentiment !== 'negative' && p.draft && p.seenMin >= (opts.delay ?? 30)) {
       try { await sendReply(tid, { id: p.id, location: p.glocation, external: p.external }, p.draft, null, true); out.autoReplied++; }
       catch (e) { console.warn('reviews autopilot reply failed:', e.message); }
     }
