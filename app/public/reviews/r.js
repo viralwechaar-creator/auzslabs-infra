@@ -43,6 +43,11 @@
      tenant also has a video (poster first, video only when the device allows it). */
   function paintBg(info) {
     if (!info || document.querySelector('.bg-media')) return;
+    /* Demo self-healing: the shared demo always shows the auzslab.in homepage
+       video faded behind the page, even if its seed has not run yet. */
+    if (code === 'demo0001' && !info.bgImage && !info.bgVideo && !info.bgPoster) {
+      info = { ...info, bgVideo: 'https://auzslab.in/assets/home-hero/loop.mp4', bgPoster: 'https://auzslab.in/assets/home-hero/poster.jpg' };
+    }
     const img = info.bgImage || info.bgPoster;
     if (!img && !info.bgVideo) return;
     const box = h('div', { class: 'bg-media', 'aria-hidden': 'true' });
@@ -51,43 +56,49 @@
     const conn = navigator.connection || {};
     const allowVideo = info.bgVideo && !matchMedia('(prefers-reduced-motion: reduce)').matches && !conn.saveData && !/2g/.test(conn.effectiveType || '');
     if (allowVideo) {
-      const v = h('video', { src: fileUrl(info.bgVideo), poster: info.bgPoster ? fileUrl(info.bgPoster) : null, muted: true, loop: true, playsinline: true, preload: 'metadata' });
+      const v = h('video', { src: fileUrl(info.bgVideo), poster: info.bgPoster ? fileUrl(info.bgPoster) : null, muted: true, loop: true, playsinline: true, autoplay: true, preload: 'metadata' });
       v.muted = true; v.addEventListener('canplay', () => { box.append(v); v.play().catch(() => {}); }, { once: true });
     }
+  }
+  function suggestedText() {
+    const biz = (S.info && S.info.business) || 'this business';
+    const picked = ((S.info && S.info.aspects) || ASP).filter(([k]) => S.aspects.has(k) && k !== 'other').map(([, l]) => l.toLowerCase());
+    return 'Great experience at ' + biz + '! ' + (picked.length ? 'Loved the ' + picked.join(', ') + '. ' : 'Happy with the service. ') + 'Highly recommended.';
   }
   function paint() {
     const i = S.info, r = S.rating; clear(app);
     app.append(h('div', { class: 'hero' }, h('div', { class: 'mark', 'aria-hidden': 'true' }, (i.business || '?').trim().charAt(0).toUpperCase()),
-      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' · ' + i.location : '')), h('h1', null, 'How was your experience?'), null));
-    app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; paint(); } }, STAR.cloneNode(true)))),
+      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' \u00b7 ' + i.location : '')), h('h1', null, 'How was your experience?'), null));
+    app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; if (n >= 4 && (!S.text || S.auto)) { S.text = suggestedText(); S.auto = true; } paint(); } }, STAR.cloneNode(true)))),
       h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : '')));
     if (!r) return;
-    app.append(h('div', { class: 'card' }, h('h2', null, 'What is it about?'),
-      h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); paint(); } }, l)))));
-    const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'What did you like?' : 'Tell us what happened', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; } }); ta.value = S.text;
-    const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; paint(); } }, d))) : null;
-    app.append(h('div', { class: 'card' }, h('h2', null, 'Your thoughts'), ta,
-      h('input', { placeholder: 'Mention a dish, product or person (optional)', maxlength: 60, value: S.item, oninput: (e) => { S.item = e.target.value; }, 'aria-label': 'Anything specific' }),
-      h('div', { class: 'chips', style: 'margin-top:10px' }, [['en', 'English'], ['hi', 'हिन्दी'], ['hinglish', 'Hinglish']].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.lang === k ? ' on' : ''), onclick: () => { S.lang = k; paint(); } }, l))),
-      h('button', { type: 'button', class: 'btn ghost', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'New wording' : 'Help me write'), drafts));
-    const pics = h('div', { class: 'pics' }, S.photos.map((p, n) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo ' + (n + 1) }), h('button', { type: 'button', 'aria-label': 'Remove photo', onclick: () => { S.photos.splice(n, 1); paint(); } }, '×'))));
+    /* Below 4: owner/manager WhatsApp first, immediately under the stars. */
+    if (r < 4) { const wc = waCard(i); if (wc) app.append(wc); }
+    app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'What was good?' : 'What went wrong?'),
+      h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); if (r >= 4 && S.auto) S.text = suggestedText(); paint(); } }, l)))));
+    const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'Your review' : 'What happened? (optional)', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; S.auto = false; } }); ta.value = S.text;
+    const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; S.auto = false; paint(); } }, d))) : null;
+    app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'Your review' : 'Tell us'), ta,
+      h('button', { type: 'button', class: 'btn ghost', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'Other wording' : 'Help me write'), drafts));
+    const pics = h('div', { class: 'pics' }, S.photos.map((p, n) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo ' + (n + 1) }), h('button', { type: 'button', 'aria-label': 'Remove photo', onclick: () => { S.photos.splice(n, 1); paint(); } }, '\u00d7'))));
     const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, id: 'ph', onchange: addPhotos });
-    app.append(h('div', { class: 'card' }, h('h2', null, 'Photos ', h('span', { class: 'opt' }, 'optional')), pics, file, S.photos.length < 3 ? h('button', { type: 'button', class: 'drop', onclick: () => file.click() }, h('b', null, '+'), 'Add a photo') : null, h('p', { class: 'small', id: 'phmsg' })));
     const f = (k, ph, type) => h('input', { type: type || 'text', placeholder: ph, value: S[k], maxlength: 120, oninput: (e) => { S[k] = e.target.value; }, 'aria-label': ph });
     const consent = h('input', { type: 'checkbox', id: 'cn', onchange: (e) => { S.consent = e.target.checked; } }); consent.checked = S.consent;
     const msg = h('p', { class: 'small err', role: 'alert' });
-    app.append(h('div', { class: 'card' }, h('h2', null, 'About you ', h('span', { class: 'opt' }, 'optional')), f('name', 'Your name'), f('phone', 'Phone (optional)', 'tel'), f('email', 'Email', 'email'),
-      h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show on ' + i.business + "'s review page (first name only)")),
-      msg));
+    /* Everything optional is folded away: stars -> review -> one button. */
+    app.append(h('details', { class: 'card opt' }, h('summary', null, 'Photo or name (optional)'),
+      pics, file, S.photos.length < 3 ? h('button', { type: 'button', class: 'drop', onclick: () => file.click() }, h('b', null, '+'), 'Add a photo') : null, h('p', { class: 'small', id: 'phmsg' }),
+      f('name', 'Your name'), f('phone', 'Phone (optional)', 'tel'), f('email', 'Email (optional)', 'email'),
+      h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show on ' + i.business + "'s review page (first name only)"))));
+    app.append(msg);
     const g = !!(S.info && S.info.googleUrl);
-    if (r < 4) { const wc = waCard(i); if (wc) app.append(wc); }
     app.append(h('div', { class: 'bar' }, g && r >= 4
       ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, true) }, 'Send + post on Google'),
         h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, false) }, 'Send only')]
       : g
         ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send'),
           h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, true) }, 'Post on Google anyway')]
-        : h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send my feedback')));
+        : h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send')));
   }
   async function addPhotos(ev) {
     const files = [...ev.target.files].slice(0, 3 - S.photos.length); const m = document.getElementById('phmsg'); if (!files.length) return;
