@@ -26,6 +26,8 @@ page('collect', {
     const locs = S.ctx.locations || [];
     const rules = banner('', 'info', 'Your link is shown to every customer. Do not choose who gets it, and do not offer rewards for ratings: Google does not allow either.');
     v.root.append(rules);
+    if (can('rev_manage')) { const gb = banner('', 'info', 'Google: checking… ', h('button', { class: 'btn sm', type: 'button', onclick: () => go('google') }, 'Connect Google')); v.root.append(gb);
+      api('rev_google_status').then((st) => { gb.querySelector('.grow').firstChild.textContent = !st.connected ? 'Google: not connected. ' : st.error ? 'Google sync error: ' + st.error + ' ' : 'Google: connected' + ((S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => ' · ' + l.name).join('')) + '. '; }).catch(() => {}); }
     const missing = locs.filter((l) => !l.googleReviewUrl);
     if (missing.length) v.root.append(banner('orange', 'alert', 'Add your Google review link in Settings so customers can reach Google. ', can('rev_manage') ? h('button', { class: 'btn sm', type: 'button', onclick: () => go('settings') }, 'Open settings') : null));
     v.root.append(h('div', { class: 'g1' }, locs.map((l) => {

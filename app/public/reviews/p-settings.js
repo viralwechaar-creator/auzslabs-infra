@@ -40,11 +40,16 @@ page('settings', {
         h('label', { class: 'row', for: 'ask', style: { gap: '8px' } }, ask, 'After a customer gets their bill, ask for a review on WhatsApp'),
         h('label', { class: 'row', for: 'rem', style: { gap: '8px' } }, remind, 'Send one gentle reminder after 3 days if they have not replied'),
         field('Hours after the bill', askH, 'Also after a repair is marked ready. Every customer is asked, never only happy ones. At most once per customer every 30 days. Needs WhatsApp switched on for your business. Save with the button above.'))),
+      section('Google Business Profile', h('div', { class: 'card pad grid', style: { gap: '8px' } },
+        h('p', { class: 'muted small', id: 'gstat' }, 'Checking…'),
+        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+          h('button', { class: 'btn fill', type: 'button', onclick: () => go('google') }, 'Connect / manage Google')))),
       section('Locations and Google links', h('div', { class: 'list' }, locs.map((l) => liRow({ icon: 'building', title: l.name, sub: l.googleReviewUrl ? 'Google link added' : 'No Google link yet', badge: l.googleReviewUrl ? badge('Ready', 'green') : badge('Add link', 'orange'), onclick: ed ? () => locSheet(l) : null, chevron: ed }))),
         ed ? h('button', { class: 'btn', type: 'button', style: { marginTop: '10px' }, onclick: () => locSheet(null) }, icon('plus', 18), ' Add a location') : null,
         h('p', { class: 'muted small' }, 'Google Maps → Ask for reviews → copy link.')),
       section('Customer page background', bgCard(ed)),
       section('Data', h('p', { class: 'muted small' }, 'Google review text: kept 30 days. Yours: kept until deleted.'))));
+    if (ed) api('rev_google_status').then((st) => { const el = document.getElementById('gstat'); if (el) el.textContent = !st.connected ? 'Not connected' : st.error ? 'Sync error: ' + st.error : 'Connected' + ((S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => ' · ' + l.name).join('')); }).catch(() => {});
   },
 });
 function locSheet(l) {

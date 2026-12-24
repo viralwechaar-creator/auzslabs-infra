@@ -2,7 +2,7 @@ import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
 import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
-import { googleConfigured, authUrl, signState, readState, exchangeCode, encryptToken, listAccounts, listLocations, sendReply, syncTenant } from '../google-bp.js';
+import { googleConfigured, googleErrorReason, authUrl, signState, readState, exchangeCode, encryptToken, listAccounts, listLocations, sendReply, syncTenant } from '../google-bp.js';
 
 // AUZsReviews AI routes. Signed-in: POST /reviews/ai/analyse {ids:[...]} and POST /reviews/ai/reply {id, hint}.
 // Public (the customer's own page): POST /reviews/public/draft {code, taps}. All results are only DRAFTS: nothing is posted anywhere.
@@ -84,8 +84,14 @@ export async function handle(ctx) {
       if (!acct) return back('?e=noaccount');
       let email = null; try { email = JSON.parse(Buffer.from(String(tok.id_token || '').split('.')[1] || '', 'base64url').toString() || '{}').email || null; } catch { /* no email */ }
       await pool.query('select rev_sys_google_save($1,$2,$3,$4,$5)', [st.t, acct.name, email, encryptToken(tok.refresh_token), st.u]);
+      // one Google location + one business location: link automatically, review link auto-filled; then first sync now
+      try { const gl = await listLocations(tok.access_token, acct.name);
+        const mine = (await pool.query('select id from rev_locations where tenant_id=$1 and active', [st.t])).rows;
+        if (gl.length === 1 && mine.length === 1) await pool.query('update rev_locations set google_location=$2, google_review_url=coalesce($3, google_review_url) where id=$1', [mine[0].id, gl[0].name, gl[0].reviewUrl]);
+      } catch (e) { console.warn('reviews google auto-link:', e.message); }
+      syncTenant(st.t).catch(() => {});
       return back('?ok=1');
-    } catch (e) { console.warn('reviews google callback:', e.message); return back('?e=failed'); }
+    } catch (e) { console.warn('reviews google callback:', e.message); return back('?e=' + googleErrorReason(e)); }
   }
 
   if (!user) throw new HttpError(401, 'Sign in first.');
