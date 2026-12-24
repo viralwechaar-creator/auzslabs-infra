@@ -11,6 +11,7 @@
   var SW = onSite ? '/push-sw.js' : '/sw.js';
   var ADMIN_TYPES = /^(lead|signup_request|addon_request|client_order|client_order_paid|health|daily_summary|system_wa|renewal)$/;
   var items = [], unread = 0, open = false, btn, badge, panel, list, timer, tabs, filt = 'all';
+  var APP = window.AUZ_BELL_APP || (/auzsreviews/.test(location.hostname) || /reviews\.html$/.test(location.pathname) ? 'reviews' : null);
 
   function session() { try { return JSON.parse(localStorage.getItem('auz_session') || 'null'); } catch (e) { return null; } }
   function rpc(fn, body) {
@@ -70,7 +71,7 @@
     btn.onclick = function (e) { e.stopPropagation(); toggle(); };
     panel.onclick = function (e) { e.stopPropagation(); };
     document.addEventListener('click', function () { if (open) toggle(false); });
-    panel.querySelector('[data-all]').onclick = function () { rpc('inbox_mark_read', { p_ids: null }).then(refresh); };
+    panel.querySelector('[data-all]').onclick = function () { rpc('inbox_mark_read', APP ? { p_ids: null, p_app: APP } : { p_ids: null }).then(refresh); };
     panel.querySelector('[data-al]').onclick = enableAlerts;
     if (window.AUZ_ALERT_PAGE) { var more = document.createElement('button'); more.type = 'button'; more.onclick = function () { toggle(false); location.hash = window.AUZ_ALERT_PAGE; }; more.textContent = 'Settings'; panel.querySelector('.auzp-f').insertBefore(more, panel.querySelector('[data-al]')); }
     alertState(); watchPlace();
@@ -102,8 +103,9 @@
     else toggle(false);
   }
   function refresh() {
-    return rpc('inbox_list', { p_limit: 30 }).then(function (r) {
-      if (!r || !r.items) return; items = r.items; unread = r.unread || 0; paint();
+    return rpc('inbox_list', APP ? { p_limit: 30, p_app: APP } : { p_limit: 30 }).then(function (r) {
+      if (!r || !r.items) return; items = APP === 'reviews' ? r.items.filter(function (n) { return /^rev_/.test(n.type || ''); }) : r.items;
+      unread = APP === 'reviews' ? items.filter(function (n) { return !n.read; }).length : (r.unread || 0); paint();
     });
   }
   function toggle(v) {

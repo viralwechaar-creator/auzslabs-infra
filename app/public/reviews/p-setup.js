@@ -9,6 +9,8 @@ page('setup', {
     const locs = (S.ctx.locations || []);
     const inputs = locs.map((l) => ({ l, el: input({ value: l.googleReviewUrl || '', placeholder: 'https://g.page/r/…/review' }) }));
     const asked = !!S.ctx.googleRequested;
+    const bizName = input({ value: (S.ctx.settings && S.ctx.settings.businessName) || '', placeholder: 'Your business name' });
+    const waNum = input({ value: (S.ctx.settings && S.ctx.settings.ownerWhatsapp) || '', placeholder: 'Owner / manager WhatsApp, e.g. 98XXXXXXXX', inputmode: 'tel' });
     const askBtn = h('button', { class: 'btn', type: 'button', disabled: asked, onclick: async (e) => {
       e.currentTarget.disabled = true; try { await api('rev_google_connect_request'); S.ctx.googleRequested = true; toast('Noted. We will tell you when it is ready.'); e.currentTarget.textContent = 'We will tell you when it is ready'; } catch (er) { e.currentTarget.disabled = false; fail(er); } } }, asked ? 'We will tell you when it is ready' : 'Tell me when it is ready');
     const packs = S.ctx.packs || []; let pick = (S.ctx.settings && S.ctx.settings.niche) || S.ctx.nicheSuggested || 'general';
@@ -20,11 +22,12 @@ page('setup', {
       msg.textContent = ''; const todo = inputs.filter((x) => x.el.value.trim());
       if (!todo.length) { msg.textContent = 'Paste your Google review link first.'; return; }
       e.currentTarget.disabled = true;
-      try { for (const x of todo) await api('rev_location_save', { p: { id: x.l.id, name: x.l.name, address: x.l.address, googleReviewUrl: x.el.value.trim() } });
+      try { await api('rev_save_settings', { p: { businessName: bizName.value.trim(), ownerWhatsapp: waNum.value.trim() } }); for (const x of todo) await api('rev_location_save', { p: { id: x.l.id, name: x.l.name, address: x.l.address, googleReviewUrl: x.el.value.trim() } });
         S.ctx = await api('rev_context'); toast('Saved. Your review link is ready.'); go('collect');
       } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Save and continue');
     v.root.append(h('div', { class: 'setup' },
       h('p', { class: 'muted' }, 'Two quick steps so customers can review you on Google. You can change this later in Settings.'),
+      h('div', { class: 'card pad' }, h('h3', null, 'Your business details'), h('p', { class: 'muted small' }, 'Your name shows on the customer review page. Your WhatsApp number is shown first to a customer who rates below 4, so you can sort it directly with them.'), field('Business name', bizName), field('Owner / manager WhatsApp', waNum)),
       h('div', { class: 'card pad' }, h('h3', null, 'What kind of business is it?'),
         h('p', { class: 'muted small' }, 'We set up the questions your customers see, the tone of your replies and when to ask for a review. You can change any of it later.'),
         tiles,

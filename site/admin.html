@@ -3112,7 +3112,7 @@ function calcQuote(Q, stateCode) {
 // never auto-priced here -- they stay custom/typed lines, same as before. Nothing here is GST-exempt
 // any more (quoted "+GST" across every tier); only some products can be billed monthly.
 const OFFLINE_CAPABLE = ['mobile', 'accounting', 'style', 'salon']; // AUZsMob, AUZsLedger, AUZsStyle, AUZslab Salon -- AUZsPOS is deliberately not here (cloud-only)
-const RATE_OFFLINE_YEAR = 5999, RATE_CLOUD_YEAR = 11599, RATE_CLOUD_YEAR_WITH_WEBSITE = 9999;
+const RATE_OFFLINE_YEAR = 5999, RATE_CLOUD_YEAR = 11599, RATE_CLOUD_YEAR_WITH_WEBSITE = 9999, RATE_REVIEWS_YEAR = 1500; // AUZsReviews: Rs 1,500 + GST/year flat (owner, 24 Dec 2026), add-on or standalone, never the cloud choose-one rate
 const GST_EXEMPT = [], MONTHLY_OK = ['self_order']; // AUZsPOS itself now defaults to the yearly Cloud Software rate like every other product; only its QR-ordering add-on stays monthly-only
 const ADDON_NAME = { addon_hardware: 'Hardware integration', addon_website: 'Website', addon_whatsapp: 'WhatsApp automation' };
 async function ensurePrices() {
@@ -3127,8 +3127,8 @@ function defaultQuote(o, defGst) {
     if (ADDON_NAME[k]) custom.push({ label: ADDON_NAME[k], amount: 0, gst: g });
     else if (PROD_NAME[k]) {
       const offline = OFFLINE_CAPABLE.includes(k) && !MONTHLY_OK.includes(k);
-      const rate = MONTHLY_OK.includes(k) ? 0 : offline ? RATE_OFFLINE_YEAR : (hasWebsite ? RATE_CLOUD_YEAR_WITH_WEBSITE : RATE_CLOUD_YEAR);
-      const note = MONTHLY_OK.includes(k) ? undefined : offline ? ' (Offline Billing, one device, yearly)' : (hasWebsite ? ' (Cloud Software, website rate, yearly)' : ' (Cloud Software, yearly)');
+      const rate = k === 'reviews' ? RATE_REVIEWS_YEAR : MONTHLY_OK.includes(k) ? 0 : offline ? RATE_OFFLINE_YEAR : (hasWebsite ? RATE_CLOUD_YEAR_WITH_WEBSITE : RATE_CLOUD_YEAR);
+      const note = k === 'reviews' ? ' (yearly)' : MONTHLY_OK.includes(k) ? undefined : offline ? ' (Offline Billing, one device, yearly)' : (hasWebsite ? ' (Cloud Software, website rate, yearly)' : ' (Cloud Software, yearly)');
       items.push({ key: k, plan: MONTHLY_OK.includes(k) ? 'month' : 'year', rate, discount: 0, gst: g, label: note ? PROD_NAME[k] + note : undefined });
     }
   });
