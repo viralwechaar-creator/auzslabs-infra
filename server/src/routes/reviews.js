@@ -1,6 +1,6 @@
 import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
-import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey } from '../ai.js';
+import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
 import { googleConfigured, authUrl, signState, readState, exchangeCode, encryptToken, listAccounts, listLocations, sendReply, syncTenant } from '../google-bp.js';
 
@@ -24,7 +24,7 @@ export async function handle(ctx) {
   const { req, url, user, reply } = ctx;
   if (!url.pathname.startsWith('/reviews/')) return false;
 
-  if (url.pathname === '/reviews/config' && req.method === 'GET') return reply(200, { ai: aiConfigured(), provider: aiProvider() });
+  if (url.pathname === '/reviews/config' && req.method === 'GET') return reply(200, { ai: aiConfigured(), provider: aiProvider(), model: aiModel(), lastError: aiLastError() });
 
   if (url.pathname === '/reviews/public/draft' && req.method === 'POST') {
     const ip = clientIp(req);
@@ -159,7 +159,7 @@ export async function handle(ctx) {
     const tone = ['warm', 'brief', 'formal'].includes(body.tone) ? body.tone : '';
     const r = await draftReply(rev, s, String(body.hint || ''), use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode) });
     await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r.text]));
-    return reply(200, { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none' });
+    return reply(200, { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none', reason: r.ai ? '' : (use.ok ? (r.reason || 'unavailable') : (use.reason || 'plan')) });
   }
 
   // the AI suggests how to resolve an unhappy customer's feedback: steps for the owner and a message the owner may edit and send

@@ -84,9 +84,12 @@ function aiPlanCard(ed, s) {
   const usage = line('');
   api('rev_ai_usage').then((u) => {
     if (!u) return;
-    if (u.demo) usage.textContent = 'Demo uses AUZslab AI. Adding your own key is off in the demo.';
+    if (u.demo) usage.textContent = 'Demo · AUZslab AI. AI this month: ' + u.used + ' / ' + u.limit + '. Adding your own key is off in the demo.';
     else if (u.mode === 'auzslab') usage.textContent = 'AI this month: ' + u.used + ' / ' + u.limit;
     else if (u.mode === 'own_key') usage.textContent = 'AI calls this month on your key: ' + u.ownUsed;
+  }).catch(() => {});
+  sb.reviews.config().then((r) => { const c = r && (r.data || r);
+    if (c && c.lastError) box.append(line('Last AI error: ' + c.lastError.reason + ' (' + c.provider + ', ' + c.model + '). Template drafts are used until this clears.'));
   }).catch(() => {});
   if (mode === 'none') {
     box.append(h('b', null, 'Without AI · ₹1,500/year'), line('Simple review system. Template replies, no AI.'),
