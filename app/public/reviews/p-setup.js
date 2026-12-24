@@ -9,8 +9,8 @@ page('setup', {
     const locs = (S.ctx.locations || []);
     const inputs = locs.map((l) => ({ l, el: input({ value: l.googleReviewUrl || '', placeholder: 'https://g.page/r/…/review' }) }));
     const asked = !!S.ctx.googleRequested;
-    const bizName = input({ value: (S.ctx.settings && S.ctx.settings.businessName) || '', placeholder: 'Your business name' });
-    const waNum = input({ value: (S.ctx.settings && S.ctx.settings.ownerWhatsapp) || '', placeholder: 'Owner / manager WhatsApp, e.g. 98XXXXXXXX', inputmode: 'tel' });
+    const bizName = input({ value: (S.ctx.settings && S.ctx.settings.businessName) || '', placeholder: 'Business name' });
+    const waNum = input({ value: (S.ctx.settings && S.ctx.settings.ownerWhatsapp) || '', placeholder: '98XXXXXXXX', inputmode: 'tel' });
     const askBtn = h('button', { class: 'btn', type: 'button', disabled: asked, onclick: async (e) => {
       e.currentTarget.disabled = true; try { await api('rev_google_connect_request'); S.ctx.googleRequested = true; toast('Noted. We will tell you when it is ready.'); e.currentTarget.textContent = 'We will tell you when it is ready'; } catch (er) { e.currentTarget.disabled = false; fail(er); } } }, asked ? 'We will tell you when it is ready' : 'Tell me when it is ready');
     const packs = S.ctx.packs || []; let pick = (S.ctx.settings && S.ctx.settings.niche) || S.ctx.nicheSuggested || 'general';
@@ -20,33 +20,30 @@ page('setup', {
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async (e) => {
       msg.textContent = ''; const todo = inputs.filter((x) => x.el.value.trim());
       if (!todo.length) { msg.textContent = 'Paste your Google review link first.'; return; }
-      if (waNum.value.replace(/\D/g, '').length < 10) { msg.textContent = 'Add the owner / manager WhatsApp number — a customer who rates below 4 is shown it first, so you can sort the issue directly.'; waNum.focus(); return; }
+      if (waNum.value.replace(/\D/g, '').length < 10) { msg.textContent = 'Add owner WhatsApp number.'; waNum.focus(); return; }
       e.currentTarget.disabled = true;
       try { await api('rev_save_settings', { p: { businessName: bizName.value.trim(), ownerWhatsapp: waNum.value.trim() } }); for (const x of todo) await api('rev_location_save', { p: { id: x.l.id, name: x.l.name, address: x.l.address, googleReviewUrl: x.el.value.trim() } });
         S.ctx = await api('rev_context'); toast('Saved. Your review link is ready.'); go('collect');
       } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Save and continue');
+    const head = (n, t) => h('div', { class: 'setup-head' }, n ? h('span', { class: 'step-n' }, n) : null, h('h3', null, t));
     v.root.append(h('div', { class: 'setup' },
-      null,
-      h('div', { class: 'card pad' }, h('h3', null, 'Your business details'), null, field('Business name', bizName), field('Owner / manager WhatsApp (required)', waNum)),
-      h('div', { class: 'card pad' }, h('h3', null, 'What kind of business is it?'),
-        null,
-        tiles,
-        packBtn),
-      h('div', { class: 'card pad' }, h('div', { class: 'step-n' }, '1'), h('h3', null, 'Connect your Google Business account'),
-        h('p', { class: 'muted small' }, 'Login with your Google account, pick your location. Reviews sync in; replies post from here.'),
-        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn fill', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true;
+      h('div', { class: 'card pad setup-card' }, head(null, 'Business'), field('Business name', bizName), field('Owner WhatsApp *', waNum)),
+      h('div', { class: 'card pad setup-card' }, head(null, 'Business type'), tiles,
+        h('div', { class: 'actions setup-actions' }, packBtn)),
+      h('div', { class: 'card pad setup-card' }, head('1', 'Connect Google'),
+        h('p', { class: 'muted small setup-sub' }, 'Reviews sync. Replies from here.'),
+        h('div', { class: 'actions setup-actions' }, h('button', { class: 'btn fill', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true;
           try { const r = await sb.reviews.googleStart(); const d = r.data || r;
             if (!d.configured) { msg.textContent = 'Google connect is being switched on. Add your review link below for now.'; e.currentTarget.disabled = false; return; }
             location.href = d.url;
           } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Connect Google'), askBtn)),
-      h('div', { class: 'card pad' }, h('div', { class: 'step-n' }, '2'), h('h3', null, 'Add your Google review link'),
-        h('ol', { class: 'small muted', style: { paddingLeft: '18px', margin: '4px 0 10px' } },
-          h('li', null, 'Open Google Maps and search for your business (or open your Google Business Profile).'),
-          h('li', null, 'Tap "Get more reviews" or "Ask for reviews" (or "Share review form").'),
-          h('li', null, 'Copy the link and paste it below.')),
+      h('div', { class: 'card pad setup-card' }, head('2', 'Review link'),
+        h('p', { class: 'muted small setup-sub' }, 'Google Business Profile → Ask for reviews → copy link.'),
         inputs.map((x) => field(locs.length > 1 ? x.l.name : 'Google review link', x.el)),
-        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '6px' } }, save,
-          h('a', { class: 'btn', href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Open Google Business Profile')), msg),
-      h('button', { class: 'btn plain', type: 'button', onclick: async () => { await api('rev_setup_skip'); S.ctx.needsSetup = false; go('dashboard'); } }, 'Do this later')));
+        h('div', { class: 'actions setup-actions' },
+          h('a', { class: 'btn', href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Open Google Business Profile'))),
+      h('div', { class: 'setup-foot' }, msg,
+        h('div', { class: 'actions' }, save,
+          h('button', { class: 'btn plain', type: 'button', onclick: async () => { await api('rev_setup_skip'); S.ctx.needsSetup = false; go('dashboard'); } }, 'Do this later')))));
   },
 });

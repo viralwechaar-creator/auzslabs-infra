@@ -434,3 +434,26 @@ img,svg,video{max-width:100%}
 :root[data-theme=light] .seg>button[aria-selected=true]{color:#111!important}
 .login2-form .seg{background:#19191b!important}.login2-form .seg-pill{background:#2d2d30!important}
 .login2-form .seg>button{color:#b8b2ac!important}.login2-form .seg>button[aria-selected=true]{color:#f3f1ee!important}
+
+/* Setup page: compact, full-width, equal gutters. Root cause of the indented
+   look was .setup .card{padding-left:54px} on every card for a step number
+   most cards do not have; chips came from a non-wrapping base row. */
+.page>.setup{column-span:all;width:100%;max-width:760px;margin:0 auto}
+.setup{display:grid;gap:10px;padding-bottom:8px}
+.setup .card.setup-card{position:static;padding:14px!important;border-radius:16px;display:grid;gap:10px;align-content:start}
+.setup-head{display:flex;align-items:center;gap:8px;min-width:0}
+.setup-head h3{margin:0!important;font-size:15px!important}
+.setup .step-n{position:static;width:24px;height:24px;flex:none;font-size:12px}
+.setup-sub{margin:0!important;line-height:1.35}
+.setup .field{display:grid;gap:4px;margin:0;min-width:0}
+.setup .field label{margin:0}
+.setup .input{width:100%;box-sizing:border-box}
+.setup .chips{display:flex;flex-wrap:wrap;gap:7px;max-width:100%}
+.setup .chip{flex:0 1 auto;max-width:100%;white-space:normal;text-align:center;line-height:1.25}
+.setup-actions{margin-top:2px}
+.setup-foot{position:sticky;bottom:calc(88px + var(--safe-b,0px));z-index:20;background:var(--card);border:.5px solid var(--sep);border-radius:16px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.setup-foot .small:empty{display:none}
+.setup-foot .actions>.btn.fill{flex:2 1 180px}
+.setup-foot .actions>.btn.plain{flex:1 1 110px}
+@media (min-width:900px){.setup-foot{bottom:16px}.setup .card.setup-card{padding:16px!important}}
+@media (max-width:899px){.setup{gap:9px}.setup .btn{min-height:44px!important}}
