@@ -970,6 +970,23 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
 .bm-prev small{color:#777;display:block}
 .bm-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .bm-pill{font-size:11px;border-radius:999px;padding:3px 9px}.bm-pill.ok{background:#e4f4e6;color:#14602a}.bm-pill.due{background:#fff0d6;color:#8a5200}
+
+/* admin wiring/ui pass: balanced controls, no overflow, workflow unchanged */
+html,body{overflow-x:clip}
+.a-main{min-width:0}
+.a-main img,.a-main table{max-width:100%}
+.cc-actions{gap:6px}
+.cc-actions button,.cc-actions .cc-openas{min-height:36px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg-raised);font-size:12px;max-width:100%}
+.cc-actions button.cc-danger{border-color:var(--line)}
+.cc-name,.cc-sub,.cc-notes{overflow-wrap:anywhere}
+.cp-app{padding:10px 12px}
+.cp-row .btn{min-height:38px}
+.cp-row select{min-width:0;flex:1 1 180px;min-height:38px}
+.cp-kv b{min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto}
+@media (max-width:639px){.cp-kv span{flex-basis:96px}.a-search{font-size:16px}.cc-grid{grid-template-columns:1fr}}
+.btn{min-height:38px}
+.row-actions .btn{min-height:34px}
+input,select,textarea{max-width:100%;box-sizing:border-box}
 </style>
 </head>
 <body class="admin-shell">
@@ -1205,6 +1222,7 @@ html[data-theme=dark] .status-pill.status-active{background:#f3f3f3;color:#000}
         <h2 class="h-2" style="display:flex;align-items:center;gap:10px">Dashboard
           <button type="button" class="btn btn-ghost" id="goOnboardBtn" style="font-size:11px;padding:6px 12px;min-height:0">+ New client</button>
         </h2>
+        <input class="a-search" id="clientSearch" type="search" placeholder="Search clients" aria-label="Search clients" style="margin:2px 0 10px">
         <div id="clientsList">Loading&hellip;</div>
       </section>
 
@@ -1698,6 +1716,7 @@ function resetMainScroll() {
 // Each section loads when it is opened (and again if its data is older than 20 seconds), not all at once at sign-in:
 // signing in used to fire about 11 database requests together; now it is 2.
 const SECTION_LOADERS = {
+  clients: () => loadClients(), setup: () => loadSetupQueue(),
   leads: () => { loadLeads(); refreshOrdersBadge(); }, orders: () => loadOrders(), themeSubmissions: () => { loadThemeSubmissions(); loadThemeShowcase(); }, salesOs: () => loadSalesOsAdmin(),
   users: () => loadUsers(), systemStats: () => loadSystemStats(), auditLog: () => loadAuditLog(), privacyReq: () => loadPrivacyReq(), licences: () => loadLicences(), whatsapp: () => loadWhatsApp(),
   postStudio: () => { const f = document.getElementById('postStudioFrame'); if (f && !f.getAttribute('src')) f.src = f.dataset.src; },
@@ -1777,6 +1796,7 @@ async function markAdminNotifsRead(type) {
 
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
+  if (!session) { errEl.textContent = 'Session expired. Sign in again, then retry the owner login for this tenant.'; resultEl.innerHTML = ''; doneBusy(); loadClients(); return; }
   if (!session) return;
   document.getElementById('loginSection').style.display = 'none';
   document.getElementById('signOutBtn').style.display = 'flex';
@@ -2518,7 +2538,7 @@ async function loadSystemStats() {
     const res = await fetch(CFG.url + '/admin/uploads-usage', {
       headers: { Authorization: 'Bearer ' + session.access_token },
     });
-    const body = await res.json();
+    const body = await res.json().catch(() => ({}));
     uploadsEl.textContent = res.ok ? formatBytes(body.total_bytes) : '—';
   } catch {
     uploadsEl.textContent = '—';
@@ -2653,7 +2673,7 @@ async function loadClients(preFetched) {
     }
     const niche = c.build_type === 'custom' ? 'Custom-built' : esc(NICHE_LABEL[c.niche] || c.niche);
     return `
-    <div class="client-card" data-id="${c.id}">
+    <div class="client-card" data-id="${c.id}" data-search="${esc(((c.name||'')+' '+(c.slug||'')+' '+(c.niche||'')).toLowerCase())}">
       <div class="cc-head">
         <div>
           <div class="cc-name" data-open-client title="Open client page">${esc(c.name)}</div>
@@ -2684,6 +2704,8 @@ async function loadClients(preFetched) {
   }).join('');
 
   listEl.innerHTML = `<div class="cc-grid">${rows}</div>`;
+  const cq = (document.getElementById('clientSearch') || {}).value;
+  if (cq) document.getElementById('clientSearch').dispatchEvent(new Event('input'));
 
   listEl.querySelectorAll('[data-toggle-svc]').forEach((btn) => {
     btn.onclick = () => {
@@ -2960,7 +2982,7 @@ function renderClientPage(d) {
       <div class="cp-rows">
         ${kv('Business', d.name)}${kv('Owner', d.owner_name)}${kv('Phone', d.phone)}${kv('Email', d.owner_email)}
         ${kv('City', d.city)}${kv('Address', d.address)}${kv('GSTIN', d.gstin)}
-        ${kv('Type', NICHE_LABEL[d.niche] || d.niche)}${kv('Address', d.slug ? d.slug + '.auzslab.in' : '')}
+        ${kv('Type', NICHE_LABEL[d.niche] || d.niche)}${kv('Website', d.slug ? d.slug + '.auzslab.in' : '')}
         ${kv('Client since', d.created_at ? String(d.created_at).slice(0, 10) : '')}
         ${kv('Status', d.suspended_at ? 'Paused' + (d.suspended_reason ? ' — ' + d.suspended_reason : '') : d.status)}
         ${kv('Payment', d.payment_status ? (payLabel[d.payment_status] || d.payment_status) + (d.invoice_no ? ' · ' + d.invoice_no : '') : '')}
@@ -2977,19 +2999,22 @@ function renderClientPage(d) {
       const prod = SELLABLE.find((x) => x.id === btn.dataset.cpToggle);
       const on = feats[prod.keys[0]] === true;
       if (!confirm((on ? 'Revoke ' : 'Grant ') + prod.label + (on ? ' access for ' : ' access to ') + (d.name || 'this client') + '? It applies at once.')) return;
+      if (btn.disabled) return; btn.disabled = true;
       const features = {}; prod.keys.forEach((k) => { features[k] = !on; });
       const { error } = await sb.rpc('admin_set_tenant_features', { p_tenant_id: d.id, p_features: features });
+      btn.disabled = false;
       if (error) { document.getElementById('cpErr').textContent = error.message; return; }
       await loadClients(); openClientPage(d.id);
     };
   });
   const revSave = document.getElementById('cpRevSave');
   if (revSave) revSave.onclick = async () => {
+    if (revSave.disabled) return; revSave.disabled = true;
     const mode = document.getElementById('cpRevMode').value;
     const { error } = await sb.rpc('admin_set_reviews_ai_mode', { p_tenant: d.id, p_mode: mode });
+    revSave.disabled = false;
     if (error) { document.getElementById('cpErr').textContent = error.message; return; }
-    alert('AUZsReviews plan changed to ' + (REV_AI_LABEL[mode] || mode) + '. It applies at once.');
-    openClientPage(d.id);
+    await loadClients(); openClientPage(d.id);
   };
   document.getElementById('cpEdit').onclick = () => {
     document.getElementById('clientPageOverlay').classList.remove('open');
@@ -3033,8 +3058,7 @@ document.getElementById('editRevAiSave').onclick = async () => {
   const { data, error } = await sb.rpc('admin_set_reviews_ai_mode', { p_tenant: id, p_mode: mode });
   if (error) { err.textContent = error.message; return; }
   if (data) paintRevAiInfo(data);
-  err.textContent = '';
-  alert('AUZsReviews plan changed to ' + (REV_AI_LABEL[mode] || mode) + '. It applies at once.');
+  err.textContent = 'Plan changed. It applies at once.';
 };
 async function trialAct(fn, args) {
   const id = document.getElementById('editModal').dataset.id, err = document.getElementById('editErr'); err.textContent = '';
@@ -3055,6 +3079,12 @@ document.getElementById('editOverlay').onclick = (e) => { if (e.target.id === 'e
 
 document.getElementById('editForm').onsubmit = async (e) => {
   e.preventDefault();
+  if (e.target.dataset.busy) return; e.target.dataset.busy = '1';
+  const saveBtn = e.target.querySelector('[type=submit]'); if (saveBtn) saveBtn.disabled = true;
+  const doneEdit = () => { delete e.target.dataset.busy; if (saveBtn) saveBtn.disabled = false; };
+  try { await editFormSave(e); } finally { doneEdit(); }
+};
+async function editFormSave(e) {
   const id = document.getElementById('editModal').dataset.id;
   const fee = document.getElementById('editFee').value.trim();
   const renewal = document.getElementById('editRenewal').value;
@@ -3114,11 +3144,14 @@ initOnboardChoice();
 
 document.getElementById('form').onsubmit = async (e) => {
   e.preventDefault();
+  if (e.target.dataset.busy) return; e.target.dataset.busy = '1';
+  const submitBtn = e.target.querySelector('[type=submit]'); if (submitBtn) submitBtn.disabled = true;
+  const doneBusy = () => { delete e.target.dataset.busy; if (submitBtn) submitBtn.disabled = false; };
   const name = document.getElementById('name').value.trim();
   const slug = document.getElementById('slug').value.trim().toLowerCase();
   const isCustom = onbType() === 'custom';
   const niche = isCustom ? 'custom' : document.getElementById('niche').value;
-  const ownerEmail = document.getElementById('ownerEmail').value.trim();
+  const ownerEmail = document.getElementById('ownerEmail').value.trim().toLowerCase();
   const errEl = document.getElementById('formErr');
   const resultEl = document.getElementById('result');
   errEl.textContent = '';
@@ -3130,6 +3163,7 @@ document.getElementById('form').onsubmit = async (e) => {
   if (rpcErr) {
     errEl.textContent = rpcErr.message;
     resultEl.innerHTML = '';
+    doneBusy();
     return;
   }
 
@@ -3146,7 +3180,8 @@ document.getElementById('form').onsubmit = async (e) => {
   const body = await res.json();
   if (!res.ok) {
     errEl.textContent = body.error || 'owner creation failed';
-    resultEl.innerHTML = `<div class="ok-box">Tenant "<b>${esc(name)}</b>" was created (slug: ${esc(slug)}), but the owner login failed &mdash; you can retry just that step, or create the login directly with a POST to /admin/provision-owner.</div>`;
+    resultEl.innerHTML = `<div class="ok-box">Tenant "<b>${esc(name)}</b>" was created (slug: ${esc(slug)}), but the owner login failed &mdash; you can retry just that step from Clients.</div>`;
+    doneBusy(); loadClients();
     return;
   }
 
@@ -3165,6 +3200,7 @@ document.getElementById('form').onsubmit = async (e) => {
       Temporary password: <b>${esc(body.temp_password)}</b>
     </div>`;
   e.target.reset();
+  doneBusy();
   loadClients();
 };
 
@@ -3206,6 +3242,12 @@ async function loadUsers(query) {
   });
 }
 
+document.getElementById('clientSearch').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#clientsList .client-card').forEach((card) => {
+    card.style.display = !q || (card.dataset.search || '').includes(q) ? '' : 'none';
+  });
+});
 let userSearchTimer = 0;
 document.getElementById('userSearch').addEventListener('input', (e) => {
   clearTimeout(userSearchTimer);
