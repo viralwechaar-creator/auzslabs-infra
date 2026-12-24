@@ -74,7 +74,7 @@ page('inbox', {
     v.header({ title: 'Reviews', actions: [can('rev_data') ? { label: 'Import', icon: 'upload', run: () => importSheet(() => v.refresh()) } : null, can('rev_data') ? { label: 'Add review', icon: 'plus', primary: true, run: () => addReviewSheet(() => v.refresh()) } : null] });
     const st = v.q.get('s') || 'open';
     const fc = can('rev_view') ? await api('rev_feedback_counts').catch(() => ({})) : {};
-    const tabs = seg([['open', 'To reply'], ['resolve', 'Needs resolving' + (fc.resolve ? ' (' + fc.resolve + ')' : '')], ['scheduled', 'Going live' + (fc.scheduled ? ' (' + fc.scheduled + ')' : '')], ['live', 'Live'], ['replied', 'Replied'], ['archived', 'Archived'], ['all', 'All']], st, (x) => go('inbox?s=' + x), { label: 'Filter' });
+    const tabs = seg([['open', 'To reply'], ['resolve', 'Needs resolving' + (fc.resolve ? ' (' + fc.resolve + ')' : '')], ['scheduled', 'Going live' + (fc.scheduled ? ' (' + fc.scheduled + ')' : '')], ['live', 'Live' + (fc.live ? ' (' + fc.live + ')' : '')], ['replied', 'Replied'], ['archived', 'Archived'], ['all', 'All']], st, (x) => go('inbox?s=' + x), { label: 'Filter' });
     const search = searchField('Search reviews', (q) => load(q));
     const ratingSel = selectEl([['', 'Any rating'], ['5', '5 stars'], ['4', '4 stars'], ['3', '3 stars'], ['2', '2 stars'], ['1', '1 star']], '', { onchange: () => load(search.input.value) });
     const flag = h('label', { class: 'small row', style: { gap: '6px' } }, h('input', { type: 'checkbox', onchange: () => load(search.input.value) }), 'Needs attention');

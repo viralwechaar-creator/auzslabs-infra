@@ -6,8 +6,8 @@
 (function () {
   var SITE = 'https://auzslab.in';
   var me = document.currentScript, APP = (me && me.getAttribute('data-app')) || 'pos';
-  var KEY = { pos: 'pos', payroll: 'payroll', accounts: 'accounting', mob: 'mobile' };
-  var LABEL = { pos: 'POS', payroll: 'Payroll', accounts: 'Accounting', mob: 'AUZsMob', backoffice: 'Back Office', console: 'Console' };
+  var KEY = { pos: 'pos', payroll: 'payroll', accounts: 'accounting', mob: 'mobile', reviews: 'reviews', dance: 'dance', style: 'style', finance: 'finance' };
+  var LABEL = { pos: 'POS', payroll: 'Payroll', accounts: 'Accounting', mob: 'AUZsMob', backoffice: 'Back Office', console: 'Console', reviews: 'AUZsReviews', dance: 'AUZsDance', style: 'AUZsStyle', finance: 'AUZsFinance' };
   function el(tag, props) {
     var n = document.createElement(tag), kids = Array.prototype.slice.call(arguments, 2);
     for (var k in props || {}) { if (k === 'style') n.style.cssText = props[k]; else if (k.slice(0, 2) === 'on') n[k] = props[k]; else n.setAttribute(k, props[k]); }
@@ -36,7 +36,7 @@
     function paint(s) {
       box.textContent = '';
       var busy = false;
-      var toggleBtn = el('button', { type: 'button', style: 'border:0;border-radius:999px;padding:8px 16px;font:700 13px var(--font,system-ui);cursor:pointer;white-space:nowrap;' + (s.on ? 'background:var(--fill,#e8e8e8);color:inherit' : 'background:var(--accent,#800020);color:#fff') },
+      var toggleBtn = el('button', { type: 'button', style: 'border:0;border-radius:999px;padding:8px 16px;font:700 13px var(--font,system-ui);cursor:pointer;white-space:nowrap;' + (s.on ? 'background:var(--fill,#e8e8e8);color:inherit' : 'background:var(--accent,#800020);color:var(--on-accent,#fff)') },
         s.on ? 'Turn off' : 'Turn on');
       toggleBtn.onclick = function () {
         if (busy) return; busy = true; var was = toggleBtn.textContent; toggleBtn.textContent = '...';
@@ -65,7 +65,7 @@
     if (!sb.autorenew || !sb.autorenew.renewNow) return wrap;
     sb.autorenew.config().then(function (c) {
       if (!c || c.error || !c.data || !c.data.renewOnline) return;
-      var btn = el('button', { type: 'button', style: btnCss.replace('background:var(--fill,#f2f2f2);color:inherit', 'background:var(--accent,#800020);color:#fff;border-color:transparent') }, 'Pay renewal online');
+      var btn = el('button', { type: 'button', style: btnCss.replace('background:var(--fill,#f2f2f2);color:inherit', 'background:var(--accent,#800020);color:var(--on-accent,#fff);border-color:transparent') }, 'Pay renewal online');
       btn.onclick = function () {
         btn.disabled = true; var was = btn.textContent; btn.textContent = 'Opening...';
         sb.autorenew.renewNow().then(function (r) {
@@ -78,7 +78,7 @@
     }).catch(function () {});
     return wrap;
   }
-  var pri = btnCss.replace('background:var(--fill,#f2f2f2);color:inherit', 'background:var(--accent,#800020);color:#fff;border-color:transparent');
+  var pri = btnCss.replace('background:var(--fill,#f2f2f2);color:inherit', 'background:var(--accent,#800020);color:var(--on-accent,#fff);border-color:transparent');
 
   function open(sb) {
     var box = el('div', { style: 'background:var(--bg,#fff);color:var(--label,#171717);border-radius:20px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:90vh;overflow:auto;font:16px/1.4 var(--font,-apple-system,system-ui,sans-serif)' }, el('p', null, 'Loading...'));
@@ -92,7 +92,7 @@
       if (r.error || !s) { box.append(el('p', null, (r.error && r.error.message) || 'Could not load your plan.'), el('button', { type: 'button', style: btnCss, onclick: close }, 'Close')); return; }
       var late = s.state !== 'active';
       var tone = s.state === 'expired' ? 'var(--red,#c00)' : s.state === 'due_soon' ? 'var(--orange,#b86e00)' : 'var(--green,#1a7f37)';
-      var names = (s.products || []).map(function (k) { return ({ pos: 'POS', payroll: 'Payroll', accounting: 'Accounting', mobile: 'AUZsMob', website_builder: 'Website Builder', salon: 'Salon', self_order: 'QR ordering', crm: 'CRM', billing: 'Billing', inventory: 'Inventory' })[k]; }).filter(Boolean);
+      var names = (s.products || []).map(function (k) { return ({ pos: 'POS', payroll: 'Payroll', accounting: 'Accounting', mobile: 'AUZsMob', website_builder: 'Website Builder', salon: 'Salon', self_order: 'QR ordering', crm: 'CRM', billing: 'Billing', inventory: 'Inventory', reviews: 'AUZsReviews', dance: 'AUZsDance', style: 'AUZsStyle', finance: 'AUZsFinance', book: 'AUZsBook', hrms: 'AUZsHRMS', lms: 'AUZsLMS', care: 'AUZsCare', pharma: 'AUZsPharma' })[k]; }).filter(Boolean);
       box.append(el('h2', { style: 'margin:0 0 4px;font:700 20px var(--font,system-ui)' }, 'Plan & account'),
         el('p', { style: 'margin:0;opacity:.75;font-size:14px' }, s.name + (s.is_demo ? ' (demo)' : '')),
         el('p', { style: 'margin:14px 0 0;font:700 18px var(--font,system-ui);text-transform:capitalize' }, (s.plan || 'plan') + ' plan'),

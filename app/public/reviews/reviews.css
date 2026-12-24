@@ -374,3 +374,7 @@ table.agrid{border-collapse:separate;border-spacing:0;font-size:13px}
   .login2-scrim.show{opacity:1;pointer-events:auto}
 }
 .login2-scrim{display:none}
+
+.login2-feats{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;font-size:13px;color:rgba(255,255,255,.82)}
+.login2-feats li::before{content:'\2713';margin-right:8px;color:#7ee2a8;font-weight:700}
+@media (max-width:759px){.login2-feats{display:none}}

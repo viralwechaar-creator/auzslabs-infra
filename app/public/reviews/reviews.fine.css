@@ -296,3 +296,6 @@ textarea.input{padding:8px 12px!important}
   .g1{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))!important;gap:12px}
   .page[data-p=inbox]{max-width:none!important}
 }
+
+/* Settings fields must shrink inside the card on phones (inputs have a large intrinsic min-width). */
+.field,.two>*,.card.grid>*{min-width:0}.input,.select,.textarea{max-width:100%;box-sizing:border-box}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
