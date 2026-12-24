@@ -399,3 +399,19 @@ img,svg,video{max-width:100%}
   .btn.sm{font-size:14px!important}
 }
 @media (min-width:900px){.btn{min-height:36px!important}}
+
+/* Small simple alerts: one compact list, neutral surface, icon left, text one line, small button right */
+.alerts{background:var(--card);border:.5px solid var(--sep);border-radius:16px;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.alerts .banner{border:0;border-radius:0;box-shadow:none;margin:0}
+.alerts .banner+.banner{border-top:.5px solid var(--sep)}
+.banner{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--card);border:.5px solid var(--sep);color:var(--label);font-size:13.5px;line-height:1.35;margin-bottom:10px}
+.banner.info,.banner.ok,.banner.bad,.banner.orange,.banner.red{background:var(--card)}
+.banner-ic{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--fill2);color:var(--label2);flex:none}
+.banner.orange .banner-ic{background:rgba(240,140,20,.14);color:#c96a00}
+.banner.red .banner-ic,.banner.bad .banner-ic{background:rgba(220,60,50,.12);color:#c93a30}
+.banner.ok .banner-ic{background:rgba(30,160,90,.13);color:#178a4c}
+.banner.info .banner-ic{background:rgba(40,110,240,.12);color:#2563d8}
+.banner .grow{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.banner .grow>div:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner .btn.sm{min-height:32px;padding:5px 14px;font-size:13px;border-radius:999px;flex:none}
+@media (max-width:899px){.banner{padding:8px 10px;font-size:13px}.banner .btn.sm{min-height:36px}}
