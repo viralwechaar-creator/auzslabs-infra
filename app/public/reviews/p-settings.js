@@ -16,8 +16,8 @@ page('settings', {
     const remind = h('input', { type: 'checkbox', checked: s.askReminder !== false, id: 'rem' });
     const packSel = selectEl((S.ctx.packs || []).map((k) => [k.key, k.label]), s.niche || S.ctx.nicheSuggested || 'general');
     const catKeys = ['staff', 'infrastructure', 'service', 'food', 'price', 'cleanliness', 'speed', 'other'];
-    const catChips = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
-      catKeys.map((k) => h('span', { class: 'badge grey' }, (s.labels && s.labels[k]) || k)));
+    const catChips = h('div', { class: 'cat-grid' },
+      catKeys.filter((k) => s.labels && s.labels[k]).map((k) => h('span', { class: 'cat-chip' }, s.labels[k])));
     packSel.addEventListener('change', async () => {
       if (!ed) return;
       await api('rev_apply_pack', { p_key: packSel.value, p_auto: null });
@@ -226,16 +226,48 @@ function aiPlanCard(ed, s) {
   return box;
 }
 
+// Compact categories: 2-column chips, tap one to edit it in a small sheet.
+// A deleted category is saved as '' (hidden, db/608); Add reuses that slot.
 function catSheet(s, keys) {
-  const inputs = {};
-  const body = h('div', { class: 'grid', style: { gap: '10px' } }, keys.map((k) => {
-    inputs[k] = input({ value: (s.labels && s.labels[k]) || '', max: 48 });
-    return field(k === 'other' ? 'Something else' : 'Category', inputs[k]);
-  }));
-  sheet({ title: 'Customer categories', closeLabel: 'Cancel', body,
-    actions: [{ label: 'Save', primary: true, onclick: async (close) => {
-      const custom = {}; keys.forEach((k) => { custom[k] = inputs[k].value.trim(); });
-      await api('rev_save_settings', { p: { customLabels: custom } });
-      S.ctx = await api('rev_context'); close(); toast('Saved'); route_();
-    } }] });
+  let labels = Object.assign({}, s.labels || {});
+  let custom = Object.assign({}, s.customLabels || {});
+  const grid = h('div', { class: 'cat-grid' });
+  const persist = async () => {
+    await api('rev_save_settings', { p: { customLabels: custom } });
+    S.ctx = await api('rev_context');
+    labels = Object.assign({}, (S.ctx.settings && S.ctx.settings.labels) || labels);
+    custom = Object.assign({}, (S.ctx.settings && S.ctx.settings.customLabels) || {});
+  };
+  const edit = (k, isNew) => {
+    const inp = input({ value: isNew ? '' : labels[k] || '', max: 48, placeholder: 'Category name', autofocus: true });
+    const actions = [{ label: 'Save', primary: true, onclick: async (close) => {
+      const v = inp.value.trim();
+      if (!v) { toast('Add a name.', { err: true }); return false; }
+      custom[k] = v; await persist(); close(); toast('Saved'); paint();
+    } }];
+    if (!isNew) actions.unshift({ label: 'Delete', danger: true, onclick: async (close) => {
+      if (keys.filter((x) => labels[x]).length <= 1) { toast('Keep at least one category.', { err: true }); return false; }
+      custom[k] = ''; await persist(); close(); toast('Deleted'); paint();
+    } });
+    sheet({ title: isNew ? 'Add category' : 'Edit category', closeLabel: 'Cancel', body: inp, actions });
+  };
+  const paint = () => {
+    clear(grid).append(
+      ...keys.filter((k) => labels[k]).map((k) =>
+        h('button', { class: 'cat-chip tap', type: 'button', onclick: () => edit(k, false) }, labels[k])),
+      h('button', { class: 'cat-chip add', type: 'button', onclick: () => {
+        const free = keys.find((k) => !labels[k]);
+        if (!free) { toast('Maximum 8 categories. Delete one first.', { err: true }); return; }
+        edit(free, true);
+      } }, '+ Add category'));
+  };
+  paint();
+  sheet({ title: 'Customer categories', closeLabel: 'Cancel', body: grid,
+    actions: [
+      { label: 'Reset', onclick: async (close) => {
+        await api('rev_save_settings', { p: { customLabels: null } });
+        S.ctx = await api('rev_context'); close(); toast('Categories reset'); route_();
+      } },
+      { label: 'Done', primary: true, onclick: (close) => { close(); route_(); } },
+    ] });
 }

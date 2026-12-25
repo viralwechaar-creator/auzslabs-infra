@@ -542,3 +542,12 @@ img,svg,video{max-width:100%}
 .chips,.cat-chips{display:flex;flex-wrap:wrap;gap:6px}
 .banner{padding:10px 12px}
 @media(min-width:900px){.sticky-save{bottom:16px}}
+/* Customer categories: compact 2-column chips (card + edit sheet), no long list */
+.cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cat-chip{display:flex;align-items:center;justify-content:center;text-align:center;min-height:40px;padding:8px 10px;border-radius:999px;background:var(--fill3,rgba(120,120,120,.12));color:var(--label,#111);font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+button.cat-chip{border:0;font:inherit;cursor:pointer}
+button.cat-chip.tap:active{transform:scale(.98)}
+button.cat-chip.add{background:transparent;border:1.5px dashed var(--line,rgba(120,120,120,.4));color:var(--muted,#666)}
+@media(min-width:900px){.cat-chip{min-height:34px;font-size:12.5px}}
+.cat-grid{width:100%}
+.card.grid>.field:has(>.cat-grid){grid-column:1/-1;min-width:0}
