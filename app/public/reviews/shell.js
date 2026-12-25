@@ -188,7 +188,9 @@ function moreSheet() {
       liRow({ icon: 'logout', tone: 'red', title: 'Sign out', noChev: true, onclick: signOut }))));
   const s = sheet({ title: 'Menu', closeLabel: 'Done', body });
 }
-async function route_() {
+let lastRouteKey = '';
+async function route_(keepScroll) {
+  const y = keepScroll ? scrollY : 0;
   closeMenus();
   cleanup.forEach((f) => { try { f(); } catch { /* ignore */ } }); cleanup = [];
   route = parseHash();
@@ -201,11 +203,13 @@ async function route_() {
   $(`[data-nav="${route.id}"]`)?.setAttribute('aria-current', 'page');
   const tab = TABS.includes(route.id) ? route.id : 'more'; $(`[data-tab="${tab}"]`)?.setAttribute('aria-current', 'page');
   if (def.perm && !can(def.perm)) { header({ title: def.title }, root); clear(root).append(empty('lock', 'No access', 'Your role does not include ' + def.title.toLowerCase() + '. Ask the owner to change your role.')); return; }
-  const view = { id: route.id, args: route.args, q: route.q, root, header: (o) => header(o, root), refresh: () => route_(), onLeave: (f) => cleanup.push(f) };
-  try { header({ title: def.title }, root); await def.render(view); } catch (e) {
+  const view = { id: route.id, args: route.args, q: route.q, root, header: (o) => header(o, root), refresh: () => route_(true), onLeave: (f) => cleanup.push(f) };
+  root.append(h('div', { class: 'page-skel', 'aria-label': 'Loading' }, h('div', { class: 'skel-line w40' }), h('div', { class: 'skel-line' }), h('div', { class: 'skel-line' }), h('div', { class: 'skel-line w70' })));
+  try { header({ title: def.title }, root); await def.render(view); root.querySelector('.page-skel')?.remove(); } catch (e) {
     console.error(e); clear(root).append(empty('alert', 'Something went wrong', friendlyError(e), h('button', { class: 'btn fill', onclick: route_ }, 'Try again')));
   }
-  main.focus({ preventScroll: true }); window.scrollTo(0, 0);
+  main.focus({ preventScroll: true }); window.scrollTo(0, keepScroll ? y : 0);
+  lastRouteKey = route.id + '/' + route.args.join('/');
 }
 function header(o, root) {
   const l = $('#tb-l'), t_ = $('#tb-t'), r = $('#tb-r'); if (!l) return;

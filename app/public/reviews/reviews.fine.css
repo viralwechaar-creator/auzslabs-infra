@@ -517,3 +517,14 @@ img,svg,video{max-width:100%}
 .ai-q-t{margin:0;font-size:16px}
 .ai-q-f{justify-content:flex-end}
 .ai-q-f .btn{min-width:76px;justify-content:center}
+
+/* Smooth UX pass: page skeleton + fade, no blank route changes */
+.page{animation:pagein .22s ease both}
+@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-skel{display:grid;gap:12px;padding:18px 2px}
+.skel-line{height:86px;border-radius:16px;background:var(--fill3,rgba(120,120,120,.12));animation:skpulse 1.2s ease-in-out infinite}
+.skel-line.w40{height:22px;width:40%}.skel-line.w70{width:70%}
+@keyframes skpulse{50%{opacity:.45}}
+.btn{transition:transform .12s ease,opacity .12s ease}
+.btn:active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){.page{animation:none}.skel-line{animation:none}.btn{transition:none}}

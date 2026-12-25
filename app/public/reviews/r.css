@@ -110,3 +110,14 @@ textarea{min-height:88px}
 .drop{min-height:46px}
 .ok{padding:24px 6px 10px}.tick{width:60px;height:60px;margin-bottom:10px}.ok h1{font-size:25px}
 @media(min-width:900px){.btn{min-height:40px}}
+
+/* Smooth UX pass: skeleton, final copy step, calmer motion */
+.skel-wrap{display:grid;gap:12px;padding-top:18px}.skel{background:var(--fill);border-radius:16px;animation:pulse 1.2s ease-in-out infinite}
+.skel-mark{width:44px;height:44px;margin:0 auto;border-radius:13px}.skel-title{height:26px;width:62%;margin:0 auto}.skel-card{height:118px}.skel-card.short{height:84px}
+@keyframes pulse{50%{opacity:.45}}
+.final-text{min-height:76px;font-size:15px;background:var(--bg)}
+.paste-note{margin:8px 2px 0;text-align:center}
+.copybox{position:fixed;opacity:0;pointer-events:none}
+.btn{transition:transform .12s ease,opacity .12s ease}
+.note .retry{max-width:220px;margin:14px auto 0}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}

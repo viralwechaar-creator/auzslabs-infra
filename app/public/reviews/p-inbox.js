@@ -102,6 +102,9 @@ async function renderDetail(v) {
   const hasAi = ((S.ctx.settings || {}).aiMode || 'none') !== 'none'; // Without AI plan: simple system, template replies only
   const draft = h('textarea', { class: 'input', rows: 7, placeholder: canReply ? 'Write a reply' : '', value: r.reply || r.draft || '' });
   draft.value = r.reply || r.draft || '';
+  let saveT = null;
+  const autosave = () => { clearTimeout(saveT); saveT = setTimeout(() => { api('rev_set_draft', { p_id: id, p_text: draft.value }).catch(() => {}); }, 700); };
+  draft.addEventListener('input', () => { autosave(); syncBtns(); });
   const msg = h('div', { class: 'small muted', style: { minHeight: '18px' } });
   const replied = r.status === 'replied';
   let replyTone = '';
@@ -118,7 +121,7 @@ async function renderDetail(v) {
   const answersBtn = h('button', { class: 'btn', type: 'button', style: { display: 'none' }, onclick: () => askQuestions() }, 'Answers');
   async function generate(answers) {
     genBtn.disabled = true; msg.textContent = 'Writing a draft…';
-    try { const out = await sb.reviews.reply(id, '', replyTone, answers); if (out.error) throw out.error; draft.value = out.data.draft; generated = true; lastAnswers = answers; genLabel.textContent = hasAi ? ' Regenerate' : ' Write reply'; if (hasAi) answersBtn.style.display = ''; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : (out.data.reason === 'off_topic' || out.data.reason === 'hint_too_long') ? 'AI only helps with reviews. Template draft ready — personalise it.' : 'Template draft — AI unavailable' + (out.data.reason ? ' (' + out.data.reason + ')' : '') + '. Personalise it.'; }
+    try { const out = await sb.reviews.reply(id, '', replyTone, answers); if (out.error) throw out.error; draft.value = out.data.draft; autosave(); syncBtns(); generated = true; lastAnswers = answers; genLabel.textContent = hasAi ? ' Regenerate' : ' Write reply'; if (hasAi) answersBtn.style.display = ''; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : (out.data.reason === 'off_topic' || out.data.reason === 'hint_too_long') ? 'AI only helps with reviews. Template draft ready — personalise it.' : 'Template draft — AI unavailable' + (out.data.reason ? ' (' + out.data.reason + ')' : '') + '. Personalise it.'; }
     catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false;
   }
   function askQuestions() {
@@ -141,11 +144,9 @@ async function renderDetail(v) {
     paint();
   }
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: () => { if (!hasAi || generated) generate(lastAnswers); else askQuestions(); } }, icon('spark', 18), genLabel);
-  const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(draft.value); toast('Copied. Paste it as your reply.'); } catch { draft.select(); toast('Select and copy the text'); } } }, icon('share', 18), ' Copy');
-  const saveBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_draft', { p_id: id, p_text: draft.value }); toast('Draft saved'); } }, 'Save draft');
-  const doneBtn = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
-    if (!(await confirmBox('Mark as replied?', 'Do this after you have posted the reply where the review was written. AUZsReviews does not post anything for you.', 'Mark as replied'))) return;
-    await api('rev_mark_replied', { p_id: id, p_text: draft.value }); toast('Marked as replied'); v.refresh(); } }, 'Mark as replied');
+  const copyBtn = h('button', { class: 'btn fill', type: 'button', onclick: async () => { const ok = await copyText(draft.value); if (ok) toast('Copied — paste it as your reply'); else { draft.focus(); draft.select(); toast('Select and copy the text'); } } }, icon('share', 18), ' Copy reply');
+  const doneBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await api('rev_mark_replied', { p_id: id, p_text: draft.value }); toast('Marked as replied'); v.refresh(); } catch (er) { e.currentTarget.disabled = false; fail(er); } } }, 'Mark replied');
+  const syncBtns = () => { const empty = !draft.value.trim(); copyBtn.disabled = empty; doneBtn.disabled = empty; };
   const body = [
     h('div', { class: 'card pad' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('div', null, h('b', null, r.reviewer || 'A customer'), h('div', { class: 'muted small' }, fmtD(r.date) + (r.location ? ' · ' + r.location : '') + ' · ' + cap1(r.source))), stars(r.rating)),
       h('p', { class: 'rv-text' }, r.text || 'The customer left a rating without text.'),
@@ -156,7 +157,7 @@ async function renderDetail(v) {
     r.source === 'link' ? h('div', { id: 'thread' }) : null,
     canReply ? h('div', { class: 'card pad' }, h('h3', null, replied ? 'Your reply' : 'Reply'), draft, msg, replied ? h('div', { class: 'muted small' }, 'Replied ' + fmtDT(r.repliedAt)) : null,
       replied || !hasAi ? null : h('div', { style: { marginTop: '10px' } }, toneSeg),
-      h('div', { class: 'row actions', style: { marginTop: '10px' } }, replied ? null : genBtn, replied ? null : answersBtn, copyBtn, replied ? null : saveBtn, replied ? null : doneBtn)) : null,
+      h('div', { class: 'row actions', style: { marginTop: '10px' } }, replied ? null : genBtn, replied ? null : answersBtn, copyBtn, replied ? null : doneBtn)) : null,
     h('div', { class: 'row actions', style: { marginTop: '12px' } },
       hasAi && !r.analysedAt && r.text && canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await analyseIds([id]); v.refresh(); } }, icon('spark', 18), ' Analyse') : null,
       canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_status', { p_id: id, p_flagged: !r.flagged }); toast(r.flagged ? 'Flag removed' : 'Flagged'); v.refresh(); } }, r.flagged ? 'Remove flag' : 'Flag') : null,
@@ -165,7 +166,7 @@ async function renderDetail(v) {
       can('rev_manage') ? h('button', { class: 'btn danger', type: 'button', onclick: async () => { if (await confirmBox('Delete this review?', 'It is removed from your list for good.', 'Delete', true)) { await api('rev_delete_review', { p_id: id }); go('inbox'); } } }, 'Delete') : null),
     r.tasks && r.tasks.length ? section('Tasks', h('div', { class: 'list' }, r.tasks.map((t) => liRow({ icon: 'task', title: t.title, badge: badge(cap1(t.status), t.status === 'done' ? 'green' : 'orange'), onclick: () => go('tasks'), chevron: true })))) : null,
   ];
-  v.root.append(h('div', { class: 'rv-detail' }, body));
+  v.root.append(h('div', { class: 'rv-detail' }, body)); syncBtns();
   if (r.source === 'link') loadThread(v, r);
 }
 const ASPECT_LABEL = { staff: 'Staff', infrastructure: 'Place and facilities', service: 'Service', food: 'Food, drinks or products', price: 'Price', cleanliness: 'Cleanliness', speed: 'Waiting time', other: 'Something else' };
