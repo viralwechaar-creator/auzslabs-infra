@@ -65,10 +65,30 @@
     const picked = ((S.info && S.info.aspects) || ASP).filter(([k]) => S.aspects.has(k) && k !== 'other').map(([, l]) => l.toLowerCase());
     return 'Great experience at ' + biz + '! ' + (picked.length ? 'Loved the ' + picked.join(', ') + '. ' : 'Happy with the service. ') + 'Highly recommended.';
   }
+
+  /* Business links (Settings -> Links): button = icon + name, logo = icon only. */
+  function linkIcon(platform) {
+    const paths = {
+      instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>',
+      facebook: '<path d="M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2.5H7V15h2.5v6H13v-6h2.5l.5-3.5h-3V9c0-.6.4-1 1-1Z" fill="currentColor" stroke="none"/>',
+      website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/>',
+      other: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    };
+    const s = document.createElement('span'); s.className = 'lic'; s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[platform] || paths.other) + '</svg>';
+    return s;
+  }
+  function socialLinks() {
+    const links = ((S.info && S.info.socialLinks) || []).filter((l) => l && /^https:\/\//i.test(l.url || ''));
+    if (!links.length) return null;
+    return h('div', { class: 'social' }, links.map((l) => l.style === 'logo'
+      ? h('a', { class: 'soc logo', href: l.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': l.name, title: l.name }, linkIcon(l.platform))
+      : h('a', { class: 'soc btn-like', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, linkIcon(l.platform), h('span', null, l.name))));
+  }
   function paint() {
     const i = S.info, r = S.rating; clear(app);
     app.append(h('div', { class: 'hero' }, h('div', { class: 'mark', 'aria-hidden': 'true' }, (i.business || '?').trim().charAt(0).toUpperCase()),
-      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' \u00b7 ' + i.location : '')), h('h1', null, 'How was your experience?'), null));
+      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' \u00b7 ' + i.location : '')), h('h1', null, 'How was your experience?'), socialLinks()));
     app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; if (n >= 4 && (!S.text || S.auto)) { S.text = suggestedText(); S.auto = true; } paint(); } }, STAR.cloneNode(true)))),
       h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : '')));
     if (!r) return;
@@ -153,6 +173,7 @@
     const i = S.info, own = location.origin + location.pathname + '?t=' + d.token;
     clear(app).append(h('div', { class: 'ok' }, CHECK(), h('h1', null, 'Thank you'), h('p', null, d.negative ? 'Sorry about this. We will look into it.' : 'Sent to ' + i.business + '.')));
     if (copied) app.append(h('div', { class: 'card hint' }, h('b', null, 'Text copied.'), h('p', { class: 'small' }, opened ? 'Paste in Google, then Post.' : 'Open Google, paste, Post.')));
+    const sl = socialLinks(); if (sl) app.append(h('div', { class: 'card' }, sl));
     if (d.negative) { const wc = waCard(i); if (wc) app.append(wc); }
     if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, d.negative ? 'Post on Google anyway' : 'Post on Google'),
       S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy text') : null,

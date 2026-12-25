@@ -89,3 +89,10 @@ h1{font-size:24px;font-weight:700}.card{border-radius:18px;padding:16px}
 .drop{min-height:52px;font-size:14.5px;border-radius:14px}
 textarea{min-height:104px}
 @media(min-width:900px){.btn{min-height:42px;font-size:15px}}
+.social{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.card .social{margin-top:0}
+.soc{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.soc.btn-like{border-radius:99px;padding:9px 16px;min-height:42px}
+.soc.logo{border-radius:50%;width:44px;height:44px;justify-content:center;padding:0}
+.soc:active{transform:scale(.97)}
+.lic{display:inline-flex;line-height:0}
