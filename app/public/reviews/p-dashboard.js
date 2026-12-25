@@ -81,6 +81,17 @@ page('insights', {
     const probs = d.topics.filter((t) => t.negative >= 2).sort((a, b) => b.negative - a.negative);
     const praise = d.topics.filter((t) => t.avg >= 4 && t.count >= 2).sort((a, b) => b.avg - a.avg);
     v.root.append(banner('', 'info', 'Based on the last 90 days of your own reviews. These are counts from your data, not predictions.'));
+    const aiBox = h('div', { class: 'list' }, liRow({ icon: 'spark', title: 'AI insights', sub: 'Repeated complaints, praise and next steps', noChev: true,
+      right: h('button', { class: 'btn sm fill', type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Reading…';
+        try { const r = await sb.reviews.insights(90); const o = r.data || r; if (o.error) throw o.error;
+          clear(aiBox).append(
+            liRow({ icon: 'spark', title: o.ai ? 'AI insights' : 'Insights', sub: o.summary, noChev: true }),
+            (o.complaints || []).map((x) => liRow({ icon: 'alert', tone: 'red', title: x, noChev: true })),
+            (o.praise || []).map((x) => liRow({ icon: 'check', tone: 'green', title: x, noChev: true })),
+            (o.actions || []).map((x) => liRow({ icon: 'task', title: x, noChev: true,
+              right: can('rev_data') ? h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => { ev.stopPropagation(); await api('rev_task_save', { p: { title: x, priority: 'high', dueDate: addDays(today(), 7) } }); toast('Task added'); } }, 'Make a task') : null })));
+        } catch (er) { fail(er); b.disabled = false; b.textContent = 'Try again'; } } }, 'Generate') }));
+    v.root.append(section('AI insights', aiBox));
     v.root.append(h('div', { class: 'g1' },
       section('Fix these first', probs.length ? h('div', { class: 'list' }, probs.map((t) => liRow({ icon: 'alert', tone: 'red', title: topicName(t.topic), sub: t.negative + ' unhappy of ' + t.count + ' mentions · average ' + t.avg + ' ★',
         right: can('rev_data') ? h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.stopPropagation(); await api('rev_task_save', { p: { title: 'Improve: ' + topicName(t.topic), notes: t.negative + ' unhappy reviews mention this in the last 90 days.', priority: 'high' } }); toast('Task added'); } }, 'Make a task') : null, noChev: true }))) : h('p', { class: 'muted' }, 'No topic has repeated complaints right now.')),

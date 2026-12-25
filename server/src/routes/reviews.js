@@ -1,6 +1,6 @@
 import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
-import { analyse, draftReply, cleanAnswers, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey, settingsFingerprint } from '../ai.js';
+import { analyse, draftReply, cleanAnswers, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey, settingsFingerprint, insightsSummary } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
 import { checkHint, checkItem, userDailyOk, reviewDailyOk, publicDailyOk, cacheGet, cacheSet, cacheKey, logAiBlock } from '../ai-guard.js';
 // Abuse/usage event: reason codes only, fire-and-forget (db/599). Never blocks the reply.
@@ -195,7 +195,8 @@ export async function handle(ctx) {
       return reply(200, { draft: r0.text, ai: false, mode: use0.mode || 'none', reason: hint.ok ? badAnswer.reason : hint.reason });
     }
     const peek = await withAuth(user.id, async (c) => (await c.query('select rev_ai_peek() as u')).rows[0].u).catch(() => ({}));
-    const ck = cacheKey('reply', id, tone, hint.text, JSON.stringify(answers), settingsFingerprint(peek.settings || {}));
+    const lang = ['en','hi','hinglish'].includes(body.language) ? body.language : '';
+    const ck = cacheKey('reply', id, tone, lang, hint.text, JSON.stringify(answers), settingsFingerprint(peek.settings || {}));
     const hit = peek.ok ? cacheGet(ck) : null;
     if (hit) return reply(200, hit);
     if (!reviewDailyOk('reply', id, 5)) { logAiBlock('reply', 'review_daily_limit', null); throw new HttpError(429, 'AI draft limit for this review today is used up. Edit the draft yourself.'); }
@@ -203,12 +204,56 @@ export async function handle(ctx) {
     const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up. You can still write the reply yourself.");
     const s = use.settings || {};
-    const r = await draftReply(rev, s, hint.text, use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode), answers });
+    const r = await draftReply(rev, s, hint.text, use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode), answers, language: lang });
     aiEvent(use.tenantId, user.id, 'reply', r.ai ? 'ok' : (use.ok ? 'fallback' : 'plan_' + (use.mode || 'none')));
     await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r.text]));
     const out = { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none', reason: r.ai ? '' : (use.ok ? (r.reason || 'unavailable') : (use.reason || 'plan')) };
     if (out.ai) cacheSet(ck, out, 2 * 60_000);
     return reply(200, out);
+  }
+
+
+  // paste-a-review writer: no saved review needed, same question-first answers + brand voice
+  if (url.pathname === '/reviews/ai/paste-reply' && req.method === 'POST') {
+    if (rateLimited('revai:' + user.id, 40, 10 * 60_000)) throw new HttpError(429, 'Too many requests. Try again in a few minutes.');
+    const body = await readJsonBody(req, 20_000);
+    const text = String(body.text || '').trim().slice(0, 2500);
+    const rating = Math.min(5, Math.max(1, parseInt(body.rating, 10) || 5));
+    if (!text) throw new HttpError(400, 'Paste the review first.');
+    const answers = cleanAnswers(body.answers);
+    const bad = answers.map((x) => checkHint(x.a)).find((x) => !x.ok) || checkHint(text.slice(0, 300));
+    const peek = await withAuth(user.id, async (c) => (await c.query('select rev_ai_peek() as u')).rows[0].u).catch(() => ({}));
+    if (bad && !bad.ok && bad.reason === 'off_topic') {
+      aiEvent(peek.tenantId, user.id, 'paste_reply', 'off_topic');
+      const r0 = await draftReply({ reviewer: String(body.reviewer || '').slice(0,80), rating, text }, peek.settings || {}, '', false, '', {});
+      return reply(200, { draft: r0.text, ai: false, reason: 'off_topic' });
+    }
+    if (!userDailyOk(user.id, 100)) throw new HttpError(429, 'AI limit for today is used up.');
+    const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
+    if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up.");
+    const lang = ['en','hi','hinglish'].includes(body.language) ? body.language : '';
+    const tone = ['warm','brief','formal'].includes(body.tone) ? body.tone : '';
+    const r = await draftReply({ reviewer: String(body.reviewer || '').slice(0,80), rating, text }, use.settings || {}, '', use.ok, tone,
+      { key: await ownKeyFor(use.tenantId, use.mode), answers, language: lang });
+    aiEvent(use.tenantId, user.id, 'paste_reply', r.ai ? 'ok' : 'fallback');
+    return reply(200, { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none', reason: r.ai ? '' : 'unavailable' });
+  }
+
+  // AI insights: aggregate counts only, repeated complaints/praise/actions
+  if (url.pathname === '/reviews/ai/insights' && req.method === 'POST') {
+    if (rateLimited('revai:' + user.id, 20, 10 * 60_000)) throw new HttpError(429, 'Too many requests. Try again in a few minutes.');
+    const body = await readJsonBody(req, 5_000).catch(() => ({}));
+    const days = [30,90,365].includes(+body.days) ? +body.days : 90;
+    const data = await withAuth(user.id, async (c) => (await c.query('select rev_insight_data($1::jsonb) as d', [JSON.stringify({ days })])).rows[0].d);
+    const peek = await withAuth(user.id, async (c) => (await c.query('select rev_ai_peek() as u')).rows[0].u).catch(() => ({}));
+    let use = peek;
+    if (peek.ok && data && data.total) {
+      if (!userDailyOk(user.id, 100)) throw new HttpError(429, 'AI limit for today is used up.');
+      use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
+    }
+    const out = await insightsSummary(data, use.settings || peek.settings || {}, !!use.ok, { key: await ownKeyFor(use.tenantId || peek.tenantId, use.mode || peek.mode) });
+    aiEvent(use.tenantId || peek.tenantId, user.id, 'insights', out.ai ? 'ok' : 'fallback');
+    return reply(200, { ...out, data });
   }
 
   // the AI suggests how to resolve an unhappy customer's feedback: steps for the owner and a message the owner may edit and send
