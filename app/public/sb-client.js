@@ -452,7 +452,7 @@
       async config() { return request('/reviews/config', { auth: false }); },
       async analyse(ids) { return request('/reviews/ai/analyse', { method: 'POST', body: { ids }, auth: true }); },
       async resolve(id) { return request('/reviews/ai/resolve', { method: 'POST', body: { id }, auth: true }); },
-      async reply(id, hint, tone) { return request('/reviews/ai/reply', { method: 'POST', body: { id, hint, tone }, auth: true }); },
+      async reply(id, hint, tone, answers) { return request('/reviews/ai/reply', { method: 'POST', body: { id, hint, tone, answers: answers || [] }, auth: true }); },
       async googleStart() { return request('/reviews/google/start', { method: 'POST', body: {}, auth: true }); },
       async googleLocations() { return request('/reviews/google/locations', { auth: true }); },
       async googleSync() { return request('/reviews/google/sync', { method: 'POST', body: {}, auth: true }); },

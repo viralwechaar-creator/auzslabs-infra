@@ -1,6 +1,6 @@
 import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
-import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey, settingsFingerprint } from '../ai.js';
+import { analyse, draftReply, cleanAnswers, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey, settingsFingerprint } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
 import { checkHint, checkItem, userDailyOk, reviewDailyOk, publicDailyOk, cacheGet, cacheSet, cacheKey, logAiBlock } from '../ai-guard.js';
 // Abuse/usage event: reason codes only, fire-and-forget (db/599). Never blocks the reply.
@@ -180,20 +180,22 @@ export async function handle(ctx) {
     const id = String(body.id || '');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new HttpError(400, 'Pick a review first.');
     const hint = checkHint(body.hint);
+    const answers = cleanAnswers(body.answers);
+    const badAnswer = answers.map((x) => checkHint(x.a)).find((x) => !x.ok);
     const rev = await withAuth(user.id, async (c) => (await c.query('select rev_get($1::uuid) as r', [id])).rows[0].r);
     if (!rev) throw new HttpError(404, 'Review not found.');
     const tone = ['warm', 'brief', 'formal'].includes(body.tone) ? body.tone : '';
-    if (!hint.ok) {
+    if (!hint.ok || badAnswer) {
       // off-topic / oversized note: template draft, zero AI cost, reason logged
-      logAiBlock('reply', hint.reason, null);
+      logAiBlock('reply', hint.ok ? badAnswer.reason : hint.reason, null);
       const use0 = await withAuth(user.id, async (c) => (await c.query('select rev_ai_peek() as u')).rows[0].u).catch(() => ({}));
-      aiEvent(use0.tenantId, user.id, 'reply', hint.reason);
+      aiEvent(use0.tenantId, user.id, 'reply', hint.ok ? badAnswer.reason : hint.reason);
       const r0 = await draftReply(rev, use0.settings || {}, '', false, tone, {});
       await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r0.text]));
-      return reply(200, { draft: r0.text, ai: false, mode: use0.mode || 'none', reason: hint.reason });
+      return reply(200, { draft: r0.text, ai: false, mode: use0.mode || 'none', reason: hint.ok ? badAnswer.reason : hint.reason });
     }
     const peek = await withAuth(user.id, async (c) => (await c.query('select rev_ai_peek() as u')).rows[0].u).catch(() => ({}));
-    const ck = cacheKey('reply', id, tone, hint.text, settingsFingerprint(peek.settings || {}));
+    const ck = cacheKey('reply', id, tone, hint.text, JSON.stringify(answers), settingsFingerprint(peek.settings || {}));
     const hit = peek.ok ? cacheGet(ck) : null;
     if (hit) return reply(200, hit);
     if (!reviewDailyOk('reply', id, 5)) { logAiBlock('reply', 'review_daily_limit', null); throw new HttpError(429, 'AI draft limit for this review today is used up. Edit the draft yourself.'); }
@@ -201,7 +203,7 @@ export async function handle(ctx) {
     const use = await withAuth(user.id, async (c) => (await c.query('select rev_ai_use($1, $2) as u', [1, aiConfigured()])).rows[0].u);
     if (!use.ok && use.reason === 'limit') throw new HttpError(429, "This month's AI limit is used up. You can still write the reply yourself.");
     const s = use.settings || {};
-    const r = await draftReply(rev, s, hint.text, use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode) });
+    const r = await draftReply(rev, s, hint.text, use.ok, tone, { key: await ownKeyFor(use.tenantId, use.mode), answers });
     aiEvent(use.tenantId, user.id, 'reply', r.ai ? 'ok' : (use.ok ? 'fallback' : 'plan_' + (use.mode || 'none')));
     await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r.text]));
     const out = { draft: r.text, ai: r.ai && use.ok, mode: use.mode || 'none', reason: r.ai ? '' : (use.ok ? (r.reason || 'unavailable') : (use.reason || 'plan')) };
