@@ -1,6 +1,5 @@
 'use strict';
-/* AUZsReviews: Google connection (db/540). Connect once; new reviews come in by themselves, replies are drafted, and with autopilot the
-   happy ones are answered for you. Unhappy or safety-related reviews are never answered automatically. */
+/* AUZsReviews: Google connection (db/540). Reviews sync in; the owner replies themselves. No AI, no auto-replies. */
 page('google', {
   title: 'Google', icon: 'star', perm: 'rev_manage',
   async render(v) {
@@ -22,13 +21,12 @@ page('google', {
             location.href = d.url;
           } catch (er) { e.currentTarget.disabled = false; msg.textContent = friendlyError(er); } } }, 'Connect with Google'), msg));
     } else {
-      const s = S.ctx.settings || {};
       box.append(h('div', { class: 'card pad' }, h('h3', null, st.status === 'connected' ? 'Connected' : 'Needs attention'),
         h('p', { class: 'muted small' }, ((S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => l.name).join(', ') ? (S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => l.name).join(', ') + ' · ' : '') + (st.email ? st.email + ' · ' : '') + (st.lastSync ? 'last checked ' + new Date(st.lastSync).toLocaleString() : 'not checked yet')),
         st.error ? h('p', { class: 'small', style: { color: 'var(--red)' } }, st.error) : null,
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true;
-            try { const r = await sb.reviews.googleSync(); const d = r.data || r; toast(d.error ? 'Could not read Google.' : `${d.added} new, ${d.drafted} drafted`); go('google'); } catch (er) { fail(er); } e.currentTarget.disabled = false; } }, 'Check now'),
+            try { const r = await sb.reviews.googleSync(); const d = r.data || r; toast(d.error ? 'Could not read Google.' : `${d.added} new reviews`); go('google'); } catch (er) { fail(er); } e.currentTarget.disabled = false; } }, 'Check now'),
           h('button', { class: 'btn plain', type: 'button', onclick: async () => { if (!(await confirmBox('Disconnect Google?', 'Reviews already here stay.', 'Disconnect', true))) return; await api('rev_google_disconnect'); go('google'); } }, 'Disconnect'))));
       const locsBox = h('div', { class: 'card pad' }, h('h3', null, 'Your locations'), h('p', { class: 'muted small' }, 'Loading…'));
       box.append(locsBox);
@@ -43,12 +41,6 @@ page('google', {
               return field(l.name, sel); }));
         } catch (er) { locsBox.replaceChildren(h('h3', null, 'Your locations'), h('p', { class: 'small', style: { color: 'var(--red)' } }, friendlyError(er))); }
       })();
-      const ap = h('select', { class: 'input' }, ...[['off', 'Off: I reply myself'], ['approve', 'Drafts only: I approve each reply'], ['positive', 'Reply to 4-5 star reviews for me']].map(([k, t]) => h('option', { value: k, selected: (s.autopilot || 'off') === k }, t)));
-      const dl = input({ type: 'number', value: s.autopilotDelayMinutes == null ? 30 : s.autopilotDelayMinutes, min: 0, max: 1440 });
-      box.append(h('div', { class: 'card pad' }, h('h3', null, 'Autopilot'),
-        h('p', { class: 'muted small' }, 'Below 4 stars always waits for you.'),
-        field('Mode', ap), field('Wait before replying (minutes)', dl),
-        h('button', { class: 'btn fill', type: 'button', onclick: async () => { try { S.ctx.settings = await api('rev_save_settings', { p: { autopilot: ap.value, autopilotDelayMinutes: parseInt(dl.value, 10) || 0 } }); toast('Saved.'); } catch (er) { fail(er); } } }, 'Save')));
     }
     v.root.append(box);
   },

@@ -1,6 +1,7 @@
 'use strict';
 /* AUZsReviews: the customer's own page (auzslab.in/r/<code>).
-   Stars, what it is about, their words (AI can suggest wording), photos, optional contact and "show it publicly" tick.
+   Stars, what it is about, then AI chat guides them (AI plans) or simple
+   prompts (Without AI). Final review auto-filled, editable, copy + Google.
    The feedback goes to the business's dashboard first. The Google link is shown to EVERY customer afterwards.
    r.html?t=<token> is the customer's own page for one piece of feedback (the business's replies, their answers). */
 (function () {
@@ -16,7 +17,7 @@
   const STAR = (() => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z'); p.setAttribute('fill', 'currentColor'); n.append(p); return n; })();
   const CHECK = () => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 52 52'); n.setAttribute('class', 'tick'); n.setAttribute('aria-hidden', 'true'); const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', '26'); c.setAttribute('cy', '26'); c.setAttribute('r', '24'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M15 27l8 8 14-16'); n.append(c, p); return n; };
   const LABEL = { 1: 'Poor', 2: 'Could be better', 3: 'Okay', 4: 'Good', 5: 'Excellent' };
-  const S = { rating: 0, aspects: new Set(), text: '', item: '', lang: 'en', drafts: [], photos: [], name: '', phone: '', email: '', consent: true, socialConsent: false, info: null, busy: false };
+  const S = { rating: 0, aspects: new Set(), text: '', item: '', lang: 'en', photos: [], name: '', phone: '', email: '', consent: true, socialConsent: false, info: null, busy: false, chat: [], chatStage: '', chatInput: '', chatBusy: false, chatFor: '', unresolved: false };
   const note = (t) => clear(app).append(h('div', { class: 'note' }, t));
   const fileUrl = (p) => (/^https?:/.test(p) ? p : String(CFG.url || '').replace(/\/$/, '') + p);
   async function boot() {
@@ -106,19 +107,38 @@
       h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' \u00b7 ' + i.location : '')), h('h1', null, 'How was your experience?'), socialLinks(),
       i.googleUrl ? h('a', { class: 'soc btn-like', href: i.googleUrl, target: '_blank', rel: 'noopener noreferrer', style: 'margin-top:10px' }, 'Review on Google') : null,
       h('div', { class: 'lang-row', role: 'group', 'aria-label': 'Language' }, [['en','English'],['hi','हिंदी'],['hinglish','Hinglish']].map(([k,l]) =>
-        h('button', { type: 'button', class: 'chip' + (S.lang === k ? ' on' : ''), 'aria-pressed': String(S.lang === k), onclick: () => { S.lang = k; S.drafts = []; paint(true); } }, l)))));
-    app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; if (!S.text || S.auto) { S.text = suggestedText(); S.auto = true; } paint(true); } }, STAR.cloneNode(true)))),
+        h('button', { type: 'button', class: 'chip' + (S.lang === k ? ' on' : ''), 'aria-pressed': String(S.lang === k), onclick: () => { S.lang = k; S.chat = []; S.chatStage = ''; S.chatFor = ''; paint(true); } }, l)))));
+    app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { if (S.rating !== n) { S.chat = []; S.chatStage = ''; S.chatFor = ''; S.unresolved = false; } S.rating = n; if (!S.text || S.auto) { S.text = suggestedText(); S.auto = true; } paint(true); } }, STAR.cloneNode(true)))),
       h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : '')));
     if (!r) return;
     /* Below 4: owner/manager WhatsApp first, immediately under the stars. */
-    if (r < 4) { const wc = waCard(i); if (wc) app.append(wc); }
+    if (r < 4 || S.unresolved) { const wc = waCard(i); if (wc) app.append(wc); }
     app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'What was good?' : 'What went wrong?'),
       h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); if (S.auto) S.text = suggestedText(); paint(true); } }, l)))));
     const itemIn = h('input', { placeholder: (S.info && S.info.prompt) || 'What did you use or buy?', value: S.item, maxlength: 80, 'aria-label': 'Item', oninput: (e) => { S.item = e.target.value; } });
     const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'Your review' : 'What happened? (optional)', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; S.auto = false; } }); ta.value = S.text;
-    const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; S.auto = false; paint(); } }, d))) : null;
-    app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'Your review' : 'Tell us'), itemIn, ta,
-      h('button', { type: 'button', class: 'btn ghost', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'Other wording' : 'Help me write'), drafts));
+    if (S.info && S.info.customerAi) {
+      if (S.chatFor !== r + ':' + S.lang && !S.chatBusy) startChat();
+      const thread = h('div', { class: 'thread chat-thread', 'aria-live': 'polite' },
+        S.chat.map((m) => h('div', { class: 'msg ' + (m.role === 'customer' ? 'me' : 'them') }, h('p', null, m.text))),
+        S.chatBusy ? h('div', { class: 'msg them typing' }, h('p', null, '…')) : null);
+      const cin = h('input', { class: 'chat-in', placeholder: 'Type your answer…', value: S.chatInput, maxlength: 500, 'aria-label': 'Your answer',
+        oninput: (e) => { S.chatInput = e.target.value; },
+        onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } } });
+      app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'Tell us more' : 'Let us help'), itemIn, thread,
+        S.chatStage === 'ready' ? null : h('div', { class: 'chat-row' }, cin,
+          h('button', { type: 'button', class: 'btn chat-send', disabled: S.chatBusy, onclick: () => sendChat() }, 'Send')),
+        S.chatStage !== 'ready' && S.chat.some((m) => m.role === 'customer')
+          ? h('button', { type: 'button', class: 'link chat-finish', onclick: () => sendChat(true) }, 'Write my review') : null,
+        S.unresolved ? h('p', { class: 'small' }, 'Sorry we could not sort this here. The owner can help you directly on WhatsApp above — and Google is always open below.') : null,
+        h('h2', { style: 'margin-top:14px' }, 'Your review'), ta));
+    } else {
+      const prompts = r >= 4
+        ? [(S.info && S.info.prompt) || 'What did you use or buy?', 'What did you like most?', 'Would you recommend us? Why?']
+        : ['What happened?', 'What would help put it right?', 'Anything else the owner should know?'];
+      app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'Your review' : 'Tell us'),
+        h('div', { class: 'prompts' }, prompts.map((q) => h('p', { class: 'small prompt-q' }, q))), itemIn, ta));
+    }
     const pics = h('div', { class: 'pics' }, S.photos.map((p, n) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo ' + (n + 1) }), h('button', { type: 'button', 'aria-label': 'Remove photo', onclick: () => { S.photos.splice(n, 1); paint(); } }, '\u00d7'))));
     const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, id: 'ph', onchange: addPhotos });
     const f = (k, ph, type) => h('input', { type: type || 'text', placeholder: ph, value: S[k], maxlength: 120, oninput: (e) => { S[k] = e.target.value; }, 'aria-label': ph });
@@ -163,11 +183,30 @@
       img.onerror = () => { URL.revokeObjectURL(u); no(new Error('That does not look like a photo.')); }; img.src = u;
     });
   }
-  async function makeDrafts() {
-    const b = document.getElementById('mk'); b.disabled = true; b.textContent = 'Writing…';
-    const { data, error } = await sb.reviews.publicDraft(code, { rating: S.rating, aspects: [...S.aspects], good: ((S.info && S.info.aspects) || ASP).filter(([k]) => S.aspects.has(k) && k !== 'other').map(([, l]) => l), item: S.item, lang: S.lang });
-    if (error || !data || !data.drafts) { b.disabled = false; b.textContent = 'Try again'; return; }
-    S.drafts = data.drafts; paint();
+  async function chatCall(finish) {
+    S.chatBusy = true; paint(true);
+    const labels = ((S.info && S.info.aspects) || ASP).filter(([k]) => S.aspects.has(k)).map(([, l]) => l);
+    const { data, error } = await sb.reviews.publicChat(code, { rating: S.rating, aspects: [...S.aspects], labels, item: S.item, lang: S.lang, messages: S.chat, finish: !!finish });
+    S.chatBusy = false;
+    if (error || !data || !data.message) {
+      S.chat.push({ role: 'assistant', text: 'Sorry, I could not reply just now. Please write your review below.' });
+      S.chatStage = 'ready'; paint(true); return;
+    }
+    S.chat.push({ role: 'assistant', text: data.message });
+    S.chatStage = data.stage || 'ask';
+    if (data.unresolved) S.unresolved = true;
+    if (S.chatStage === 'ready' && data.reviewText) { S.text = data.reviewText; S.auto = false; }
+    paint(true);
+    const th = document.querySelector('.chat-thread'); if (th) th.scrollTop = th.scrollHeight;
+  }
+  function startChat() { S.chatFor = S.rating + ':' + S.lang; chatCall(false); }
+  function sendChat(finish) {
+    if (S.chatBusy) return;
+    if (!finish) {
+      const text = S.chatInput.trim(); if (!text) return;
+      S.chat.push({ role: 'customer', text }); S.chatInput = '';
+    }
+    chatCall(finish);
   }
   async function submit(msg, toGoogle) {
     if (S.busy) return; const b = document.getElementById('go'); msg.textContent = '';
@@ -185,7 +224,6 @@
     S.busy = false;
     if (error || !data || !data.ok) { if (win) try { win.close(); } catch { /* ignore */ } b.disabled = false; b.textContent = toGoogle ? (S.rating >= 4 ? 'Copy + post on Google' : 'Copy + post on Google anyway') : 'Send'; msg.textContent = msgOf(error); return; }
     try { localStorage.setItem('rev.t.' + data.token, '1'); } catch { /* private mode */ }
-    if (data.negative && data.autoFollowup) fetch(String(CFG.url).replace(/\/$/, '') + '/reviews/public/followup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: data.token }) }).catch(() => {});
     const copied = toGoogle ? await copyP : false;
     let opened = false;
     if (toGoogle && data.googleUrl) {

@@ -447,19 +447,15 @@
       async lookup(gstin) { return request('/gst/lookup', { method: 'POST', body: { gstin }, auth: true }); },
     };
 
-    // AUZsReviews AI steps (analyse reviews, draft a reply) and the customer page's own draft helper: the AI key stays on the server.
+    // AUZsReviews: AI runs only on the customer review screen (guided chat);
+    // the owner app has no AI calls. Plan key save/test/remove powers that chat.
     const reviews = {
       async config() { return request('/reviews/config', { auth: false }); },
-      async analyse(ids) { return request('/reviews/ai/analyse', { method: 'POST', body: { ids }, auth: true }); },
-      async resolve(id) { return request('/reviews/ai/resolve', { method: 'POST', body: { id }, auth: true }); },
-      async reply(id, hint, tone, answers, language) { return request('/reviews/ai/reply', { method: 'POST', body: { id, hint, tone, answers: answers || [], language: language || '' }, auth: true }); },
-      async pasteReply(body) { return request('/reviews/ai/paste-reply', { method: 'POST', body, auth: true }); },
-      async insights(days) { return request('/reviews/ai/insights', { method: 'POST', body: { days: days || 90 }, auth: true }); },
       async googleStart() { return request('/reviews/google/start', { method: 'POST', body: {}, auth: true }); },
       async googleLocations() { return request('/reviews/google/locations', { auth: true }); },
       async googleSync() { return request('/reviews/google/sync', { method: 'POST', body: {}, auth: true }); },
       async googleReply(id, text) { return request('/reviews/google/reply', { method: 'POST', body: { id, text }, auth: true }); },
-      async publicDraft(code, taps) { return request('/reviews/public/draft', { method: 'POST', body: { code, taps }, auth: false }); },
+      async publicChat(code, body) { return request('/reviews/public/chat', { method: 'POST', body: { code, ...body }, auth: false }); },
       async background(blob) { return request('/reviews/background', { method: 'POST', body: blob, auth: true, raw: true }); },
       // Own API plan: the key goes to the server once (stored encrypted); only last-4 comes back
       async aiKeySave(key) { return request('/reviews/ai/key', { method: 'POST', body: { key }, auth: true }); },

@@ -71,7 +71,7 @@ function showLogin(msg) {
   const formPane = h('div', { class: 'login2-form' }, closeBtn, grab, form);
   const photo = h('aside', { class: 'login2-photo' },
     h('div', { class: 'login2-mark' }, 'AUZs', h('span', null, 'Reviews')),
-    h('div', { class: 'login2-foot' }, h('p', { class: 'login2-eyebrow' }, 'Reviews, replies and customer feedback'), h('h2', { class: 'login2-headline' }, 'Hear every customer. Reply in minutes.'), h('ul', { class: 'login2-feats' }, h('li', null, 'Google and direct reviews in one inbox'), h('li', null, 'AI reply drafts you approve'), h('li', null, 'QR, link and WhatsApp review asks'), h('li', null, 'Follow-ups, insights and auto-ask after a bill'))));
+    h('div', { class: 'login2-foot' }, h('p', { class: 'login2-eyebrow' }, 'Reviews, replies and customer feedback'), h('h2', { class: 'login2-headline' }, 'Hear every customer. Reply in minutes.'), h('ul', { class: 'login2-feats' }, h('li', null, 'Google and direct reviews in one inbox'), h('li', null, 'AI guides customers on your review page'), h('li', null, 'QR, link and WhatsApp review asks'), h('li', null, 'Complaint tracker, insights and review asks'))));
   const scrim = h('div', { class: 'login2-scrim' });
   const entryBtn = h('button', { type: 'button', class: 'login2-pill' }, 'Sign in');
   const entry = h('div', { class: 'login2-entry' }, entryBtn);
