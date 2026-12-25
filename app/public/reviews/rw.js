@@ -34,7 +34,27 @@
     const { data, error } = code ? await sb.rpc('public_rev_wall', { p_code: code, p_limit: 30 }) : { error: true };
     if (error || !data || !data.ok) { app.textContent = 'This page is not available.'; return; }
     app.textContent = ''; paintBg(data);
-    app.append(h('div', { class: 'biz' }, data.business), h('h1', null, data.count ? (data.avg + ' out of 5') : 'Customer reviews'), h('p', { class: 'small', style: 'text-align:center' }, data.count ? data.count + ' reviews' : 'No reviews yet.'));
+  /* Business links (Settings -> Links): button = icon + name, logo = icon only. */
+  function linkIcon(platform) {
+    const paths = {
+      instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>',
+      facebook: '<path d="M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2.5H7V15h2.5v6H13v-6h2.5l.5-3.5h-3V9c0-.6.4-1 1-1Z" fill="currentColor" stroke="none"/>',
+      website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/>',
+      other: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    };
+    const s = document.createElement('span'); s.className = 'lic'; s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[platform] || paths.other) + '</svg>';
+    return s;
+  }
+  function socialLinks() {
+    const links = ((window.__sl) || []).filter((l) => l && /^https:\/\//i.test(l.url || ''));
+    if (!links.length) return null;
+    return h('div', { class: 'social' }, links.map((l) => l.style === 'logo'
+      ? h('a', { class: 'soc logo', href: l.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': l.name, title: l.name }, linkIcon(l.platform))
+      : h('a', { class: 'soc btn-like', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, linkIcon(l.platform), h('span', null, l.name))));
+  }
+    window.__sl = data.socialLinks;
+    app.append(h('div', { class: 'biz' }, data.business), h('h1', null, data.count ? (data.avg + ' out of 5') : 'Customer reviews'), h('p', { class: 'small', style: 'text-align:center' }, data.count ? data.count + ' reviews' : 'No reviews yet.'), socialLinks());
     (data.reviews || []).forEach((r) => app.append(h('div', { class: 'card' }, h('div', { class: 'stars ro' }, '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)), h('b', null, r.name), h('span', { class: 'small' }, ' · ' + r.date),
       (r.aspects || []).length ? h('p', { class: 'small' }, r.aspects.map((a) => ASP[a] || a).join(' · ')) : null, r.text ? h('p', { class: 'mine' }, r.text) : null,
       (r.photos || []).length ? h('div', { class: 'pics' }, r.photos.map((p) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Customer photo', loading: 'lazy' })))) : null,
