@@ -126,3 +126,15 @@ textarea{min-height:88px}
 .chips{gap:6px}
 .bar .btn{flex:1;justify-content:center}
 .hero{padding-bottom:6px}
+
+/* Customer AI chat: one question at a time, calm bubbles, balanced send row */
+.chat-thread{max-height:320px;overflow-y:auto;margin-top:10px;padding-right:2px}
+.chat-thread .msg{max-width:88%}
+.chat-thread .msg.me{margin-left:auto}
+.chat-thread .msg.them{margin-right:auto;background:var(--fill)}
+.chat-row{display:flex;gap:8px;align-items:stretch;margin-top:8px}
+.chat-row .chat-in{flex:1;margin-top:0;min-width:0}
+.chat-row .chat-send{width:auto;margin-top:0;padding:0 20px;flex:none}
+.chat-finish{display:block;margin:8px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:13.5px;padding:6px;cursor:pointer;text-decoration:underline}
+.prompts{margin:2px 0 4px}.prompt-q{margin:3px 0}
+.msg.typing p{letter-spacing:3px;color:var(--mute)}

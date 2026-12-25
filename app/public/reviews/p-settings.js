@@ -6,14 +6,12 @@ page('settings', {
     const s = S.ctx.settings, locs = S.ctx.locations || [], ed = can('rev_manage');
     const biz = input({ value: s.businessName }), desc = h('textarea', { class: 'input', rows: 2, placeholder: 'What you do' }); desc.value = s.description || '';
     const tone = selectEl([['friendly', 'Friendly'], ['warm', 'Warm'], ['professional', 'Professional'], ['formal', 'Formal'], ['casual', 'Casual'], ['luxury', 'Luxury']], s.tone);
-    const len = selectEl([['short', 'Short (1-2 sentences)'], ['medium', 'Medium'], ['long', 'Long']], s.replyLength);
-    const lang = selectEl([['auto', 'Same language as the review'], ['English', 'English'], ['Hindi', 'Hindi'], ['Hinglish', 'Hinglish']], s.language);
-    const wa = input({ value: s.ownerWhatsapp || '', placeholder: '98XXXXXXXX', inputmode: 'tel' }), greet = input({ value: s.greeting, placeholder: 'e.g. Hi {name},' }), sign = input({ value: s.signoff, placeholder: 'e.g. Team ' + (s.businessName || '') });
+    const wa = input({ value: s.ownerWhatsapp || '', placeholder: '98XXXXXXXX', inputmode: 'tel' });
     const avoid = input({ value: s.avoidWords, placeholder: 'Words to avoid' });
     const guide = h('textarea', { class: 'input', rows: 2, placeholder: 'Complaint handling' }); guide.value = s.guidelines || '';
     const ai = h('input', { type: 'checkbox', checked: s.aiOn !== false, id: 'aion' });
     const delay = input({ type: 'number', value: s.publishDelayHours, min: 0 }), hold = input({ type: 'number', value: s.negativeHoldDays, min: 1 });
-    const fu = h('input', { type: 'checkbox', checked: s.autoFollowup !== false, id: 'fu' }), wall = h('input', { type: 'checkbox', checked: s.wallOn !== false, id: 'wl' });
+    const wall = h('input', { type: 'checkbox', checked: s.wallOn !== false, id: 'wl' });
     const ask = h('input', { type: 'checkbox', checked: !!s.autoAsk, id: 'ask' }), askH = input({ type: 'number', value: s.askDelayHours == null ? 2 : s.askDelayHours, min: 0 });
     const remind = h('input', { type: 'checkbox', checked: s.askReminder !== false, id: 'rem' });
     const packSel = selectEl((S.ctx.packs || []).map((k) => [k.key, k.label]), s.niche || S.ctx.nicheSuggested || 'general');
@@ -25,12 +23,12 @@ page('settings', {
       await api('rev_apply_pack', { p_key: packSel.value, p_auto: null });
       S.ctx = await api('rev_context'); toast('Business type updated'); route_();
     });
-    [remind, packSel, ask, askH, biz, wa, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
+    [remind, packSel, ask, askH, biz, wa, desc, tone, avoid, guide, ai, delay, hold, wall].forEach((x) => { x.disabled = !ed; });
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
-      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: false, niche: packSel.value } });
+      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: false, wallOn: wall.checked, autoAsk: false, niche: packSel.value } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');
     const secs = [
-      ['ai', 'AI', [section('AI plan', aiPlanCard(ed, s)),
+      ['ai', 'Customer AI', [section('Customer AI plan', aiPlanCard(ed, s)),
       section('Business type', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business type', packSel),
         field('Customer categories', catChips),
         ed ? h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
@@ -38,15 +36,13 @@ page('settings', {
           s.customLabels ? h('button', { class: 'btn plain', type: 'button', onclick: async () => { await api('rev_save_settings', { p: { customLabels: null } }); S.ctx = await api('rev_context'); toast('Categories reset'); route_(); } }, 'Reset') : null) : null,
         null)),
       ]],
-      ['voice', 'Voice', [section('Your reply voice', h('div', { class: 'card pad grid voice-grid' }, h('div', { class: 'two' }, field('Business name', biz), field('Owner / manager WhatsApp', wa)), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), h('div', { class: 'two' }, field('Language', lang), field('Greeting', greet)),
-        h('div', { class: 'two' }, field('Sign-off', sign), field('Words to avoid', avoid)), field('Complaint guidelines', guide),
-        (s.aiMode || 'none') !== 'none' ? h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'AI drafts') : null,
+      ['voice', 'Business', [section('Business details', h('div', { class: 'card pad grid voice-grid' }, h('div', { class: 'two' }, field('Business name', biz), field('Owner / manager WhatsApp', wa)), field('About the business', desc), h('div', { class: 'two' }, field('Customer chat tone', tone), field('Words to avoid', avoid)), field('Complaint guidelines', guide),
+        (s.aiMode || 'none') !== 'none' ? h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'Customer AI chat') : null,
         null))]],
       ['feedback', 'Feedback', [section('Feedback from your link', h('div', { class: 'card pad grid', style: { gap: '10px' } },
         h('label', { class: 'row', for: 'wl', style: { gap: '8px' } }, wall, 'Show reviews on my review page'),
         field('Happy review live after (hours)', delay),
         field('Unhappy review hold (days)', hold),
-        h('label', { class: 'row', for: 'fu', style: { gap: '8px' } }, fu, (s.aiMode || 'none') !== 'none' ? 'AI follow-up on unhappy reviews' : 'Follow up unhappy reviews'),
         null)),
       ]],
       ['google', 'Google', [section('Google Business Profile', h('div', { class: 'card pad grid', style: { gap: '8px' } },
@@ -164,7 +160,7 @@ function bgCard(ed) {
       s.bgImage ? h('button', { class: 'btn plain', type: 'button', onclick: async () => { await api('rev_save_settings', { p: { bgImage: '' } }); S.ctx = await api('rev_context'); toast('Removed'); route_(); } }, 'Remove') : null) : null);
 }
 
-// AI plan card: Without AI (simple system) / Own API (their Gemini key) / AUZslab AI (direct access).
+// Customer AI plan card: Without AI (simple prompts) / Own API (their Gemini key) / AUZslab AI. AI chats with customers only.
 // The plan itself is set by AUZslab (admin); here the owner only adds/tests their own key.
 function aiPlanCard(ed, s) {
   const mode = s.aiMode || 'none';
@@ -173,25 +169,25 @@ function aiPlanCard(ed, s) {
   const usage = line('');
   api('rev_ai_usage').then((u) => {
     if (!u) return;
-    if (u.demo) usage.textContent = 'Demo · AUZslab AI. AI this month: ' + u.used + ' / ' + u.limit + '. Adding your own key is off in the demo.';
-    else if (u.mode === 'auzslab') usage.textContent = 'AI this month: ' + u.used + ' / ' + u.limit;
-    else if (u.mode === 'own_key') usage.textContent = 'AI calls this month on your key: ' + u.ownUsed;
+    if (u.demo) usage.textContent = 'Demo · Customer AI chat. Calls this month: ' + u.used + ' / ' + u.limit + '. Adding your own key is off in the demo.';
+    else if (u.mode === 'auzslab') usage.textContent = 'Customer chat calls this month: ' + u.used + ' / ' + u.limit;
+    else if (u.mode === 'own_key') usage.textContent = 'Customer chat calls this month on your key: ' + u.ownUsed;
   }).catch(() => {});
   sb.reviews.config().then((r) => { const c = r && (r.data || r);
-    if (c && c.lastError) box.append(line('Last AI error: ' + c.lastError.reason + ' (' + c.provider + ', ' + c.model + '). Template drafts are used until this clears.'));
+    if (c && c.lastError) box.append(line('Last customer AI error: ' + c.lastError.reason + ' (' + c.provider + ', ' + c.model + '). Simple prompts are used until this clears.'));
   }).catch(() => {});
   if (mode === 'none') {
-    box.append(h('b', null, 'Without AI · ₹1,500/year'), line('Simple review system. Template replies, no AI.'),
-      line('Want AI replies? Ask AUZslab for Own API (₹2,200/year) or AUZslab AI (₹3,000/year).'), usage);
+    box.append(h('b', null, 'Without AI · ₹1,500/year'), line('Simple prompts on your review page. No AI.'),
+      line('Want AI to chat with customers? Ask AUZslab for Own API (₹2,200/year) or AUZslab AI (₹3,000/year).'), usage);
     return box;
   }
   if (mode === 'auzslab') {
-    box.append(h('b', null, 'AUZslab AI · ₹3,000/year'), line('AI is on. No key setup needed.'), usage);
+    box.append(h('b', null, 'AUZslab AI · ₹3,000/year'), line('AI chats with customers on your review page. No key setup needed.'), usage);
     return box;
   }
   // own_key
   const keyIn = h('input', { class: 'input', type: 'password', autocomplete: 'off', placeholder: s.aiKeyLast4 ? 'New key (saved key ends ' + s.aiKeyLast4 + ')' : 'Paste your Gemini API key' });
-  const msg = line(s.aiKeyLast4 ? 'Key saved ····' + s.aiKeyLast4 + '. AI uses your key; Google bills you directly.' : 'Add your Gemini key to switch AI on. Google bills you directly.');
+  const msg = line(s.aiKeyLast4 ? 'Key saved ····' + s.aiKeyLast4 + '. Customer chat uses your key; Google bills you directly.' : 'Add your Gemini key to switch customer AI chat on. Google bills you directly.');
   const btn = (label, fn, fill) => h('button', { class: 'btn' + (fill ? ' fill' : ''), type: 'button', onclick: async (e) => {
     e.currentTarget.disabled = true;
     try { await fn(); } catch (er) { msg.textContent = (er && er.message) || 'Something went wrong. Try again.'; }
@@ -202,7 +198,7 @@ function aiPlanCard(ed, s) {
     const r = await sb.reviews.aiKeyTest(keyIn.value.trim());
     if (r.error) throw r.error;
     const d = r.data || r;
-    msg.textContent = d.ok ? 'Key works. Save it to switch AI on.' : (d.error || 'Key did not work.');
+    msg.textContent = d.ok ? 'Key works. Save it to switch customer chat on.' : (d.error || 'Key did not work.');
     if (d.ok && !keyIn.value.trim()) msg.textContent = 'Saved key works.';
   });
   const saveBtn = btn(s.aiKeyLast4 ? 'Replace key' : 'Add API key', async () => {
@@ -218,7 +214,7 @@ function aiPlanCard(ed, s) {
   const removeBtn = s.aiKeyLast4 ? btn('Remove', async () => {
     const r = await sb.reviews.aiKeyRemove(); if (r.error) throw r.error;
     S.ctx = await api('rev_context');
-    msg.textContent = 'Key removed. AI is off until you add a key.';
+    msg.textContent = 'Key removed. Customer AI chat is off until you add a key.';
     toast('Key removed');
     route_();
   }) : null;

@@ -17,10 +17,6 @@ function reviewRow(r, onclick) {
     onclick, chevron: true,
   });
 }
-async function analysePending(ids) {
-  // the server does the AI work (or plain rules when no AI key is set); a person still approves every reply
-  for (let i = 0; i < ids.length; i += 20) { try { await sb.reviews.analyse(ids.slice(i, i + 20)).then((r) => { if (r.error) throw r.error; }); } catch (e) { console.error(e); break; } }
-}
 page('dashboard', {
   title: 'Overview', icon: 'home', perm: 'rev_view',
   async render(v) {
@@ -32,14 +28,12 @@ page('dashboard', {
     const tabs = seg([['30', '30 days'], ['90', '90 days'], ['365', 'Year']], String(range), (x) => { sessionStorage.setItem('rev.days', x); v.refresh(); }, { label: 'Period' });
     const delta = d.avg != null && d.avgPrev != null ? r2(d.avg - d.avgPrev) : null;
     root.append(h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '10px' } }, tabs));
-    if (!d.total && !d.unanalysed) {
+    if (!d.total) {
       root.append(empty('star', 'No reviews yet', 'Add a review you received, import a list from a file, or share your review link so customers can write one.', h('div', { class: 'row', style: { gap: '8px', justifyContent: 'center' } },
         can('rev_data') ? h('button', { class: 'btn fill', onclick: () => addReviewSheet(() => v.refresh()) }, 'Add a review') : null, h('button', { class: 'btn', onclick: () => go('collect') }, 'Get your review link'))));
       return;
     }
     const alerts = [];
-    if (d.unanalysed && can('rev_reply')) alerts.push(banner('', 'spark', h('div', null, d.unanalysed + ' review' + (d.unanalysed === 1 ? '' : 's') + ' not analysed'),
-      h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; const all = await api('rev_list', { p: { limit: 300 } }); await analysePending(all.filter((x) => !x.analysedAt && x.text).map((x) => x.id)); toast('Done'); v.refresh(); } }, 'Analyse')));
     if (can('rev_manage') && (S.ctx.locations || []).some((l) => !l.googleReviewUrl)) alerts.push(banner('orange', 'alert', h('div', null, 'Google review link missing'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('setup') }, 'Add')));
     if (can('rev_manage') && !(S.ctx.settings && S.ctx.settings.ownerWhatsapp)) alerts.push(banner('orange', 'alert', h('div', null, 'Add WhatsApp for unhappy customers'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('setup') }, 'Add')));
     if (fc.resolve) alerts.push(banner('red', 'alert', h('div', null, fc.resolve + ' unhappy customer' + (fc.resolve === 1 ? '' : 's')), h('button', { class: 'btn sm', type: 'button', onclick: () => go('inbox?s=resolve') }, 'Open')));
@@ -64,7 +58,7 @@ page('dashboard', {
     const col = d.collection || {};
     cards.push(section('Review link', h('div', { class: 'list' },
       liRow({ title: 'Opened your link', value: String(col.open || 0), noChev: true }),
-      liRow({ title: 'Copied a draft', value: String(col.copied || 0), noChev: true }),
+      liRow({ title: 'Copied their review', value: String(col.copied || 0), noChev: true }),
       liRow({ title: 'Tapped “Write on Google”', value: String(col.google || 0), noChev: true }),
       liRow({ title: 'Sent you private feedback', value: String(col.private || 0), noChev: true })),
       null));
@@ -77,24 +71,13 @@ page('insights', {
   async render(v) {
     v.header({ title: 'Insights' });
     const d = await api('rev_dashboard', { p: { days: 90 } });
-    if (!d.topics.length) { v.root.append(empty('spark', 'Nothing to learn from yet', 'Insights appear once reviews have been analysed. Open Overview and press Analyse now.')); return; }
+    if (!d.topics.length) { v.root.append(empty('spark', 'Nothing to learn from yet', 'Insights appear once reviews come in.')); return; }
     const probs = d.topics.filter((t) => t.negative >= 2).sort((a, b) => b.negative - a.negative);
     const praise = d.topics.filter((t) => t.avg >= 4 && t.count >= 2).sort((a, b) => b.avg - a.avg);
-    v.root.append(banner('', 'info', 'Based on the last 90 days of your own reviews. These are counts from your data, not predictions.'));
-    const aiBox = h('div', { class: 'list' }, liRow({ icon: 'spark', title: 'AI insights', sub: 'Repeated complaints, praise and next steps', noChev: true,
-      right: h('button', { class: 'btn sm fill', type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Reading…';
-        try { const r = await sb.reviews.insights(90); const o = r.data || r; if (o.error) throw o.error;
-          clear(aiBox).append(
-            liRow({ icon: 'spark', title: o.ai ? 'AI insights' : 'Insights', sub: o.summary, noChev: true }),
-            (o.complaints || []).map((x) => liRow({ icon: 'alert', tone: 'red', title: x, noChev: true })),
-            (o.praise || []).map((x) => liRow({ icon: 'check', tone: 'green', title: x, noChev: true })),
-            (o.actions || []).map((x) => liRow({ icon: 'task', title: x, noChev: true,
-              right: can('rev_data') ? h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => { ev.stopPropagation(); await api('rev_task_save', { p: { title: x, priority: 'high', dueDate: addDays(today(), 7) } }); toast('Task added'); } }, 'Make a task') : null })));
-        } catch (er) { fail(er); b.disabled = false; b.textContent = 'Try again'; } } }, 'Generate') }));
-    v.root.append(section('AI insights', aiBox));
+    v.root.append(banner('', 'info', 'Last 90 days, counted from your own reviews.'));
     v.root.append(h('div', { class: 'g1' },
       section('Fix these first', probs.length ? h('div', { class: 'list' }, probs.map((t) => liRow({ icon: 'alert', tone: 'red', title: topicName(t.topic), sub: t.negative + ' unhappy of ' + t.count + ' mentions · average ' + t.avg + ' ★',
-        right: can('rev_data') ? h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.stopPropagation(); await api('rev_task_save', { p: { title: 'Improve: ' + topicName(t.topic), notes: t.negative + ' unhappy reviews mention this in the last 90 days.', priority: 'high' } }); toast('Task added'); } }, 'Make a task') : null, noChev: true }))) : h('p', { class: 'muted' }, 'No topic has repeated complaints right now.')),
+        right: can('rev_data') ? h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { e.stopPropagation(); await api('rev_task_save', { p: { title: 'Improve: ' + topicName(t.topic), notes: t.negative + ' unhappy reviews mention this in the last 90 days.', priority: 'high' } }); toast('Task added'); } }, 'Make a task') : null, noChev: true }))) : h('p', { class: 'muted' }, 'No repeated complaints right now.')),
       section('What people like', praise.length ? h('div', { class: 'list' }, praise.map((t) => liRow({ icon: 'check', tone: 'green', title: topicName(t.topic), sub: t.count + ' mentions · average ' + t.avg + ' ★', noChev: true }))) : h('p', { class: 'muted' }, 'Not enough praise data yet.')),
       section('All topics', bars(d.topics.map((t) => ({ label: topicName(t.topic), v: t.count, tone: t.avg >= 4 ? 'good' : t.avg <= 2.5 ? 'bad' : '' })))))
     );
