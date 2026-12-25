@@ -508,3 +508,12 @@ img,svg,video{max-width:100%}
 .sec>.btn,.card.grid>.btn{justify-self:start}
 @media (max-width:560px){.voice-grid .two{grid-template-columns:1fr!important}.sec>.btn,.card.grid>.btn{justify-self:stretch}}
 @media (min-width:900px){.card.grid.voice-grid>.btn.fill{justify-self:end}}
+
+/* Question-first AI reply sheet: one short question, progress dots, balanced actions */
+.ai-q{display:grid;gap:10px}
+.ai-q-prog{display:flex;gap:5px}
+.ai-q-prog i{height:4px;flex:1;border-radius:2px;background:var(--fill2,#e4e4e7)}
+.ai-q-prog i.on{background:var(--label,#111)}
+.ai-q-t{margin:0;font-size:16px}
+.ai-q-f{justify-content:flex-end}
+.ai-q-f .btn{min-width:76px;justify-content:center}

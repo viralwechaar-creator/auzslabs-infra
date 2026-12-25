@@ -106,10 +106,41 @@ async function renderDetail(v) {
   const replied = r.status === 'replied';
   let replyTone = '';
   const toneSeg = seg([['', 'Settings'], ['warm', 'Warm'], ['brief', 'Brief'], ['formal', 'Formal']], '', (x) => { replyTone = x; }, { label: 'Reply tone', full: true });
-  const genBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+  // Question-first AI: 2-3 short questions, one at a time, then one AI call with the answers.
+  const rating = r.rating || 0;
+  const questions = rating >= 4
+    ? ['What did they enjoy most?', 'Anything to invite them back for?', 'Anything specific to mention or avoid?']
+    : rating === 3
+    ? ['What went well, and what fell short?', 'What will you improve or offer next?', 'Anything specific to mention or avoid?']
+    : ['What happened, and what did you do to fix it?', 'Any offer or next step for the customer?', 'Anything specific to mention or avoid?'];
+  let lastAnswers = [], generated = false;
+  const genLabel = h('span', null, hasAi ? ' Write with AI' : ' Write reply');
+  const answersBtn = h('button', { class: 'btn', type: 'button', style: { display: 'none' }, onclick: () => askQuestions() }, 'Answers');
+  async function generate(answers) {
     genBtn.disabled = true; msg.textContent = 'Writing a draft…';
-    try { const out = await sb.reviews.reply(id, '', replyTone); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : (out.data.reason === 'off_topic' || out.data.reason === 'hint_too_long') ? 'AI only helps with reviews. Template draft ready — personalise it.' : 'Template draft — AI unavailable' + (out.data.reason ? ' (' + out.data.reason + ')' : '') + '. Personalise it.'; }
-    catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false; } }, icon('spark', 18), hasAi ? ' Write with AI' : ' Write reply');
+    try { const out = await sb.reviews.reply(id, '', replyTone, answers); if (out.error) throw out.error; draft.value = out.data.draft; generated = true; lastAnswers = answers; genLabel.textContent = hasAi ? ' Regenerate' : ' Write reply'; if (hasAi) answersBtn.style.display = ''; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : (out.data.reason === 'off_topic' || out.data.reason === 'hint_too_long') ? 'AI only helps with reviews. Template draft ready — personalise it.' : 'Template draft — AI unavailable' + (out.data.reason ? ' (' + out.data.reason + ')' : '') + '. Personalise it.'; }
+    catch (e) { msg.textContent = ''; fail(e); } genBtn.disabled = false;
+  }
+  function askQuestions() {
+    let step = 0; const vals = questions.map((q, i) => (lastAnswers[i] && lastAnswers[i].q === q ? lastAnswers[i].a : ''));
+    const box = h('div', { class: 'ai-q' });
+    const sh = sheet({ title: 'Write with AI', closeLabel: 'Cancel', body: box });
+    const paint = () => {
+      const area = h('textarea', { class: 'input', rows: 3, placeholder: 'Your answer (optional)', value: vals[step] }); area.value = vals[step];
+      const back = h('button', { class: 'btn', type: 'button', disabled: step === 0, onclick: () => { vals[step] = area.value; step--; paint(); } }, 'Back');
+      const skip = h('button', { class: 'btn', type: 'button', onclick: () => { vals[step] = ''; advance(); } }, 'Skip');
+      const next = h('button', { class: 'btn fill', type: 'button', onclick: () => { vals[step] = area.value; advance(); } }, step === questions.length - 1 ? 'Generate' : 'Next');
+      clear(box).append(
+        h('div', { class: 'ai-q-prog', 'aria-label': 'Question ' + (step + 1) + ' of ' + questions.length }, questions.map((_, i) => h('i', { class: i <= step ? 'on' : '' }))),
+        h('div', { class: 'small muted' }, (step + 1) + ' of ' + questions.length),
+        h('h3', { class: 'ai-q-t' }, questions[step]), area,
+        h('div', { class: 'row actions ai-q-f' }, back, skip, next));
+      setTimeout(() => area.focus(), 60);
+    };
+    const advance = () => { if (step < questions.length - 1) { step++; paint(); } else { sh.close(); generate(questions.map((q, i) => ({ q, a: vals[i].trim() })).filter((x) => x.a)); } };
+    paint();
+  }
+  const genBtn = h('button', { class: 'btn', type: 'button', onclick: () => { if (!hasAi || generated) generate(lastAnswers); else askQuestions(); } }, icon('spark', 18), genLabel);
   const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(draft.value); toast('Copied. Paste it as your reply.'); } catch { draft.select(); toast('Select and copy the text'); } } }, icon('share', 18), ' Copy');
   const saveBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_draft', { p_id: id, p_text: draft.value }); toast('Draft saved'); } }, 'Save draft');
   const doneBtn = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
@@ -125,7 +156,7 @@ async function renderDetail(v) {
     r.source === 'link' ? h('div', { id: 'thread' }) : null,
     canReply ? h('div', { class: 'card pad' }, h('h3', null, replied ? 'Your reply' : 'Reply'), draft, msg, replied ? h('div', { class: 'muted small' }, 'Replied ' + fmtDT(r.repliedAt)) : null,
       replied || !hasAi ? null : h('div', { style: { marginTop: '10px' } }, toneSeg),
-      h('div', { class: 'row actions', style: { marginTop: '10px' } }, replied ? null : genBtn, copyBtn, replied ? null : saveBtn, replied ? null : doneBtn)) : null,
+      h('div', { class: 'row actions', style: { marginTop: '10px' } }, replied ? null : genBtn, replied ? null : answersBtn, copyBtn, replied ? null : saveBtn, replied ? null : doneBtn)) : null,
     h('div', { class: 'row actions', style: { marginTop: '12px' } },
       hasAi && !r.analysedAt && r.text && canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await analyseIds([id]); v.refresh(); } }, icon('spark', 18), ' Analyse') : null,
       canReply ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_set_status', { p_id: id, p_flagged: !r.flagged }); toast(r.flagged ? 'Flag removed' : 'Flagged'); v.refresh(); } }, r.flagged ? 'Remove flag' : 'Flag') : null,
