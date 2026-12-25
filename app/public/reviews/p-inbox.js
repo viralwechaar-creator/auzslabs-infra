@@ -169,7 +169,7 @@ async function renderDetail(v) {
   v.root.append(h('div', { class: 'rv-detail' }, body)); syncBtns();
   if (r.source === 'link') loadThread(v, r);
 }
-const ASPECT_LABEL = { staff: 'Staff', infrastructure: 'Place and facilities', service: 'Service', food: 'Food, drinks or products', price: 'Price', cleanliness: 'Cleanliness', speed: 'Waiting time', other: 'Something else' };
+const ASPECT_LABEL = { staff: 'Staff', infrastructure: 'Facilities and setup', service: 'Service', food: 'Products or services', price: 'Price', cleanliness: 'Cleanliness', speed: 'Waiting time', other: 'Something else' };
 function publishLine(r) {
   if (!r.consent) return 'Private feedback: the customer did not agree to show it publicly.';
   if (r.publishState === 'live') return 'Live on your review page since ' + fmtDT(r.liveAt) + '.';

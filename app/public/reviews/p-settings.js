@@ -17,14 +17,25 @@ page('settings', {
     const ask = h('input', { type: 'checkbox', checked: !!s.autoAsk, id: 'ask' }), askH = input({ type: 'number', value: s.askDelayHours == null ? 2 : s.askDelayHours, min: 0 });
     const remind = h('input', { type: 'checkbox', checked: s.askReminder !== false, id: 'rem' });
     const packSel = selectEl((S.ctx.packs || []).map((k) => [k.key, k.label]), s.niche || S.ctx.nicheSuggested || 'general');
+    const catKeys = ['staff', 'infrastructure', 'service', 'food', 'price', 'cleanliness', 'speed', 'other'];
+    const catChips = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
+      catKeys.map((k) => h('span', { class: 'badge grey' }, (s.labels && s.labels[k]) || k)));
+    packSel.addEventListener('change', async () => {
+      if (!ed) return;
+      await api('rev_apply_pack', { p_key: packSel.value, p_auto: null });
+      S.ctx = await api('rev_context'); toast('Business type updated'); route_();
+    });
     [remind, packSel, ask, askH, biz, wa, desc, tone, len, lang, greet, sign, avoid, guide, ai, delay, hold, fu, wall].forEach((x) => { x.disabled = !ed; });
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
-      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: false } });
+      await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: false, niche: packSel.value } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');
     v.root.append(h('div', { class: 'g1' },
       section('AI plan', aiPlanCard(ed, s)),
       section('Business type', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business type', packSel),
-        ed ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_apply_pack', { p_key: packSel.value, p_auto: null }); S.ctx = await api('rev_context'); toast('Applied'); route_(); } }, 'Apply to my business') : null,
+        field('Customer categories', catChips),
+        ed ? h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+          h('button', { class: 'btn', type: 'button', onclick: () => catSheet(s, catKeys) }, 'Edit categories'),
+          s.customLabels ? h('button', { class: 'btn plain', type: 'button', onclick: async () => { await api('rev_save_settings', { p: { customLabels: null } }); S.ctx = await api('rev_context'); toast('Categories reset'); route_(); } }, 'Reset') : null) : null,
         null)),
       section('Your reply voice', h('div', { class: 'card pad grid voice-grid' }, h('div', { class: 'two' }, field('Business name', biz), field('Owner / manager WhatsApp', wa)), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), h('div', { class: 'two' }, field('Language', lang), field('Greeting', greet)),
         h('div', { class: 'two' }, field('Sign-off', sign), field('Words to avoid', avoid)), field('Complaint guidelines', guide),
@@ -207,4 +218,18 @@ function aiPlanCard(ed, s) {
     line('Get a key: aistudio.google.com/apikey → Create API key. Enable billing on that Google project.'),
     usage);
   return box;
+}
+
+function catSheet(s, keys) {
+  const inputs = {};
+  const body = h('div', { class: 'grid', style: { gap: '10px' } }, keys.map((k) => {
+    inputs[k] = input({ value: (s.labels && s.labels[k]) || '', max: 48 });
+    return field(k === 'other' ? 'Something else' : 'Category', inputs[k]);
+  }));
+  sheet({ title: 'Customer categories', closeLabel: 'Cancel', body,
+    actions: [{ label: 'Save', primary: true, onclick: async (close) => {
+      const custom = {}; keys.forEach((k) => { custom[k] = inputs[k].value.trim(); });
+      await api('rev_save_settings', { p: { customLabels: custom } });
+      S.ctx = await api('rev_context'); close(); toast('Saved'); route_();
+    } }] });
 }
