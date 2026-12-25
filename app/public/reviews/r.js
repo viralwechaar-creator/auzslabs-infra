@@ -21,8 +21,9 @@
   async function boot() {
     if (token) return statusPage();
     if (!code) return note('This link is not active.');
+    clear(app).append(h('div', { class: 'skel-wrap', 'aria-label': 'Loading' }, h('div', { class: 'skel skel-mark' }), h('div', { class: 'skel skel-title' }), h('div', { class: 'skel skel-card' }), h('div', { class: 'skel skel-card short' })));
     const { data, error } = await sb.rpc('public_rev_page', { p_code: code });
-    if (error || !data || !data.ok) return note('This link is not active.');
+    if (error || !data || !data.ok) { clear(app).append(h('div', { class: 'note' }, h('p', null, 'This link is not active.'), h('button', { type: 'button', class: 'btn ghost retry', onclick: boot }, 'Try again'))); return; }
     S.info = data; paintBg(data); paint();
   }
   const msgOf = (e) => (e && e.message) || 'Something went wrong. Please try again.';
@@ -63,7 +64,19 @@
   function suggestedText() {
     const biz = (S.info && S.info.business) || 'this business';
     const picked = ((S.info && S.info.aspects) || ASP).filter(([k]) => S.aspects.has(k) && k !== 'other').map(([, l]) => l.toLowerCase());
-    return 'Great experience at ' + biz + '! ' + (picked.length ? 'Loved the ' + picked.join(', ') + '. ' : 'Happy with the service. ') + 'Highly recommended.';
+    const list = picked.length ? picked.join(', ') : '';
+    if (S.rating >= 4) return 'Great experience at ' + biz + '! ' + (list ? 'Loved the ' + list + '. ' : 'Happy with the service. ') + 'Highly recommended.';
+    if (S.rating === 3) return 'Okay experience at ' + biz + '.' + (list ? ' Could improve: ' + list + '.' : '');
+    return 'Poor experience at ' + biz + '.' + (list ? ' Issue: ' + list + '.' : ' Needs improvement.');
+  }
+  /* Copy that works in the tap itself: async clipboard first, legacy
+     execCommand fallback, never awaited before opening Google (awaiting
+     first loses the tap and the browser blocks the new tab). */
+  function copyText(text) {
+    if (!text) return Promise.resolve(false);
+    const legacy = () => { try { const t = h('textarea', { class: 'copybox', readonly: true }); t.value = text; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); const ok = document.execCommand('copy'); t.remove(); return ok; } catch { return false; } };
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, legacy);
+    return Promise.resolve(legacy());
   }
 
   /* Business links (Settings -> Links): button = icon + name, logo = icon only. */
@@ -85,17 +98,18 @@
       ? h('a', { class: 'soc logo', href: l.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': l.name, title: l.name }, linkIcon(l.platform))
       : h('a', { class: 'soc btn-like', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, linkIcon(l.platform), h('span', null, l.name))));
   }
-  function paint() {
+  function paint(keepScroll) {
+    const y = keepScroll ? scrollY : 0;
     const i = S.info, r = S.rating; clear(app);
     app.append(h('div', { class: 'hero' }, h('div', { class: 'mark', 'aria-hidden': 'true' }, (i.business || '?').trim().charAt(0).toUpperCase()),
       h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' \u00b7 ' + i.location : '')), h('h1', null, 'How was your experience?'), socialLinks()));
-    app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; if (n >= 4 && (!S.text || S.auto)) { S.text = suggestedText(); S.auto = true; } paint(); } }, STAR.cloneNode(true)))),
+    app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; if (!S.text || S.auto) { S.text = suggestedText(); S.auto = true; } paint(true); } }, STAR.cloneNode(true)))),
       h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : '')));
     if (!r) return;
     /* Below 4: owner/manager WhatsApp first, immediately under the stars. */
     if (r < 4) { const wc = waCard(i); if (wc) app.append(wc); }
     app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'What was good?' : 'What went wrong?'),
-      h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); if (r >= 4 && S.auto) S.text = suggestedText(); paint(); } }, l)))));
+      h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); if (S.auto) S.text = suggestedText(); paint(true); } }, l)))));
     const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'Your review' : 'What happened? (optional)', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; S.auto = false; } }); ta.value = S.text;
     const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; S.auto = false; paint(); } }, d))) : null;
     app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'Your review' : 'Tell us'), ta,
@@ -113,12 +127,13 @@
     app.append(msg);
     const g = !!(S.info && S.info.googleUrl);
     app.append(h('div', { class: 'bar' }, g && r >= 4
-      ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, true) }, 'Send + post on Google'),
+      ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, true) }, 'Copy + post on Google'),
         h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, false) }, 'Send only')]
       : g
         ? [h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send'),
-          h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, true) }, 'Post on Google anyway')]
+          h('button', { type: 'button', class: 'link', id: 'go2', onclick: () => submit(msg, true) }, 'Copy + post on Google anyway')]
         : h('button', { type: 'button', class: 'btn', id: 'go', onclick: () => submit(msg, false) }, 'Send')));
+    if (keepScroll) requestAnimationFrame(() => scrollTo(0, y));
   }
   async function addPhotos(ev) {
     const files = [...ev.target.files].slice(0, 3 - S.photos.length); const m = document.getElementById('phmsg'); if (!files.length) return;
@@ -149,18 +164,22 @@
   }
   async function submit(msg, toGoogle) {
     if (S.busy) return; const b = document.getElementById('go'); msg.textContent = '';
-    /* The browser only allows copying and opening a new tab straight from the tap, so both happen now, before we wait for the server. */
-    let win = null, copied = false;
+    if (!S.text.trim()) { S.text = suggestedText(); S.auto = true; }
+    /* Copy and open Google in the same tap, synchronously: awaiting the
+       clipboard first loses the tap and the browser blocks the tab. */
+    let win = null, copyP = Promise.resolve(false);
     if (toGoogle) {
-      try { await navigator.clipboard.writeText(S.text || ''); copied = !!S.text; } catch { /* the thank-you page offers Copy again */ }
+      copyP = copyText(S.text);
       try { win = window.open('', '_blank'); } catch { win = null; }
+      if (win) { try { win.document.write('<title>Google reviews</title><p style="font-family:system-ui;padding:24px">Opening Google…</p>'); } catch { /* ignore */ } }
     }
     S.busy = true; b.disabled = true; b.textContent = 'Sending…';
     const { data, error } = await sb.rpc('public_rev_submit', { p_code: code, p: { rating: S.rating, aspects: [...S.aspects], text: S.text, name: S.name, phone: S.phone, email: S.email, consent: S.consent, photos: S.photos } });
     S.busy = false;
-    if (error || !data || !data.ok) { if (win) try { win.close(); } catch { /* ignore */ } b.disabled = false; b.textContent = toGoogle && S.rating >= 4 ? 'Send + post on Google' : 'Send'; msg.textContent = msgOf(error); return; }
+    if (error || !data || !data.ok) { if (win) try { win.close(); } catch { /* ignore */ } b.disabled = false; b.textContent = toGoogle ? (S.rating >= 4 ? 'Copy + post on Google' : 'Copy + post on Google anyway') : 'Send'; msg.textContent = msgOf(error); return; }
     try { localStorage.setItem('rev.t.' + data.token, '1'); } catch { /* private mode */ }
     if (data.negative && data.autoFollowup) fetch(String(CFG.url).replace(/\/$/, '') + '/reviews/public/followup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: data.token }) }).catch(() => {});
+    const copied = toGoogle ? await copyP : false;
     let opened = false;
     if (toGoogle && data.googleUrl) {
       if (copied) sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' });
@@ -172,12 +191,19 @@
   function done(d, copied, opened) {
     const i = S.info, own = location.origin + location.pathname + '?t=' + d.token;
     clear(app).append(h('div', { class: 'ok' }, CHECK(), h('h1', null, 'Thank you'), h('p', null, d.negative ? 'Sorry about this. We will look into it.' : 'Sent to ' + i.business + '.')));
-    if (copied) app.append(h('div', { class: 'card hint' }, h('b', null, 'Text copied.'), h('p', { class: 'small' }, opened ? 'Paste in Google, then Post.' : 'Open Google, paste, Post.')));
+    if (copied) app.append(h('div', { class: 'card hint' }, h('b', null, '✓ Review copied'), h('p', { class: 'small' }, opened ? 'Paste in Google, then Post.' : 'Tap below, paste, Post.')));
     const sl = socialLinks(); if (sl) app.append(h('div', { class: 'card' }, sl));
     if (d.negative) { const wc = waCard(i); if (wc) app.append(wc); }
-    if (d.googleUrl) app.append(h('div', { class: 'card' }, h('h2', null, d.negative ? 'Post on Google anyway' : 'Post on Google'),
-      S.text ? h('button', { type: 'button', class: 'btn ghost', onclick: async () => { try { await navigator.clipboard.writeText(S.text); } catch { /* ignore */ } sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); } }, 'Copy text') : null,
-      h('a', { class: 'btn', href: d.googleUrl, target: '_blank', rel: 'noopener', onclick: () => sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' }) }, 'Open Google')));
+    if (d.googleUrl) {
+      const box = h('textarea', { class: 'final-text', readonly: true, 'aria-label': 'Your review text' }); box.value = S.text;
+      const go = h('button', { type: 'button', class: 'btn', onclick: () => {
+        const p = copyText(S.text); const w = window.open(d.googleUrl, '_blank', 'noopener');
+        sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' });
+        p.then((ok) => { if (ok) { sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); go.textContent = '✓ Copied — paste in Google'; } else { box.focus(); box.select(); go.textContent = 'Copy the text above, then open Google'; } if (!w) go.textContent = 'Allow pop-ups, then tap again'; });
+      } }, copied && opened ? 'Open Google again' : 'Copy + open Google');
+      app.append(h('div', { class: 'card' }, h('h2', null, d.negative ? 'Post on Google anyway' : 'Post on Google'), box, go,
+        h('p', { class: 'small paste-note' }, 'Google does not allow auto-fill — paste your copied review there.')));
+    }
     if (d.negative) app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: own }, 'Track my feedback')));
     else app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: own }, 'Track my feedback')));
   }
@@ -196,7 +222,7 @@
     if (data.publishState === 'scheduled' || data.publishState === 'live')
       app.append(h('div', { class: 'card' }, h('p', { class: 'small' }, data.publishState === 'live' ? 'Shown on the review page.' : 'Shows after a check.'),
         h('button', { type: 'button', class: 'btn ghost', onclick: async () => { await sb.rpc('public_rev_withdraw', { p_token: token }); statusPage(); } }, 'Hide my review')));
-    if (data.googleUrl) app.append(h('div', { class: 'card' }, h('a', { class: 'btn ghost', href: data.googleUrl, target: '_blank', rel: 'noopener' }, 'Open Google')));
+    if (data.googleUrl) app.append(h('div', { class: 'card' }, h('button', { type: 'button', class: 'btn', onclick: () => { if (data.text) copyText(data.text); window.open(data.googleUrl, '_blank', 'noopener'); } }, data.text ? 'Copy + open Google' : 'Open Google')));
   }
   boot();
 })();

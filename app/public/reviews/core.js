@@ -144,7 +144,7 @@ async function api(fn, args) {
 let toastEl;
 function toast(msg, o = {}) {
   if (toastEl) toastEl.remove();
-  toastEl = h('div', { class: 'toast' + (o.err ? ' err' : '') }, o.err ? icon('alert', 20) : icon('check', 20), msg);
+  toastEl = h('div', { class: 'toast' + (o.err ? ' err' : ''), role: 'status', 'aria-live': 'polite' }, o.err ? icon('alert', 20) : icon('check', 20), msg);
   document.body.append(toastEl);
   const el = toastEl; setTimeout(() => el.remove(), o.err ? 6000 : 2600);
 }
@@ -158,6 +158,14 @@ function friendlyError(e) {
   return m || 'Something went wrong. Please try again.';
 }
 const fail = (e) => { console.error(e); toast(friendlyError(e), { err: true }); };
+/* One copy path everywhere: async clipboard, legacy fallback, started in
+   the tap itself so a following window.open is not popup-blocked. */
+function copyText(text) {
+  if (!text) return Promise.resolve(false);
+  const legacy = () => { try { const t = h('textarea', { readonly: true, style: { position: 'fixed', opacity: '0' } }); t.value = text; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); const ok = document.execCommand('copy'); t.remove(); return ok; } catch { return false; } };
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, legacy);
+  return Promise.resolve(legacy());
+}
 function trap(root, onEsc) {
   const key = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); onEsc(); }
