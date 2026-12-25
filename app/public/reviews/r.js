@@ -7,6 +7,7 @@
   const CFG = window.CFG || {}; const sb = window.supabase.createClient(CFG.url, CFG.key);
   const qs = new URLSearchParams(location.search);
   const code = (qs.get('c') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const srcCode = (qs.get('s') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const token = (qs.get('t') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const app = document.getElementById('app');
   const h = (tag, p, ...kids) => { const e = document.createElement(tag); for (const k in (p || {})) { const v = p[k]; if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } kids.flat(Infinity).forEach((c) => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
@@ -15,14 +16,14 @@
   const STAR = (() => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z'); p.setAttribute('fill', 'currentColor'); n.append(p); return n; })();
   const CHECK = () => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 52 52'); n.setAttribute('class', 'tick'); n.setAttribute('aria-hidden', 'true'); const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', '26'); c.setAttribute('cy', '26'); c.setAttribute('r', '24'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M15 27l8 8 14-16'); n.append(c, p); return n; };
   const LABEL = { 1: 'Poor', 2: 'Could be better', 3: 'Okay', 4: 'Good', 5: 'Excellent' };
-  const S = { rating: 0, aspects: new Set(), text: '', item: '', lang: 'en', drafts: [], photos: [], name: '', phone: '', email: '', consent: true, info: null, busy: false };
+  const S = { rating: 0, aspects: new Set(), text: '', item: '', lang: 'en', drafts: [], photos: [], name: '', phone: '', email: '', consent: true, socialConsent: false, info: null, busy: false };
   const note = (t) => clear(app).append(h('div', { class: 'note' }, t));
   const fileUrl = (p) => (/^https?:/.test(p) ? p : String(CFG.url || '').replace(/\/$/, '') + p);
   async function boot() {
     if (token) return statusPage();
     if (!code) return note('This link is not active.');
     clear(app).append(h('div', { class: 'skel-wrap', 'aria-label': 'Loading' }, h('div', { class: 'skel skel-mark' }), h('div', { class: 'skel skel-title' }), h('div', { class: 'skel skel-card' }), h('div', { class: 'skel skel-card short' })));
-    const { data, error } = await sb.rpc('public_rev_page', { p_code: code });
+    const { data, error } = await sb.rpc('public_rev_page', { p_code: code, p_source: srcCode || null });
     if (error || !data || !data.ok) { clear(app).append(h('div', { class: 'note' }, h('p', null, 'This link is not active.'), h('button', { type: 'button', class: 'btn ghost retry', onclick: boot }, 'Try again'))); return; }
     S.info = data; paintBg(data); paint();
   }
@@ -102,7 +103,10 @@
     const y = keepScroll ? scrollY : 0;
     const i = S.info, r = S.rating; clear(app);
     app.append(h('div', { class: 'hero' }, h('div', { class: 'mark', 'aria-hidden': 'true' }, (i.business || '?').trim().charAt(0).toUpperCase()),
-      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' \u00b7 ' + i.location : '')), h('h1', null, 'How was your experience?'), socialLinks()));
+      h('div', { class: 'biz' }, i.business + (i.location && i.location !== 'Main' ? ' \u00b7 ' + i.location : '')), h('h1', null, 'How was your experience?'), socialLinks(),
+      i.googleUrl ? h('a', { class: 'soc btn-like', href: i.googleUrl, target: '_blank', rel: 'noopener noreferrer', style: 'margin-top:10px' }, 'Review on Google') : null,
+      h('div', { class: 'lang-row', role: 'group', 'aria-label': 'Language' }, [['en','English'],['hi','हिंदी'],['hinglish','Hinglish']].map(([k,l]) =>
+        h('button', { type: 'button', class: 'chip' + (S.lang === k ? ' on' : ''), 'aria-pressed': String(S.lang === k), onclick: () => { S.lang = k; S.drafts = []; paint(true); } }, l)))));
     app.append(h('div', { class: 'card rate' + (r ? ' picked' : '') }, h('div', { class: 'stars', role: 'radiogroup', 'aria-label': 'Your rating' }, [1, 2, 3, 4, 5].map((n) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === r), 'aria-label': n + ' stars', class: n <= r ? 'on' : '', style: '--i:' + n, onclick: () => { S.rating = n; S.drafts = []; if (!S.text || S.auto) { S.text = suggestedText(); S.auto = true; } paint(true); } }, STAR.cloneNode(true)))),
       h('div', { class: 'rl' + (r ? ' on' : '') }, r ? LABEL[r] : '')));
     if (!r) return;
@@ -110,9 +114,10 @@
     if (r < 4) { const wc = waCard(i); if (wc) app.append(wc); }
     app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'What was good?' : 'What went wrong?'),
       h('div', { class: 'chips' }, ((S.info && S.info.aspects) || ASP).map(([k, l]) => h('button', { type: 'button', class: 'chip' + (S.aspects.has(k) ? ' on' : ''), 'aria-pressed': String(S.aspects.has(k)), onclick: () => { S.aspects.has(k) ? S.aspects.delete(k) : S.aspects.add(k); if (S.auto) S.text = suggestedText(); paint(true); } }, l)))));
+    const itemIn = h('input', { placeholder: (S.info && S.info.prompt) || 'What did you use or buy?', value: S.item, maxlength: 80, 'aria-label': 'Item', oninput: (e) => { S.item = e.target.value; } });
     const ta = h('textarea', { id: 'txt', placeholder: r >= 4 ? 'Your review' : 'What happened? (optional)', 'aria-label': 'Your feedback', oninput: (e) => { S.text = e.target.value; S.auto = false; } }); ta.value = S.text;
     const drafts = S.drafts.length ? h('div', { class: 'drafts' }, S.drafts.map((d) => h('button', { type: 'button', class: 'draft', onclick: () => { S.text = d; S.auto = false; paint(); } }, d))) : null;
-    app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'Your review' : 'Tell us'), ta,
+    app.append(h('div', { class: 'card' }, h('h2', null, r >= 4 ? 'Your review' : 'Tell us'), itemIn, ta,
       h('button', { type: 'button', class: 'btn ghost', id: 'mk', onclick: makeDrafts }, S.drafts.length ? 'Other wording' : 'Help me write'), drafts));
     const pics = h('div', { class: 'pics' }, S.photos.map((p, n) => h('div', { class: 'pic' }, h('img', { src: fileUrl(p), alt: 'Your photo ' + (n + 1) }), h('button', { type: 'button', 'aria-label': 'Remove photo', onclick: () => { S.photos.splice(n, 1); paint(); } }, '\u00d7'))));
     const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, id: 'ph', onchange: addPhotos });
@@ -123,7 +128,9 @@
     app.append(h('details', { class: 'card opt' }, h('summary', null, 'Photo or name (optional)'),
       pics, file, S.photos.length < 3 ? h('button', { type: 'button', class: 'drop', onclick: () => file.click() }, h('b', null, '+'), 'Add a photo') : null, h('p', { class: 'small', id: 'phmsg' }),
       f('name', 'Your name'), f('phone', 'Phone (optional)', 'tel'), f('email', 'Email (optional)', 'email'),
-      h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show on ' + i.business + "'s review page (first name only)"))));
+      h('label', { class: 'check', for: 'cn' }, consent, h('span', null, 'Show on ' + i.business + "'s review page (first name only)")),
+      r >= 4 ? h('label', { class: 'check', for: 'sc' }, (() => { const c = h('input', { type: 'checkbox', id: 'sc', onchange: (e) => { S.socialConsent = e.target.checked; } }); c.checked = S.socialConsent; return c; })(),
+        h('span', null, 'You may share my review on Instagram')) : null));
     app.append(msg);
     const g = !!(S.info && S.info.googleUrl);
     app.append(h('div', { class: 'bar' }, g && r >= 4
@@ -174,7 +181,7 @@
       if (win) { try { win.document.write('<title>Google reviews</title><p style="font-family:system-ui;padding:24px">Opening Google…</p>'); } catch { /* ignore */ } }
     }
     S.busy = true; b.disabled = true; b.textContent = 'Sending…';
-    const { data, error } = await sb.rpc('public_rev_submit', { p_code: code, p: { rating: S.rating, aspects: [...S.aspects], text: S.text, name: S.name, phone: S.phone, email: S.email, consent: S.consent, photos: S.photos } });
+    const { data, error } = await sb.rpc('public_rev_submit', { p_code: code, p: { rating: S.rating, aspects: [...S.aspects], text: S.text, name: S.name, phone: S.phone, email: S.email, consent: S.consent, socialConsent: S.socialConsent, lang: S.lang, source: srcCode, photos: S.photos } });
     S.busy = false;
     if (error || !data || !data.ok) { if (win) try { win.close(); } catch { /* ignore */ } b.disabled = false; b.textContent = toGoogle ? (S.rating >= 4 ? 'Copy + post on Google' : 'Copy + post on Google anyway') : 'Send'; msg.textContent = msgOf(error); return; }
     try { localStorage.setItem('rev.t.' + data.token, '1'); } catch { /* private mode */ }
@@ -182,8 +189,8 @@
     const copied = toGoogle ? await copyP : false;
     let opened = false;
     if (toGoogle && data.googleUrl) {
-      if (copied) sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' });
-      sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' });
+      if (copied) sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied', p_source: srcCode || null });
+      sb.rpc('public_rev_event', { p_code: code, p_kind: 'google', p_source: srcCode || null });
       if (win) { try { win.location.href = data.googleUrl; opened = true; } catch { /* fall through */ } }
     }
     done(data, copied, opened);
@@ -198,8 +205,8 @@
       const box = h('textarea', { class: 'final-text', readonly: true, 'aria-label': 'Your review text' }); box.value = S.text;
       const go = h('button', { type: 'button', class: 'btn', onclick: () => {
         const p = copyText(S.text); const w = window.open(d.googleUrl, '_blank', 'noopener');
-        sb.rpc('public_rev_event', { p_code: code, p_kind: 'google' });
-        p.then((ok) => { if (ok) { sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied' }); go.textContent = '✓ Copied — paste in Google'; } else { box.focus(); box.select(); go.textContent = 'Copy the text above, then open Google'; } if (!w) go.textContent = 'Allow pop-ups, then tap again'; });
+        sb.rpc('public_rev_event', { p_code: code, p_kind: 'google', p_source: srcCode || null });
+        p.then((ok) => { if (ok) { sb.rpc('public_rev_event', { p_code: code, p_kind: 'copied', p_source: srcCode || null }); go.textContent = '✓ Copied — paste in Google'; } else { box.focus(); box.select(); go.textContent = 'Copy the text above, then open Google'; } if (!w) go.textContent = 'Allow pop-ups, then tap again'; });
       } }, copied && opened ? 'Open Google again' : 'Copy + open Google');
       app.append(h('div', { class: 'card' }, h('h2', null, d.negative ? 'Post on Google anyway' : 'Post on Google'), box, go,
         h('p', { class: 'small paste-note' }, 'Google does not allow auto-fill — paste your copied review there.')));

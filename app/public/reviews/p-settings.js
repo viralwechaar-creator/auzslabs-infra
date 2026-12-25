@@ -29,34 +29,44 @@ page('settings', {
     const save = h('button', { class: 'btn fill', type: 'button', onclick: async () => {
       await api('rev_save_settings', { p: { businessName: biz.value, description: desc.value, tone: tone.value, replyLength: len.value, language: lang.value, greeting: greet.value, signoff: sign.value, avoidWords: avoid.value, guidelines: guide.value, ownerWhatsapp: wa.value, aiOn: ai.checked, publishDelayHours: delay.value, negativeHoldDays: hold.value, autoFollowup: fu.checked, wallOn: wall.checked, autoAsk: false, niche: packSel.value } });
       S.ctx = await api('rev_context'); toast('Saved'); } }, 'Save');
-    v.root.append(h('div', { class: 'g1' },
-      section('AI plan', aiPlanCard(ed, s)),
+    const secs = [
+      ['ai', 'AI', [section('AI plan', aiPlanCard(ed, s)),
       section('Business type', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business type', packSel),
         field('Customer categories', catChips),
         ed ? h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('button', { class: 'btn', type: 'button', onclick: () => catSheet(s, catKeys) }, 'Edit categories'),
           s.customLabels ? h('button', { class: 'btn plain', type: 'button', onclick: async () => { await api('rev_save_settings', { p: { customLabels: null } }); S.ctx = await api('rev_context'); toast('Categories reset'); route_(); } }, 'Reset') : null) : null,
         null)),
-      section('Your reply voice', h('div', { class: 'card pad grid voice-grid' }, h('div', { class: 'two' }, field('Business name', biz), field('Owner / manager WhatsApp', wa)), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), h('div', { class: 'two' }, field('Language', lang), field('Greeting', greet)),
+      ]],
+      ['voice', 'Voice', [section('Your reply voice', h('div', { class: 'card pad grid voice-grid' }, h('div', { class: 'two' }, field('Business name', biz), field('Owner / manager WhatsApp', wa)), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), h('div', { class: 'two' }, field('Language', lang), field('Greeting', greet)),
         h('div', { class: 'two' }, field('Sign-off', sign), field('Words to avoid', avoid)), field('Complaint guidelines', guide),
         (s.aiMode || 'none') !== 'none' ? h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'AI drafts') : null,
-        ed ? save : null)),
-      section('Feedback from your link', h('div', { class: 'card pad grid', style: { gap: '10px' } },
+        null))]],
+      ['feedback', 'Feedback', [section('Feedback from your link', h('div', { class: 'card pad grid', style: { gap: '10px' } },
         h('label', { class: 'row', for: 'wl', style: { gap: '8px' } }, wall, 'Show reviews on my review page'),
-        field('Hours before a happy review goes live', delay),
-        field('Days an unhappy review waits for you to resolve it', hold),
-        h('label', { class: 'row', for: 'fu', style: { gap: '8px' } }, fu, (s.aiMode || 'none') !== 'none' ? 'AI asks an unhappy customer what went wrong' : 'Ask an unhappy customer what went wrong'),
+        field('Happy review live after (hours)', delay),
+        field('Unhappy review hold (days)', hold),
+        h('label', { class: 'row', for: 'fu', style: { gap: '8px' } }, fu, (s.aiMode || 'none') !== 'none' ? 'AI follow-up on unhappy reviews' : 'Follow up unhappy reviews'),
         null)),
-      section('Google Business Profile', h('div', { class: 'card pad grid', style: { gap: '8px' } },
+      ]],
+      ['google', 'Google', [section('Google Business Profile', h('div', { class: 'card pad grid', style: { gap: '8px' } },
         h('p', { class: 'muted small', id: 'gstat' }, 'Checking…'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('button', { class: 'btn fill', type: 'button', onclick: () => go('google') }, 'Connect / manage Google')))),
-      section('Locations and Google links', h('div', { class: 'list' }, locs.map((l) => liRow({ icon: 'building', title: l.name, sub: l.googleReviewUrl ? 'Google link added' : 'No Google link yet', badge: l.googleReviewUrl ? badge('Ready', 'green') : badge('Add link', 'orange'), onclick: ed ? () => locSheet(l) : null, chevron: ed }))),
+      section('Locations', h('div', { class: 'list' }, locs.map((l) => liRow({ icon: 'building', title: l.name, sub: l.googleReviewUrl ? 'Google link added' : 'No Google link yet', badge: l.googleReviewUrl ? badge('Ready', 'green') : badge('Add link', 'orange'), onclick: ed ? () => locSheet(l) : null, chevron: ed }))),
         ed ? h('button', { class: 'btn', type: 'button', style: { marginTop: '10px' }, onclick: () => locSheet(null) }, icon('plus', 18), ' Add a location') : null,
         null),
-      section('Links', linksCard(ed)),
-      section('Customer page background', bgCard(ed)),
-      section('Data', h('div', { class: 'card pad' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'Google text 30 days · Yours until deleted')))));
+      ]],
+      ['links', 'Links', [section('Links', linksCard(ed)),
+      section('Page background', bgCard(ed)),
+      section('Data', h('div', { class: 'card pad' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'Google text 30 days · Yours until deleted')))]],
+    ];
+    let tab = sessionStorage.getItem('rev.settab') || 'ai';
+    const body = h('div', { class: 'g1' });
+    const paint = () => { clear(body).append(...(secs.find((x) => x[0] === tab) || secs[0])[2]); };
+    v.root.append(seg(secs.map((x) => [x[0], x[1]]), tab, (x) => { tab = x; sessionStorage.setItem('rev.settab', x); paint(); }, { label: 'Settings sections', full: true }),
+      h('div', { style: { height: '10px' } }), body, ed ? h('div', { class: 'sticky-save' }, save) : null);
+    paint();
     if (ed) api('rev_google_status').then((st) => { const el = document.getElementById('gstat'); if (el) el.textContent = !st.connected ? 'Not connected' : st.error ? 'Sync error: ' + st.error : 'Connected' + ((S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => ' · ' + l.name).join('')); }).catch(() => {});
   },
 });

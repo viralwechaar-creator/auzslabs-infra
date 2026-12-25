@@ -121,3 +121,8 @@ textarea{min-height:88px}
 .btn{transition:transform .12s ease,opacity .12s ease}
 .note .retry{max-width:220px;margin:14px auto 0}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}}
+.lang-row{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.card{padding:16px;margin-top:12px}
+.chips{gap:6px}
+.bar .btn{flex:1;justify-content:center}
+.hero{padding-bottom:6px}
