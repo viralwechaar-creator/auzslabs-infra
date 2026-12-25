@@ -1,6 +1,6 @@
 import { withAuth, pool } from '../db.js';
 import { HttpError, clientIp, rateLimited, readJsonBody, readRawBody } from '../lib/http.js';
-import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey } from '../ai.js';
+import { analyse, draftReply, customerDrafts, followupQuestion, resolutionPlan, aiConfigured, aiProvider, aiModel, aiLastError, encryptAiKey, decryptAiKey, aiKeyLast4, aiKeyLooksValid, testAiKey, settingsFingerprint } from '../ai.js';
 import { saveReviewPhoto } from '../storage.js';
 import { checkHint, checkItem, userDailyOk, reviewDailyOk, publicDailyOk, cacheGet, cacheSet, cacheKey, logAiBlock } from '../ai-guard.js';
 // Abuse/usage event: reason codes only, fire-and-forget (db/599). Never blocks the reply.
@@ -48,12 +48,12 @@ export async function handle(ctx) {
     const g = (await pool.query('select rev_public_ai_gate($1, $2) as g', [code, aiConfigured()])).rows[0].g;
     if (!g || !g.ok) throw new HttpError(404, 'This link is not active.');
     // identical taps again = same drafts, no second AI cost; per IP+link daily cap on real AI
-    const ck = cacheKey('draft', code, taps.rating, taps.good.join(','), taps.item, taps.lang);
+    const ck = cacheKey('draft', code, taps.rating, taps.good.join(','), taps.item, taps.lang, settingsFingerprint(g.settings || g));
     const hit = g.ai ? cacheGet(ck) : null;
     if (hit) return reply(200, { drafts: hit });
     const useAi = g.ai && publicDailyOk(ip, code, 20);
     if (g.ai && !useAi) { logAiBlock('public_draft', 'public_daily_limit', g.tenantId); aiEvent(g.tenantId, null, 'public_draft', 'public_daily_limit'); }
-    const r = await customerDrafts({ business: g.business, description: g.description }, taps, useAi, { key: await ownKeyFor(g.tenantId, g.mode) });
+    const r = await customerDrafts({ business: g.business, description: g.description, settings: g.settings || {} }, taps, useAi, { key: await ownKeyFor(g.tenantId, g.mode) });
     if (r.ai) cacheSet(ck, r.drafts);
     aiEvent(g.tenantId, null, 'public_draft', r.ai ? 'ok' : (g.ai ? 'fallback' : 'plan_' + (g.mode || 'none')));
     return reply(200, { drafts: r.drafts });
@@ -166,7 +166,7 @@ export async function handle(ctx) {
     if (!use.ok && use.reason === 'limit') return reply(200, { done: 0, stopped: 'limit' });
     let done = 0;
     for (const [id, rev] of revs) {
-      const a = await analyse(rev, use.ok, { key: await ownKeyFor(use.tenantId, use.mode) });
+      const a = await analyse(rev, use.ok, { settings: use.settings || {}, key: await ownKeyFor(use.tenantId, use.mode) });
       await withAuth(user.id, (c) => c.query('select rev_set_analysis($1::uuid, $2::jsonb)', [id, JSON.stringify(a)]));
       done++;
     }
@@ -192,8 +192,9 @@ export async function handle(ctx) {
       await withAuth(user.id, (c) => c.query('select rev_set_draft($1::uuid, $2)', [id, r0.text]));
       return reply(200, { draft: r0.text, ai: false, mode: use0.mode || 'none', reason: hint.reason });
     }
-    const ck = cacheKey('reply', id, tone, hint.text);
-    const hit = cacheGet(ck);
+    const peek = await withAuth(user.id, async (c) => (await c.query('select rev_ai_peek() as u')).rows[0].u).catch(() => ({}));
+    const ck = cacheKey('reply', id, tone, hint.text, settingsFingerprint(peek.settings || {}));
+    const hit = peek.ok ? cacheGet(ck) : null;
     if (hit) return reply(200, hit);
     if (!reviewDailyOk('reply', id, 5)) { logAiBlock('reply', 'review_daily_limit', null); throw new HttpError(429, 'AI draft limit for this review today is used up. Edit the draft yourself.'); }
     if (!userDailyOk(user.id, 100)) { logAiBlock('reply', 'user_daily_limit', null); throw new HttpError(429, 'AI limit for today is used up.'); }

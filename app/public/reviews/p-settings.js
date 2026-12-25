@@ -4,13 +4,13 @@ page('settings', {
   async render(v) {
     v.header({ title: 'Settings' });
     const s = S.ctx.settings, locs = S.ctx.locations || [], ed = can('rev_manage');
-    const biz = input({ value: s.businessName }), desc = h('textarea', { class: 'input', rows: 3, placeholder: 'What you do, in a few lines. The AI uses only this and the review itself.' }); desc.value = s.description || '';
+    const biz = input({ value: s.businessName }), desc = h('textarea', { class: 'input', rows: 2, placeholder: 'What you do' }); desc.value = s.description || '';
     const tone = selectEl([['friendly', 'Friendly'], ['warm', 'Warm'], ['professional', 'Professional'], ['formal', 'Formal'], ['casual', 'Casual'], ['luxury', 'Luxury']], s.tone);
     const len = selectEl([['short', 'Short (1-2 sentences)'], ['medium', 'Medium'], ['long', 'Long']], s.replyLength);
     const lang = selectEl([['auto', 'Same language as the review'], ['English', 'English'], ['Hindi', 'Hindi'], ['Hinglish', 'Hinglish']], s.language);
     const wa = input({ value: s.ownerWhatsapp || '', placeholder: '98XXXXXXXX', inputmode: 'tel' }), greet = input({ value: s.greeting, placeholder: 'e.g. Hi {name},' }), sign = input({ value: s.signoff, placeholder: 'e.g. Team ' + (s.businessName || '') });
-    const avoid = input({ value: s.avoidWords, placeholder: 'Words the AI must not use' });
-    const guide = h('textarea', { class: 'input', rows: 3, placeholder: 'How to handle complaints, e.g. "Invite them to call 98xxxxxx. Never promise refunds."' }); guide.value = s.guidelines || '';
+    const avoid = input({ value: s.avoidWords, placeholder: 'Words to avoid' });
+    const guide = h('textarea', { class: 'input', rows: 2, placeholder: 'Complaint handling' }); guide.value = s.guidelines || '';
     const ai = h('input', { type: 'checkbox', checked: s.aiOn !== false, id: 'aion' });
     const delay = input({ type: 'number', value: s.publishDelayHours, min: 0 }), hold = input({ type: 'number', value: s.negativeHoldDays, min: 1 });
     const fu = h('input', { type: 'checkbox', checked: s.autoFollowup !== false, id: 'fu' }), wall = h('input', { type: 'checkbox', checked: s.wallOn !== false, id: 'wl' });
@@ -26,14 +26,14 @@ page('settings', {
       section('Business type', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business type', packSel),
         ed ? h('button', { class: 'btn', type: 'button', onclick: async () => { await api('rev_apply_pack', { p_key: packSel.value, p_auto: null }); S.ctx = await api('rev_context'); toast('Applied'); route_(); } }, 'Apply to my business') : null,
         null)),
-      section('Your reply voice', h('div', { class: 'card pad grid', style: { gap: '10px' } }, field('Business name', biz), field('Owner / manager WhatsApp', wa), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), field('Language', lang),
-        h('div', { class: 'two' }, field('Greeting', greet), field('Sign-off', sign)), field('Words to avoid', avoid), field('Complaint guidelines', guide),
-        (s.aiMode || 'none') !== 'none' ? h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'Use AI to analyse reviews and write reply drafts') : null,
-        (s.aiMode || 'none') !== 'none' ? h('p', { class: 'muted small' }, 'AI drafts only. You approve.') : null, ed ? save : h('p', { class: 'muted small' }, 'Only the owner can change settings.'))),
+      section('Your reply voice', h('div', { class: 'card pad grid voice-grid' }, h('div', { class: 'two' }, field('Business name', biz), field('Owner / manager WhatsApp', wa)), field('About the business', desc), h('div', { class: 'two' }, field('Tone', tone), field('Length', len)), h('div', { class: 'two' }, field('Language', lang), field('Greeting', greet)),
+        h('div', { class: 'two' }, field('Sign-off', sign), field('Words to avoid', avoid)), field('Complaint guidelines', guide),
+        (s.aiMode || 'none') !== 'none' ? h('label', { class: 'row', for: 'aion', style: { gap: '8px' } }, ai, 'AI drafts') : null,
+        ed ? save : null)),
       section('Feedback from your link', h('div', { class: 'card pad grid', style: { gap: '10px' } },
         h('label', { class: 'row', for: 'wl', style: { gap: '8px' } }, wall, 'Show reviews on my review page'),
-        field('Hours before a happy review goes live', delay, 'It is never shown instantly. Only reviews the customer agreed to share.'),
-        field('Days an unhappy review waits for you to resolve it', hold, 'Marked resolved sooner = goes live sooner. After this many days it goes live anyway, so nothing is hidden.'),
+        field('Hours before a happy review goes live', delay),
+        field('Days an unhappy review waits for you to resolve it', hold),
         h('label', { class: 'row', for: 'fu', style: { gap: '8px' } }, fu, (s.aiMode || 'none') !== 'none' ? 'AI asks an unhappy customer what went wrong' : 'Ask an unhappy customer what went wrong'),
         null)),
       section('Google Business Profile', h('div', { class: 'card pad grid', style: { gap: '8px' } },
@@ -42,10 +42,10 @@ page('settings', {
           h('button', { class: 'btn fill', type: 'button', onclick: () => go('google') }, 'Connect / manage Google')))),
       section('Locations and Google links', h('div', { class: 'list' }, locs.map((l) => liRow({ icon: 'building', title: l.name, sub: l.googleReviewUrl ? 'Google link added' : 'No Google link yet', badge: l.googleReviewUrl ? badge('Ready', 'green') : badge('Add link', 'orange'), onclick: ed ? () => locSheet(l) : null, chevron: ed }))),
         ed ? h('button', { class: 'btn', type: 'button', style: { marginTop: '10px' }, onclick: () => locSheet(null) }, icon('plus', 18), ' Add a location') : null,
-        h('p', { class: 'muted small' }, 'Google Maps → Ask for reviews → copy link.')),
+        null),
       section('Links', linksCard(ed)),
       section('Customer page background', bgCard(ed)),
-      section('Data', h('p', { class: 'muted small' }, 'Google review text: kept 30 days. Yours: kept until deleted.'))));
+      section('Data', h('div', { class: 'card pad' }, h('p', { class: 'muted small', style: { margin: 0 } }, 'Google text 30 days · Yours until deleted')))));
     if (ed) api('rev_google_status').then((st) => { const el = document.getElementById('gstat'); if (el) el.textContent = !st.connected ? 'Not connected' : st.error ? 'Sync error: ' + st.error : 'Connected' + ((S.ctx.locations || []).filter((l) => l.googleLocation).map((l) => ' · ' + l.name).join('')); }).catch(() => {});
   },
 });

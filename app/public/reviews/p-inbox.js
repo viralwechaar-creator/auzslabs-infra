@@ -104,8 +104,8 @@ async function renderDetail(v) {
   draft.value = r.reply || r.draft || '';
   const msg = h('div', { class: 'small muted', style: { minHeight: '18px' } });
   const replied = r.status === 'replied';
-  let replyTone = 'warm';
-  const toneSeg = seg([['warm', 'Warm'], ['brief', 'Brief'], ['formal', 'Formal']], 'warm', (x) => { replyTone = x; }, { label: 'Reply tone', full: true });
+  let replyTone = '';
+  const toneSeg = seg([['', 'Settings'], ['warm', 'Warm'], ['brief', 'Brief'], ['formal', 'Formal']], '', (x) => { replyTone = x; }, { label: 'Reply tone', full: true });
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
     genBtn.disabled = true; msg.textContent = 'Writing a draft…';
     try { const out = await sb.reviews.reply(id, '', replyTone); if (out.error) throw out.error; draft.value = out.data.draft; msg.textContent = out.data.ai ? 'AI draft — check before copying.' : (out.data.reason === 'off_topic' || out.data.reason === 'hint_too_long') ? 'AI only helps with reviews. Template draft ready — personalise it.' : 'Template draft — AI unavailable' + (out.data.reason ? ' (' + out.data.reason + ')' : '') + '. Personalise it.'; }
