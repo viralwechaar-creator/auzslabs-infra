@@ -1,0 +1,1113 @@
+<!doctype html><html lang="en" dir="ltr">
+  <head>
+
+<script type="importmap">
+{
+  "imports": {
+    "@shopify/standard-events": "./assets/shopify-stubs.js", "@shopify/partial-rendering": "./assets/shopify-stubs.js",
+    "@theme/cart-feedback": "./assets/cart-feedback.js",
+    "@theme/live-region": "./assets/live-region.js",
+    "@theme/page-view-event": "./assets/page-view-event.js",
+    "@theme/quantity-rules": "./assets/quantity-rules.js",
+    "@theme/s-view-event": "./assets/s-view-event.js",
+    "@theme/view-transition": "./assets/view-transition.js"
+  }
+}
+</script>
+
+    
+
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<meta
+  property="og:site_name"
+  content="The Living Space"
+>
+<meta
+  property="og:url"
+  content="index.html"
+>
+<meta
+  property="og:title"
+  content="The Living Space"
+>
+<meta
+  property="og:type"
+  content="website"
+>
+<meta
+  property="og:description"
+  content="Furniture and objects for calm living."
+><meta
+  name="twitter:card"
+  content="summary_large_image"
+>
+<meta
+  name="twitter:title"
+  content="The Living Space"
+>
+<meta
+  name="twitter:description"
+  content="Furniture and objects for calm living."
+><title>The Living Space &ndash; tagged ""</title>
+
+<link
+  rel="canonical"
+  href="index.html"
+><link
+    rel="alternate"
+    hreflang="x-default"
+    href="index.html"
+  ><meta
+  name="description"
+  content="Furniture and objects for calm living."
+><meta name="robots" content="noindex, follow"><script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": "/#website",
+    "name": "The Living Space",
+    "url": "/",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "search.html?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "/#organization",
+    "name": "The Living Space",
+    "url": "/"}
+  </script>
+    <link rel="stylesheet" href="./assets/styles.min.css">
+    <style>
+  :root {
+    --font-body: , ;
+    --font-heading: , ;
+    --radius-button: 0;
+    --radius-card: 0;
+    --radius-input: 0;
+    --color-surface: #FFFFFF;
+    --color-on-surface: #111111;
+    --color-on-surface-secondary: color-mix(in oklab, var(--color-on-surface) 65%, var(--color-surface));
+    --color-border: color-mix(in oklab, var(--color-on-surface) 15%, var(--color-surface));
+    --color-surface-secondary: #EFEDE8;
+    --color-accent: #C2410C;
+    --color-interactive: #111111;
+    --color-interactive-text: #ffffff;
+    --color-button-primary: var(--color-interactive);
+    --color-button-primary-text: var(--color-interactive-text);
+    --color-button-outline-border: var(--color-interactive);
+    --color-button-outline-text: var(--color-interactive);
+  }
+</style>
+
+
+    
+
+<script>
+  (() => {
+    const standardActionsOverride = import("./assets/standard-actions-override.js");
+    const cartEventTarget = () => document.querySelector('s-cart') ?? document;
+    const productFormEventTarget = () => document.querySelector('[data-product-form][aria-busy="true"]')
+      ?? document.querySelector('[data-product-form]')
+      ?? cartEventTarget();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const actions = window.Shopify?.actions;
+      if (!actions) return;
+
+      actions.openCart.configure({
+        async handler() {
+          const { handleOpenCart } = await standardActionsOverride;
+          return handleOpenCart();
+        },
+      });
+
+      actions.updateCart.configure({
+        // Product adds and cart edits emit from their owning interaction surface.
+        eventTarget: (meta) => {
+          if (meta?.type === 'shopify:cart:lines-update' && meta.action === 'add') {
+            return productFormEventTarget();
+          }
+
+          return cartEventTarget();
+        },
+        async handler(defaultHandler, payload, options) {
+          const { handleUpdateCart } = await standardActionsOverride;
+          return handleUpdateCart(defaultHandler, payload, options);
+        },
+      });
+    }, { once: true });
+  })();
+</script>
+
+
+    
+  <link rel="stylesheet" href="assets/config-styles.css"></head>
+
+  <body class="flex flex-col min-h-svh bg-surface text-on-surface font-body antialiased">
+    <a href="#main-content" class="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:z-50 focus-visible:px-4 focus-visible:py-2 focus-visible:bg-interactive focus-visible:text-interactive-text focus-visible:rounded focus-visible:inset-bs-[max(1rem,var(--safe-area-inset-top))] focus-visible:inset-s-[max(1rem,var(--safe-area-inset-inline-start))]">
+  Skip to content
+</a>
+<header class="fixed inset-x-3 top-3 z-40 mx-auto max-w-page rounded-full max-md:text-on-surface! border border-transparent bg-transparent text-interactive-text md:inset-x-6 md:top-4 motion-safe:transition-[color,background-color,border-color,box-shadow,translate] motion-safe:duration-300 data-hidden:-translate-y-[calc(100%+1.5rem)] isolate data-solid:text-on-surface motion-safe:data-solid:duration-500" data-dock-header data-autohide-header>
+  
+      <div
+        class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-13 px-2 py-1 w-full md:gap-4 md:min-h-14 md:px-6 md:py-1.5"
+        data-header-nav-group
+      >
+        <div class="flex shrink-0 items-center max-md:hidden"><a href="collection-all.html" aria-label="Catalogue" title="Catalogue" class="hidden h-10 items-center justify-center rounded-full px-3 text-current no-underline hover:bg-current/10 md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors"><span class="inline-flex h-6 w-11 items-center justify-center" aria-hidden="true"><svg width="44" height="24" viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M3 4h5l1.5 4.5h-8L3 4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M5.5 8.5V20.5M3.5 20.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M14 13v-2.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2V13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.5 12.5A1.3 1.3 0 0 1 13.8 13.8V15h12.4v-1.2a1.3 1.3 0 1 1 2.6 0V18a.8.8 0 0 1-.8.8H12a.8.8 0 0 1-.8-.8v-4.2a1.3 1.3 0 0 1 1.3-1.3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M13 18.8v1.7M27 18.8v1.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M32 13.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M33.5 13.5 33 20.5M40.5 13.5l.5 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M37 13.5c0-2 .6-3.5 1.6-4.3M37 13.5c0-1.7-.5-3-1.3-3.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
+</span></a>
+        </div><a href="index.html" class="justify-self-center whitespace-nowrap max-md:col-start-1 max-md:row-start-1 max-md:justify-self-start max-md:ps-3 font-body text-base font-normal leading-none tracking-tighter text-current no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent md:text-2xl" data-dock-logo>The Living Space</a>
+
+        <div class="flex shrink-0 items-center justify-self-end gap-0 max-md:col-start-3 max-md:row-start-1"><div hidden>
+            <button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost hidden size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="cart-drawer" command="show-modal" id="header-cart-trigger" aria-label="Cart (0 items)"><span class="relative inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="M3.392 6.875h13.216v8.016c0 .567-.224 1.112-.624 1.513-.4.402-.941.627-1.506.627H5.522a2.13 2.13 0 0 1-1.506-.627 2.15 2.15 0 0 1-.624-1.513zM8.818 2.969h2.333c.618 0 1.211.247 1.649.686a2.35 2.35 0 0 1 .683 1.658v1.562H6.486V5.313c0-.622.246-1.218.683-1.658a2.33 2.33 0 0 1 1.65-.686"/></svg>
+</span></button>
+            </div>
+            <span aria-live="polite" aria-atomic="true" class="sr-only">
+              0 items in cart
+            </span>
+          <button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded-full hover:bg-transparent hover:opacity-70" commandfor="side-menu" command="show-modal" aria-label="Menu" aria-haspopup="dialog"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M1 3.5H13" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round"/>
+  <path d="M1 10.5H13" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round"/>
+</svg>
+</span></button>
+        </div>
+      </div><dialog id="side-menu" aria-label="Menu" class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-md overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+        <div class="flex h-full flex-col">
+          <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-2 md:px-8">
+            <a href="index.html" class="text-xl font-normal leading-none tracking-tighter text-on-surface no-underline">The Living Space</a><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded-full hover:bg-surface-secondary" commandfor="side-menu" command="close" aria-label="Close"><span class="inline-flex size-5 items-center justify-center" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+          </div>
+
+          <nav class="flex-1 overflow-y-auto px-6 pt-6 md:px-8" aria-label="Menu">
+            <ul role="list" class="flex flex-col border-t border-border" data-side-menu-links><li class="border-b border-border"><a href="collection-all.html" class="group flex items-center justify-between gap-4 py-2 text-3xl font-normal leading-tight tracking-tight text-on-surface no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors md:text-4xl">Catalogue</a></li>
+                <li class="border-b border-border"><a href="collection-indoor.html" class="group flex items-center justify-between gap-4 py-2 text-3xl font-normal leading-tight tracking-tight text-on-surface no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors md:text-4xl">Indoor</a></li>
+                <li class="border-b border-border"><a href="collection-outdoor.html" class="group flex items-center justify-between gap-4 py-2 text-3xl font-normal leading-tight tracking-tight text-on-surface no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors md:text-4xl">Outdoor</a></li></ul>
+
+            <div class="mt-6 flex flex-wrap items-center gap-x-6">
+              <button type="button" commandfor="cart-drawer" command="show-modal" class="inline-flex min-h-touch-target items-center gap-2 text-sm text-on-surface-secondary no-underline hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors cursor-pointer border-0 bg-transparent p-0">
+                <span class="inline-flex size-4 items-center justify-center" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="M3.392 6.875h13.216v8.016c0 .567-.224 1.112-.624 1.513-.4.402-.941.627-1.506.627H5.522a2.13 2.13 0 0 1-1.506-.627 2.15 2.15 0 0 1-.624-1.513zM8.818 2.969h2.333c.618 0 1.211.247 1.649.686a2.35 2.35 0 0 1 .683 1.658v1.562H6.486V5.313c0-.622.246-1.218.683-1.658a2.33 2.33 0 0 1 1.65-.686"/></svg>
+</span>
+                Cart
+              </button>
+              <button type="button" commandfor="predictive-search" command="show-modal" class="inline-flex min-h-touch-target items-center gap-2 text-sm text-on-surface-secondary no-underline hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors cursor-pointer border-0 bg-transparent p-0">
+                <span class="inline-flex size-4 items-center justify-center" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="4.75" stroke="currentColor" stroke-width="var(--icon-stroke-width)"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="m12.5 12.5 3.25 3.25"/></svg>
+</span>
+                Search
+              </button></div>
+          </nav><a href="collection-indoor.html" class="relative mx-6 mt-6 mb-6 block aspect-[16/10] shrink-0 overflow-hidden rounded-2xl md:mx-8" data-side-menu-image>
+              <img src="images/category-indoor-sofa.webp" srcset="images/category-indoor-sofa.webp 600w, images/category-indoor-sofa.webp 900w" sizes="(min-width: 640px) 400px, 90vw" alt="Indoor" width="1024" height="1024" loading="lazy" class="size-full object-cover object-[50%_70%] motion-safe:transition-transform motion-safe:duration-700 hover:scale-[1.03]">
+              <img data-tls-watermark src="images/the-living-space-logo.webp" alt="" width="173" height="173" loading="lazy" aria-hidden="true" class="pointer-events-none select-none absolute bottom-4 end-4 size-6 opacity-40 grayscale mix-blend-multiply">
+            </a></div>
+      </dialog>
+      <s-predictive-search  class="fixed inset-x-3 top-3 z-40 mx-auto max-w-page rounded-full max-md:text-on-surface! border border-transparent bg-transparent text-interactive-text md:inset-x-6 md:top-4 motion-safe:transition-[color,background-color,border-color,box-shadow,translate] motion-safe:duration-300 data-hidden:-translate-y-[calc(100%+1.5rem)] isolate data-solid:text-on-surface motion-safe:data-solid:duration-500" data-dock-header data-autohide-header>
+<s-dialog close-on-navigate>
+  <dialog
+    id="predictive-search"
+    class="overlay-panel [--panel-closed-transform:translateY(16px)_scale(0.96)] m-auto rounded-lg w-[min(720px,90vw,calc(100vw-var(--safe-area-inset-inline)-var(--safe-area-inset-inline)))] text-on-surface"
+    aria-label="Search"
+  >
+    <div data-dialog-body class="flex flex-col max-h-dialog-max-height">
+      <s-live-form class="block" partial="predictive-results,predictive-meta" debounce="300" data-no-url-sync data-updated-message="Results updated" data-error-message="An error occurred. Please try again.">
+          <form action="search.html" method="get">
+            
+              <span data-results-count hidden>0</span>
+            
+            <div class="relative flex items-center gap-1 py-3 border-b border-border shrink-0 ps-3">
+              <span class="inline-flex items-center justify-center shrink-0 size-5 text-on-surface-secondary" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="4.75" stroke="currentColor" stroke-width="var(--icon-stroke-width)"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="m12.5 12.5 3.25 3.25"/></svg>
+</span>
+              <label for="predictive-search-input" class="sr-only">Search</label>
+              <input
+                id="predictive-search-input"
+                type="search"
+                name="q"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="predictive-search-listbox"
+                aria-expanded="false"
+                placeholder="Search"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                autofocus
+                class="peer flex-1 bg-transparent text-on-surface text-base outline-none border-none placeholder:text-on-surface-secondary [&::-webkit-search-cancel-button]:hidden ps-1.5"
+              ><button
+                type="button"
+                data-clear-search
+                aria-label="Clear"
+                class="inline-flex items-center shrink-0 min-h-6 text-sm text-on-surface-secondary hover:text-on-surface motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] cursor-pointer peer-placeholder-shown:hidden pe-2.5 me-2"
+              >Clear</button><span class="absolute inset-y-0 inset-e-[calc(2.25rem+16px)] w-px bg-border peer-placeholder-shown:hidden" aria-hidden="true"></span>
+              <button
+                type="button"
+                commandfor="predictive-search"
+                command="close"
+                class="inline-flex items-center justify-center shrink-0 size-9 rounded text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary cursor-pointer motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.97] me-2"
+                aria-label="Close"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </form>
+        </s-live-form>
+
+        
+          <div class="relative flex-1 min-h-0">
+            <div id="predictive-search-listbox" role="listbox" aria-label="Search results" class="h-full overflow-y-auto p-4 pb-20">
+              
+            </div></div>
+        
+      
+    </div>
+  </dialog>
+</s-dialog>
+</s-predictive-search>
+
+      <script type="module" src="./assets/s-predictive-search.js"></script>
+      <script type="module" src="./assets/s-live-form.js"></script>
+
+<s-dialog >
+<dialog id="cart-drawer" class="overlay-panel [--panel-closed-transform:translateX(100%)] rtl:[--panel-closed-transform:translateX(-100%)] [:where(&)]:fixed [:where(&)]:inset-y-0 [:where(&)]:inset-s-auto [:where(&)]:inset-e-0 [:where(&)]:w-screen [:where(&)]:h-full [:where(&)]:pt-(--safe-area-inset-top) [:where(&)]:pb-(--safe-area-inset-bottom) [:where(&)]:ps-0 [:where(&)]:pe-(--safe-area-inset-inline-end) min-[480px]:[:where(&)]:w-drawer-width text-on-surface fixed inset-x-3 top-3 z-40 mx-auto max-w-page rounded-full max-md:text-on-surface! border border-transparent bg-transparent text-interactive-text md:inset-x-6 md:top-4 motion-safe:transition-[color,background-color,border-color,box-shadow,translate] motion-safe:duration-300 data-hidden:-translate-y-[calc(100%+1.5rem)] isolate data-solid:text-on-surface motion-safe:data-solid:duration-500" aria-labelledby="cart-drawer-title">
+  <div class="flex flex-col h-full"><div class="flex items-center shrink-0 ps-4 py-2">
+          <div class="flex items-center gap-2 flex-1">
+            <h2 id="cart-drawer-title" class="text-lg font-medium text-on-surface">Cart</h2>
+              
+            
+          </div><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="cart-drawer" command="close" autofocus aria-label="Close"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+        </div><div class="flex-1 overflow-y-auto p-4">
+      <s-cart class="block" id="cart-drawer-items" data-partials="cart-drawer,cart-count,cart-drawer-count,cart-drawer-footer">
+          <script type="application/json" data-view-event-payload>[object Object]</script>
+          
+            <p class="text-on-surface-secondary text-sm py-8 text-center">Your cart is empty.</p>
+          
+          
+        </s-cart>
+    </div></div>
+</dialog>
+</s-dialog>
+
+<script type="module" src="./assets/s-dialog.js"></script>
+
+
+<script type="module" src="./assets/s-cart.js"></script>
+
+    
+</header>
+
+    <main class="flex-1" id="main-content" tabindex="-1" data-template="index">
+      <h1 class="sr-only">The Living Space</h1><s-hero-dock class="relative block md:h-svh md:motion-safe:h-[220svh]">
+  <p class="pointer-events-none absolute inset-x-0 top-[20svh] z-50 origin-center whitespace-nowrap text-center text-[length:11.5vw] font-normal leading-none tracking-tighter text-on-surface will-change-transform md:hidden" data-dock-name-mobile aria-hidden="true"><span class="inline-block" data-mobile-letter style="--i: 0">T</span><span class="inline-block" data-mobile-letter style="--i: 1">h</span><span class="inline-block" data-mobile-letter style="--i: 2">e</span><span class="inline-block" data-mobile-letter style="--i: 3">&nbsp;</span><span class="inline-block" data-mobile-letter style="--i: 4">L</span><span class="inline-block" data-mobile-letter style="--i: 5">i</span><span class="inline-block" data-mobile-letter style="--i: 6">v</span><span class="inline-block" data-mobile-letter style="--i: 7">i</span><span class="inline-block" data-mobile-letter style="--i: 8">n</span><span class="inline-block" data-mobile-letter style="--i: 9">g</span><span class="inline-block" data-mobile-letter style="--i: 10">&nbsp;</span><span class="inline-block" data-mobile-letter style="--i: 11">S</span><span class="inline-block" data-mobile-letter style="--i: 12">p</span><span class="inline-block" data-mobile-letter style="--i: 13">a</span><span class="inline-block" data-mobile-letter style="--i: 14">c</span><span class="inline-block" data-mobile-letter style="--i: 15">e</span></p><div class="relative isolate max-md:h-svh max-md:min-h-[32rem] overflow-hidden [container-type:size] md:sticky md:top-0 md:mx-0 md:mt-0 md:aspect-auto md:h-svh md:min-h-[32rem] md:rounded-none">
+  <s-loop-video id="loop-media-loop" class="block overflow-hidden bg-surface-secondary absolute inset-0 -z-20 max-md:hidden"><img
+      src="images/hero-terrace-light.webp"
+      srcset="images/hero-terrace-light.webp 750w, images/hero-terrace-light.webp 1100w, images/hero-terrace-light.webp 1500w, images/hero-terrace-light.webp 2000w"
+      sizes="100vw"
+      alt="Light, white-framed terrace with a curved cream bouclé sofa, two teak armchairs and glass tables beside a pale garden"
+      width="1264"
+      height="848"
+      loading="eager"
+      fetchpriority="high"
+      class="absolute inset-0 size-full object-cover"
+    ></s-loop-video>
+<script type="module" src="./assets/s-loop-video.js"></script>
+  <div class="pointer-events-none absolute inset-0 -z-10 max-md:hidden bg-linear-to-t from-interactive/35 via-interactive/10 to-interactive/15"></div><img src="images/hero-mobile-arch.webp" srcset="images/hero-mobile-arch.webp 600w, images/hero-mobile-arch.webp 1000w" sizes="100vw" alt="" width="848" height="1264" loading="eager" fetchpriority="high" class="absolute inset-0 -z-10 size-full object-cover md:hidden"><div class="pointer-events-none absolute left-1/2 top-1/2 aspect-[1264/848] w-[max(100cqw,calc(100cqh*1264/848))] -translate-x-1/2 -translate-y-1/2"><p class="font-body text-base text-pretty absolute inset-x-0 bottom-[37%] max-md:hidden md:bottom-[32%] origin-center whitespace-nowrap text-center font-body font-normal leading-none tracking-tighter text-interactive-text text-[length:12.5vw] will-change-transform [text-shadow:0_0.02em_0.04em_rgb(0_0_0/0.12),0_0.06em_0.18em_rgb(0_0_0/0.14),0_0.2em_0.6em_rgb(0_0_0/0.10)]" data-dock-name aria-hidden="true"><span class="inline-block" data-dock-letter style="--i: 0">T</span><span class="inline-block" data-dock-letter style="--i: 1">h</span><span class="inline-block" data-dock-letter style="--i: 2">e</span><span class="inline-block" data-dock-letter style="--i: 3">&nbsp;</span><span class="inline-block" data-dock-letter style="--i: 4">L</span><span class="inline-block" data-dock-letter style="--i: 5">i</span><span class="inline-block" data-dock-letter style="--i: 6">v</span><span class="inline-block" data-dock-letter style="--i: 7">i</span><span class="inline-block" data-dock-letter style="--i: 8">n</span><span class="inline-block" data-dock-letter style="--i: 9">g</span><span class="inline-block" data-dock-letter style="--i: 10">&nbsp;</span><span class="inline-block" data-dock-letter style="--i: 11">S</span><span class="inline-block" data-dock-letter style="--i: 12">p</span><span class="inline-block" data-dock-letter style="--i: 13">a</span><span class="inline-block" data-dock-letter style="--i: 14">c</span><span class="inline-block" data-dock-letter style="--i: 15">e</span></p><div class="absolute inset-0 max-md:hidden [clip-path:url(#hero-foreground-clip)]" aria-hidden="true">
+        <img src="images/hero-terrace-light.webp" alt="" width="1264" height="848" loading="eager" class="size-full object-cover">
+        <div class="absolute inset-0 bg-linear-to-t from-interactive/35 via-interactive/10 to-interactive/15"></div>
+      </div>
+      <svg class="absolute size-0" aria-hidden="true" focusable="false">
+        <clipPath id="hero-foreground-clip" clipPathUnits="objectBoundingBox">
+          <polygon points="0.098,0.700 0.105,0.660 0.140,0.640 0.175,0.610 0.240,0.592 0.300,0.582 0.350,0.572 0.375,0.582 0.382,0.625 0.430,0.630 0.437,0.660 0.435,0.690 0.360,0.700 0.352,0.760 0.342,0.900 0.300,0.935 0.200,0.935 0.140,0.900 0.105,0.850"/>
+          <polygon points="0.573,0.615 0.610,0.605 0.615,0.587 0.672,0.587 0.678,0.615 0.678,0.680 0.640,0.700 0.578,0.705 0.572,0.660"/>
+          <polygon points="0.608,0.700 0.698,0.676 0.705,0.664 0.735,0.659 0.770,0.665 0.778,0.700 0.775,0.820 0.745,0.875 0.735,0.830 0.625,0.830 0.618,0.865 0.608,0.840"/>
+        </clipPath>
+      </svg></div><div class="absolute inset-x-0 bottom-4 md:bottom-[9%] z-10 mx-auto w-full max-w-page px-4 md:px-margin text-interactive-text max-md:text-on-surface" data-dock-reveal>
+    <h2 class="font-heading text-5xl text-pretty text-lg font-medium leading-tight tracking-tight text-interactive-text max-md:text-on-surface md:text-4xl">The Living Collection 2027</h2>
+    <a href="collection-all.html"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost mt-3 h-9 rounded-none border border-interactive-text px-4 text-[11px] md:mt-5 md:h-12 md:px-7 md:text-xs font-medium uppercase tracking-widest text-interactive-text hover:bg-interactive-text hover:text-interactive max-md:border-on-surface max-md:text-on-surface max-md:hover:bg-on-surface max-md:hover:text-surface no-underline">Discover more</a>
+    <div class="mt-8 hidden gap-2 md:flex" aria-hidden="true">
+      <span class="size-1.5 rounded-full bg-interactive-text"></span>
+      <span class="size-1.5 rounded-full bg-interactive-text/40"></span>
+      <span class="size-1.5 rounded-full bg-interactive-text/40"></span>
+    </div>
+  </div>
+  </div>
+</s-hero-dock>
+<script type="module" src="./assets/s-hero-dock.js"></script><section class="bg-surface-secondary" aria-label="Indoor and outdoor">
+  <ul role="list" class="mx-auto grid w-full max-w-page grid-cols-2 gap-3 px-margin py-10 md:gap-8 md:py-16"><li>
+        <a href="collection-indoor.html" class="group relative block aspect-[3/4] overflow-hidden md:aspect-[6/5] bg-surface text-on-surface no-underline"><img src="images/category-indoor-sofa.webp" srcset="images/category-indoor-sofa.webp 640w, images/category-indoor-sofa.webp 1000w" sizes="50vw" alt="Cream bouclé modular sofa with a travertine coffee table in a light room" width="1024" height="1024" loading="lazy" class="absolute inset-0 size-full object-cover"><div class="absolute bottom-0 start-0 flex items-center gap-2 p-4 md:gap-4 md:p-10">
+            <h2 class="text-lg font-medium leading-none tracking-tight md:text-3xl">Indoor</h2>
+            <span class="h-px w-5 bg-current md:w-8 motion-safe:transition-[width] motion-safe:duration-300 group-hover:w-16" aria-hidden="true"></span>
+          </div>
+          <img data-tls-watermark src="images/the-living-space-logo.webp" alt="" width="173" height="173" loading="lazy" aria-hidden="true" class="pointer-events-none select-none absolute bottom-4 end-4 size-5 opacity-40 grayscale mix-blend-multiply md:bottom-10 md:end-10 md:size-7">
+        </a>
+      </li><li>
+        <a href="collection-outdoor.html" class="group relative block aspect-[3/4] overflow-hidden md:aspect-[6/5] bg-surface text-on-surface no-underline"><img src="images/category-outdoor-sea.webp" srcset="images/category-outdoor-sea.webp 640w, images/category-outdoor-sea.webp 1000w" sizes="50vw" alt="Weathered teak outdoor sofa and travertine side table on a terrace above the sea" width="1024" height="1024" loading="lazy" class="absolute inset-0 size-full object-cover"><div class="absolute bottom-0 start-0 flex items-center gap-2 p-4 md:gap-4 md:p-10">
+            <h2 class="text-lg font-medium leading-none tracking-tight md:text-3xl">Outdoor</h2>
+            <span class="h-px w-5 bg-current md:w-8 motion-safe:transition-[width] motion-safe:duration-300 group-hover:w-16" aria-hidden="true"></span>
+          </div>
+          <img data-tls-watermark src="images/the-living-space-logo.webp" alt="" width="173" height="173" loading="lazy" aria-hidden="true" class="pointer-events-none select-none absolute bottom-4 end-4 size-5 opacity-40 grayscale mix-blend-multiply md:bottom-10 md:end-10 md:size-7">
+        </a>
+      </li></ul>
+
+</section><section class="mx-auto w-full max-w-page px-margin py-24 md:py-32" aria-labelledby="home-room-heading">
+  <div class="mb-10 border-t border-on-surface pt-6" data-reveal="wipe">
+    <h2 class="font-heading text-5xl text-pretty leading-none tracking-tight" id="home-room-heading" data-reveal>Shop the room</h2>
+  </div>
+  <div class="relative aspect-[1264/848] w-full bg-surface-secondary" data-reveal="image"><img
+        src="images/shop-the-room-living.webp"
+        srcset="images/shop-the-room-living.webp 800w, images/shop-the-room-living.webp 1264w"
+        sizes="(min-width: 1280px) 1200px, 100vw"
+        alt="Living room with a grey sofa, oak lounge chair, pendant lights, lamps, wall art, shelving, rug and an olive tree"
+        width="1264"
+        height="848"
+        loading="lazy"
+        class="absolute inset-0 size-full object-cover"
+      ><div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 49%; top: 24%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Halo pendant trio"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute top-full pt-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Halo pendant trio</span>
+      <span class="text-xs text-on-surface-secondary">₹1,290</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-halo-pendant-trio.webp" alt="Halo pendant trio" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Halo pendant trio</h3>
+            <p class="shrink-0 text-base font-medium">₹1,290</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>Three clear glass globes with brushed brass caps, hung at different heights over a reading corner.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 33%; top: 40%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Still canvas print"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Still canvas print</span>
+      <span class="text-xs text-on-surface-secondary">₹690</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-still-canvas-print.webp" alt="Still canvas print" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Still canvas print</h3>
+            <p class="shrink-0 text-base font-medium">₹690</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A large abstract study in cream and pale grey, framed in thin light oak.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 58%; top: 45%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Arc floor lamp"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Arc floor lamp</span>
+      <span class="text-xs text-on-surface-secondary">₹890</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-arc-floor-lamp.webp" alt="Arc floor lamp" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Arc floor lamp</h3>
+            <p class="shrink-0 text-base font-medium">₹890</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A slim black arc that reaches over a sofa and drops a soft pool of light.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 81%; top: 45%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Frame wall shelf"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 right-0 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Frame wall shelf</span>
+      <span class="text-xs text-on-surface-secondary">₹540</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/shop-the-room-living.webp" alt="Frame wall shelf" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Frame wall shelf</h3>
+            <p class="shrink-0 text-base font-medium">₹540</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>Open oak boxes that hang as a grid for books, ceramics and plants.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 51%; top: 56%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Dome table lamp"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Dome table lamp</span>
+      <span class="text-xs text-on-surface-secondary">₹390</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/shop-the-room-living.webp" alt="Dome table lamp" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Dome table lamp</h3>
+            <p class="shrink-0 text-base font-medium">₹390</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A small dome of frosted glass on a brass stem, warm and low.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 27%; top: 64%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Recess sofa"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-0 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Recess sofa</span>
+      <span class="text-xs text-on-surface-secondary">₹3,490</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-recess-sofa.webp" alt="Recess sofa" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Recess sofa</h3>
+            <p class="shrink-0 text-base font-medium">₹3,490</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A deep three-seat sofa in sage woven fabric, set low on a light oak plinth.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 52%; top: 69%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Orbit side table"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Orbit side table</span>
+      <span class="text-xs text-on-surface-secondary">₹450</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-orbit-side-table.webp" alt="Orbit side table" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Orbit side table</h3>
+            <p class="shrink-0 text-base font-medium">₹450</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A round walnut side table on a single pedestal, sized for a sofa arm.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 68%; top: 65%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Contour lounge chair"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Contour lounge chair</span>
+      <span class="text-xs text-on-surface-secondary">₹1,390</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-contour-lounge-chair.webp" alt="Contour lounge chair" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Contour lounge chair</h3>
+            <p class="shrink-0 text-base font-medium">₹1,390</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A light oak frame holding thick cream boucle cushions, low and relaxed.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 38%; top: 75%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Plinth coffee table"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Plinth coffee table</span>
+      <span class="text-xs text-on-surface-secondary">₹1,190</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-plinth-coffee-table.webp" alt="Plinth coffee table" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Plinth coffee table</h3>
+            <p class="shrink-0 text-base font-medium">₹1,190</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A thick solid oak top resting on two block legs. Simple, heavy and honest.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 62%; top: 88%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Weave wool rug"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 left-1/2 -translate-x-1/2 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Weave wool rug</span>
+      <span class="text-xs text-on-surface-secondary">₹980</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-weave-wool-rug.webp" alt="Weave wool rug" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Weave wool rug</h3>
+            <p class="shrink-0 text-base font-medium">₹980</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A flatweave of natural wool and jute in oatmeal, textured underfoot.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+    <div class="group/hotspot absolute z-10 -translate-x-1/2 -translate-y-1/2 hover:z-20 focus-within:z-20" style="left: 91%; top: 80%;" >
+  <button
+    type="button"
+    commandfor="HotspotPanel-room-hotspot"
+    command="show-modal"
+    aria-label="Olea tree and planter"
+    aria-describedby="HotspotTip-room-hotspot"
+    aria-haspopup="dialog"
+    class="relative flex size-touch-target cursor-pointer items-center justify-center focus-visible:outline-none"
+  >
+    <span class="absolute size-7 rounded-full bg-surface/40 motion-safe:animate-ping" aria-hidden="true"></span>
+    <span class="relative size-4 rounded-full border-2 border-surface bg-surface shadow-lg ring-1 ring-on-surface/20 group-hover/hotspot:bg-accent group-focus-within/hotspot:bg-accent group-focus-within/hotspot:outline-2 group-focus-within/hotspot:outline-offset-4 group-focus-within/hotspot:outline-accent motion-safe:transition-colors" aria-hidden="true"></span>
+  </button><div id="HotspotTip-room-hotspot" role="tooltip" class="pointer-events-none invisible absolute bottom-full pb-3 right-0 w-max max-w-56 opacity-0 group-hover/hotspot:visible group-hover/hotspot:opacity-100 group-focus-within/hotspot:visible group-focus-within/hotspot:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+    <div class="flex items-baseline gap-3 bg-surface px-3 py-2 text-on-surface shadow-xl">
+      <span class="text-sm font-medium">Olea tree and planter</span>
+      <span class="text-xs text-on-surface-secondary">₹320</span>
+    </div>
+  </div><dialog id="HotspotPanel-room-hotspot" aria-labelledby="HotspotPanelTitle-room-hotspot" closedby="any" data-room-panel class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-xl overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3 md:px-8">
+        <p class="text-xs font-medium uppercase tracking-widest text-on-surface-secondary">Shop the room</p>
+        <button type="button" commandfor="HotspotPanel-room-hotspot" command="close" class="inline-flex size-touch-target items-center justify-center rounded-full text-on-surface hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent" aria-label="Close"><span class="inline-flex size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto"><div class="px-6 md:px-8" data-room-panel-media>
+          <ul role="list" class="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none]"><li class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-surface-secondary">
+                <img src="images/product-olea-tree-planter.webp" alt="Olea tree and planter" width="1200" height="675" loading="lazy" class="size-full object-cover">
+              </li></ul></div>
+
+        <div class="flex flex-col gap-6 px-6 pt-8 pb-10 md:px-8" data-room-panel-body>
+          <div class="flex items-baseline justify-between gap-6 border-t border-on-surface pt-5">
+            <h3 id="HotspotPanelTitle-room-hotspot" class="text-[length:clamp(1.5rem,2.5vw,2rem)] font-medium leading-tight tracking-tight">Olea tree and planter</h3>
+            <p class="shrink-0 text-base font-medium">₹320</p>
+          </div><div class="richtext text-sm leading-relaxed text-on-surface-secondary [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:ps-5"><p>A slender olive tree in a textured stone planter.</p></div>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-6 py-5 md:px-8"><a href="collection-all.html" class="inline-flex h-12 w-full items-center justify-center rounded-full bg-interactive px-6 text-xs font-medium uppercase tracking-widest text-interactive-text no-underline hover:bg-interactive/85 motion-safe:transition-colors">Explore the catalogue</a></div>
+    </div>
+  </dialog>
+</div>
+  </div>
+
+</section><section class="bg-surface text-on-surface max-md:overflow-x-clip" aria-labelledby="home-posts-heading">
+  <div class="mx-auto grid w-full max-w-page grid-cols-12 gap-x-6 gap-y-10 px-margin pb-24 md:pb-32">
+  <div class="col-span-12 border-t border-on-surface pt-6 md:col-span-4 md:row-start-1" data-reveal="wipe">
+    <h2 class="font-heading text-5xl text-pretty leading-none tracking-tight" id="home-posts-heading" data-reveal>In focus</h2>
+  </div>
+
+  <ul role="list" class="contents"><li class="relative z-10 col-span-9 col-start-1 hover:z-30 md:col-span-5 md:col-start-5 md:row-start-1" data-parallax="0.06">
+      <a href="collection-all.html" data-reveal="deal" data-slide-in style="--deal-rotate: -7deg; --deal-x: -10%; --slide-x: -115%; --slide-rotate: -5deg" class="group relative shadow-2xl motion-safe:transition-transform motion-safe:duration-500 hover:-translate-y-2 block aspect-[2/3] overflow-hidden bg-surface-secondary text-interactive-text no-underline"><img src="images/post-designed-around-living.webp" srcset="images/post-designed-around-living.webp 600w, images/post-designed-around-living.webp 900w" sizes="(min-width: 768px) 33vw, 80vw" alt="Taupe bouclé lounge chair beside a black side table and dome floor lamp" width="848" height="1264" loading="lazy" class="absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-700 group-hover:scale-105"><div class="pointer-events-none absolute inset-0 bg-interactive/15"></div>
+        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+          <span class="absolute inset-y-0 left-1/3 w-px bg-interactive-text/40"></span>
+          <span class="absolute inset-y-0 left-2/3 w-px bg-interactive-text/40"></span>
+          <span class="absolute inset-x-0 top-[18%] h-px bg-interactive-text/40"></span>
+          <span class="absolute inset-x-0 top-[40%] h-px bg-interactive-text/40"></span>
+          <span class="absolute inset-x-0 top-[62%] h-px bg-interactive-text/40"></span>
+          <span class="absolute left-1/3 top-[18%] size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-interactive-text"></span>
+          <span class="absolute left-2/3 top-[62%] size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-interactive-text"></span>
+          <span class="absolute left-1/3 top-[18%] h-[22%] w-1/3 bg-accent/80 mix-blend-multiply"></span>
+        </div>
+        <div class="absolute inset-x-0 top-[22%] flex flex-col items-center gap-1 px-4 text-center">
+          <span class="font-body text-base text-pretty block text-3xl font-light leading-none tracking-tight lg:text-5xl" aria-labelledby="home-posts-heading">Designed around</span>
+          <span class="font-body text-base text-pretty block text-3xl font-light leading-none tracking-tight lg:text-5xl" aria-labelledby="home-posts-heading">real living.</span>
+        </div>
+        <img data-tls-watermark src="images/the-living-space-logo.webp" alt="" width="173" height="173" loading="lazy" aria-hidden="true" class="pointer-events-none select-none absolute bottom-5 left-5 size-8 opacity-70 grayscale invert mix-blend-screen">
+      </a>
+    </li><li class="relative z-20 col-span-9 col-start-4 -mt-40 hover:z-30 md:col-span-4 md:col-start-3 md:row-start-2 md:-mt-72" data-parallax="-0.14">
+      <a href="collection-all.html" data-reveal="deal" data-slide-in style="--deal-rotate: 9deg; --deal-x: -18%; --slide-x: 115%; --slide-rotate: 5deg" class="group relative shadow-2xl motion-safe:transition-transform motion-safe:duration-500 hover:-translate-y-2 block aspect-[2/3] overflow-hidden bg-surface-secondary text-interactive-text no-underline"><img src="images/post-soft-forms.webp" srcset="images/post-soft-forms.webp 600w, images/post-soft-forms.webp 900w" sizes="(min-width: 768px) 33vw, 80vw" alt="Rust bouclé high-back armchair with an oak frame" width="848" height="1264" loading="lazy" class="absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-700 group-hover:scale-105"><div class="pointer-events-none absolute inset-0 bg-linear-to-t from-interactive/60 via-transparent to-transparent"></div>
+        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+          <span class="absolute inset-y-0 left-[62%] w-px bg-interactive-text/35"></span>
+          <span class="absolute inset-x-0 top-[56%] h-px bg-interactive-text/35"></span>
+          <span class="absolute inset-x-0 top-[80%] h-px bg-interactive-text/35"></span>
+        </div>
+        <span class="absolute right-5 top-[22%] bg-accent px-3 py-2 text-xs leading-tight">Quiet strength</span>
+        <div class="absolute inset-x-5 top-[60%] flex flex-col gap-1">
+          <span class="font-body text-base text-pretty block text-3xl font-light leading-none tracking-tight lg:text-4xl" aria-labelledby="home-posts-heading">Soft forms.</span>
+          <span class="font-body text-base text-pretty block text-3xl font-light leading-none tracking-tight lg:text-4xl" aria-labelledby="home-posts-heading">Strong presence.</span>
+        </div>
+        <img data-tls-watermark src="images/the-living-space-logo.webp" alt="" width="173" height="173" loading="lazy" aria-hidden="true" class="pointer-events-none select-none absolute bottom-5 left-5 size-8 opacity-70 grayscale invert mix-blend-screen">
+      </a>
+    </li><li class="relative z-10 max-md:z-30 col-span-9 col-start-1 -mt-40 hover:z-30 md:col-span-3 md:col-start-10 md:row-start-1 md:mt-[45%]" data-parallax="0.1">
+      <a href="collection-all.html" data-reveal="deal" data-slide-in style="--deal-rotate: -11deg; --deal-x: 16%; --slide-x: -115%; --slide-rotate: -4deg" class="group relative shadow-2xl motion-safe:transition-transform motion-safe:duration-500 hover:-translate-y-2 flex aspect-[2/3] items-center justify-center overflow-hidden bg-surface-secondary text-on-surface no-underline">
+        <img src="images/hero-terrace-light.webp" alt="" width="1200" height="1500" loading="lazy" class="absolute inset-0 size-full scale-[1.6] object-cover blur-[2px]" aria-hidden="true">
+        <div class="relative flex h-[78%] w-[74%] flex-col bg-surface px-4 py-3 shadow-2xl motion-safe:transition-transform motion-safe:duration-500 group-hover:-translate-y-1">
+          <div class="flex justify-between text-[10px] tracking-wide">
+            <span>The Living Space</span>
+            <span>TLS-001</span>
+          </div>
+          <dl class="mx-auto mt-[12%] grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] leading-snug">
+            <dt class="text-end text-on-surface-secondary">Frame</dt><dd>Solid oak</dd>
+            <dt class="text-end text-on-surface-secondary">Fabric</dt><dd>Wool blend</dd>
+            <dt class="text-end text-on-surface-secondary">Base</dt><dd>Inset oak plinth</dd>
+          </dl>
+          <div class="mx-auto mt-3 flex items-center gap-2 text-[11px]">
+            <span class="font-medium">₹3,490</span>
+            <span class="rounded-full border border-on-surface px-2 py-0.5">Shop</span>
+          </div><img src="images/recess-room-cutout.webp" alt="Recess sofa" width="1536" height="1024" loading="lazy" class="mx-auto mt-auto w-full object-contain drop-shadow-xl"><span class="font-body text-base text-pretty mt-2 block text-center text-2xl font-medium leading-none tracking-tight lg:text-3xl" aria-labelledby="home-posts-heading">Recess Sofa</span>
+        </div>
+      </a>
+    </li><li class="col-span-10 col-start-2 flex flex-col gap-5 md:col-span-3 md:col-start-10 md:row-start-2 md:self-end" data-reveal>
+      <span class="h-px w-10 bg-accent" aria-hidden="true"></span>
+      <p class="font-body text-base text-pretty text-base leading-relaxed text-on-surface-secondary" aria-labelledby="home-posts-heading">Pieces chosen for how they live day to day: deep seats, honest materials and quiet shapes that settle into a room and stay there for years.</p>
+      <a href="collection-all.html" class="group inline-flex items-center gap-2 self-start text-xs font-medium uppercase tracking-widest text-on-surface no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+        Explore the collection
+        <span class="inline-flex size-4 items-center justify-center motion-safe:transition-transform group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span>
+      </a>
+    </li>
+  </ul>
+  </div>
+
+</section><section class="mx-auto w-full max-w-page px-margin pb-24 md:pb-32" aria-labelledby="home-material-heading">
+  <div class="grid grid-cols-12 gap-x-6 gap-y-10">
+    <div class="col-span-12 flex flex-col gap-6 border-t border-on-surface pt-6 md:col-span-4" data-reveal="wipe">
+      <h2 class="font-heading text-5xl text-pretty leading-none tracking-tight" id="home-material-heading" data-reveal>Made to be touched.</h2>
+    </div>
+    <figure class="col-span-12 flex flex-col gap-3 md:col-span-8" data-parallax="0.06">
+      <div data-reveal="image">
+      <img
+    src="images/hero-terrace-light.webp"
+     loading="lazy"
+     aria-labelledby="home-material-heading"
+    alt="Oak and walnut samples with wool swatches on a linen table"
+    width="1792"
+    height="1024"
+    class="size-full object-cover aspect-video mx-auto w-full max-w-page px-margin pb-24 md:pb-32"
+    data-aspect-ratio="aspect-video"
+  >
+      </div>
+    </figure>
+    <figure class="relative z-10 col-span-12 flex flex-col gap-3 md:col-span-4 md:col-start-3 md:-mt-48" data-parallax="-0.14">
+      <div data-reveal="image">
+      <img
+    src="images/hero-terrace-light.webp"
+     loading="lazy"
+     aria-labelledby="home-material-heading"
+    alt="Solid oak side table beside an upholstered armchair in daylight"
+    width="1792"
+    height="1024"
+    class="size-full object-cover aspect-[3/4] mx-auto w-full max-w-page px-margin pb-24 md:pb-32"
+    data-aspect-ratio="aspect-[3/4]"
+  >
+      </div><div class="absolute inset-x-3 bottom-3 z-10 flex flex-col gap-2 rounded-xl bg-surface/85 p-4 shadow-lg backdrop-blur-md md:hidden" data-reveal>
+        <span class="h-px w-8 bg-accent" aria-hidden="true"></span>
+        <p class="text-[11px] leading-relaxed text-on-surface-secondary">Solid oak, walnut and natural wool, chosen for how they feel and how they age. Every piece is finished by hand, so the grain, the weave and the texture are as good up close as they look across the room.</p>
+      </div>
+    </figure><div class="col-span-12 flex flex-col gap-4 max-md:hidden md:col-span-4 md:col-start-9 md:row-start-2 md:self-end" data-reveal>
+      <span class="h-px w-10 bg-accent" aria-hidden="true"></span>
+      <p class="font-body text-base text-pretty text-base leading-relaxed text-on-surface-secondary" aria-labelledby="home-material-heading">Solid oak, walnut and natural wool, chosen for how they feel and how they age. Every piece is finished by hand, so the grain, the weave and the texture are as good up close as they look across the room.</p>
+    </div>
+  </div>
+
+</section>
+<script type="module" src="./assets/scroll-motion.js"></script>
+<script type="module" src="./assets/s-product-form.js"></script>
+
+    </main>
+
+    
+
+<div
+  aria-live="polite"
+  aria-atomic="true"
+  class="sr-only"
+  id="sr-announcer"
+  data-added-message="Added to cart"
+  data-removed-message="Item removed from cart"
+  data-updated-message="Cart updated"
+  data-update-error="Could not update cart. Please try again."
+  data-refresh-error="Cart updated, but the display may be out of date. Refresh the page to see the latest cart."
+></div>
+<footer class="w-full overflow-hidden bg-interactive text-interactive-text [content-visibility:auto] [contain-intrinsic-block-size:auto_var(--section-height,900px)] [--section-height:760px]">
+  <div class="mx-auto flex w-full max-w-page flex-col px-margin pt-8 text-sm md:pt-16">
+        <div class="grid grid-cols-12 gap-x-6 gap-y-3 pb-6 md:gap-y-6 md:pb-12">
+          <div class="col-span-12 md:col-span-7" data-reveal>
+            <p class="text-[length:clamp(1.6rem,4vw,3.5rem)] font-light leading-[1.02] tracking-tighter text-interactive-text">New pieces, first. Visit, sit, stay a while.</p>
+          </div>
+          <div class="col-span-12 flex flex-col justify-end gap-3 md:col-span-5" data-reveal>
+            <h2 id="footer-newsletter-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Newsletter</h2><form method="post" action="#" onsubmit="return false"><input type="hidden" name="contact[tags]" value="newsletter"><div class="flex items-center border-b border-interactive-text/40 focus-within:border-interactive-text motion-safe:transition-colors">
+                  <label for="footer-newsletter-email" class="sr-only">Email address</label>
+                  <input id="footer-newsletter-email" type="email" name="contact[email]" required autocomplete="email" placeholder="Email address" class="h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-base md:h-14 text-interactive-text placeholder:text-interactive-text/40 focus-visible:outline-none">
+                  <button type="submit" class="group inline-flex h-11 md:h-14 cursor-pointer items-center gap-2 border-0 bg-transparent ps-4 text-sm font-medium uppercase tracking-widest text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    Submit
+                    <span class="inline-flex size-4 items-center justify-center motion-safe:transition-transform group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span>
+                  </button>
+                </div></form></div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-x-6 gap-y-4 border-t border-interactive-text/15 pt-5 md:gap-y-6 md:pt-8">
+          <nav data-reveal class="col-span-6 md:col-span-3" aria-labelledby="footer-quick-heading">
+            <h2 id="footer-quick-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Quick links</h2>
+            <ul role="list" class="mt-1.5 flex flex-col md:mt-3">
+              <li><a href="index.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Home</a></li>
+              <li><a href="collection-all.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Shop</a></li>
+              <li><a href="collection-indoor.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Indoor</a></li>
+              <li><a href="collection-outdoor.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Outdoor</a></li>
+            </ul>
+          </nav>
+          <nav data-reveal class="col-span-6 md:col-span-3" aria-labelledby="footer-care-heading">
+            <h2 id="footer-care-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Customer care</h2>
+            <ul role="list" class="mt-1.5 flex flex-col md:mt-3"><li><a href="#" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Your account</a></li>
+            </ul>
+          </nav>
+          <nav data-reveal class="col-span-6 md:col-span-3" aria-labelledby="footer-company-heading">
+            <h2 id="footer-company-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Company</h2>
+            <ul role="list" class="mt-1.5 flex flex-col md:mt-3"><li><a href="page.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">About</a></li><li><a href="contact.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Contact</a></li></ul>
+          </nav></div><div class="mt-6 flex h-14 items-end justify-between gap-4 overflow-hidden sm:h-24 md:mt-12 md:h-32" aria-hidden="true"><img data-reveal src="images/footer-art-sofa.webp" srcset="images/footer-art-sofa.webp 400w, images/footer-art-sofa.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"><img data-reveal src="images/footer-art-chair.webp" srcset="images/footer-art-chair.webp 400w, images/footer-art-chair.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"><img data-reveal src="images/footer-art-shelf.webp" srcset="images/footer-art-shelf.webp 400w, images/footer-art-shelf.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"><img data-reveal src="images/footer-art-dining.webp" srcset="images/footer-art-dining.webp 400w, images/footer-art-dining.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"></div>
+      </div><div class="border-t border-interactive-text/15" aria-hidden="true">
+        <p class="mx-auto -mb-[0.16em] w-full max-w-page px-margin pt-2 text-center text-[length:min(13.2vw,12rem)] font-light leading-none tracking-tighter whitespace-nowrap text-interactive-text" data-reveal>The Living Space</p>
+      </div>
+
+      <div class="relative z-10 bg-interactive">
+        <div class="mx-auto flex w-full max-w-page flex-col gap-1 border-t border-interactive-text/15 px-margin py-3 text-xs md:gap-2 md:py-4 text-interactive-text/50 md:flex-row md:flex-wrap md:items-center md:justify-between">
+          <p class="m-0">&copy; Invalid Date The Living Space</p>
+        </div>
+      </div>
+    
+</footer>
+
+    <s-notification position="bottom-right" duration="5000" class="fixed top-auto inset-s-auto flex-col-reverse z-50 flex gap-3 w-notification-width pointer-events-none inset-be-[max(1.5rem,var(--safe-area-inset-bottom))] inset-e-[max(1.5rem,var(--safe-area-inset-inline-end))]" data-dismiss-label="Dismiss"></s-notification>
+<script type="module" src="./assets/s-notification.js"></script>
+
+    
+
+<script type="module" src="./assets/s-view-event.js"></script>
+<script type="module" src="./assets/page-view-event-init.js"></script>
+<script type="module" src="./assets/s-live-form.js"></script>
+<script type="module" src="./assets/s-localization-dropdown.js"></script>
+
+    
+
+<script>
+  if (!HTMLButtonElement.prototype.hasOwnProperty('commandForElement')) {
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[commandfor]');
+      if (!btn) return;
+      const target = document.getElementById(btn.getAttribute('commandfor'));
+      if (!target) return;
+      const command = btn.getAttribute('command') || '';
+      if (command.startsWith('--')) {
+        target.dispatchEvent(
+          Object.assign(new Event('command', { bubbles: false, cancelable: true }), {
+            command,
+            source: btn,
+          })
+        );
+        return;
+      }
+      switch (command) {
+        case 'show-modal': target.showModal?.(); break;
+        case 'close': target.close?.(); break;
+        case 'show-popover':
+          target.showPopover?.();
+          btn.setAttribute('aria-expanded', 'true');
+          break;
+        case 'hide-popover':
+          target.hidePopover?.();
+          btn.setAttribute('aria-expanded', 'false');
+          break;
+      }
+      // Sync aria-expanded when popover is toggled by other means (e.g. light-dismiss)
+      if (command === 'show-popover' && typeof target.addEventListener === 'function') {
+        target.addEventListener('toggle', (evt) => {
+          btn.setAttribute('aria-expanded', evt.newState === 'open' ? 'true' : 'false');
+        }, { once: true });
+      }
+    });
+  }
+</script>
+
+    <script type="module" src="./assets/header-autohide.js"></script>
+  </body>
+</html>
