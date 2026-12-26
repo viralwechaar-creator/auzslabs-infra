@@ -1,0 +1,572 @@
+<!doctype html><html lang="en" dir="ltr">
+  <head>
+
+<script type="importmap">
+{
+  "imports": {
+    "@shopify/standard-events": "./assets/shopify-stubs.js", "@shopify/partial-rendering": "./assets/shopify-stubs.js",
+    "@theme/cart-feedback": "./assets/cart-feedback.js",
+    "@theme/live-region": "./assets/live-region.js",
+    "@theme/page-view-event": "./assets/page-view-event.js",
+    "@theme/quantity-rules": "./assets/quantity-rules.js",
+    "@theme/s-view-event": "./assets/s-view-event.js",
+    "@theme/view-transition": "./assets/view-transition.js"
+  }
+}
+</script>
+
+    
+
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<meta
+  property="og:site_name"
+  content="The Living Space"
+>
+<meta
+  property="og:url"
+  content="index.html"
+>
+<meta
+  property="og:title"
+  content="Pietra Side Table"
+>
+<meta
+  property="og:type"
+  content="website"
+>
+<meta
+  property="og:description"
+  content="Furniture and objects for calm living."
+><meta
+  name="twitter:card"
+  content="summary_large_image"
+>
+<meta
+  name="twitter:title"
+  content="Pietra Side Table"
+>
+<meta
+  name="twitter:description"
+  content="Furniture and objects for calm living."
+><title>Pietra Side Table &ndash; tagged "" &ndash; The Living Space</title>
+
+<link
+  rel="canonical"
+  href="index.html"
+><link
+    rel="alternate"
+    hreflang="x-default"
+    href="index.html"
+  ><meta
+  name="description"
+  content="Furniture and objects for calm living."
+><meta name="robots" content="noindex, follow"><script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": "/#website",
+    "name": "The Living Space",
+    "url": "/",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "search.html?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "/#organization",
+    "name": "The Living Space",
+    "url": "/"}
+  </script>
+    <link rel="stylesheet" href="./assets/styles.min.css">
+    <style>
+  :root {
+    --font-body: , ;
+    --font-heading: , ;
+    --radius-button: 0;
+    --radius-card: 0;
+    --radius-input: 0;
+    --color-surface: #FFFFFF;
+    --color-on-surface: #111111;
+    --color-on-surface-secondary: color-mix(in oklab, var(--color-on-surface) 65%, var(--color-surface));
+    --color-border: color-mix(in oklab, var(--color-on-surface) 15%, var(--color-surface));
+    --color-surface-secondary: #EFEDE8;
+    --color-accent: #C2410C;
+    --color-interactive: #111111;
+    --color-interactive-text: #ffffff;
+    --color-button-primary: var(--color-interactive);
+    --color-button-primary-text: var(--color-interactive-text);
+    --color-button-outline-border: var(--color-interactive);
+    --color-button-outline-text: var(--color-interactive);
+  }
+</style>
+
+
+    
+
+<script>
+  (() => {
+    const standardActionsOverride = import("./assets/standard-actions-override.js");
+    const cartEventTarget = () => document.querySelector('s-cart') ?? document;
+    const productFormEventTarget = () => document.querySelector('[data-product-form][aria-busy="true"]')
+      ?? document.querySelector('[data-product-form]')
+      ?? cartEventTarget();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const actions = window.Shopify?.actions;
+      if (!actions) return;
+
+      actions.openCart.configure({
+        async handler() {
+          const { handleOpenCart } = await standardActionsOverride;
+          return handleOpenCart();
+        },
+      });
+
+      actions.updateCart.configure({
+        // Product adds and cart edits emit from their owning interaction surface.
+        eventTarget: (meta) => {
+          if (meta?.type === 'shopify:cart:lines-update' && meta.action === 'add') {
+            return productFormEventTarget();
+          }
+
+          return cartEventTarget();
+        },
+        async handler(defaultHandler, payload, options) {
+          const { handleUpdateCart } = await standardActionsOverride;
+          return handleUpdateCart(defaultHandler, payload, options);
+        },
+      });
+    }, { once: true });
+  })();
+</script>
+
+
+    
+  <link rel="stylesheet" href="assets/config-styles.css"></head>
+
+  <body class="flex flex-col min-h-svh bg-surface text-on-surface font-body antialiased">
+    <a href="#main-content" class="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:z-50 focus-visible:px-4 focus-visible:py-2 focus-visible:bg-interactive focus-visible:text-interactive-text focus-visible:rounded focus-visible:inset-bs-[max(1rem,var(--safe-area-inset-top))] focus-visible:inset-s-[max(1rem,var(--safe-area-inset-inline-start))]">
+  Skip to content
+</a>
+<header class="sticky top-3 z-40 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-page rounded-full border border-border bg-surface/90 shadow-sm backdrop-blur-md md:top-4 md:mt-4 md:w-[calc(100%-3rem)] motion-safe:transition-[translate] motion-safe:duration-300 data-hidden:-translate-y-[calc(100%+1.5rem)] max-md:-mb-[4.125rem]" data-autohide-header>
+  
+      <div
+        class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-13 px-2 py-1 w-full md:gap-4 md:min-h-14 md:px-6 md:py-1.5"
+        data-header-nav-group
+      >
+        <div class="flex shrink-0 items-center max-md:hidden"><a href="collection-all.html" aria-label="Catalogue" title="Catalogue" class="hidden h-10 items-center justify-center rounded-full px-3 text-current no-underline hover:bg-current/10 md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors"><span class="inline-flex h-6 w-11 items-center justify-center" aria-hidden="true"><svg width="44" height="24" viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M3 4h5l1.5 4.5h-8L3 4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M5.5 8.5V20.5M3.5 20.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M14 13v-2.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2V13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.5 12.5A1.3 1.3 0 0 1 13.8 13.8V15h12.4v-1.2a1.3 1.3 0 1 1 2.6 0V18a.8.8 0 0 1-.8.8H12a.8.8 0 0 1-.8-.8v-4.2a1.3 1.3 0 0 1 1.3-1.3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M13 18.8v1.7M27 18.8v1.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M32 13.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M33.5 13.5 33 20.5M40.5 13.5l.5 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M37 13.5c0-2 .6-3.5 1.6-4.3M37 13.5c0-1.7-.5-3-1.3-3.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
+</span></a>
+        </div><a href="index.html" class="justify-self-center whitespace-nowrap max-md:col-start-1 max-md:row-start-1 max-md:justify-self-start max-md:ps-3 font-body text-base font-normal leading-none tracking-tighter text-current no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent md:text-2xl">The Living Space</a>
+
+        <div class="flex shrink-0 items-center justify-self-end gap-0 max-md:col-start-3 max-md:row-start-1"><div hidden>
+            <button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost hidden size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="cart-drawer" command="show-modal" id="header-cart-trigger" aria-label="Cart (0 items)"><span class="relative inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="M3.392 6.875h13.216v8.016c0 .567-.224 1.112-.624 1.513-.4.402-.941.627-1.506.627H5.522a2.13 2.13 0 0 1-1.506-.627 2.15 2.15 0 0 1-.624-1.513zM8.818 2.969h2.333c.618 0 1.211.247 1.649.686a2.35 2.35 0 0 1 .683 1.658v1.562H6.486V5.313c0-.622.246-1.218.683-1.658a2.33 2.33 0 0 1 1.65-.686"/></svg>
+</span></button>
+            </div>
+            <span aria-live="polite" aria-atomic="true" class="sr-only">
+              0 items in cart
+            </span>
+          <button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded-full hover:bg-transparent hover:opacity-70" commandfor="side-menu" command="show-modal" aria-label="Menu" aria-haspopup="dialog"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M1 3.5H13" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round"/>
+  <path d="M1 10.5H13" stroke="currentColor" stroke-width="var(--icon-stroke-width)" stroke-linecap="round"/>
+</svg>
+</span></button>
+        </div>
+      </div><dialog id="side-menu" aria-label="Menu" class="fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-none w-full max-w-md overflow-hidden bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-interactive/40 backdrop:backdrop-blur-sm sm:rounded-s-3xl">
+        <div class="flex h-full flex-col">
+          <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-2 md:px-8">
+            <a href="index.html" class="text-xl font-normal leading-none tracking-tighter text-on-surface no-underline">The Living Space</a><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded-full hover:bg-surface-secondary" commandfor="side-menu" command="close" aria-label="Close"><span class="inline-flex size-5 items-center justify-center" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+          </div>
+
+          <nav class="flex-1 overflow-y-auto px-6 pt-6 md:px-8" aria-label="Menu">
+            <ul role="list" class="flex flex-col border-t border-border" data-side-menu-links><li class="border-b border-border"><a href="collection-all.html" class="group flex items-center justify-between gap-4 py-2 text-3xl font-normal leading-tight tracking-tight text-on-surface no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors md:text-4xl">Catalogue</a></li>
+                <li class="border-b border-border"><a href="collection-indoor.html" class="group flex items-center justify-between gap-4 py-2 text-3xl font-normal leading-tight tracking-tight text-on-surface no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors md:text-4xl">Indoor</a></li>
+                <li class="border-b border-border"><a href="collection-outdoor.html" class="group flex items-center justify-between gap-4 py-2 text-3xl font-normal leading-tight tracking-tight text-on-surface no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors md:text-4xl">Outdoor</a></li></ul>
+
+            <div class="mt-6 flex flex-wrap items-center gap-x-6">
+              <button type="button" commandfor="cart-drawer" command="show-modal" class="inline-flex min-h-touch-target items-center gap-2 text-sm text-on-surface-secondary no-underline hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors cursor-pointer border-0 bg-transparent p-0">
+                <span class="inline-flex size-4 items-center justify-center" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="M3.392 6.875h13.216v8.016c0 .567-.224 1.112-.624 1.513-.4.402-.941.627-1.506.627H5.522a2.13 2.13 0 0 1-1.506-.627 2.15 2.15 0 0 1-.624-1.513zM8.818 2.969h2.333c.618 0 1.211.247 1.649.686a2.35 2.35 0 0 1 .683 1.658v1.562H6.486V5.313c0-.622.246-1.218.683-1.658a2.33 2.33 0 0 1 1.65-.686"/></svg>
+</span>
+                Cart
+              </button>
+              <button type="button" commandfor="predictive-search" command="show-modal" class="inline-flex min-h-touch-target items-center gap-2 text-sm text-on-surface-secondary no-underline hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors cursor-pointer border-0 bg-transparent p-0">
+                <span class="inline-flex size-4 items-center justify-center" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="4.75" stroke="currentColor" stroke-width="var(--icon-stroke-width)"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="m12.5 12.5 3.25 3.25"/></svg>
+</span>
+                Search
+              </button></div>
+          </nav><a href="collection-indoor.html" class="relative mx-6 mt-6 mb-6 block aspect-[16/10] shrink-0 overflow-hidden rounded-2xl md:mx-8" data-side-menu-image>
+              <img src="images/category-indoor-sofa.webp" srcset="images/category-indoor-sofa.webp 600w, images/category-indoor-sofa.webp 900w" sizes="(min-width: 640px) 400px, 90vw" alt="Indoor" width="1024" height="1024" loading="lazy" class="size-full object-cover object-[50%_70%] motion-safe:transition-transform motion-safe:duration-700 hover:scale-[1.03]">
+              <img data-tls-watermark src="images/the-living-space-logo.webp" alt="" width="173" height="173" loading="lazy" aria-hidden="true" class="pointer-events-none select-none absolute bottom-4 end-4 size-6 opacity-40 grayscale mix-blend-multiply">
+            </a></div>
+      </dialog>
+      <s-predictive-search  class="sticky top-3 z-40 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-page rounded-full border border-border bg-surface/90 shadow-sm backdrop-blur-md md:top-4 md:mt-4 md:w-[calc(100%-3rem)] motion-safe:transition-[translate] motion-safe:duration-300 data-hidden:-translate-y-[calc(100%+1.5rem)] max-md:-mb-[4.125rem]" data-autohide-header>
+<s-dialog close-on-navigate>
+  <dialog
+    id="predictive-search"
+    class="overlay-panel [--panel-closed-transform:translateY(16px)_scale(0.96)] m-auto rounded-lg w-[min(720px,90vw,calc(100vw-var(--safe-area-inset-inline)-var(--safe-area-inset-inline)))] text-on-surface"
+    aria-label="Search"
+  >
+    <div data-dialog-body class="flex flex-col max-h-dialog-max-height">
+      <s-live-form class="block" partial="predictive-results,predictive-meta" debounce="300" data-no-url-sync data-updated-message="Results updated" data-error-message="An error occurred. Please try again.">
+          <form action="search.html" method="get">
+            
+              <span data-results-count hidden>0</span>
+            
+            <div class="relative flex items-center gap-1 py-3 border-b border-border shrink-0 ps-3">
+              <span class="inline-flex items-center justify-center shrink-0 size-5 text-on-surface-secondary" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="4.75" stroke="currentColor" stroke-width="var(--icon-stroke-width)"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--icon-stroke-width)" d="m12.5 12.5 3.25 3.25"/></svg>
+</span>
+              <label for="predictive-search-input" class="sr-only">Search</label>
+              <input
+                id="predictive-search-input"
+                type="search"
+                name="q"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="predictive-search-listbox"
+                aria-expanded="false"
+                placeholder="Search"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                autofocus
+                class="peer flex-1 bg-transparent text-on-surface text-base outline-none border-none placeholder:text-on-surface-secondary [&::-webkit-search-cancel-button]:hidden ps-1.5"
+              ><button
+                type="button"
+                data-clear-search
+                aria-label="Clear"
+                class="inline-flex items-center shrink-0 min-h-6 text-sm text-on-surface-secondary hover:text-on-surface motion-safe:transition-[color,transform] motion-safe:active:scale-[0.97] cursor-pointer peer-placeholder-shown:hidden pe-2.5 me-2"
+              >Clear</button><span class="absolute inset-y-0 inset-e-[calc(2.25rem+16px)] w-px bg-border peer-placeholder-shown:hidden" aria-hidden="true"></span>
+              <button
+                type="button"
+                commandfor="predictive-search"
+                command="close"
+                class="inline-flex items-center justify-center shrink-0 size-9 rounded text-on-surface-secondary hover:text-on-surface hover:bg-surface-secondary cursor-pointer motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.97] me-2"
+                aria-label="Close"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </form>
+        </s-live-form>
+
+        
+          <div class="relative flex-1 min-h-0">
+            <div id="predictive-search-listbox" role="listbox" aria-label="Search results" class="h-full overflow-y-auto p-4 pb-20">
+              
+            </div></div>
+        
+      
+    </div>
+  </dialog>
+</s-dialog>
+</s-predictive-search>
+
+      <script type="module" src="./assets/s-predictive-search.js"></script>
+      <script type="module" src="./assets/s-live-form.js"></script>
+
+<s-dialog >
+<dialog id="cart-drawer" class="overlay-panel [--panel-closed-transform:translateX(100%)] rtl:[--panel-closed-transform:translateX(-100%)] [:where(&)]:fixed [:where(&)]:inset-y-0 [:where(&)]:inset-s-auto [:where(&)]:inset-e-0 [:where(&)]:w-screen [:where(&)]:h-full [:where(&)]:pt-(--safe-area-inset-top) [:where(&)]:pb-(--safe-area-inset-bottom) [:where(&)]:ps-0 [:where(&)]:pe-(--safe-area-inset-inline-end) min-[480px]:[:where(&)]:w-drawer-width text-on-surface sticky top-3 z-40 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-page rounded-full border border-border bg-surface/90 shadow-sm backdrop-blur-md md:top-4 md:mt-4 md:w-[calc(100%-3rem)] motion-safe:transition-[translate] motion-safe:duration-300 data-hidden:-translate-y-[calc(100%+1.5rem)] max-md:-mb-[4.125rem]" aria-labelledby="cart-drawer-title">
+  <div class="flex flex-col h-full"><div class="flex items-center shrink-0 ps-4 py-2">
+          <div class="flex items-center gap-2 flex-1">
+            <h2 id="cart-drawer-title" class="text-lg font-medium text-on-surface">Cart</h2>
+              
+            
+          </div><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost size-touch-target rounded hover:bg-transparent hover:opacity-70" commandfor="cart-drawer" command="close" autofocus aria-label="Close"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+        </div><div class="flex-1 overflow-y-auto p-4">
+      <s-cart class="block" id="cart-drawer-items" data-partials="cart-drawer,cart-count,cart-drawer-count,cart-drawer-footer">
+          <script type="application/json" data-view-event-payload>[object Object]</script>
+          
+            <p class="text-on-surface-secondary text-sm py-8 text-center">Your cart is empty.</p>
+          
+          
+        </s-cart>
+    </div></div>
+</dialog>
+</s-dialog>
+
+<script type="module" src="./assets/s-dialog.js"></script>
+
+
+<script type="module" src="./assets/s-cart.js"></script>
+
+    
+</header>
+
+    <main class="flex-1" id="main-content" tabindex="-1" data-template="index">
+      <section class="w-full max-w-page mx-auto px-margin"><s-view-event class="block pb-4" view-event-trigger="connect" view-event-payload="[object Object]"><div class="grid grid-cols-1 product-grid gap-6 md:gap-12 mb-16"><s-product-image-zoom class="block"><div
+          data-product-gallery
+          role="region" aria-label="Pietra Side Table"
+          class="mx-[calc(-1*var(--spacing-margin)-max(0px,(100vw-var(--spacing-page))/2))] w-[calc(100%+2*var(--spacing-margin)+max(0px,100vw-var(--spacing-page)))] flex snap-x snap-mandatory overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:w-auto md:snap-none md:overflow-visible "
+        >
+          
+          
+            <div class="shrink-0 snap-center w-full contain-paint"><div class="aspect-square overflow-hidden bg-surface-secondary md:aspect-4/5">
+                  <button
+                    type="button"
+                    commandfor="product-image-zoom-15"
+                    command="show-modal"
+                    data-zoom-preload
+                    aria-haspopup="dialog"
+                    aria-controls="product-image-zoom-15"
+                    aria-label="View image: Pietra Side Table"
+                    class="group block size-full cursor-zoom-in bg-surface-secondary p-0 motion-safe:transition-transform motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  ><img
+    src="images/product-pietra-side-table.webp"
+    srcset="images/product-pietra-side-table.webp 375w,images/product-pietra-side-table.webp 550w,images/product-pietra-side-table.webp 750w,images/product-pietra-side-table.webp 1100w,images/product-pietra-side-table.webp 1500w"
+    sizes="(min-width: 1280px) 768px, (min-width: 768px) calc((100vw - 128px) * 2 / 3), 100vw"
+    
+     loading="eager" fetchpriority="high"
+    alt="Pietra Side Table"
+    width="280"
+    height="280"
+    class="size-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+    data-aspect-ratio=""
+  ></button>
+                </div></div>
+          
+        </div><s-dialog>
+              <dialog id="product-image-zoom-15" class="overlay-panel [--panel-backdrop:transparent] fixed inset-0 w-screen h-dvh rounded-none bg-overlay text-surface shadow-none" aria-labelledby="product-image-zoom-15-title">
+                <div class="relative flex size-full items-center justify-center">
+                  <h2 id="product-image-zoom-15-title" class="sr-only">Expanded product image</h2><button type="button"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-ghost absolute z-10 size-touch-target rounded-full bg-overlay-subtle text-surface hover:bg-overlay-strong inset-bs-[max(1rem,var(--safe-area-inset-top))] inset-e-[max(1rem,var(--safe-area-inset-inline-end))]" commandfor="product-image-zoom-15" command="close" aria-label="Close"><span class="inline-flex items-center justify-center shrink-0 size-5" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M18 6L6 18M6 6l12 12"/>
+</svg>
+</span></button>
+                  <img
+                    src="images/product-pietra-side-table.webp"
+                    srcset="images/product-pietra-side-table.webp 750w,images/product-pietra-side-table.webp 1100w,images/product-pietra-side-table.webp 1500w,images/product-pietra-side-table.webp 2000w,images/product-pietra-side-table.webp 2400w"
+                    sizes="100vw"
+                    loading="lazy"
+                    alt="Pietra Side Table"
+                    width="280"
+                    height="280"
+                    class="size-full object-contain"
+                    data-zoom-image
+                  >
+                </div>
+              </dialog>
+            </s-dialog>
+      </s-product-image-zoom>
+      <script type="module" src="./assets/s-product-image-zoom.js"></script><div class="flex flex-col gap-6 md:sticky md:top-8 md:self-start">
+      
+      <div class="border-t border-on-surface pt-6 md:mt-8">
+        
+          <p class="font-body text-xs font-medium uppercase tracking-wider text-pretty text-accent mb-6 tracking-widest"><bdi>TLS Studio</bdi></p>
+        <h1 class="font-heading text-6xl text-pretty text-on-surface leading-none tracking-tight">Pietra Side Table</h1>
+          <div class="mt-6" data-product-price>
+            <div class="font-body text-lg text-pretty inline-flex items-baseline gap-2 flex-wrap font-medium"><span class="text-on-surface">
+      <span class="sr-only">Price: </span>
+      <bdi>₹58,000</bdi>
+    </span></div>
+          </div></div>
+      <div class="flex items-center gap-4 border-y border-border py-3 text-sm">
+          <span class="font-body text-sm text-pretty uppercase tracking-widest text-on-surface-secondary">Shown as</span>
+          <ul role="list" class="flex flex-wrap gap-x-4 gap-y-1 font-medium"><li>Photo</li></ul>
+        </div><s-product-form class="block" data-product-form data-product-id="15" data-error-message="Could not update cart. Please try again.">
+        <script type="application/json" data-product-view-payload>[object Object]</script><form method="post" action="#" onsubmit="return false">
+          <input type="hidden" name="id" value="15">
+
+          <div class="flex items-center gap-4 mb-10">
+            <div class="shrink-0">
+              <label for="product-quantity" class="text-sm font-medium text-on-surface mb-2 block">Quantity</label><s-quantity-selector id="qs-quantity-selector" min="1" step="1" value="1"
+  data-quantity-label="Quantity"
+  class="inline-flex items-center  rounded-input w-full max-w-page mx-auto px-margin">
+  <button type="button" data-decrement commandfor="qs-quantity-selector" command="--step-down"
+    class="inline-flex items-center justify-center size-11 text-on-surface-secondary hover:text-on-surface cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+    aria-label="Decrease quantity"
+    >
+    <span class="inline-flex items-center justify-center shrink-0 size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M5 12h14"/>
+</svg>
+</span>
+  </button><input type="number" name="quantity" id="product-quantity"
+    value="1"
+    min="1" step="1"
+    class="w-12 h-11 text-center border-0 rounded-none p-0 bg-transparent text-on-surface text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+    
+    aria-label="Quantity">
+  <button type="button" data-increment commandfor="qs-quantity-selector" command="--step-up"
+    class="inline-flex items-center justify-center size-11 text-on-surface-secondary hover:text-on-surface cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed motion-safe:transition-[color,transform] motion-safe:active:scale-[0.90]"
+    aria-label="Increase quantity"
+    >
+    <span class="inline-flex items-center justify-center shrink-0 size-4" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-full">
+  <path d="M5 12h14M12 5v14"/>
+</svg>
+</span>
+  </button>
+</s-quantity-selector>
+
+<script type="module" src="./assets/s-quantity-selector.js"></script>
+            </div>
+          </div><button type="submit"
+    class="inline-flex items-center justify-center gap-2 font-medium motion-safe:transition-[color,background-color,border-color,opacity,transform] motion-safe:active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent button-primary h-11 px-3 text-sm rounded-button w-full" name="add" aria-describedby="product-form-error-15">Add to cart</button><p id="product-form-error-15" data-add-to-cart-error role="alert" hidden class="mt-3 text-sm text-sale"></p>
+
+          <div class="mt-3 [--shopify-accelerated-checkout-button-block-size:var(--spacing-touch-target)] [--shopify-accelerated-checkout-button-border-radius:var(--radius-button)] [--shopify-accelerated-checkout-button-box-shadow:none] [--shopify-accelerated-checkout-skeleton-background-color:var(--color-surface-secondary)]">
+            
+          </div>
+        </form>
+
+        
+      </s-product-form><h2 class="sr-only">Product details</h2>
+        <div class="border-t border-on-surface pt-4">
+          <h3 class="mb-4 text-xs uppercase tracking-widest text-on-surface-secondary">Details</h3><div class="richtext text-base"><p>A solid travertine drum, honed smooth on top and left naturally pitted on the sides. Indoors or out.</p><ul><li>Material: travertine stone</li><li>Ø 50 × H 45 cm</li></ul></div>
+        </div>
+      
+    </div>
+  </div></s-view-event>
+
+  <script type="module" src="./assets/s-variant-picker.js"></script>
+  <script type="module" src="./assets/s-product-form.js"></script>
+
+</section>
+
+    </main>
+
+    
+
+<div
+  aria-live="polite"
+  aria-atomic="true"
+  class="sr-only"
+  id="sr-announcer"
+  data-added-message="Added to cart"
+  data-removed-message="Item removed from cart"
+  data-updated-message="Cart updated"
+  data-update-error="Could not update cart. Please try again."
+  data-refresh-error="Cart updated, but the display may be out of date. Refresh the page to see the latest cart."
+></div>
+<footer class="w-full overflow-hidden bg-interactive text-interactive-text [content-visibility:auto] [contain-intrinsic-block-size:auto_var(--section-height,900px)] [--section-height:760px]">
+  <div class="mx-auto flex w-full max-w-page flex-col px-margin pt-8 text-sm md:pt-16">
+        <div class="grid grid-cols-12 gap-x-6 gap-y-3 pb-6 md:gap-y-6 md:pb-12">
+          <div class="col-span-12 md:col-span-7" data-reveal>
+            <p class="text-[length:clamp(1.6rem,4vw,3.5rem)] font-light leading-[1.02] tracking-tighter text-interactive-text">New pieces, first. Visit, sit, stay a while.</p>
+          </div>
+          <div class="col-span-12 flex flex-col justify-end gap-3 md:col-span-5" data-reveal>
+            <h2 id="footer-newsletter-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Newsletter</h2><form method="post" action="#" onsubmit="return false"><input type="hidden" name="contact[tags]" value="newsletter"><div class="flex items-center border-b border-interactive-text/40 focus-within:border-interactive-text motion-safe:transition-colors">
+                  <label for="footer-newsletter-email" class="sr-only">Email address</label>
+                  <input id="footer-newsletter-email" type="email" name="contact[email]" required autocomplete="email" placeholder="Email address" class="h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-base md:h-14 text-interactive-text placeholder:text-interactive-text/40 focus-visible:outline-none">
+                  <button type="submit" class="group inline-flex h-11 md:h-14 cursor-pointer items-center gap-2 border-0 bg-transparent ps-4 text-sm font-medium uppercase tracking-widest text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    Submit
+                    <span class="inline-flex size-4 items-center justify-center motion-safe:transition-transform group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span>
+                  </button>
+                </div></form></div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-x-6 gap-y-4 border-t border-interactive-text/15 pt-5 md:gap-y-6 md:pt-8">
+          <nav data-reveal class="col-span-6 md:col-span-3" aria-labelledby="footer-quick-heading">
+            <h2 id="footer-quick-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Quick links</h2>
+            <ul role="list" class="mt-1.5 flex flex-col md:mt-3">
+              <li><a href="index.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Home</a></li>
+              <li><a href="collection-all.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Shop</a></li>
+              <li><a href="collection-indoor.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Indoor</a></li>
+              <li><a href="collection-outdoor.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Outdoor</a></li>
+            </ul>
+          </nav>
+          <nav data-reveal class="col-span-6 md:col-span-3" aria-labelledby="footer-care-heading">
+            <h2 id="footer-care-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Customer care</h2>
+            <ul role="list" class="mt-1.5 flex flex-col md:mt-3"><li><a href="#" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Your account</a></li>
+            </ul>
+          </nav>
+          <nav data-reveal class="col-span-6 md:col-span-3" aria-labelledby="footer-company-heading">
+            <h2 id="footer-company-heading" class="text-xs font-medium uppercase tracking-widest text-interactive-text/50">Company</h2>
+            <ul role="list" class="mt-1.5 flex flex-col md:mt-3"><li><a href="page.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">About</a></li><li><a href="contact.html" class="inline-flex items-center min-h-8 text-[13px] md:text-sm md:min-h-8 font-normal no-underline text-interactive-text/70 hover:text-interactive-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition-colors">Contact</a></li></ul>
+          </nav></div><div class="mt-6 flex h-14 items-end justify-between gap-4 overflow-hidden sm:h-24 md:mt-12 md:h-32" aria-hidden="true"><img data-reveal src="images/footer-art-sofa.webp" srcset="images/footer-art-sofa.webp 400w, images/footer-art-sofa.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"><img data-reveal src="images/footer-art-chair.webp" srcset="images/footer-art-chair.webp 400w, images/footer-art-chair.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"><img data-reveal src="images/footer-art-shelf.webp" srcset="images/footer-art-shelf.webp 400w, images/footer-art-shelf.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"><img data-reveal src="images/footer-art-dining.webp" srcset="images/footer-art-dining.webp 400w, images/footer-art-dining.webp 640w" sizes="25vw" alt="" width="1536" height="1024" loading="lazy" class="block h-full w-auto min-w-0 object-contain object-bottom opacity-60 brightness-0 invert"></div>
+      </div><div class="border-t border-interactive-text/15" aria-hidden="true">
+        <p class="mx-auto -mb-[0.16em] w-full max-w-page px-margin pt-2 text-center text-[length:min(13.2vw,12rem)] font-light leading-none tracking-tighter whitespace-nowrap text-interactive-text" data-reveal>The Living Space</p>
+      </div>
+
+      <div class="relative z-10 bg-interactive">
+        <div class="mx-auto flex w-full max-w-page flex-col gap-1 border-t border-interactive-text/15 px-margin py-3 text-xs md:gap-2 md:py-4 text-interactive-text/50 md:flex-row md:flex-wrap md:items-center md:justify-between">
+          <p class="m-0">&copy; Invalid Date The Living Space</p>
+        </div>
+      </div>
+    
+</footer>
+
+    <s-notification position="bottom-right" duration="5000" class="fixed top-auto inset-s-auto flex-col-reverse z-50 flex gap-3 w-notification-width pointer-events-none inset-be-[max(1.5rem,var(--safe-area-inset-bottom))] inset-e-[max(1.5rem,var(--safe-area-inset-inline-end))]" data-dismiss-label="Dismiss"></s-notification>
+<script type="module" src="./assets/s-notification.js"></script>
+
+    
+
+<script type="module" src="./assets/s-view-event.js"></script>
+<script type="module" src="./assets/page-view-event-init.js"></script>
+<script type="module" src="./assets/s-live-form.js"></script>
+<script type="module" src="./assets/s-localization-dropdown.js"></script>
+
+    
+
+<script>
+  if (!HTMLButtonElement.prototype.hasOwnProperty('commandForElement')) {
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[commandfor]');
+      if (!btn) return;
+      const target = document.getElementById(btn.getAttribute('commandfor'));
+      if (!target) return;
+      const command = btn.getAttribute('command') || '';
+      if (command.startsWith('--')) {
+        target.dispatchEvent(
+          Object.assign(new Event('command', { bubbles: false, cancelable: true }), {
+            command,
+            source: btn,
+          })
+        );
+        return;
+      }
+      switch (command) {
+        case 'show-modal': target.showModal?.(); break;
+        case 'close': target.close?.(); break;
+        case 'show-popover':
+          target.showPopover?.();
+          btn.setAttribute('aria-expanded', 'true');
+          break;
+        case 'hide-popover':
+          target.hidePopover?.();
+          btn.setAttribute('aria-expanded', 'false');
+          break;
+      }
+      // Sync aria-expanded when popover is toggled by other means (e.g. light-dismiss)
+      if (command === 'show-popover' && typeof target.addEventListener === 'function') {
+        target.addEventListener('toggle', (evt) => {
+          btn.setAttribute('aria-expanded', evt.newState === 'open' ? 'true' : 'false');
+        }, { once: true });
+      }
+    });
+  }
+</script>
+
+    <script type="module" src="./assets/header-autohide.js"></script>
+  </body>
+</html>
