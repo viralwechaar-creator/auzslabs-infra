@@ -32,3 +32,6 @@ if (header) {
   }, { passive: true });
   header.addEventListener('focusin', () => header.removeAttribute('data-hidden'));
 }
+
+// Best-effort screenshot guard (loaded on every page via this shared script).
+import('./screenshot-protection.js');

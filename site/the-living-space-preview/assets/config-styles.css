@@ -1433,3 +1433,8 @@
     padding-right: env(safe-area-inset-right, 0px);
   }
 }
+/* Screenshot guard (best effort web) */
+#tls-screenshot-guard{position:fixed;inset:0;z-index:2147483647;background:#111;color:#fff;display:none;align-items:center;justify-content:center;font:600 18px/1.4 system-ui,sans-serif;letter-spacing:.02em}
+#tls-screenshot-guard.is-on{display:flex}
+img,video,canvas,picture{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}
+@media print{body>*{display:none!important}body::after{content:"Preview protected";display:block;font:600 18px system-ui,sans-serif}}
