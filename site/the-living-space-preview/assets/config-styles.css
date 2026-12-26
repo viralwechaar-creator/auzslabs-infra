@@ -1405,13 +1405,31 @@
   }
 }
 
-/* iPhone Dynamic Island / notch: viewport-fit=cover lets hero fill screen, so fixed header
-   must start below safe area. Desktop unchanged (env inset is 0 / rule is phone-only). */
+/* iPhone Dynamic Island / notch: viewport-fit=cover lets hero fill screen, so fixed/sticky
+   chrome must start below safe area on every page (home fixed dock header + sticky header
+   on all other pages), and full-height drawers must pad their title/close row clear of it.
+   Phone-only; desktop unchanged (env insets are also 0 there). */
 @media (max-width: 47.99rem) {
-  header[data-dock-header] {
+  header[data-autohide-header] {
     top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
   }
-  header[data-dock-header][data-hidden] {
+  /* Sticky (non-home) header: initial position comes from margin-top, stick point from top. */
+  header[data-autohide-header]:not([data-dock-header]) {
+    margin-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    width: calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
+  header[data-autohide-header][data-hidden] {
     translate: 0 calc(-100% - 1.5rem - env(safe-area-inset-top, 0px));
+  }
+  /* Side menu, shop-the-room panel, image zoom: full-height dialogs starting at y=0. */
+  dialog#side-menu,
+  dialog[data-room-panel],
+  dialog[id^="product-image-zoom"] {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
 }
