@@ -1404,3 +1404,14 @@
       rotate(calc(var(--slide-rotate, -5deg) * (1 - var(--slide-p, 0))));
   }
 }
+
+/* iPhone Dynamic Island / notch: viewport-fit=cover lets hero fill screen, so fixed header
+   must start below safe area. Desktop unchanged (env inset is 0 / rule is phone-only). */
+@media (max-width: 47.99rem) {
+  header[data-dock-header] {
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  }
+  header[data-dock-header][data-hidden] {
+    translate: 0 calc(-100% - 1.5rem - env(safe-area-inset-top, 0px));
+  }
+}
